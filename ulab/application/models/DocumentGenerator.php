@@ -5130,6 +5130,108 @@ class DocumentGenerator extends Model
 
     }
 
+    /**
+     * @param $dealID
+     * @throws \Bitrix\Main\IO\FileNotFoundException
+     * @throws \PhpOffice\PhpWord\Exception\CopyFileException
+     * @throws \PhpOffice\PhpWord\Exception\CreateTemporaryFileException
+     */
+    public function actSampleGeneratorNewWithAct($actId, $dealID)
+    {
+        $companyModel = new Company();
+        $dealModel = new Request();
+        $orderModel = new Order();
+        $userModel = new User();
+
+        $fileDoc = $_SERVER['DOCUMENT_ROOT'] . '/ActNew.docx';
+        $signPath = $_SERVER['DOCUMENT_ROOT'] . "/protocol_generator/archive_client/{$dealID}/sign.png";
+        $signAct = $_SERVER['DOCUMENT_ROOT'] . "/protocol_generator/archive_client/{$dealID}/Act.docx";
+
+        $pathDoc = $_SERVER['DOCUMENT_ROOT'] . '/ActNew.docx';
+        $newTemplate = new \PhpOffice\PhpWord\Template($pathDoc);
+        if (file_exists($signPath)) {
+            $newTemplate->setImageValue('image1.png', $signPath);
+            $newTemplate->saveAs($signAct);
+            $fileDoc = $signAct;
+        }
+
+        $fileDocx = new Bitrix\Main\IO\File($fileDoc);
+        $document = new Bitrix\DocumentGenerator\Body\Docx($fileDocx->getContents());
+        $document->normalizeContent();
+
+        $actBase = $this->DB->Query("SELECT * FROM `ACT_BASE` WHERE `ID`= {$actId}")->Fetch();
+
+        $company = $companyModel->getRequisiteByDealId($dealID);
+        $deal = $dealModel->getDealById($dealID);
+
+        $deliveryman = $actBase['deliveryman'];
+        $zakaz_man = $deal['COMPANY_TITLE'];
+        $num_request = explode(' ', $deal['TITLE'])[1];
+        $dogovor = $orderModel->getOrderByDealId($dealID);
+        $createrArr = $userModel->getUserShortById($actBase['creater']);
+        $createrStr = $createrArr['work_position'] . ' ' . $createrArr['short_name'];
+
+        $date = $actBase['ACT_DATE'] ? date("d.m.Y", strtotime($actBase['ACT_DATE'])) : date("d.m.Y");
+
+        $probeinf = $this->DB->Query("SELECT m.`NAME`, umtr.`material_id`, umtr.`cipher`, umtr.`name_for_protocol`,
+       									umtr.`group`, um.name, mg.name as group_name
+										FROM `ulab_material_to_request` umtr
+										LEFT JOIN `ulab_gost_to_probe` ugtp ON umtr.`id` = ugtp.`material_to_request_id`																				
+										LEFT JOIN `materials_groups` mg ON umtr.`group` = mg.`id`																				
+										LEFT JOIN `ulab_methods` um ON ugtp.`new_method_id` = um.`id`																				
+										LEFT JOIN `MATERIALS` m ON umtr.`material_id` = m.`ID`
+										WHERE umtr.`deal_id`={$dealID} and umtr.in_act = 1 and umtr.cipher LIKE '{$actBase['ACT_NUM']}.%'
+										ORDER BY umtr.material_number, umtr.id ");
+
+        while ($arrProbe = $probeinf->Fetch()) {
+            $probe_arr[$arrProbe['cipher']] = [
+                'Number' => $arrProbe['cipher'],
+                'Name' => $arrProbe['NAME'] . ' ' . $arrProbe['group_name'] ?? '',
+                'Marker' => $arrProbe['name_for_protocol'],
+            ];
+            $gosts_str[] = $arrProbe['name'];
+        }
+
+        $gostStr = implode(', ', array_unique($gosts_str));
+
+        $document->setValues([
+            'Number' => $actBase['ACT_NUM'],
+            'DogovorNum' => $dogovor,
+            'DatePost' => $date,
+            'ZakazMan' => $zakaz_man,
+            'deliveryman' => $deliveryman,
+            'mesto' => $actBase['PLACE_PROBE'],
+            'dateProbe' => !empty($actBase['DATE_PROBE']) ? ' от ' . date('d.m.Y', strtotime($actBase['DATE_PROBE'])) : '',
+            'probe_proizv' => $actBase['PROBE_PROIZV'],
+            'SPECIFICATION' => !empty($gostStr) ? 'Определяемые показатели: ' . $gostStr : '',
+            'creater' => $createrStr,
+//			'DESCRIPTION' => !empty($sql['DESCRIPTION']) ? $sql['DESCRIPTION'] : '',
+//	'QUARRY' => !empty($sql['QUARRY_ID']) ? 'Карьер: ' . $quarList['NAME'] : '',
+            //--'Вставка №Заявки в шаблоны' начало--//
+            'num_request' => !empty($num_request) ? 'по заявке ' . $num_request : '',
+            'Probe' => new Bitrix\DocumentGenerator\DataProvider\ArrayDataProvider(
+                $probe_arr,
+                [
+                    'ITEM_NAME' => 'Item',
+                    'ITEM_PROVIDER' => Bitrix\DocumentGenerator\DataProvider\HashDataProvider::class,
+                ]
+            ),
+            'ProbeItemName' => 'Probe.Item.Name',
+            'ProbeItemNumber' => 'Probe.Item.Number',
+            'ProbeItemMarker' => 'Probe.Item.Marker',
+        ]);
+
+        $result = $document->process();
+        $content = $document->getContent();
+
+// вывод непосредственно в браузер
+        header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        header("Content-Disposition: attachment;filename=\"Акт приемки проб {$actBase['ACT_NUM']} от {$date}.docx\"");
+        header('Cache-Control: max-age=0');
+        echo $content;
+
+    }
+
 	/**
 	 * @param $year
 	 * @param $type

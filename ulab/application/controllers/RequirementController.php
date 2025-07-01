@@ -561,10 +561,7 @@ class RequirementController extends Controller
         $this->data['form_leader'] = $requirementModel->getTzLabDuration($dealId);
         $this->data['confirm_not_approve_history'] = $requirementModel->getConfirmTzNotApproveHistory($tzId);
 
-        if($tzId == 15514) {
-            $this->data['cancel_lab_head'] = $requirementModel->getCancelLabHead($dealId);
-//            $requirementModel->pre($this->data['cancel_lab_head'], true);
-        }
+        $this->data['cancel_lab_head'] = $requirementModel->getCancelLabHead($dealId);
 
         if ( !isset($this->data['check_state']) || $this->data['check_state'] == CHECK_TZ_NOT_SENT ) {
             $this->showWarningMessage("Техническое задание еще не передано для проверки руководителям лабораторий");

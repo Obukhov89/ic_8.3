@@ -615,7 +615,7 @@
                             <?php endif; ?>
                         </td>
                         <td>
-                            <a class="no-decoration me-1" href="/ulab/generator/actSampleDocument/<?=$this->data['deal_id']?>" title="Скачать акт приемки проб">
+                            <a class="no-decoration me-1" href="/ulab/generator/actSampleDocumentNew/<?=$value['ID']?>" title="Скачать акт приемки проб">
                                 <i class="fa-light fa-file-export text-black font-size-35"></i>
                             </a>
                         </td>

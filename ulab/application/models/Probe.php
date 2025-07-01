@@ -258,6 +258,23 @@ class Probe extends Model
         return $dealId['deal_id'];
     }
 
+    /**
+     * @param $umtrId
+     * @return mixed
+     */
+	public function getActIdByProbeAndDeal($umtrId, $dealId)
+    {
+        $act = $this->DB->Query(
+        "
+            SELECT ab.ID
+            FROM ACT_BASE ab
+            INNER JOIN ulab_material_to_request umtr ON umtr.id = '{$umtrId}'
+            WHERE ab.ID_Z = '{$dealId}' AND umtr.cipher LIKE CONCAT(ab.ACT_NUM, '.%')
+        ")->Fetch();
+
+        return $act['ID'];
+    }
+
 
 	public function getProbeByDealId($dealId) : array
 	{

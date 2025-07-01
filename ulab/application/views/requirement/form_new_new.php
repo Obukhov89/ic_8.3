@@ -622,7 +622,8 @@
                                                 <?php if ($item['is_fixed']): ?>
                                                     <?=$item['date_fixed']?> <?=$item['user_fix_name']?>
                                                 <?php else: ?>
-                                                    <a href="#" class="check_fix" data-id="<?=$item['id']?>" data-tz_id="<?=$item['tz_id']?>" data-leader="<?=$item['user_return']?>">Отправить на согласование</a>
+<!--                                                    <a href="#" class="check_fix" data-id="--><?//=$item['id']?><!--" data-tz_id="--><?//=$item['tz_id']?><!--" data-leader="--><?//=$item['user_return']?><!--">Отправить на согласование</a>-->
+                                                    --
                                                 <?php endif; ?>
                                             </td>
                                         </tr>

@@ -75,11 +75,55 @@ class GeneratorController extends Controller
         /** @var Status $status */
         $status = $this->model('Status');
 
+
 		if ($dealID < DEAL_NEW_TZ && $dealID != 9735) {
 			$generator->actSampleGenerator($dealID);
 		} else {
 			$generator->actSampleGeneratorNew($dealID);
 		}
+
+        $requestData = $request->getTzByDealId($dealID);
+
+        $this->data['payment']['surcharge'] = (float)$requestData['price_discount'] - (float)$requestData['OPLATA'];
+
+        if($this->data['payment']['surcharge'] <= 0) {
+            $data = [
+                'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
+                'status_id' => 16,
+                'date' => date('Y-m-d H:i:s')
+            ];
+
+            $status->setNewTzStatus($dealID, $data);
+
+            $data['status_id'] = 12;
+
+            $status->setNewTzStatus($dealID, $data);
+        }
+
+		$this->showSuccessMessage("Акт приема проб сформирован");
+	}
+
+	/**
+	 * @param $actId
+	 */
+	public function actSampleDocumentNew($actId)
+	{
+	    global $APPLICATION;
+
+		$APPLICATION->RestartBuffer();
+
+		/** @var DocumentGenerator $generator */
+		$generator = $this->model('DocumentGenerator');
+        /** @var Request $request */
+        $request = $this->model('Request');
+        /** @var Status $status */
+        $status = $this->model('Status');
+        /** @var Requirement $requirement */
+        $requirement = $this->model('Requirement');
+
+        $dealID = $requirement->getDealIdByActId($actId);
+
+		$generator->actSampleGeneratorNewWithAct($actId, $dealID);
 
         $requestData = $request->getTzByDealId($dealID);
 

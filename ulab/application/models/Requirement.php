@@ -3641,5 +3641,7 @@ class Requirement extends Model
         foreach ($data['ugtpId'] as $key => $value) {
             $this->DB->Query("UPDATE ulab_material_to_request SET name_for_protocol = '{$dataArray[$key]}' WHERE id = '{$value}'");
         }
+
+        unlink($uploadDir);
     }
 }
