@@ -15,14 +15,13 @@ services:
       - ./index.php:/var/www/html/index.php
       - ./composer.json:/var/www/html/composer.json
       - ./composer.lock:/var/www/html/composer.lock
-      - ./case_conversion.php:/var/www/html/protocol_generator/Morphos-master/vendor/wapmorgan/morphos/web/case_conversion.php
       - protocol-generator-data:/var/www/html/protocol_generator
       - upload-data:/var/www/html/upload
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik_net"
-      - "traefik.http.routers.ic-app2.rule=Host(`ic2.dev.local`)"
-      - "traefik.http.services.ic-app2.loadbalancer.server.port=80"
+      - "traefik.http.routers.ic-app.rule=Host(`ic.dev.local`)"
+      - "traefik.http.services.ic-app.loadbalancer.server.port=80"
     env_file:
       - .env
     depends_on:
