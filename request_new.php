@@ -1,4 +1,6 @@
-<?
+<?php
+require($_SERVER["DOCUMENT_ROOT"] . "/bitrix/header.php");
+
 if (isset($_GET['ID'])) {
     if (!in_array($_SESSION['SESS_AUTH']['USER_ID'], 61)) {
         header('location: /ulab/request/edit/' . $_GET['ID']);
@@ -17,8 +19,6 @@ if (!empty($_GET['EDIT'])) {
 		header('location: /ulab/request/new/');
 	}
 }
-
-require($_SERVER["DOCUMENT_ROOT"] . "/bitrix/header.php");
 
 $APPLICATION->SetTitle("Формирование заявки на испытания");
 

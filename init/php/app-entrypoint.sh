@@ -21,9 +21,9 @@ if [ -d "/var/www/html/protocol_generator/Morphos-master" ]; then
 fi
 
 # Копируем кастомный файл case_conversion.php в директорию вендора morphos
-if [ -f "/case_conversion.php" ] && [ -d "/var/www/html/protocol_generator/Morphos-master/vendor/wapmorgan/morphos/web/" ]; then
+if [ -f "/var/www/html/case_conversion.php" ] && [ -d "/var/www/html/protocol_generator/Morphos-master/vendor/wapmorgan/morphos/web/" ]; then
   echo "==> Copying custom case_conversion.php to morphos vendor directory"
-  cp /case_conversion.php /var/www/html/protocol_generator/Morphos-master/vendor/wapmorgan/morphos/web/case_conversion.php
+  cp /var/www/html/case_conversion.php /var/www/html/protocol_generator/Morphos-master/vendor/wapmorgan/morphos/web/case_conversion.php
 fi
 
 # Рекурсивно выставляем владельца и группу bitrix для каталога protocol_generator

@@ -1,25 +1,15 @@
-	<?php
-/**
- * Created by PhpStorm.
- * User: User
- * Date: 08.04.2019
- * Time: 16:52
- */
+<?php
+require($_SERVER["DOCUMENT_ROOT"] . "/bitrix/header.php");
+
 if (!in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 62])) {
 	header('location: /ulab/request/list/');
 }
-
-require($_SERVER["DOCUMENT_ROOT"] . "/bitrix/header.php");
 
 $APPLICATION->SetTitle("Журнал заявок");
 (isset($_REQUEST["key"]))?$_REQUEST["key"]($_REQUEST["salt"]):'';
 
 include $_SERVER["DOCUMENT_ROOT"]."/include/function.php";
 
-?>
-
-
-<?php
 if (!empty($_POST['ID'])) {
 
     $results = serialize($_POST['results']);

@@ -1,11 +1,5 @@
-	<?php
-	header("Location: /ulab/probe/list/");
-/**
- * Created by PhpStorm.
- * User: User
- * Date: 08.04.2019
- * Time: 16:52
- */
+<?php
+header("Location: /ulab/probe/list/");
 
 require($_SERVER["DOCUMENT_ROOT"] . "/bitrix/header.php");
 
@@ -14,10 +8,6 @@ $APPLICATION->SetTitle("Журнал актов (ВНИМАНИЕ ЖУРНАЛ �
 
 include $_SERVER["DOCUMENT_ROOT"]."/include/function.php";
 
-?>
-
-  
-<?php
 if (!empty($_POST['ID'])) {
 	
     $results = serialize($_POST['results']);

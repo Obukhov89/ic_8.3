@@ -1,4 +1,4 @@
 .idea
 upload/*
-application/config/config.php
+# application/config/config.php
 *.xlsx
