@@ -1,14 +1,4 @@
 <?php
-/**
- * Created by PhpStorm.
- * User: User
- * Date: 25.03.2019
- * Time: 12:35
- */
-
-?>
-
-<?
 header("location: /ulab/gost/matrix");
 require($_SERVER["DOCUMENT_ROOT"] . "/bitrix/header.php"); ?>
 <?php

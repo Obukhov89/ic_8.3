@@ -1,5 +1,4 @@
-
-<?php require($_SERVER["DOCUMENT_ROOT"] . "/bitrix/header.php"); 
+<?php require($_SERVER["DOCUMENT_ROOT"] . "/bitrix/header.php");
 $APPLICATION->SetTitle("Область аккредитации и перечень ТУ");
   include $_SERVER["DOCUMENT_ROOT"]."/include/function.php"; 
 

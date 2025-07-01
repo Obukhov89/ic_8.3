@@ -1,23 +1,12 @@
 <?php
-/**
- * Created by VsCode
- * User: vsatonin
- * Date: 26.11.2020
- * Time: 14:38
- */
-?>
+require_once ($_SERVER['DOCUMENT_ROOT']) . '/bitrix/header.php';
 
-<?
-  require_once ($_SERVER['DOCUMENT_ROOT']) . '/bitrix/header.php';
+$APPLICATION->SetTitle('Новый карьер');
+include $_SERVER['DOCUMENT_ROOT'] . '/include/function.php';
+include $_SERVER['DOCUMENT_ROOT'] . '/Classes/CDB.php';
 
-  $APPLICATION->SetTitle('Новый карьер');
-  include $_SERVER['DOCUMENT_ROOT'] . '/include/function.php';
-  include $_SERVER['DOCUMENT_ROOT'] . '/Classes/CDB.php';
+$db_conn = new CDB();
 
-  $db_conn = new CDB();
-  
-?>
-<?
 // ? quarry, LAT, LNG, rock_porod[], TYPE_ROCK[], CAR_ACCESS
 // !  Серверная обработка начало ===========================
 // ! вставка нового карьера

@@ -1,4 +1,4 @@
-	<?php
+<?php
 /**
  * Created by PhpStorm.
  * User: User
@@ -6,7 +6,7 @@
  * Time: 16:52
  */
 
-	header('location: /ulab/protocol/list/');
+header('location: /ulab/protocol/list/');
 
 require($_SERVER["DOCUMENT_ROOT"] . "/bitrix/header.php");
 
