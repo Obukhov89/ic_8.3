@@ -1,0 +1,15 @@
+{
+  "require": {
+    "phpoffice/phpword": "^0.18.0",
+    "ext-curl": "*",
+    "ext-json": "*",
+    "setasign/fpdf": " 1.8.* ",
+    "setasign/fpdi": " ^2.0 ",
+    "mpdf/mpdf": "^8.1",
+    "tecnickcom/tcpdf": "^6.6",
+    "botman/driver-telegram": "^2.0",
+    "symfony/cache": "^5.4",
+    "phpoffice/phpspreadsheet": "^1.12",
+    "picqer/php-barcode-generator": "^2.4"
+  }
+}

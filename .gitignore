@@ -1,0 +1,111 @@
+# Исключаем всё по умолчанию
+*
+
+# Разрешаем нужные каталоги и файлы (модули + библиотеки + докер)
+!company/**
+!online/**
+!crm/**
+
+# Сомнительные каталоги Битрикс, можно исключить из версии для локальной разработки
+!workgroups/**
+!marketplace/**
+!marketing/**
+!market/**
+!devops/**
+!shop/**
+!sites/**
+!mail/**
+!services/**
+!about/**
+!configs/**
+!planerka/**
+
+!ulab/**
+!local/**
+!protocol_generator/**
+!Classes/**
+!Quarry/**
+!PHPMailer/**
+!fancybox/**
+!jszip/**
+!tinymce/**
+!select2/**
+!docker/**
+!init/**
+
+# Все PHP-файлы в корне и подпапках
+!*.php
+!**/*.php
+
+# Все DOC, DOCX, DOCM-файлы (это наши шаблоны)
+!*.doc
+!*.docx
+!*.docm
+!**/*.doc
+!**/*.docx
+!**/*.docm
+
+# Конфиги (Apache, nginx, docker, composer и т.д.)
+!*.gitignore
+!*.dockerignore
+!*.htaccess
+!*.htaccess.restore
+!web.config
+!composer.json
+!composer.lock
+!docker-compose.dev.yml
+!Dockerfile
+!*.env.example
+
+# Документация
+!README.md
+!readme.md
+!docs/
+!*.md
+
+# Иконки, картинки, эксель
+!*.svg
+!*.xlsx
+!*.xls
+
+# Исключаем archive внутри protocol_generator
+protocol_generator/**/archive*/
+protocol_generator/**/archive*/**
+protocol_generator/**/Archive*/
+protocol_generator/**/Archive*/**
+
+# Исключаем специфические каталоги и файлы
+bitrix/
+local/
+upload/
+vendor/
+node_modules/
+tmp/
+.cache/
+.pki/
+.ssh/
+.git/
+.gitconfig
+.viminfo
+.rnd
+.bash_history
+.mysql_history
+
+# Временные, дампы, логи, кэш, большие файлы
+*.log
+*.sql
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.bmp
+*.gif
+*.zip
+*.tar
+*.gz
+*.7z
+*.bak
+*.tmp
+*.swp
+*.DS_Store
+Thumbs.db
