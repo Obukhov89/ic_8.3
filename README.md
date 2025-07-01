@@ -1,93 +1,191 @@
-# ulab_rc
+# ИЦ
 
+## Запуск в dev-среде
 
+### 1.1. Проверка наличия Docker
 
-## Getting started
+Откройте терминал и выполните:
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin http://git.dev.ulab.space/ulab-new/ulab_rc.git
-git branch -M master
-git push -uf origin master
+```sh
+docker --version
 ```
 
-## Integrate with your tools
+Если увидите версию Docker, переходите к следующему шагу. Если команда не найдена — установите Docker:
 
-- [ ] [Set up project integrations](http://git.dev.ulab.space/ulab-new/ulab_rc/-/settings/integrations)
+- Windows: [Docker Desktop](https://docs.docker.com/desktop/install/windows-install/)
+- macOS: [Docker Desktop](https://docs.docker.com/desktop/install/mac-install/)
+- Linux: [Docker](https://docs.docker.com/engine/install/)
 
-## Collaborate with your team
+### 1.2 Проверка наличия Docker Compose
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+```sh
+docker compose version
+```
 
-## Test and Deploy
+Если команда не найдена, установите Docker Compose согласно [официальной документации](https://docs.docker.com/compose/install/).
 
-Use the built-in continuous integration in GitLab.
+### 1.3 Запуск Traefik
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+Traefik используется как прокси для локальных доменов, чтобы была возможность всегда получить доступ к приложению по удобному адресу (например, ic.dev.local).
 
-***
+Используйте репозиторий: https://github.com/humblera1/traefik-local.
 
-# Editing this README
+#### 1.3.1 Клонируйте репозиторий Traefik
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+```sh
+git clone https://github.com/humblera1/traefik-local.git
+cd traefik-local
+```
 
-## Suggestions for a good README
+#### 1.3.2 Запустите Traefik
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Traefik и ваши приложения должны находиться в одной docker-сети. Сначала создайте внешнюю сеть:
 
-## Name
-Choose a self-explaining name for your project.
+```sh
+docker network create traefik_net
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Убедитесь, что файл `docker-compose.yml` находится в корне проекта. Запустите Traefik:
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```sh
+docker compose up -d
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Traefik будет слушать порты 80 и 443 на вашей машине.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+#### 1.3.3 Добавьте локальный домен в hosts
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Откройте файл hosts с правами администратора:
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+- Windows: `C:\Windows\System32\drivers\etc\hosts`
+- Linux/macOS: `/etc/hosts`
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+Добавьте строку:
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+```
+127.0.0.1   ic.dev.local
+```
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+Сохраните файл.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+#### Troubleshooting
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+Более подробную инструкцию по запуску и отлову ошибок можно найти в README репозитория с traefik.
 
-## License
-For open source projects, say how it is licensed.
+### 1.4 Клонирование репозитория приложения
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+```sh
+git clone http://git.dev.ulab.space/ulab-new/ic.git
+cd ic
+```
+
+### 1.5 Настройка файла .env
+
+Скопируйте пример файла:
+
+```sh
+cp .env.example .env
+```
+Откройте .env в любом редакторе и заполните переменные:
+- Пароли и логины к базе данных
+- Лицензионный ключ Bitrix (`BITRIX_LICENSE_KEY`)
+- Прочие параметры, необходимые для работы приложения
+
+**Важно**: Не публикуйте свой .env в общий доступ!
+
+### 1.6 Запуск приложения
+
+Перейдите в папку проекта:
+
+```sh
+cd ic
+```
+
+Контейнер с приложением запускается на основе базового образа, который хранится Docker Hub и содержит все необходимые зависимости для работы приложения.
+Поэтому предварительно необходимо авторизоваться в Docker Hub:
+
+```sh
+docker login -u maximniistrom
+```
+
+Пароль можно получить у команды разработчиков, ответственных за проект.
+
+Запустите контейнеры:
+
+```sh
+docker compose -f docker-compose.dev.yaml up -d
+```
+
+Первый запуск может занять достаточно много времени: скачивается образ с ядром битрикс, копируется локальная структура, устанавливаются зависимости.
+
+### 1.7 Дамп
+
+Для того чтобы начать работу, необходимо импортировать дамп в контейнер с базой данных. Для этого получите файл дампа, например `dump.sql`.
+
+Дамп можно скопировать в контейнер с помощью команды:
+
+```sh
+docker compose -f docker-compose.dev.yaml cp dump.sql mysql:/tmp
+```
+
+После этого подключитесь к контейнеру и импортируйте файл любым удобным способом, например, через `source`:
+
+```sh
+docker compose -f docker-compose.dev.yaml exec -it mysql sh
+
+# В контейнере
+mysql -u ic_user -p
+
+# В оболочке mysql:
+use ic_base;
+source /tmp/dump.sql;
+```
+
+## Структура проекта
+
+Данный проект использует Docker Compose для организации среды разработки на основе контейнеров.
+
+Проект состоит из четырех основных контейнеров:
+
+### 1. `app` — PHP + Apache и Nginx
+
+- **Назначение:** Основной контейнер приложения, в котором работает связка PHP, Apache и Nginx.
+- **Особенности:**
+    - Используется кастомный базовый образ, включающий ядро Битрикс, необходимые PHP-модули, Apache, Nginx, Cron и Supervisor.
+    - Такой подход позволяет избежать монтирования большого каталога с ядром Битрикс на хост-машину.
+    - Контейнер подключен к нескольким сетям для взаимодействия с базой данных и push-сервером.
+    - Для хранения загрузок и документов предусмотрены именованные Docker-тома (именованный том `upload` для загрузок и `./protocol_generator` на хосте).
+
+### 2. `mysql` — СУБД MySQL
+
+- **Назначение:** Контейнер с базой данных MySQL.
+- **Особенности:**
+    - Использует официальный образ MySQL (версия 5.7.33).
+    - Все данные хранятся в отдельном Docker-томе для сохранности между перезапусками.
+    - В dev-среде порт базы данных пробрасывается наружу для подключения с хоста.
+    - Контейнер объединён в одну сеть с `app` для безопасного взаимодействия.
+
+### 3. `redis` — Кэш и Pub/Sub
+
+- **Назначение:** Контейнер с Redis для кеширования и поддержки push-уведомлений.
+- **Особенности:**
+    - Использует официальный образ Redis.
+    - Данные Redis сохраняются в отдельном томе.
+
+### 4. `push-server` — Node.js Push Server
+
+- **Назначение:** Контейнер с Node.js-приложением, реализующим push-сервер для отправки уведомлений.
+- **Особенности:**
+    - Собирается из собственного Dockerfile.
+    - Использует `.env` файл для конфигурации.
+    - Взаимодействует с Redis и приложением через отдельные сети.
+
+---
+
+## Схематичное представление архитектуры
+
+- `app` ↔ `mysql` (через сеть `mysql-net`)
+- `app` ↔ `push-server` (через сеть `app-net`)
+- `push-server` ↔ `redis` (через сеть `push-net`)
+
+---
