@@ -84,7 +84,7 @@
 !/web.config
 !/composer.json
 !/composer.lock
-!/docker-compose.dev.yml
+!/docker-compose.dev.yaml
 !/Dockerfile
 !/*.env.example
 
