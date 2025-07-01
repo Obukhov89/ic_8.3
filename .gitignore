@@ -1,43 +1,74 @@
-# Исключаем всё по умолчанию
+# 1. Игнорируем абсолютно всё по умолчанию.
 *
 
-# Разрешаем нужные каталоги и файлы (модули + библиотеки + докер)
+# 2. Разрешаем отслеживание самих каталогов (без этого шага Git не будет смотреть внутрь).
+# Затем разрешаем всё их содержимое с помощью **.
+
+# --- Модули, библиотеки, Docker ---
+!company/
 !company/**
+!online/
 !online/**
+!crm/
 !crm/**
-
-# Сомнительные каталоги Битрикс, можно исключить из версии для локальной разработки
+!workgroups/
 !workgroups/**
+!marketplace/
 !marketplace/**
+!marketing/
 !marketing/**
+!market/
 !market/**
+!devops/
 !devops/**
+!shop/
 !shop/**
+!sites/
 !sites/**
+!mail/
 !mail/**
+!services/
 !services/**
+!about/
 !about/**
+!configs/
 !configs/**
+!planerka/
 !planerka/**
-
+!ulab/
 !ulab/**
+!local/
 !local/**
+!protocol_generator/
 !protocol_generator/**
+!Classes/
 !Classes/**
+!Quarry/
 !Quarry/**
+!PHPMailer/
 !PHPMailer/**
+!fancybox/
 !fancybox/**
+!jszip/
 !jszip/**
+!tinymce/
 !tinymce/**
+!select2/
 !select2/**
+!docker/
 !docker/**
+!init/
 !init/**
+!docs/
+!docs/**
 
-# Все PHP-файлы в корне и подпапках
+# 3. Разрешаем файлы по маске в корне и во всех разрешенных подкаталогах.
+
+# --- PHP-файлы ---
 !*.php
 !**/*.php
 
-# Все DOC, DOCX, DOCM-файлы (это наши шаблоны)
+# --- Шаблоны документов ---
 !*.doc
 !*.docx
 !*.docm
@@ -45,28 +76,38 @@
 !**/*.docx
 !**/*.docm
 
-# Конфиги (Apache, nginx, docker, composer и т.д.)
-!*.gitignore
-!*.dockerignore
-!*.htaccess
-!*.htaccess.restore
-!web.config
-!composer.json
-!composer.lock
-!docker-compose.dev.yml
-!Dockerfile
-!*.env.example
+# --- Конфигурационные файлы ---
+!/.gitignore
+!/.dockerignore
+!/.htaccess
+!/.htaccess.restore
+!/web.config
+!/composer.json
+!/composer.lock
+!/docker-compose.dev.yml
+!/Dockerfile
+!/*.env.example
 
-# Документация
-!README.md
-!readme.md
-!docs/
+# --- Документация ---
+!/README.md
+!/readme.md
 !*.md
+!**/*.md
 
-# Иконки, картинки, эксель
-!*.svg
-!*.xlsx
-!*.xls
+# 4. Явно запрещаем то, что никогда не должно попасть в репозиторий,
+# даже если оно попало под разрешающее правило выше.
+# Эти правила имеют приоритет над разрешающими.
+
+/bitrix/
+/upload/
+/vendor/
+/node_modules/
+/tmp/
+/.cache/
+/.pki/
+/.ssh/
+/.idea/
+/.vscode/
 
 # Исключаем archive внутри protocol_generator
 protocol_generator/**/archive*/
@@ -74,38 +115,18 @@ protocol_generator/**/archive*/**
 protocol_generator/**/Archive*/
 protocol_generator/**/Archive*/**
 
-# Исключаем специфические каталоги и файлы
-bitrix/
-local/
-upload/
-vendor/
-node_modules/
-tmp/
-.cache/
-.pki/
-.ssh/
-.git/
-.gitconfig
-.viminfo
-.rnd
-.bash_history
-.mysql_history
+# Ulab
+ulab/upload
+ulab/install
 
-# Временные, дампы, логи, кэш, большие файлы
+# --- Логи, дампы, кэш и прочие временные файлы ---
 *.log
 *.sql
-*.pdf
-*.png
-*.jpg
-*.jpeg
-*.bmp
-*.gif
 *.zip
 *.tar
 *.gz
 *.7z
 *.bak
-*.tmp
 *.swp
-*.DS_Store
+.DS_Store
 Thumbs.db
