@@ -1,6 +1,6 @@
 <?php
 require($_SERVER["DOCUMENT_ROOT"] . "/bitrix/header.php");
-
+///aaaa
 if (!in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 62])) {
 	header('location: /ulab/request/list/');
 }
