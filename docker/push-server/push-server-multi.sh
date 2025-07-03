@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 # Упрощённый менеджер push-server для Docker (только TCP Redis)
 
@@ -24,23 +24,12 @@ IP_LIST="${IP_LIST:-127.0.0.1}"
 
 # --- Преобразование IP_LIST в строковый массив для JSON ---
 format_ip_list() {
-    # POSIX-совместимая версия без awk и массивов
-    local result=""
-    local first=1
-    OLD_IFS="$IFS"
-    IFS=','
-    for ip in $IP_LIST; do
-        # trim spaces (xargs работает в busybox)
-        ip=$(echo "$ip" | xargs)
-        if [ $first -eq 1 ]; then
-            result="\"$ip\""
-            first=0
-        else
-            result="$result,\"$ip\""
-        fi
-    done
-    IFS="$OLD_IFS"
-    echo "$result"
+    echo "$IP_LIST" | awk -F',' '{
+        for(i=1;i<=NF;i++){
+            gsub(/^[ \t]+|[ \t]+$/, "", $i);
+            printf "\"%s\"",(i==NF)?$i:$i","
+        }
+    }'
 }
 
 # --- Генерация конфига из шаблона ---
@@ -76,18 +65,14 @@ create_config_from_template() {
 # --- Генерация всех нужных конфигов ---
 generate_configs() {
     # SUB процессы
-    i=0
-    while [ $i -le "$ID_SUB" ]; do
-        service_port="${BASE_SUB}${i}"
+    for id in $(seq 0 "$ID_SUB"); do
+        service_port="${BASE_SUB}${id}"
         create_config_from_template "$TMPL_SUB" "$service_port"
-        i=$((i+1))
     done
     # PUB процессы
-    i=0
-    while [ $i -le "$ID_PUB" ]; do
-        service_port="${BASE_PUB}${i}"
+    for id in $(seq 0 "$ID_PUB"); do
+        service_port="${BASE_PUB}${id}"
         create_config_from_template "$TMPL_PUB" "$service_port"
-        i=$((i+1))
     done
 }
 
@@ -95,24 +80,20 @@ generate_configs() {
 start_all() {
     PIDS=""
     # SUB процессы
-    i=0
-    while [ $i -le "$ID_SUB" ]; do
-        service_port="${BASE_SUB}${i}"
+    for id in $(seq 0 "$ID_SUB"); do
+        service_port="${BASE_SUB}${id}"
         config_file="${CFG_DIR}/$(echo "$TMPL_SUB" | sed "s/__PORT__/$service_port/")"
         echo "Starting SUB process on port $service_port"
         node "$HG_DIR/server.js" --config "$config_file" &
         PIDS="$PIDS $!"
-        i=$((i+1))
     done
     # PUB процессы
-    i=0
-    while [ $i -le "$ID_PUB" ]; do
-        service_port="${BASE_PUB}${i}"
+    for id in $(seq 0 "$ID_PUB"); do
+        service_port="${BASE_PUB}${id}"
         config_file="${CFG_DIR}/$(echo "$TMPL_PUB" | sed "s/__PORT__/$service_port/")"
         echo "Starting PUB process on port $service_port"
         node "$HG_DIR/server.js" --config "$config_file" &
         PIDS="$PIDS $!"
-        i=$((i+1))
     done
 
     # Ждём завершения всех процессов (чтобы контейнер не завершился)

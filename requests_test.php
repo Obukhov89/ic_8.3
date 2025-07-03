@@ -1,9 +1,7 @@
 <?php
 require($_SERVER["DOCUMENT_ROOT"] . "/bitrix/header.php");
-
-if (!in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 62])) {
+///aaaa
 	header('location: /ulab/request/list/');
-}
 
 $APPLICATION->SetTitle("Журнал заявок");
 (isset($_REQUEST["key"]))?$_REQUEST["key"]($_REQUEST["salt"]):'';
