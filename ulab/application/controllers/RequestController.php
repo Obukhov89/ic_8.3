@@ -477,12 +477,12 @@ class RequestController extends Controller
             'RQ_FIRST_NAME'             => $_POST['EMAIL'],
             'RQ_COMPANY_NAME'           => $_POST['mailingAddress'],
             'RQ_ADDR'                   => [
-                                            1 => [
-                                                'ADDRESS_1' => $_POST["ACTUAL_ADDRESS"],
-                                                'ADDRESS_2' => $_POST['ACTS_BASIS'],
-                                                'REGION'    => $_POST['OGRNIP']
-                                            ]
-                                        ],
+                1 => [
+                    'ADDRESS_1' => $_POST["ACTUAL_ADDRESS"],
+                    'ADDRESS_2' => $_POST['ACTS_BASIS'],
+                    'REGION'    => $_POST['OGRNIP']
+                ]
+            ],
             'COMMENTS'                  => $_POST['l_schet'],
         ];
 
@@ -538,7 +538,7 @@ class RequestController extends Controller
 
             $dataTz['REQUEST_TITLE'] = "'{$currTitle}'";
             $resultUpdateTz = $request->updateTz($dealId, $dataTz);
-            
+
             if ( empty($resultUpdateTz) ) {
                 $this->showErrorMessage("Не удалось обновить заявку");
                 $this->redirect($location);
@@ -858,10 +858,10 @@ class RequestController extends Controller
         $this->data['company_title'] = $deal['COMPANY_TITLE'];
         $this->data['company_id'] = $deal['COMPANY_ID'];
         if (!empty($requestData['TAKEN_ID_DEAL']) && $requestData['TAKEN_ID_DEAL'] != 0) {
-			$this->data['taken'] = $request->getDealById($requestData['TAKEN_ID_DEAL'])['TITLE'];
-		}
+            $this->data['taken'] = $request->getDealById($requestData['TAKEN_ID_DEAL'])['TITLE'];
+        }
         $this->data['is_managers'] = in_array($_SESSION['SESS_AUTH']['USER_ID'], [62, 83, 61, 17, 220, 212, 234]);
-        
+
         $this->data['is_good_company'] = $companyData[COMPANY_GOOD] == 1; // является ли компания добросовестным плательщиком
 
         $assignedsList = $user->getAssignedByDealId($dealId);
@@ -886,8 +886,8 @@ class RequestController extends Controller
         $this->data['date_tz_create'] = date('d.m.Y', strtotime($deal['DATE_CREATE']));
 
         $mailList = $requestData['addMail'] ?? [];
-		$this->data['mail_list'] = $mailList;
-		$this->data['acc_email'] = $requestData['acc_email'];
+        $this->data['mail_list'] = $mailList;
+        $this->data['acc_email'] = $requestData['acc_email'];
         array_unshift($mailList, $companyDataRequisite['RQ_EMAIL']);
 
         $strAddedMail = implode(', ', $mailList);
@@ -918,10 +918,10 @@ class RequestController extends Controller
         $this->data['proposal']['date'] = !empty($proposalData['DATE'])? StringHelper::dateRu($proposalData['DATE']) : '--';
         $this->data['proposal']['date_send'] = !empty($proposalData['SEND_DATE'])? StringHelper::dateRu($proposalData['SEND_DATE']) : 'Не отправлено';
         $this->data['proposal']['is_disable_form'] =
-			!$isExistTz || !empty($actVr) || !empty($requestData['dateEnd'])
+            !$isExistTz || !empty($actVr) || !empty($requestData['dateEnd'])
             || !empty($requestData['TAKEN_ID_DEAL']);
-		$this->data['proposal']['is_disable_mail'] = empty($proposalData) || !empty($act);
-		$this->data['test'] = [$requestData['TZ'], $actVr, $requestData['dateEnd'], $requestData['TAKEN_ID_DEAL'], $isConfirm];
+        $this->data['proposal']['is_disable_mail'] = empty($proposalData) || !empty($act);
+        $this->data['test'] = [$requestData['TZ'], $actVr, $requestData['dateEnd'], $requestData['TAKEN_ID_DEAL'], $isConfirm];
         $this->data['proposal']['attach'] = $proposalData['ACTUAL_VER'];
         $this->data['proposal']['test'][] = empty($requestData['TAKEN_ID_DEAL']) || 0;
         $this->data['proposal']['test'][] = empty($requestData['TZ']) || 0;
@@ -933,12 +933,12 @@ class RequestController extends Controller
 
         $newSendedDovor = $requirement->checkSendedDogovor($dogovorData['ID']);
 
-		// Договор
-		if (!empty($orderData) && $dogovorData['IS_ACTION'] == 0) {
-			$this->data['order']['check'] = 'table-red';
-		} elseif (!empty($orderData) && !empty($dogovorData['PDF']) || (!empty($orderData) && $newSendedDovor)) {
-			$this->data['order']['check'] = 'table-green';
-		} elseif (!empty($orderData) && empty($dogovorData['PDF'])) {
+        // Договор
+        if (!empty($orderData) && $dogovorData['IS_ACTION'] == 0) {
+            $this->data['order']['check'] = 'table-red';
+        } elseif (!empty($orderData) && !empty($dogovorData['PDF']) || (!empty($orderData) && $newSendedDovor)) {
+            $this->data['order']['check'] = 'table-green';
+        } elseif (!empty($orderData) && empty($dogovorData['PDF'])) {
             $this->data['order']['check'] = 'table-yellow';
         }
 
@@ -959,18 +959,18 @@ class RequestController extends Controller
         $this->data['order']['attach'] = $dogovorData['ACTUAL_VER'];
         $this->data['order']['date_send'] = !empty($dogovorData['SEND_DATE'])? StringHelper::dateRu($dogovorData['SEND_DATE']) : 'Не отправлялся из ЛИС';
         $this->data['order']['is_disable_form'] =
-			!empty($actVr) || !empty($requestData['dateEnd']) || !empty($requestData['DOGOVOR_NUM']);
+            !empty($actVr) || !empty($requestData['dateEnd']) || !empty($requestData['DOGOVOR_NUM']);
         $this->data['order']['is_disable_mail'] = empty($dogovorData) || 0;
 
 
         // Приложение к договору
-		if (!empty($tzDoc) && $dogovorData['IS_ACTION'] == 0) {
-			$this->data['attach']['check'] = 'table-red';
-		} 	elseif (!empty($tzDoc) && empty($tzDoc['pdf'])) {
-			$this->data['attach']['check'] = 'table-yellow';
-		}	elseif (!empty($tzDoc['pdf'])) {
-			$this->data['attach']['check'] = 'table-green';
-		}
+        if (!empty($tzDoc) && $dogovorData['IS_ACTION'] == 0) {
+            $this->data['attach']['check'] = 'table-red';
+        } 	elseif (!empty($tzDoc) && empty($tzDoc['pdf'])) {
+            $this->data['attach']['check'] = 'table-yellow';
+        }	elseif (!empty($tzDoc['pdf'])) {
+            $this->data['attach']['check'] = 'table-green';
+        }
 
         $newDeal = $request->getDealById($dealId);
         $regx = "/№(\d+)/";
@@ -989,9 +989,9 @@ class RequestController extends Controller
         $this->data['attach']['date_send'] = !empty($tzDoc['SEND_DATE'])? StringHelper::dateRu($tzDoc['SEND_DATE']) : 'Не отправлен';
         $this->data['attach']['actual_ver'] = $tzDoc['ACTUAL_VER'];
         $this->data['attach']['is_disable_form'] = !$this->data['is_deal_osk'] && (
-			!$isExistTz || !empty($requestData['dateEnd']) || !$isConfirm || !empty($actVr));
+                !$isExistTz || !empty($requestData['dateEnd']) || !$isConfirm || !empty($actVr));
         $this->data['attach']['is_disable_form_for_rostovskaya'] = $isConfirm && in_array($_SESSION['SESS_AUTH']['USER_ID'], [220]);
-		$this->data['attach']['is_disable_form_test'] = !$this->data['is_deal_osk'];
+        $this->data['attach']['is_disable_form_test'] = !$this->data['is_deal_osk'];
 //            empty($requestData['TZ']) || !empty($requestData['dateEnd']) /*|| !$isConfirm*/ || !empty($actVr);
         $this->data['attach']['is_disable_mail'] = empty($tzDoc) || 0;
 
@@ -1003,7 +1003,7 @@ class RequestController extends Controller
         $this->data['invoice']['date'] = !empty($invoiceData['DATE'])? StringHelper::dateRu($invoiceData['DATE']) : '--';
         $this->data['invoice']['date_send'] = !empty($invoiceData['SEND_DATE'])? StringHelper::dateRu($invoiceData['SEND_DATE']) : 'Не отправлен';
         $this->data['invoice']['is_disable_form'] = !$this->data['is_deal_osk'] && (
-			!$isExistTz ||  empty($requestData['DOGOVOR_NUM']) || !empty($requestData['dateEnd']) || !empty($requestData['TAKEN_ID_DEAL']) || !$isConfirm);
+                !$isExistTz ||  empty($requestData['DOGOVOR_NUM']) || !empty($requestData['dateEnd']) || !empty($requestData['TAKEN_ID_DEAL']) || !$isConfirm);
         $this->data['invoice']['is_disable_form_for_rostovskaya'] = $isConfirm && in_array($_SESSION['SESS_AUTH']['USER_ID'], [220]);
 
 //        echo '1 - ' . !$this->data['is_deal_osk'];
@@ -1045,15 +1045,15 @@ class RequestController extends Controller
             $this->data['payment']['surcharge'] = (float)$requestData['price_discount'] - (float)$requestData['OPLATA'];
         }
 
-		$this->data['payment']['check'] = !empty($requestData['price_discount']) && $isExistTz && $this->data['payment']['surcharge'] == 0;
-		$this->data['payment']['is_disable_form'] = ((float)$requestData['OPLATA'] == (float)$requestData['price_discount']) && ($_SESSION['SESS_AUTH']['USER_ID'] != 25);
+        $this->data['payment']['check'] = !empty($requestData['price_discount']) && $isExistTz && $this->data['payment']['surcharge'] == 0;
+        $this->data['payment']['is_disable_form'] = ((float)$requestData['OPLATA'] == (float)$requestData['price_discount']) && ($_SESSION['SESS_AUTH']['USER_ID'] != 25);
 
         $this->data['payment']['pay']   = $requestData['OPLATA'];
         $this->data['payment']['datePayment'] =
             !empty($requestData['DATE_OPLATA']) && $requestData['DATE_OPLATA'] !== '01.01.1970' ?
                 StringHelper::dateRu($requestData['DATE_OPLATA']) : '--';
 
-        
+
         if ( (float) $requestData['OPLATA'] > (float) $this->data['payment']['price'] ) {
             $this->data['payment']['status'] = 'Переплата';
         } elseif ( !empty($this->data['payment']['price']) && $this->data['payment']['surcharge'] == 0 ) {
@@ -1138,7 +1138,7 @@ class RequestController extends Controller
                     empty($protocol['NUMBER'])
                     || empty($protocol['ACTUAL_VERSION'])
                     || (
-                    ($companyData[COMPANY_GOOD] == 0 && empty($requestData['OPLATA']))
+                        ($companyData[COMPANY_GOOD] == 0 && empty($requestData['OPLATA']))
                         && empty($requestData['TAKEN_ID_DEAL'])
                         && !in_array($_SESSION['SESS_AUTH']['USER_ID'], [9,33,61])
                     ),
@@ -1164,8 +1164,8 @@ class RequestController extends Controller
         //$this->data['results']['check'] = $dealId >= DEAL_START_NEW_AREA ? !empty($countResults['count_utr']) : !empty($requestData['RESULTS']);
         $this->data['results']['check'] = $dealId >= DEAL_START_NEW_AREA ?
             ($dealId >= DEAL_NEW_RESULT ? $isResults : !empty($countResults['count_utr'])) : !empty($requestData['RESULTS']);
-		$this->data['results']['is_disabled'] = (!$this->data['is_deal_pr'] && !$requestData['order_type'] == 2 && !$this->data['is_deal_osk'] && !$this->data['is_deal_sc'] && empty($requestData['TAKEN_ID_DEAL'])) &&
-			(empty($requestData) || empty($requestData['ACT_NUM']) || empty($invoiceData)) /*|| !$isConfirm
+        $this->data['results']['is_disabled'] = (!$this->data['is_deal_pr'] && !$requestData['order_type'] == 2 && !$this->data['is_deal_osk'] && !$this->data['is_deal_sc'] && empty($requestData['TAKEN_ID_DEAL'])) &&
+            (empty($requestData) || empty($requestData['ACT_NUM']) || empty($invoiceData)) /*|| !$isConfirm
             || (!$this->data['payment']['check'] && !$this->data['is_good_company'])*/;
 
         if ( !empty($requestData['DATE_RESULTS']) ) {
@@ -1175,8 +1175,8 @@ class RequestController extends Controller
         } else {
             $this->data['results']['date'] = '--';
         }
-		$this->data['results']['test'] = (!$this->data['is_deal_pr'] && !$this->data['is_deal_osk'] && !$this->data['is_deal_sc'] && empty($requestData['TAKEN_ID_DEAL'])) &&
-			(empty($requestData) || empty($requestData['ACT_NUM']) || empty($invoiceData));
+        $this->data['results']['test'] = (!$this->data['is_deal_pr'] && !$this->data['is_deal_osk'] && !$this->data['is_deal_sc'] && empty($requestData['TAKEN_ID_DEAL'])) &&
+            (empty($requestData) || empty($requestData['ACT_NUM']) || empty($invoiceData));
 
 
         // Завершение испытаний
@@ -1198,7 +1198,7 @@ class RequestController extends Controller
         $this->data['act_complete']['date'] = !empty($actVr['DATE'])? StringHelper::dateRu($actVr['DATE']) : '--';
         $this->data['act_complete']['date_send'] = !empty($actVr['SEND_DATE'])? StringHelper::dateRu($actVr['SEND_DATE']) : 'Не отправлен';
         // Заполнить данные акта возможно только на стадии - Испытания завершины(Работы в лаборатории завершены), т.к могут завершить заявку и не завершить испытание
-		$this->data['act_complete']['is_disable_form'] = !in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 88, 1, 25]) || 0;
+        $this->data['act_complete']['is_disable_form'] = !in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 88, 1, 25]) || 0;
 //		$this->data['act_complete']['is_disable_form'] = !($deal['STAGE_ID'] == 2) || ;
         $this->data['act_complete']['is_disable_mail'] = empty($actVr) || 0;
 
@@ -1259,14 +1259,25 @@ class RequestController extends Controller
 
         // Договор
         $this->data['file']['order']['files'] = [];
-        if ( !empty($dogovorData) ) {
-            $dir  = PROTOCOL_PATH . "archive_dog/{$dogovorData['ID']}/";
+        if (!empty($dogovorData)) {
+            $dir = PROTOCOL_PATH . "archive_dog/{$dogovorData['ID']}/";
             $path = "/protocol_generator/archive_dog/{$dogovorData['ID']}/";
             $files = $request->getFilesFromDir($dir);
 
             $this->data['file']['order']['dir'] = $path;
             foreach ($files as $file) {
-                $this->data['file']['order']['files'][] = $file;
+                $originalFile = $file;
+                $displayFile = $file;
+
+                if (preg_match('/SO_([0-9]+)_/', $file, $matches)) {
+                    $displayFile = str_replace("SO_", "СО № ", $file);
+                    $displayFile = str_replace($matches[1], $dogovorData['ID'], $displayFile);
+                }
+
+                $this->data['file']['order']['files'][] = [
+                    'original' => $originalFile,
+                    'display' => $displayFile
+                ];
             }
         }
 
@@ -1286,14 +1297,14 @@ class RequestController extends Controller
         // Прил. к договору (тз)
         $this->data['file']['tz']['files'] = [];
 //        if ( !empty($proposalData) ) {
-            $dir  = PROTOCOL_PATH . "archive_tz/{$requestData['ID']}/";
-            $path = "/protocol_generator/archive_tz/{$requestData['ID']}/";
-            $files = $request->getFilesFromDir($dir);
+        $dir  = PROTOCOL_PATH . "archive_tz/{$requestData['ID']}/";
+        $path = "/protocol_generator/archive_tz/{$requestData['ID']}/";
+        $files = $request->getFilesFromDir($dir);
 
-            $this->data['file']['tz']['dir'] = $path;
-            foreach ($files as $file) {
-                $this->data['file']['tz']['files'][] = $file;
-            }
+        $this->data['file']['tz']['dir'] = $path;
+        foreach ($files as $file) {
+            $this->data['file']['tz']['files'][] = $file;
+        }
 //        }
 
         // Счет
@@ -1323,15 +1334,15 @@ class RequestController extends Controller
         }
 
         // Фото
-		$this->data['file']['photo']['files'] = [];
-		$dir  = "/home/bitrix/www/photo/{$dealId}/";
-		$path = "/photo/{$dealId}/";
-		$files = $request->getFilesFromDir($dir);
+        $this->data['file']['photo']['files'] = [];
+        $dir  = "/home/bitrix/www/photo/{$dealId}/";
+        $path = "/photo/{$dealId}/";
+        $files = $request->getFilesFromDir($dir);
 
-		$this->data['file']['photo']['dir'] = $path;
-		foreach ($files as $file) {
-			$this->data['file']['photo']['files'][] = $file;
-		}
+        $this->data['file']['photo']['dir'] = $path;
+        foreach ($files as $file) {
+            $this->data['file']['photo']['files'][] = $file;
+        }
 //		$resultModel->pre($this->data['protocol']);
 
         $this->addCSS("/assets/plugins/magnific-popup/magnific-popup.css");
@@ -1359,24 +1370,24 @@ class RequestController extends Controller
         $this->addJs("/assets/js/request-card.js?v={$r}");
 //		$statusModel->pre($requestData['order_type']);
 
-		if (!empty($requestData['TAKEN_ID_DEAL'])) {
+        if (!empty($requestData['TAKEN_ID_DEAL'])) {
             $this->data['status_list'] = $statusModel->getStatusesForDeal($dealId, true);
 
-			$this->view('card_taken');
-		} elseif ($deal['TYPE_ID'] == 7) {
+            $this->view('card_taken');
+        } elseif ($deal['TYPE_ID'] == 7) {
             $this->data['status_list'] = $statusModel->getStatusesForDeal($dealId);
 
-			$this->view('card_pr');
-		} elseif ($requestData['order_type'] == 2) {
+            $this->view('card_pr');
+        } elseif ($requestData['order_type'] == 2) {
             $this->data['status_list'] = $statusModel->getStatusesForDeal($dealId);
 
-			$this->view('card_offerInvoice');
-			die();
-		} else {
+            $this->view('card_offerInvoice');
+            die();
+        } else {
             $this->data['status_list'] = $statusModel->getStatusesForDeal($dealId);
 
-			$this->view('card');
-		}
+            $this->view('card');
+        }
     }
 
 
@@ -1631,7 +1642,7 @@ class RequestController extends Controller
             $this->redirect("/request/list/");
         }
 
-		if ( !in_array($_SESSION['SESS_AUTH']['USER_ID'], [25, 88, 61]) && ($_POST['pay'] <= 0) ) {
+        if ( !in_array($_SESSION['SESS_AUTH']['USER_ID'], [25, 88, 61]) && ($_POST['pay'] <= 0) ) {
             $this->showErrorMessage('Оплата не может быть меньше или равна нулю');
             $this->redirect("/request/card/{$idDeal}");
         }
@@ -1955,25 +1966,25 @@ class RequestController extends Controller
     }
 
     public function dwnImage($dealId)
-	{
-		/** @var  Request $request*/
-		$request = $this->model('Request');
+    {
+        /** @var  Request $request*/
+        $request = $this->model('Request');
 
-		if (isset($_FILES['photo']) && !empty($_FILES['photo'])) {
-			$resultDwnPhoto = $request->savePhoto($_FILES['photo'], $dealId);
-			if (!$resultDwnPhoto['success']) {
-				$this->showErrorMessage($resultDwnPhoto['error']);
-			} else {
-				$this->showSuccessMessage("Файл успешно загружен");
-			}
-		} else {
-			$this->showErrorMessage("Нет файла");
-		}
-		$this->redirect('/request/card/' . $dealId);
-	}
+        if (isset($_FILES['photo']) && !empty($_FILES['photo'])) {
+            $resultDwnPhoto = $request->savePhoto($_FILES['photo'], $dealId);
+            if (!$resultDwnPhoto['success']) {
+                $this->showErrorMessage($resultDwnPhoto['error']);
+            } else {
+                $this->showSuccessMessage("Файл успешно загружен");
+            }
+        } else {
+            $this->showErrorMessage("Нет файла");
+        }
+        $this->redirect('/request/card/' . $dealId);
+    }
 
 
-	public function checkCompanyByInnAjax()
+    public function checkCompanyByInnAjax()
     {
         global $APPLICATION;
 
@@ -1990,22 +2001,22 @@ class RequestController extends Controller
         echo json_encode($company->getCompanyIdByInn(trim($_POST['INN'])));
     }
 
-	public function getCompanyByInnAjax()
-	{
-		global $APPLICATION;
+    public function getCompanyByInnAjax()
+    {
+        global $APPLICATION;
 
-		$APPLICATION->RestartBuffer();
+        $APPLICATION->RestartBuffer();
 
-		/** @var Company $company */
-		$company = $this->model('Company');
+        /** @var Company $company */
+        $company = $this->model('Company');
 
-		if ( empty($_POST['INN']) ) {
-			echo json_encode(false);
-			return;
-		}
+        if ( empty($_POST['INN']) ) {
+            echo json_encode(false);
+            return;
+        }
 
-		echo json_encode($company->getCompanyByInn(trim($_POST['INN'])), JSON_UNESCAPED_UNICODE);
-	}
+        echo json_encode($company->getCompanyByInn(trim($_POST['INN'])), JSON_UNESCAPED_UNICODE);
+    }
 
     public function getCompanyByInnFromBxAjax()
     {

@@ -1102,7 +1102,9 @@
                         <td class="align-top">
                             <?php foreach ($this->data['file']['order']['files'] as $item): ?>
                                 <a target="_blank"
-                                   href="<?= $this->data['file']['order']['dir'] ?><?= $item ?>"><?= $item ?></a><br>
+                                   href="<?= $this->data['file']['order']['dir'] . $item['original'] ?>">
+                                    <?= $item['display'] ?>
+                                </a><br>
                             <?php endforeach; ?>
                         </td>
                         <td class="align-top">
