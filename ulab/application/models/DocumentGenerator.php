@@ -450,22 +450,22 @@ class DocumentGenerator extends Model
             $numberAcc = explode('/', $res_dogovor['NUMBER'])[0];
             $this->DB->Query("UPDATE `DOGOVOR` SET `ACTUAL_VER` ='{$curdateEng}' WHERE `TZ_ID`= {$TZ_ID}");
 
-			$numberAcc = $orderModel->getCurrentAccountNumber();
+            $numberAcc = $orderModel->getCurrentAccountNumber();
 
-			$dataInv = [
-				'DATE' => $this->quoteStr($date),
-				'TZ_ID' => $TZ_ID,
-				'ACTUAL_VER' => $this->quoteStr($curdateEng),
-				'NUMBER' => $this->quoteStr($numberAcc),
-			];
+            $dataInv = [
+                'DATE' => $this->quoteStr($date),
+                'TZ_ID' => $TZ_ID,
+                'ACTUAL_VER' => $this->quoteStr($curdateEng),
+                'NUMBER' => $this->quoteStr($numberAcc),
+            ];
 
-			$this->DB->Insert('INVOICE', $dataInv);
+            $this->DB->Insert('INVOICE', $dataInv);
 
-			$ba_tz = [
-				'ACCOUNT' => $numberAcc,
-			];
+            $ba_tz = [
+                'ACCOUNT' => $numberAcc,
+            ];
 
-			$this->DB->Update('ba_tz', $ba_tz, "where ID_Z = {$dealID}");
+            $this->DB->Update('ba_tz', $ba_tz, "where ID_Z = {$dealID}");
 
             $str_type = 'Обновление Счета-оферты';
         } else {
@@ -527,7 +527,7 @@ class DocumentGenerator extends Model
             $id = $res_deals['ID_CONTRACT'];
 
             if (!empty($res_deals['ID_CONTRACT'])) {
-				$res_dogovor = $this->DB->Query("SELECT * FROM `DOGOVOR` WHERE `ID`= {$res_deals['ID_CONTRACT']}")->Fetch();
+                $res_dogovor = $this->DB->Query("SELECT * FROM `DOGOVOR` WHERE `ID`= {$res_deals['ID_CONTRACT']}")->Fetch();
             }
         }
 
@@ -649,7 +649,7 @@ class DocumentGenerator extends Model
             $day_to_test_note = '';
         }
 
-		$price_nds = $dealInformation['price_discount'] * 1.05;
+        $price_nds = $dealInformation['price_discount'] * 1.05;
 
         //??
         $str = $dealInformation['is_nds'] ? StringHelper::num2str($price_nds) : StringHelper::num2str($dealInformation['price_discount']);
@@ -711,7 +711,7 @@ class DocumentGenerator extends Model
             'Email' => 'E-mail: ' . $companyInformation['RQ_FIRST_NAME'],
             'oStroit' => $dealInformation['OBJECT'],
             'dTest' => $current_day,
-			'dStart' => date('d.m.Y', strtotime($dealInformation['day_start'])),
+            'dStart' => date('d.m.Y', strtotime($dealInformation['day_start'])),
             'DAY_TO_TEST_TEXT' => $day_to_test_text,
             'DAY_TO_TEST_NOTE' => $day_to_test_note,
             'dProbe' => ($dealInformation['DATE_ACT'] ? date("d.m.Y", strtotime($dealInformation['DATE_ACT'])) : '-'),
@@ -720,7 +720,7 @@ class DocumentGenerator extends Model
             'curDateEn' => $curdateEng,
             'SUM' => number_format($dealInformation['price_discount'], 2, ',', ' '),
             'SUMr' => $dealInformation['price_ru'],
-			'nds' => $dealInformation['is_nds'],
+            'nds' => $dealInformation['is_nds'],
             'NUM_REQUEST' => !empty($str_num_request) ? 'ПО ЗАЯВКЕ ' . $str_num_request : '',
             'CLIENT_NAME' => $companyInformation['NAME'],
             'COMMENT_TZ' => !empty($dealInformation['COMMENT_TZ']) ? $dealInformation['COMMENT_TZ'] : '',
@@ -739,7 +739,7 @@ class DocumentGenerator extends Model
 
         $arrGost = $gostModel->getGostMaterialByDealID($dealID);
 
-        $this->invoiceOfferDocument($TZInformation, $arrGost, $dealID);
+        $this->invoiceOfferDocument($TZInformation, $arrGost, $dealID, $dealInformation);
     }
 
     /**
@@ -867,7 +867,7 @@ class DocumentGenerator extends Model
 
                 }
             }
-            
+
             if (isset($arrReq['requests']) && !empty($check_true) && $check_true == 1 && !empty($nember_account_1c)) {
 
                 array_push($arrReq['requests'], $arr_data_1c);
@@ -880,13 +880,13 @@ class DocumentGenerator extends Model
 
             if (!empty($nember_account_1c)) {
                 array_push($arrReq['requests'], $arr_data_1c);
-                
+
                 $res_update_requests_for_1c = $this->DB->Query("UPDATE `REQUESTS_FOR_1C` SET `REQ`='" . $this->DB->ForSql(serialize($arrReq)) . "' WHERE `ID` = 1");
             }
         }
-        
+
         //работа с 1С. Конец
-        
+
         $this->DB->Query("UPDATE `ba_tz` SET `ACCOUNT` = " . (int)$nember_account_1c . " WHERE `ID`=" . (int)$TZ_ID);
 
         $this->DB->Query("UPDATE `INVOICE` SET `NUMBER` = " . (int)$nember_account_1c . " WHERE `TZ_ID`=" . (int)$TZ_ID);
@@ -904,7 +904,7 @@ class DocumentGenerator extends Model
 
         $historyModel->addHistory($history);
 
-		$price_nds = $dealInformation['price_discount'] * 1.05;
+        $price_nds = $dealInformation['price_discount'] * 1.05;
 
         $price_discount = $dealInformation['price_discount'];
 
@@ -1060,7 +1060,7 @@ class DocumentGenerator extends Model
      * @throws \PhpOffice\PhpWord\Exception\CopyFileException
      * @throws \PhpOffice\PhpWord\Exception\CreateTemporaryFileException
      */
-    public function invoiceOfferDocument($info, $arrGost, $dealId)
+    public function invoiceOfferDocument($info, $arrGost, $dealId, $dealInfo)
     {
         $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/OfferInvoice.docx';
 
@@ -1069,47 +1069,160 @@ class DocumentGenerator extends Model
         $result = [];
 //        $this->pre($arrGost);
         foreach ($arrGost as $key => $val) {
-			if (!empty($val['group_id'])) {
-				$result[$val['mtr_id']]['material_name'] = $val['material_name'];
-				$result[$val['mtr_id']]['group'] = $val['group_id'];
-				$result[$val['mtr_id']]['material_id'] = $val['material_id'];
-				$result[$val['mtr_id']]['nfp'] = $val['name_for_protocol'];
-				$result[$val['mtr_id']]['gosts'][] = [
-					'method_name' => $val['method_name'],
-					'gost_name' => $val['gost_name'],
-					'price' => $val['price'],
-					'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-					'sum' => $val['sum'],
-					'amount' => $val['amount'],
-				];
-				$result[$val['mtr_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
-			} elseif (!empty($val['name_for_protocol'])) {
-				$result[$val['mtr_id']]['material_name'] = $val['material_name'];
-				$result[$val['mtr_id']]['material_id'] = $val['material_id'];
-				$result[$val['mtr_id']]['nfp'] = $val['name_for_protocol'];
-				$result[$val['mtr_id']]['gosts'][] = [
-					'method_name' => $val['method_name'],
-					'gost_name' => $val['gost_name'],
-					'price' => $val['price'],
-					'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-					'sum' => $val['sum'],
-					'amount' => $val['amount'],
-				];
-				$result[$val['mtr_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
-			} else {
-				$result[$val['material_id']]['material_name'] = $val['material_name'];
-				$result[$val['material_id']]['material_id'] = $val['material_id'];
-				$result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
-				$result[$val['material_id']]['gosts'][] = [
-					'method_name' => $val['method_name'],
-					'gost_name' => $val['gost_name'],
-					'price' => $val['price'],
-					'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-					'sum' => $val['sum'],
-					'amount' => $val['amount'],
-				];
-				$result[$val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
-			}
+            if($dealInfo['group_type'] == 1 || !$dealInfo['group_type']) {
+                $result[$val['material_id']]['material_name'] = $val['material_name'];
+                $result[$val['material_id']]['material_id'] = $val['material_id'];
+                $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
+
+                if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'])) {
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                }else {
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                        'method_name' => $val['method_name'],
+                        'gost_name' => $val['gost_name'],
+                        'price' => $val['price'],
+                        'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
+                        'sum' => $val['sum'],
+                        'amount' => $val['amount'],
+                    ];
+                }
+
+                $result[$val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+            }else if($dealInfo['group_type'] == 2) {
+                $result[$val['name_for_protocol']]['material_name'] = $val['name_for_protocol'];
+                $result[$val['name_for_protocol']]['material_id'] = $val['material_id'];
+                $result[$val['name_for_protocol']]['nfp'] = $val['name_for_protocol'];
+                $result[$val['name_for_protocol']]['is_only_name_for_protocol'] = 1;
+
+                if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol']]['gosts'])) {
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                }else {
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                        'method_name' => $val['method_name'],
+                        'gost_name' => $val['gost_name'],
+                        'price' => $val['price'],
+                        'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
+                        'sum' => $val['sum'],
+                        'amount' => $val['amount'],
+                    ];
+                }
+
+                $result[$val['name_for_protocol']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+            }else if($dealInfo['group_type'] == 3) {
+                $result[$val['name_for_protocol'] . $val['material_id']]['material_name'] = $val['material_name'] . " ({$val['name_for_protocol']})";
+                $result[$val['name_for_protocol'] . $val['material_id']]['material_id'] = $val['material_id'];
+                $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
+                $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
+
+                if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                }else {
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                        'method_name' => $val['method_name'],
+                        'gost_name' => $val['gost_name'],
+                        'price' => $val['price'],
+                        'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
+                        'sum' => $val['sum'],
+                        'amount' => $val['amount'],
+                    ];
+                }
+
+                $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+            }else if($dealInfo['group_type'] == 4){
+                if(!$val['group_id']) {
+                    $result[$val['material_id']]['material_name'] = $val['material_name'];
+                    $result[$val['material_id']]['material_id'] = $val['material_id'];
+                    $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
+
+                    if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'])) {
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    }else {
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                            'method_name' => $val['method_name'],
+                            'gost_name' => $val['gost_name'],
+                            'price' => $val['price'],
+                            'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
+                            'sum' => $val['sum'],
+                            'amount' => $val['amount'],
+                        ];
+                    }
+
+                    $result[$val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+                }else {
+                    $result[$val['group_id']]['material_name'] = $val['material_name']; //  . " ({$val['group']})"
+                    $result[$val['group_id']]['material_id'] = $val['material_id'];
+                    $result[$val['group_id']]['nfp'] = $val['name_for_protocol'];
+                    $result[$val['group_id']]['group'] = $val['group_id'];
+                    $result[$val['group_id']]['group_name'] = $val['group'];
+
+                    if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['group_id']]['gosts'])) {
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    }else {
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                            'method_name' => $val['method_name'],
+                            'gost_name' => $val['gost_name'],
+                            'price' => $val['price'],
+                            'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
+                            'sum' => $val['sum'],
+                            'amount' => $val['amount'],
+                        ];
+                    }
+
+                    $result[$val['group_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+                }
+
+
+            }else {
+                if(!$val['group_id']) {
+                    $result[$val['name_for_protocol'] . $val['material_id']]['material_name'] = $val['material_name'] . ($val['name_for_protocol'] ? " ({$val['name_for_protocol']})" : "");
+                    $result[$val['name_for_protocol'] . $val['material_id']]['material_id'] = $val['material_id'];
+                    $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
+                    $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
+
+                    if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
+                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    }else {
+                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                            'method_name' => $val['method_name'],
+                            'gost_name' => $val['gost_name'],
+                            'price' => $val['price'],
+                            'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
+                            'sum' => $val['sum'],
+                            'amount' => $val['amount'],
+                        ];
+                    }
+
+                    $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+                }else {
+                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['material_name'] = $val['material_name'] . ($val['name_for_protocol'] ? " ({$val['name_for_protocol']})" : ""); //  . " ({$val['group']})"
+                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['material_id'] = $val['material_id'];
+                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['nfp'] = $val['name_for_protocol'];
+                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group'] = $val['group_id'];
+                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group_name'] = $val['group'];
+
+                    if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'])) {
+                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    }else {
+                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                            'method_name' => $val['method_name'],
+                            'gost_name' => $val['gost_name'],
+                            'price' => $val['price'],
+                            'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
+                            'sum' => $val['sum'],
+                            'amount' => $val['amount'],
+                        ];
+                    }
+
+                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+                }
+            }
             $countM[] = $val['method_id'];
         }
 
@@ -1135,18 +1248,18 @@ class DocumentGenerator extends Model
         $cellVCentered = array('valign' => 'center');
 
 //		$width = 9250;
-		$width = 10250;
-		$width1 = '100%';
+        $width = 10250;
+        $width1 = '100%';
 
-		if($info['nds']) {
-			$count = 7;
-			$spanCount = 7;
-		}else {
-			$count = 6;
-			$spanCount = 6;
-		}
+        if($info['nds']) {
+            $count = 7;
+            $spanCount = 7;
+        }else {
+            $count = 6;
+            $spanCount = 6;
+        }
 
-		$columnWidth = $width / $count;
+        $columnWidth = $width / $count;
 
 //        $width = 10250;
         $width1 = '100%';
@@ -1165,45 +1278,45 @@ class DocumentGenerator extends Model
         $table->addCell(self::centimeterSizeToTwips(1.74), $cellRowSpan)->addText('Стоимость за испытание' . ($info['nds'] ? ' с учетом НДС (5%)' : '') . ', руб.', array('size' => 10, 5, 'bold' => true, 'name' => 'Times New Roman'), $cellHCentered);
         $i = 1;
         $sumTotal = 0;
-		$mat_id = '';
-		$group_id = '';
-		$nfp_id = '';
+        $mat_id = '';
+        $group_id = '';
+        $nfp_id = '';
 //		$this->pre($result, true);
         foreach ($result as $itemMater) {
-        	if ($itemMater['group']) {
-				if ($group_id != $itemMater['group']) {
-					if ($itemMater['is_only_name_for_protocol'] == 1) {
-						$obj = $itemMater['nfp'];
-					} else {
-						$obj = $itemMater['material_name'];
-					}
-					$table->addRow(400);
-					$table->addCell($columnWidth, $info['nds'] ? $cellColSpan7 : $cellColSpan6)->addText(strtoupper($obj), array('size' => 10, 'bold' => true, 'name' => 'Times New Roman'), $cellAll1Centered);
-					$group_id = $itemMater['group'];
-				}
-			} elseif ($itemMater['nfp']) {
-				if ($nfp_id != $itemMater['nfp']) {
-					if ($itemMater['is_only_name_for_protocol'] == 1) {
-						$obj = $itemMater['nfp'];
-					} else {
-						$obj = $itemMater['material_name'];
-					}
-					$table->addRow(400);
-					$table->addCell($columnWidth, $info['nds'] ? $cellColSpan7 : $cellColSpan6)->addText(strtoupper($obj), array('size' => 10, 'bold' => true, 'name' => 'Times New Roman'), $cellAll1Centered);
-					$nfp_id = $itemMater['nfp'];
-				}
-			} else {
-				if ($mat_id != $itemMater['material_id']) {
-					if ($itemMater['is_only_name_for_protocol'] == 1) {
-						$obj = $itemMater['nfp'];
-					} else {
-						$obj = $itemMater['material_name'];
-					}
-					$table->addRow(400);
-					$table->addCell($columnWidth, $info['nds'] ? $cellColSpan7 : $cellColSpan6)->addText(strtoupper($obj), array('size' => 10, 'bold' => true, 'name' => 'Times New Roman'), $cellAll1Centered);
-					$mat_id = $itemMater['material_id'];
-				}
-			}
+            if ($itemMater['group']) {
+                if ($group_id != $itemMater['group']) {
+                    if ($itemMater['is_only_name_for_protocol'] == 1) {
+                        $obj = $itemMater['nfp'];
+                    } else {
+                        $obj = $itemMater['material_name'];
+                    }
+                    $table->addRow(400);
+                    $table->addCell($columnWidth, $info['nds'] ? $cellColSpan7 : $cellColSpan6)->addText(strtoupper($obj), array('size' => 10, 'bold' => true, 'name' => 'Times New Roman'), $cellAll1Centered);
+                    $group_id = $itemMater['group'];
+                }
+            } elseif ($itemMater['nfp']) {
+                if ($nfp_id != $itemMater['nfp']) {
+                    if ($itemMater['is_only_name_for_protocol'] == 1) {
+                        $obj = $itemMater['nfp'];
+                    } else {
+                        $obj = $itemMater['material_name'];
+                    }
+                    $table->addRow(400);
+                    $table->addCell($columnWidth, $info['nds'] ? $cellColSpan7 : $cellColSpan6)->addText(strtoupper($obj), array('size' => 10, 'bold' => true, 'name' => 'Times New Roman'), $cellAll1Centered);
+                    $nfp_id = $itemMater['nfp'];
+                }
+            } else {
+                if ($mat_id != $itemMater['material_id']) {
+                    if ($itemMater['is_only_name_for_protocol'] == 1) {
+                        $obj = $itemMater['nfp'];
+                    } else {
+                        $obj = $itemMater['material_name'];
+                    }
+                    $table->addRow(400);
+                    $table->addCell($columnWidth, $info['nds'] ? $cellColSpan7 : $cellColSpan6)->addText(strtoupper($obj), array('size' => 10, 'bold' => true, 'name' => 'Times New Roman'), $cellAll1Centered);
+                    $mat_id = $itemMater['material_id'];
+                }
+            }
             foreach ($itemMater['gosts'] as $k => $value) {
                 $priceNds = $value['price'] * .05;
                 $table->addRow();
@@ -1218,9 +1331,9 @@ class DocumentGenerator extends Model
                 $table->addCell(self::centimeterSizeToTwips(2.5))->addText($value['gost_name'], array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
                 $table->addCell(self::centimeterSizeToTwips(2))->addText($value['tech_condition'], array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
                 $table->addCell(self::centimeterSizeToTwips(2))->addText(number_format($value['price'], 2, ',', ' '), array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
-				if ($info['nds']) {
-					$table->addCell(self::centimeterSizeToTwips(2.27))->addText(number_format($priceNds + $value['price'],2, ',', ' '), array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
-				}
+                if ($info['nds']) {
+                    $table->addCell(self::centimeterSizeToTwips(2.27))->addText(number_format($priceNds + $value['price'],2, ',', ' '), array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
+                }
                 $table->addCell(self::centimeterSizeToTwips(2))->addText($value['amount'], array('size' => 10, 'name' => 'Times New Roman'), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(1.74))->addText(number_format($info['nds'] ? $value['sum'] * 1.05 : $value['sum'],2, ',', ' '), array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
             }
@@ -1353,9 +1466,9 @@ class DocumentGenerator extends Model
         foreach ($cipherArray as $key => $value) {
             for ($i = 0; $i < count($material_probe); $i++) {
 
-				$allProbeInProtocol .= $material_probe[$i] . ((count($value) - (int)$i) == 1 ? "" : ", ");
-			}
-			$superProbe = implode(', ',$material_probe);
+                $allProbeInProtocol .= $material_probe[$i] . ((count($value) - (int)$i) == 1 ? "" : ", ");
+            }
+            $superProbe = implode(', ',$material_probe);
 //            $number_probe = $count_probe_str . $allProbeInProtocol;
             $number_probe = $count_probe_str . $superProbe;
         }
@@ -1401,7 +1514,7 @@ class DocumentGenerator extends Model
         $order111 = array("\r\n", "\n", "\r");
         $replace111 = '<w:br/>';
         //Таблица информации в протокол
-		$comp = !$protocol['NO_COMPLIANCE'] ?  "– заключение о соответствии принято на основании документа «Правила принятия решений в ИЦ ООО «УралНИИстром»;" : '';
+        $comp = !$protocol['NO_COMPLIANCE'] ?  "– заключение о соответствии принято на основании документа «Правила принятия решений в ИЦ ООО «УралНИИстром»;" : '';
 //		$this->pre($protocol['NO_COMPLIANCE']);
 
         $verifyText = '';
@@ -1412,13 +1525,13 @@ class DocumentGenerator extends Model
             $verifyText = count($verify) > 1 ? 'Исполнители' : 'Исполнитель';
         }
 
-		$protocolInformation = [
+        $protocolInformation = [
             'protocol_type' => htmlspecialchars($protocol['PROTOCOL_TYPE']),
             'tz_id' => htmlspecialchars($protocol['ID_TZ']),
             'protocolYear' => htmlspecialchars(date('Y', strtotime($protocol['DATE']))),
             'id' => htmlspecialchars($protocolID),
             'curdate' => htmlspecialchars($curdate),
-			'comp' => htmlspecialchars($comp),
+            'comp' => htmlspecialchars($comp),
             'number' => htmlspecialchars($protocol['NUMBER']),
             'nProtocol' => htmlspecialchars($protocol['NUMBER_AND_YEAR']),
             'A' => ($protocol['IN_ATTESTAT_DIAPASON'] ? 'A' : ''),
@@ -1430,12 +1543,12 @@ class DocumentGenerator extends Model
             'nZakazchikFull' => htmlspecialchars($companyInformation['RQ_COMPANY_FULL_NAME']),
             'innZakazchik' => htmlspecialchars($companyInformation['RQ_INN']),
             'ogrnZakazchik' => htmlspecialchars($companyInformation['RQ_OGRN']),
-			'dealNum' => htmlspecialchars($requestNum),
+            'dealNum' => htmlspecialchars($requestNum),
             'aZakazchik' => htmlspecialchars($nInfo),
             'header' => htmlspecialchars($header['short_name']),
             'work_position' => htmlspecialchars($header['work_position']),
 //			'date_sign' => '111',
-			'date_sign' => '${date_sign}',
+            'date_sign' => '${date_sign}',
             'dProbe' => $dealInformation['DATE_ACT'] ? date("d.m.Y", strtotime($dealInformation['DATE_ACT'])) : '',
             'nProbe_reg' => htmlspecialchars($dealInformation['NUM_ACT_TABLE']),
             'oStroit' => !empty($protocol['OBJECT']) ? htmlspecialchars($protocol['OBJECT']) : '',
@@ -1496,8 +1609,8 @@ class DocumentGenerator extends Model
             if ($protocolID == 6179) {
                 $object = $val['name_for_protocol'] . ' (' . $val['cipher'] . ')';
             } elseif ($protocol['DEAL_ID'] == 14830){
-				$object = $val['material_name'] . ' (' . $val['cipher'] . ')';
-			}
+                $object = $val['material_name'] . ' (' . $val['cipher'] . ')';
+            }
             $count_val = 0;
             foreach ($val['gosts']['method'] as $key => $method) {
 
@@ -2186,16 +2299,16 @@ class DocumentGenerator extends Model
         $tableAllResult = [];
         $protocolShort = $protocolInformation['protocol_type'] == 34 || $protocolInformation['protocol_type'] == 33;
 
-		$yearProtocol = substr($protocolInformation['protocolYear'],-2);
-		$numDeal = str_replace('/', '.', $protocolInformation['dealNum']);
-		$att = !empty($protocolInformation['Attestat']) ? ' С' : '';
-		$nameProtocol = "ПИ {$protocolInformation['number']}.{$yearProtocol}{$att} {$numDeal}";
+        $yearProtocol = substr($protocolInformation['protocolYear'],-2);
+        $numDeal = str_replace('/', '.', $protocolInformation['dealNum']);
+        $att = !empty($protocolInformation['Attestat']) ? ' С' : '';
+        $nameProtocol = "ПИ {$protocolInformation['number']}.{$yearProtocol}{$att} {$numDeal}";
 
         if ($protocolInformation['protocol_type'] == 33) { // упрощенный
             // шаблон упрощенного протокола
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolShort.docx';
-			unset($protocolInformation['work_position']);
-			unset($protocolInformation['header']);
+            unset($protocolInformation['work_position']);
+            unset($protocolInformation['header']);
 
             $file = new Bitrix\Main\IO\File($template_doc);
 
@@ -2220,12 +2333,12 @@ class DocumentGenerator extends Model
             $result = $document->process();
             $content = $document->getContent();
         } elseif ($protocolInformation['protocol_type'] == 34) {
-			$template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolShort2.docx';
+            $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolShort2.docx';
 
             unset($protocolInformation['work_position']);
             unset($protocolInformation['header']);
 
-		} elseif ($protocolInformation['protocol_type'] == 1) { // стандартный с ЭЦП
+        } elseif ($protocolInformation['protocol_type'] == 1) { // стандартный с ЭЦП
             // шаблон протокола с эцп
             if($protocolInformation['tz_id'] == 15514) {
                 $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolStandartECP1.docx';
@@ -3149,19 +3262,19 @@ class DocumentGenerator extends Model
                     $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Result'], array('size' => 10), $cellAllCentered);
                 }
             }
-			if (!empty($protocolInformation['dopInfo1'])) {
-				$table_sred->addRow();
+            if (!empty($protocolInformation['dopInfo1'])) {
+                $table_sred->addRow();
 //			$table_result->addCell($results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-				$table_sred->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan10 : $cellColSpan9)
+                $table_sred->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan10 : $cellColSpan9)
 //				->addText(trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>'. "\n", htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
 //				->addText(trim(str_replace(["\r\n", "\n", "\r", '<w:br/><w:br/>'], '<w:br/>', htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
-					->addText('Примечание:<w:br/>' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
-			}
+                    ->addText('Примечание:<w:br/>' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
+            }
         }
 
         //Таблица результатов
         if ($protocolShort) {
-        	//$this->pre($results);
+            //$this->pre($results);
             if(!empty($tableData['sred_only'])) {
                 $section = $phpWord->addSection();
                 $table_result = $section->addTable($styleTable);
@@ -3733,7 +3846,7 @@ class DocumentGenerator extends Model
             }
             $numTablePre[] = $numTable;
             $numTable++;
-			$addTableName = 1;
+            $addTableName = 1;
 
             foreach ($gradationRepl as $k => $tableDataItem) {
                 $tableName = 'Таблица А.' . $addTableName;
@@ -3744,7 +3857,7 @@ class DocumentGenerator extends Model
                     'plot' => $plotBlocks[$k]['plot_name']??'',
                 ];
 
-				$addTableName++;
+                $addTableName++;
             }
         }
 
@@ -3759,14 +3872,14 @@ class DocumentGenerator extends Model
             ];
         }
 
-			if (!$results['no_compliance']) {
-				$tab4[] = ['tab4' => '– заключение о соответствии принято на основании документа «Правила принятия решений в ИЦ ООО «УралНИИстром»;'];
-			}
-			if ($protocolInformation['OtborProb'] != '') {
-				$tab4[] = ['tab4' => '– пробы отобраны и доставлены в ИЦ заказчиком;'];
-			}
-			$tab4[] = ['tab4' => '*– информация предоставлена Заказчиком.'];
-			$template->cloneRowAndSetValues('tab4', $tab4);
+        if (!$results['no_compliance']) {
+            $tab4[] = ['tab4' => '– заключение о соответствии принято на основании документа «Правила принятия решений в ИЦ ООО «УралНИИстром»;'];
+        }
+        if ($protocolInformation['OtborProb'] != '') {
+            $tab4[] = ['tab4' => '– пробы отобраны и доставлены в ИЦ заказчиком;'];
+        }
+        $tab4[] = ['tab4' => '*– информация предоставлена Заказчиком.'];
+        $template->cloneRowAndSetValues('tab4', $tab4);
 
 
         $protocolInformation['numTabStr'] = implode(', ', $numTablePre);
@@ -4033,9 +4146,9 @@ class DocumentGenerator extends Model
         $template->setComplexBlock('table_info_short', $table_information_short);
         $template->setValues($protocolInformation);
 //		$template->setComplexBlock('tableVeryfy', $table_verify);
-		if (in_array($protocolInformation['protocol_type'], [1,33])) {
-			$template->cloneRowAndSetValues('WorkPos', $varify);
-		}
+        if (in_array($protocolInformation['protocol_type'], [1,33])) {
+            $template->cloneRowAndSetValues('WorkPos', $varify);
+        }
         $protocolInformation['resTables'] = "приведены в таблице(ах) {$protocolInformation['numTabStr']}";
         $template->setValues($protocolInformation);
 
@@ -4349,7 +4462,7 @@ class DocumentGenerator extends Model
         foreach ($result as $itemMater) {
             $table->addRow(600);
             $table->addCell('auto', $info['nds'] ? $cellColSpan8 : $cellColSpan6)->addText(strtoupper($itemMater['material_name']), array('size' => 10, 5, 'bold' => true), $cellHCentered);
-            
+
             foreach ($itemMater['gosts'] as $k => $value) {
 
                 $table->addRow();
@@ -4369,24 +4482,24 @@ class DocumentGenerator extends Model
         $table->addRow(100);
         $table->addCell('auto', array('gridSpan' => $spanCount + 1, 'valign' => 'center', 'borderLeftSize' => 0, 'borderRightSize' => 0, 'borderBottomSize' => 0, 'borderColor' => 'FFFFFF'))->addText('', array('size' => 10), $cellHRight);
 
-		if ($info['nds'] || $dealInfo['DISCOUNT']) {
-			$table->addRow();
-			$table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText('Стоимость услуг (работ)', array('size' => 10), $cellHRight);
-			$table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText(number_format((float)$dealInfo['PRICE_FL'], 2, ',', ' '), array('size' => 10), $cellHRight);
-		}
+        if ($info['nds'] || $dealInfo['DISCOUNT']) {
+            $table->addRow();
+            $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText('Стоимость услуг (работ)', array('size' => 10), $cellHRight);
+            $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText(number_format((float)$dealInfo['PRICE_FL'], 2, ',', ' '), array('size' => 10), $cellHRight);
+        }
         if($dealInfo['DISCOUNT']) {
             $table->addRow();
             $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText("Стоимость услуг (работ) с учетом скидки {$dealInfo['DISCOUNT']} %", array('size' => 10), $cellHRight);
             $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText(number_format((float)explode(' ', $dealInfo['price_ru'])[0], 2, ',', ' '), array('size' => 10), $cellHRight);
         }
-		if ($info['nds']) {
-			$table->addRow();
-			$table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText('Сумма НДС (5%)', array('size' => 10), $cellHRight);
-			$table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText(number_format($dealInfo['price_discount'] * .05,2, ',', ' '), array('size' => 10), $cellHRight);
-		}
-			$table->addRow();
-			$table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText('Итоговая стоимость услуг(работ)' . ($info['nds'] ?' с учетом НДС (5%)' : ''), array('size' => 10, 'bold' => true), $cellHRight);
-			$table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText($info['nds'] ? number_format($dealInfo['price_discount'] * 1.05,2, ',', ' ') : $dealInfo['price_discount'] . ' руб.', array('size' => 10, 'bold' => true), $cellHRight);
+        if ($info['nds']) {
+            $table->addRow();
+            $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText('Сумма НДС (5%)', array('size' => 10), $cellHRight);
+            $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText(number_format($dealInfo['price_discount'] * .05,2, ',', ' '), array('size' => 10), $cellHRight);
+        }
+        $table->addRow();
+        $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText('Итоговая стоимость услуг(работ)' . ($info['nds'] ?' с учетом НДС (5%)' : ''), array('size' => 10, 'bold' => true), $cellHRight);
+        $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText($info['nds'] ? number_format($dealInfo['price_discount'] * 1.05,2, ',', ' ') : $dealInfo['price_discount'] . ' руб.', array('size' => 10, 'bold' => true), $cellHRight);
 
         $this->generateDocumentWithTable($table, $info, $template_doc, $type);
 
@@ -4648,9 +4761,9 @@ class DocumentGenerator extends Model
         $cellColSpan3 = array('gridSpan' => 3, 'valign' => 'center');
         $cellColSpan4 = array('gridSpan' => 4, 'valign' => 'center');
         $cellColSpan6 = array('gridSpan' => 6, 'valign' => 'center');
-		$cellColSpan9 = array('gridSpan' => 9, 'valign' => 'center');
-		$cellColSpan8 = array('gridSpan' => 8, 'valign' => 'center');
-		$cellColSpan7 = array('gridSpan' => 7, 'valign' => 'center');
+        $cellColSpan9 = array('gridSpan' => 9, 'valign' => 'center');
+        $cellColSpan8 = array('gridSpan' => 8, 'valign' => 'center');
+        $cellColSpan7 = array('gridSpan' => 7, 'valign' => 'center');
 
         $cellHCentered = array('align' => 'center');
         $cellHRight = array('align' => 'right', 'valign' => 'center');
@@ -4678,10 +4791,10 @@ class DocumentGenerator extends Model
             $additionalPx += 2.25;
         }
 
-		$columnWidth = $width / $count;
-		$mat_id = '';
+        $columnWidth = $width / $count;
+        $mat_id = '';
         $nfp_id = '';
-		$group_id = '';
+        $group_id = '';
 
 //        $this->pre($dealID);
 
@@ -4829,7 +4942,7 @@ class DocumentGenerator extends Model
 
 
 
-		$this->generateDocumentWithTable($table, $info, $template_doc, $type);
+        $this->generateDocumentWithTable($table, $info, $template_doc, $type);
     }
 
     /**
@@ -5232,12 +5345,12 @@ class DocumentGenerator extends Model
 
     }
 
-	/**
-	 * @param $year
-	 * @param $type
-	 * @param null $oa
-	 * @param null $month
-	 */
+    /**
+     * @param $year
+     * @param $type
+     * @param null $oa
+     * @param null $month
+     */
     public function VerificationGraph($year, $type, $oa = null, $month = null)
     {
         $oborudModel = new Oborud();
@@ -5333,69 +5446,69 @@ class DocumentGenerator extends Model
     }
 
     /**
-	 * @param $year
-	 * @param $type
-	 * @param null $oa
-	 * @param null $month
-	 */
+     * @param $year
+     * @param $type
+     * @param null $oa
+     * @param null $month
+     */
     public function InventoryList($inform, $oa = '0')
     {
         $oborudModel = new Oborud();
 //		$spreadsheet = new Spreadsheet();
-		$pathDoc = $_SERVER['DOCUMENT_ROOT'] . '/testBD/inventoryList.docx';
-		$fileDoc = $_SERVER['DOCUMENT_ROOT'] . '/testBD/inventoryListDoc.docx';
+        $pathDoc = $_SERVER['DOCUMENT_ROOT'] . '/testBD/inventoryList.docx';
+        $fileDoc = $_SERVER['DOCUMENT_ROOT'] . '/testBD/inventoryListDoc.docx';
 
 
-		$styleTable = array('borderSize' => 3, 'cellMarginLeft' => 0, 'cellMarginRight' => 0, 'borderColor' => '000000', 'leftFromText' => 0, 'rightFromText' => 0, 'bottomFromText' => 0);
-		$cellRowSpan = array('vMerge' => 'restart', 'valign' => 'center');
-		$cellRowContinue = array('vMerge' => 'continue');
-		$cellColSpan2 = array('gridSpan' => 2, 'valign' => 'center');
-		$cellColSpan3 = array('gridSpan' => 3, 'valign' => 'center');
-		$cellColSpan4 = array('gridSpan' => 4, 'valign' => 'center');
-		$cellColSpan6 = array('gridSpan' => 6, 'valign' => 'center');
-		$cellColSpan5 = array('gridSpan' => 5, 'valign' => 'center');
-		$cellColSpan8 = array('gridSpan' => 8, 'valign' => 'center');
-		$cellColSpan9 = array('gridSpan' => 9, 'valign' => 'center');
-		$FontStyle = ['size' => 10,
-			'name' => 'Times New Roman'
-		];
-		$FontStyleTitle = ['size' => 10,
-			'name' => 'Times New Roman',
-			'bold' => true
-		];
-		$paragraphStyle = [
-			'spaceAfter' => 0,
-			'spaceBefore' => 0,
-			'space' => ['after' => 0],
-			'spacing' => 10,
-			'lineHeight' => 1,
-			'align' => 'center',
-			'indentation' => ['left' => 0, 'right' => 0]
-		];
-		$paragraphStyleText = [
-			'indentation' => ['left' => 700]
-		];
-		$paragraphStyleText1 = [
-			'indentation' => ['left' => 825]
-		];
+        $styleTable = array('borderSize' => 3, 'cellMarginLeft' => 0, 'cellMarginRight' => 0, 'borderColor' => '000000', 'leftFromText' => 0, 'rightFromText' => 0, 'bottomFromText' => 0);
+        $cellRowSpan = array('vMerge' => 'restart', 'valign' => 'center');
+        $cellRowContinue = array('vMerge' => 'continue');
+        $cellColSpan2 = array('gridSpan' => 2, 'valign' => 'center');
+        $cellColSpan3 = array('gridSpan' => 3, 'valign' => 'center');
+        $cellColSpan4 = array('gridSpan' => 4, 'valign' => 'center');
+        $cellColSpan6 = array('gridSpan' => 6, 'valign' => 'center');
+        $cellColSpan5 = array('gridSpan' => 5, 'valign' => 'center');
+        $cellColSpan8 = array('gridSpan' => 8, 'valign' => 'center');
+        $cellColSpan9 = array('gridSpan' => 9, 'valign' => 'center');
+        $FontStyle = ['size' => 10,
+            'name' => 'Times New Roman'
+        ];
+        $FontStyleTitle = ['size' => 10,
+            'name' => 'Times New Roman',
+            'bold' => true
+        ];
+        $paragraphStyle = [
+            'spaceAfter' => 0,
+            'spaceBefore' => 0,
+            'space' => ['after' => 0],
+            'spacing' => 10,
+            'lineHeight' => 1,
+            'align' => 'center',
+            'indentation' => ['left' => 0, 'right' => 0]
+        ];
+        $paragraphStyleText = [
+            'indentation' => ['left' => 700]
+        ];
+        $paragraphStyleText1 = [
+            'indentation' => ['left' => 825]
+        ];
 
-		$cellHCentered = array('align' => 'center');
-		$cellAllCentered = array('align' => 'center', 'valign' => 'center');
-		$cellVCentered = array('valign' => 'center');
+        $cellHCentered = array('align' => 'center');
+        $cellAllCentered = array('align' => 'center', 'valign' => 'center');
+        $cellVCentered = array('valign' => 'center');
 
-		$phpWord = new \PhpOffice\PhpWord\PhpWord();
-		$template = new \PhpOffice\PhpWord\Template($pathDoc);
+        $phpWord = new \PhpOffice\PhpWord\PhpWord();
+        $template = new \PhpOffice\PhpWord\Template($pathDoc);
 
         $result = [];
         $k = 1;
 
         $info = [
-        	'date_inv' => date('d.m.Y', strtotime($inform['dateInv'])),
-        	'dateStart' => date('d.m.Y', strtotime($inform['dateInvStart'])),
-        	'directive_date' => date('d.m.Y', strtotime($inform['directive_date'])),
-        	'directive' => $inform['directive'],
-			'date' => date('d.m.Y')
-		];
+            'date_inv' => date('d.m.Y', strtotime($inform['dateInv'])),
+            'dateStart' => date('d.m.Y', strtotime($inform['dateInvStart'])),
+            'directive_date' => date('d.m.Y', strtotime($inform['directive_date'])),
+            'directive' => $inform['directive'],
+            'date' => date('d.m.Y')
+        ];
 
         $in_oa = $oa == 1 ? 'and bo.IN_AREA = 1' : '';
 
@@ -5410,49 +5523,49 @@ class DocumentGenerator extends Model
 										LONG_STORAGE = 0 and bo.place_of_installation_or_storage != '' {$in_oa} 
 										and bo.is_vagon = 0
  										ORDER BY `place_of_installation_or_storage`");
-$i = 1;
-		while ($row = $res->fetch()) {
-			$result[$row['lab_id']]['lab_name'] = $row['short_name'];
-			$result[$row['lab_id']]['boss_name'] = $row['assigna'];
-			$result[$row['lab_id']]['boss_position'] = $row['WORK_POSITION'];
-			$result[$row['lab_id']][] = $row;
-		}
+        $i = 1;
+        while ($row = $res->fetch()) {
+            $result[$row['lab_id']]['lab_name'] = $row['short_name'];
+            $result[$row['lab_id']]['boss_name'] = $row['assigna'];
+            $result[$row['lab_id']]['boss_position'] = $row['WORK_POSITION'];
+            $result[$row['lab_id']][] = $row;
+        }
 //		$this->pre($result);
-		$styleTable = array('alignment' => 'center', 'borderSize' => 5, 'borderColor' => '000000', 'width' => '100%');
-		$section = $phpWord->addSection();
-		$table_oborud = $section->addTable($styleTable);
+        $styleTable = array('alignment' => 'center', 'borderSize' => 5, 'borderColor' => '000000', 'width' => '100%');
+        $section = $phpWord->addSection();
+        $table_oborud = $section->addTable($styleTable);
 
-		$table_oborud->addRow(null, array('tblHeader' => true));
-		$table_oborud->addCell(self::percentToTwips(5), $cellAllCentered)->addText('№п/п', array('bold' => true, 'size' => 12), $cellHCentered);
-		$table_oborud->addCell(self::percentToTwips(50), $cellAllCentered)->addText('Наименование', array('bold' => true,'size' => 12), $cellHCentered);
-		$table_oborud->addCell(self::percentToTwips(20), $cellAllCentered)->addText('Зав. №', array('bold' => true,'size' => 12), $cellHCentered);
-		$table_oborud->addCell(self::percentToTwips(20), $cellAllCentered)->addText('Инв.№', array('bold' => true,'size' => 12), $cellHCentered);
+        $table_oborud->addRow(null, array('tblHeader' => true));
+        $table_oborud->addCell(self::percentToTwips(5), $cellAllCentered)->addText('№п/п', array('bold' => true, 'size' => 12), $cellHCentered);
+        $table_oborud->addCell(self::percentToTwips(50), $cellAllCentered)->addText('Наименование', array('bold' => true,'size' => 12), $cellHCentered);
+        $table_oborud->addCell(self::percentToTwips(20), $cellAllCentered)->addText('Зав. №', array('bold' => true,'size' => 12), $cellHCentered);
+        $table_oborud->addCell(self::percentToTwips(20), $cellAllCentered)->addText('Инв.№', array('bold' => true,'size' => 12), $cellHCentered);
 
-		foreach ($result as $val) {
-			$table_oborud->addRow();
-			$table_oborud->addCell(null, $cellColSpan4)->addText($val['lab_name'], array('bold' => true, 'size' => 11), $cellHCentered);
-			foreach ($val as $key=>$oborud) {
-				if (in_array($key, ['lab_name', 'boss_name', 'boss_position'])) {continue;}
-				$table_oborud->addRow();
-				$table_oborud->addCell(self::percentToTwips(5))->addText($i, array('size' => 11), $cellHCentered);
-				$table_oborud->addCell(self::percentToTwips(50))->addText("{$oborud['OBJECT']} {$oborud['TYPE_OBORUD']}", array('size' => 11));
-				$table_oborud->addCell(self::percentToTwips(25))->addText($oborud['FACTORY_NUMBER'], array('size' => 11), $cellHCentered);
-				$table_oborud->addCell(self::percentToTwips(15))->addText($oborud['REG_NUM'], array('size' => 11), $cellHCentered);
-				$i++;
-			}
-			$table_oborud->addRow();
-			$table_oborud->addCell(null, $cellColSpan4)->addText("Материально ответственное лицо: {$val['boss_position']} <w:br/>
+        foreach ($result as $val) {
+            $table_oborud->addRow();
+            $table_oborud->addCell(null, $cellColSpan4)->addText($val['lab_name'], array('bold' => true, 'size' => 11), $cellHCentered);
+            foreach ($val as $key=>$oborud) {
+                if (in_array($key, ['lab_name', 'boss_name', 'boss_position'])) {continue;}
+                $table_oborud->addRow();
+                $table_oborud->addCell(self::percentToTwips(5))->addText($i, array('size' => 11), $cellHCentered);
+                $table_oborud->addCell(self::percentToTwips(50))->addText("{$oborud['OBJECT']} {$oborud['TYPE_OBORUD']}", array('size' => 11));
+                $table_oborud->addCell(self::percentToTwips(25))->addText($oborud['FACTORY_NUMBER'], array('size' => 11), $cellHCentered);
+                $table_oborud->addCell(self::percentToTwips(15))->addText($oborud['REG_NUM'], array('size' => 11), $cellHCentered);
+                $i++;
+            }
+            $table_oborud->addRow();
+            $table_oborud->addCell(null, $cellColSpan4)->addText("Материально ответственное лицо: {$val['boss_position']} <w:br/>
 			<w:br/>{$val['boss_name']}", array('bold' => true, 'size' => 11));
-		}
+        }
 
-		$countStr = StringHelper::numberToRussian($i-1);
+        $countStr = StringHelper::numberToRussian($i-1);
 
-		$info['countStr'] = $countStr;
+        $info['countStr'] = $countStr;
 
-		$template->setComplexBlock('table_oborud', $table_oborud);
-		$template->setValues($info);
+        $template->setComplexBlock('table_oborud', $table_oborud);
+        $template->setValues($info);
 
-		$template->saveAs($fileDoc);
+        $template->saveAs($fileDoc);
 
         header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         header('Content-Disposition: attachment; filename=Инвентарная ведомость.docx');
@@ -5491,11 +5604,11 @@ $i = 1;
         $pathDoc = $protocolInfo['full_protocol_path'] . 'forsign.docx';
 
         try {
-			$template = new \PhpOffice\PhpWord\TemplateProcessor($pathDoc);
-			$template->setValue('work_position', $userInfo['work_position']);
-			$template->setValue('header', $userInfo['short_name']);
-			$template->setValue('date_sign', date("d.m.Y"));
-			$template->saveAs($pathDoc);
+            $template = new \PhpOffice\PhpWord\TemplateProcessor($pathDoc);
+            $template->setValue('work_position', $userInfo['work_position']);
+            $template->setValue('header', $userInfo['short_name']);
+            $template->setValue('date_sign', date("d.m.Y"));
+            $template->saveAs($pathDoc);
 
             $pathFile2 = $_SERVER['DOCUMENT_ROOT'] . "/sign_{$_SESSION['SESS_AUTH']['USER_ID']}.png";
             $newTemplate = new \PhpOffice\PhpWord\Template($pathDoc);
@@ -5549,63 +5662,63 @@ $i = 1;
         ];
     }
 
-	/**
-	 *
-	 */
+    /**
+     *
+     */
     public function getPriceList()
-	{
+    {
 
-		$methodModel = new Methods();
-		$lab = $_POST['lab'];
-		$stage = $_POST['stage'];
-		if ( !empty($_POST['stage']) ) {
-			$filter['search']['stage'] = $_POST['stage'];
-		}
-		if ( !empty($_POST['lab']) ) {
-			$filter['search']['lab'] = $_POST['lab'];
-		}
-		$filter['order']['by']  = 'gost_id';
-		$filter['order']['dir'] = 'ASC';
+        $methodModel = new Methods();
+        $lab = $_POST['lab'];
+        $stage = $_POST['stage'];
+        if ( !empty($_POST['stage']) ) {
+            $filter['search']['stage'] = $_POST['stage'];
+        }
+        if ( !empty($_POST['lab']) ) {
+            $filter['search']['lab'] = $_POST['lab'];
+        }
+        $filter['order']['by']  = 'gost_id';
+        $filter['order']['dir'] = 'ASC';
 
-		$data = $methodModel->getJournalList($filter);
+        $data = $methodModel->getJournalList($filter);
 
-		$spreadsheet = new Spreadsheet();
-		$sheet = $spreadsheet->getActiveSheet();
-		$sheet->setCellValue('A1', 'ID')
-			  ->setCellValue('B1', '№ ОА')
-			  ->setCellValue('C1', 'Документ')
-			  ->setCellValue('D1', 'Пункт')
-			  ->setCellValue('E1', 'Год')
-			  ->setCellValue('F1', 'Определяемая характеристика')
-			  ->setCellValue('G1', 'Метод')
-			  ->setCellValue('H1', 'Цена текущая')
-			  ->setCellValue('I1', 'Цена Актуальная');
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setCellValue('A1', 'ID')
+            ->setCellValue('B1', '№ ОА')
+            ->setCellValue('C1', 'Документ')
+            ->setCellValue('D1', 'Пункт')
+            ->setCellValue('E1', 'Год')
+            ->setCellValue('F1', 'Определяемая характеристика')
+            ->setCellValue('G1', 'Метод')
+            ->setCellValue('H1', 'Цена текущая')
+            ->setCellValue('I1', 'Цена Актуальная');
 
-		$i = 2;
-		foreach ($data as $val) {
-			$sheet->setCellValue("A{$i}", $val['method_id'])
-				->setCellValue("B{$i}", $val['num_oa'])
-				->setCellValue("C{$i}", $val['reg_doc'])
-				->setCellValue("D{$i}", $val['clause'])
-				->setCellValue("E{$i}", $val['year'])
-				->setCellValue("F{$i}", $val['name'])
-				->setCellValue("G{$i}", $val['test_method'])
-				->setCellValue("H{$i}", $val['price']);
-			$i++;
-		}
-		for ($a = 'A'; $a < 'I'; $a++) {
-			$sheet->getColumnDimension($a)->setAutoSize(true);
-		}
+        $i = 2;
+        foreach ($data as $val) {
+            $sheet->setCellValue("A{$i}", $val['method_id'])
+                ->setCellValue("B{$i}", $val['num_oa'])
+                ->setCellValue("C{$i}", $val['reg_doc'])
+                ->setCellValue("D{$i}", $val['clause'])
+                ->setCellValue("E{$i}", $val['year'])
+                ->setCellValue("F{$i}", $val['name'])
+                ->setCellValue("G{$i}", $val['test_method'])
+                ->setCellValue("H{$i}", $val['price']);
+            $i++;
+        }
+        for ($a = 'A'; $a < 'I'; $a++) {
+            $sheet->getColumnDimension($a)->setAutoSize(true);
+        }
 
-			$filename = 'priceList.xlsx';
-			header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-			header('Content-Disposition: attachment;filename="'.$filename.'"');
-			header('Cache-Control: max-age=0');
-			$writer = new Xlsx($spreadsheet);
-			ob_end_clean();
-			$writer->save('php://output');
-			exit();
-	}
+        $filename = 'priceList.xlsx';
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment;filename="'.$filename.'"');
+        header('Cache-Control: max-age=0');
+        $writer = new Xlsx($spreadsheet);
+        ob_end_clean();
+        $writer->save('php://output');
+        exit();
+    }
 
     public function formatTemperature($temperature) {
         $temperature = trim($temperature);
