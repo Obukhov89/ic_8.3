@@ -1183,12 +1183,17 @@ class RequestController extends Controller
         $this->data['complete']['check'] = false;
         $this->data['complete']['date'] = $requestData['dateEnd'] ? StringHelper::dateRu($requestData['dateEnd']) : '--';
         $this->data['complete']['is_disabled'] = empty($this->data['protocol']) || 0;
+        if (!empty($this->data['is_deal_pr'])) {
+            $this->data['complete']['is_disabled'] = 0;
+        }
         // Проверка на доступ к ручному завершению испытаний (может завершить Руководитель ИЦ и Админ)
         $this->data['complete']['may_return'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]);
         $this->data['complete']['may_complete'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) &&
             ($deal['STAGE_ID'] == 'PREPARATION' || $deal['STAGE_ID'] == 'PREPAYMENT_INVOICE' ||
                 $deal['STAGE_ID'] == 'EXECUTING'|| $deal['STAGE_ID'] == 'FINAL_INVOICE' || $deal['STAGE_ID'] == 1 || $deal['STAGE_ID'] == 'WON-NO-ACT');
-
+        if (!empty($this->data['is_deal_pr'])) {
+            $this->data['complete']['may_complete'] = 1;
+        }
 
         // Акт выполненых работ
         $this->data['act_complete']['check'] = !empty($actVr);
