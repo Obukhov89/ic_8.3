@@ -77,6 +77,20 @@ $(function ($) {
 		},
 		columns: [
 			{
+				data: 'umtr_id',
+				orderable: false,
+				render: function(data, type, item) {
+					return `
+					<div>
+						<label class="switch">
+							<input class="form-check-input" name="act[probe][umtr_id][]" type="checkbox" value="${item.umtr_id}">
+							<span class="slider"></span>
+						</label>
+					</div>
+					`
+				}
+			},
+			{
 				data: 'n',
 				orderable: false,
 			},

@@ -746,7 +746,7 @@ class Probe extends Model
                 mater.NAME material_name, mater.GROUPS,
                 ugtp.id as ugtp_id, ugtp.new_method_id as method_id, ugtp.measuring_sheet,  
                 ugtp.tech_condition_id as condition_id, ugtp.assigned_id, ugtp.price, ugtp.gost_number, 
-                res.actual_value 
+                res.actual_value, umtr.id as umtr_id
             from ulab_material_to_request as umtr
             left join MATERIALS as mater on mater.ID = umtr.material_id
             left join ulab_gost_to_probe as ugtp on ugtp.material_to_request_id = umtr.id

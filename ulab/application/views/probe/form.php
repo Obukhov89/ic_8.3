@@ -134,6 +134,7 @@
 
 			<table id="journal_material_2" class="table">
 				<thead>
+				<th></th>
 				<th>№</th>
 				<th>Наименование проб (образцов)</th>
 				<th>Маркировка заказчика (при наличии)</th>
