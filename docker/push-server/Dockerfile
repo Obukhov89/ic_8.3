@@ -14,5 +14,8 @@ COPY ./push-server-multi.sh /opt/push-server/push-server-multi.sh
 
 RUN apk add --no-cache dos2unix
 
+# Конвертируем скрипт в Unix-формат
+RUN dos2unix /opt/push-server/push-server-multi.sh
+
 # Делаем скрипт исполняемым
 RUN chmod +x /opt/push-server/push-server-multi.sh
