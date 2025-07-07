@@ -609,7 +609,7 @@ $document->setValues([
     //'DateDogovor' => date('d.m.Y', strtotime($deal['DATE_CREATE'])),
 	'DateDogovor' => date('d.m.Y', strtotime($dogovorDate)),
 	'contractEndDate' => $contractEndDate,
-    'Company' => str_replace('"', '»', $companyName),
+    'Company' => preg_replace(['/"([а-яёa-z])/ui', '/([а-яёa-z])"/ui'], ['«$1', '$1»'], $companyName),
 	'Position' => $positionGenitive,
     'Position2' => $position,
     'PositionIMP' => $impName,
@@ -621,7 +621,7 @@ $document->setValues([
 	'FIOCompanyIP2' => $fioDerector,
 
     //'FIOCompany' => $req['RQ_DIRECTOR'],
-    'CompanyFullName' => str_replace('"', '»', $req['RQ_COMPANY_FULL_NAME']),
+    'CompanyFullName' => preg_replace(['/"([а-яёa-z])/ui', '/([а-яёa-z])"/ui'], ['«$1', '$1»'], $req['RQ_COMPANY_FULL_NAME']),
 	'DirectorFIO' => $directorFIO,
 
     'UAdres' => $req['RQ_ACCOUNTANT'],//$address[6]["ADDRESS_1"] . ',' . $address[6]["CITY"] . ',' . $address[6]["PROVINCE"],
