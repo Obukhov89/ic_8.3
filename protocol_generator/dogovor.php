@@ -640,7 +640,7 @@ $document->setValues([
     'RaschSchet' => $bankReq['RQ_ACC_NUM'],
     'KSchet' => $bankReq['RQ_COR_ACC_NUM'],
     'BIK' => $bankReq['RQ_BIK'],
-	'BankName' => $bankReq['RQ_BANK_NAME'],
+    'BankName' => preg_replace(['/"([а-яёa-z])/ui', '/([а-яёa-z])"/ui'], ['«$1', '$1»'], $bankReq['RQ_BANK_NAME']),
 
     'ActualAddress' => !empty($actual_address[1]["ADDRESS_1"]) ? $actual_address[1]["ADDRESS_1"] : '',//Фактический Адрес
 
