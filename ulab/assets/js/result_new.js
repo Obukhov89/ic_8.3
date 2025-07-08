@@ -295,10 +295,10 @@ $(function ($) {
                                         ${item.normative_value}
                                     </div>`
                     } else {
-                        html += `<input type="text"
+                        html += `<textarea type="text"
                                            class="form-control normative-value bg-white"
                                            name="normative_value[${item.mtr_id}][${item.ugtp_id}]"
-                                           value="${item.normative_value?? ''}">`
+                                           >${item.normative_value?? ''}</textarea>`
                     }
                     html += `<div class="form-text text-start">${item.normative_message?? ''}</div>`
 
