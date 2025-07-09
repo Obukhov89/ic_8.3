@@ -1305,9 +1305,11 @@ switch ($_GET['TYPE']) {
 
         $basename = basename($attach);
 
+        $parts = explode("/", $nDogovor['NUMBER']);
+        $number = $parts[0];
         if (preg_match('/SO_([0-9]+)_/', $basename, $matches)) {
             $newAttachName = str_replace("SO_", "СО № ", $basename);
-            $newAttachName = str_replace($matches[1], $resDogovor['ID'], $newAttachName);
+            $newAttachName = str_replace($matches[1], $number, $newAttachName);
         }
 
         $subj1= "Заявка ".$nRequestDogovor." от ".$dRequestDogovor." - Счет-оферта";
