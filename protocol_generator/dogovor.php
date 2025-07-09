@@ -609,7 +609,7 @@ $document->setValues([
     //'DateDogovor' => date('d.m.Y', strtotime($deal['DATE_CREATE'])),
 	'DateDogovor' => date('d.m.Y', strtotime($dogovorDate)),
 	'contractEndDate' => $contractEndDate,
-    'Company' => $companyName,
+    'Company' => preg_replace(['/"([а-яёa-z])/ui', '/([а-яёa-z])"/ui'], ['«$1', '$1»'], $companyName),
 	'Position' => $positionGenitive,
     'Position2' => $position,
     'PositionIMP' => $impName,
@@ -621,7 +621,7 @@ $document->setValues([
 	'FIOCompanyIP2' => $fioDerector,
 
     //'FIOCompany' => $req['RQ_DIRECTOR'],
-    'CompanyFullName' => $req['RQ_COMPANY_FULL_NAME'],
+    'CompanyFullName' => preg_replace(['/"([а-яёa-z])/ui', '/([а-яёa-z])"/ui'], ['«$1', '$1»'], $req['RQ_COMPANY_FULL_NAME']),
 	'DirectorFIO' => $directorFIO,
 
     'UAdres' => $req['RQ_ACCOUNTANT'],//$address[6]["ADDRESS_1"] . ',' . $address[6]["CITY"] . ',' . $address[6]["PROVINCE"],
@@ -640,7 +640,7 @@ $document->setValues([
     'RaschSchet' => $bankReq['RQ_ACC_NUM'],
     'KSchet' => $bankReq['RQ_COR_ACC_NUM'],
     'BIK' => $bankReq['RQ_BIK'],
-	'BankName' => $bankReq['RQ_BANK_NAME'],
+    'BankName' => preg_replace(['/"([а-яёa-z])/ui', '/([а-яёa-z])"/ui'], ['«$1', '$1»'], $bankReq['RQ_BANK_NAME']),
 
     'ActualAddress' => !empty($actual_address[1]["ADDRESS_1"]) ? $actual_address[1]["ADDRESS_1"] : '',//Фактический Адрес
 
