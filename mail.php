@@ -1305,7 +1305,7 @@ switch ($_GET['TYPE']) {
 
         $basename = basename($attach);
 
-        $parts = explode("/", $nDogovor['NUMBER']);
+        $parts = explode("/", $nDogovor);
         $number = $parts[0];
         if (preg_match('/SO_([0-9]+)_/', $basename, $matches)) {
             $newAttachName = str_replace("SO_", "СО № ", $basename);
