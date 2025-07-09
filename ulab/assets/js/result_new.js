@@ -285,7 +285,7 @@ $(function ($) {
             {
                 data: 'ewq3',
                 orderable: false,
-                className: '',
+                className: 'text-center',
                 render: function (data, type, item) {
                     let html = `<div class="form-text text-start aa">${item.normative_text?? ''}</div>`
 
@@ -295,10 +295,8 @@ $(function ($) {
                                         ${item.normative_value}
                                     </div>`
                     } else {
-                        html += `<textarea type="text"
-                                           class="form-control normative-value bg-white"
-                                           name="normative_value[${item.mtr_id}][${item.ugtp_id}]"
-                                           >${item.normative_value?? ''}</textarea>`
+                        html += `<textarea class="form-control normative-value bg-white w-100"
+                                           name="normative_value[${item.mtr_id}][${item.ugtp_id}]">${item.normative_value?? ''}</textarea>`
                     }
                     html += `<div class="form-text text-start">${item.normative_message?? ''}</div>`
 
