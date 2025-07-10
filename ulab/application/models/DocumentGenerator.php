@@ -5002,7 +5002,13 @@ class DocumentGenerator extends Model
 
             $info['id'] = $request_number;
         }
+        if($type === 'dog') {
+            $nDogovor = $this->DB->Query("SELECT NUMBER FROM DOGOVOR WHERE ID = '{$info['id']}'")->Fetch()['NUMBER'];
+            $parts = explode("/", $nDogovor);
+            $request_number = $parts[0];
 
+            $info['id'] = $request_number;
+        }
 
         header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         header('Content-Disposition: attachment; filename="' . $name_file . ' №' . $info['id'] . ' от ' . date('d.m.Y', strtotime($info['date'])) . '.docx"');
