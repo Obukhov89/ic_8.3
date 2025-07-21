@@ -2429,9 +2429,6 @@ class DocumentGenerator extends Model
             $results['name_table'] = '${table_result}';
         }
 
-        $protocolInformation['dopInfo'] = str_replace("\n\n", "\n", $protocolInformation['dopInfo']);
-        $protocolInformation['dopInfo1'] = str_replace("\n\n", "\n", $protocolInformation['dopInfo1']);
-
         if(!$protocolInformation['automatic_comments']) {
             if ($needBiggest && $needSmaller) {
                 $protocolInformation['dopInfo'] = "1. < - менее нижнего предела обнаружения.\n2. > - более верхнего предела обнаружения.\n" . $protocolInformation['dopInfo'];
