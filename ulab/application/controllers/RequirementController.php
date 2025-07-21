@@ -473,6 +473,8 @@ class RequirementController extends Controller
 
         $dealId = (int) $tzData['ID_Z'];
 
+        $this->data['company_title'] = $tzData['COMPANY_TITLE'];
+
         $this->data['deal_id'] = $dealId;
 
         if (empty($tzData)) {
