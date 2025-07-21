@@ -2390,7 +2390,7 @@ class DocumentGenerator extends Model
                     }
                 } else {
 
-                    if ($actualValue) {
+                    if ($actualValue || strval($actualValue) == "0") {
                         $count_val++;
 
                         $results[] = [
