@@ -1358,7 +1358,7 @@ switch ($_GET['TYPE']) {
 
                 $subj1= "Протокол испытаний от Испытательного центра ООО УралНИИстром. Заявка ".$_GET['TITLE'];
 
-                $request1 = "UPDATE `PROTOCOLS` SET `PROTOCOL_SEND_DATETIME`='".date("Y-m-d H:i:s")."' WHERE `ID`=" . $idP;
+                $request1 = "UPDATE `PROTOCOLS` SET `PROTOCOL_SEND_DATETIME`='".date("Y-m-d H:i:s")."' WHERE `ID`=" . $_GET['ID_P'];
             } else {
                 $attach[] = "/home/bitrix/www/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $filePdf;
 //                $attach[] = "/protocol_generator/archive/" . $tzId  . $yearProtocol . "/" . $fileSig;
