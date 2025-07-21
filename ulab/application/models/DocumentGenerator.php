@@ -2429,7 +2429,8 @@ class DocumentGenerator extends Model
             $results['name_table'] = '${table_result}';
         }
 
-
+        $protocolInformation['dopInfo'] = str_replace("\n\n", "\n", $protocolInformation['dopInfo']);
+        $protocolInformation['dopInfo1'] = str_replace("\n\n", "\n", $protocolInformation['dopInfo1']);
 
         if(!$protocolInformation['automatic_comments']) {
             if ($needBiggest && $needSmaller) {
@@ -3377,7 +3378,8 @@ class DocumentGenerator extends Model
                 $table_sred->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan10 : $cellColSpan9)
 //				->addText(trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>'. "\n", htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
 //				->addText(trim(str_replace(["\r\n", "\n", "\r", '<w:br/><w:br/>'], '<w:br/>', htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
-                    ->addText('Примечание:<w:br/>' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
+                    ->addText("Примечание:\n<w:br/>" .
+                        trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
             }
         }
         else if (!empty($tableData['sred']) && !$protocolShort) {
@@ -3451,7 +3453,8 @@ class DocumentGenerator extends Model
                 $table_sred->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan10 : $cellColSpan9)
 //				->addText(trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>'. "\n", htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
 //				->addText(trim(str_replace(["\r\n", "\n", "\r", '<w:br/><w:br/>'], '<w:br/>', htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
-                    ->addText('Примечание:<w:br/>' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
+                    ->addText("Примечание:\n<w:br/>" .
+                        trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
             }
         }
 
