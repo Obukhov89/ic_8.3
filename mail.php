@@ -1321,8 +1321,6 @@ switch ($_GET['TYPE']) {
         include 'general_mail.php';
         $msg1 .= ob_get_clean();
 
-
-
         foreach ($_GET['PROTOCOLS'] as $value) {
             $protocolDataArray = explode("|N", $value);
 
@@ -1343,25 +1341,17 @@ switch ($_GET['TYPE']) {
             $tzId = !empty($_GET['TZ_ID']) ? $_GET['TZ_ID'] : '';
 
             if (!empty($resTz['ID_Z']) && (in_array((int)$resTz['ID_Z'], $newResult->arrIdDeal) || (int)$resTz['ID_Z'] > $newResult->idDealВefore)) {
-//			if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
-//				echo '<pre>';
-//				var_dump($_GET);
-//				exit();
-//			}
                 if ($_GET['OL'] == 1) {
                     $attach[] = $_SERVER['DOCUMENT_ROOT'] . $filePdf;
-//                    $attach[] = $_SERVER['DOCUMENT_ROOT'] . '/pdf/'. $idP . '/' . $fileSig;
                 } else {
                     $attach[] = "/home/bitrix/www/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $idP . "/" . $filePdf;
-//                    $attach[] = "/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $idP . "/" . $fileSig;
                 }
 
                 $subj1= "Протокол испытаний от Испытательного центра ООО УралНИИстром. Заявка ".$_GET['TITLE'];
 
-                $request1 = "UPDATE `PROTOCOLS` SET `PROTOCOL_SEND_DATETIME`='".date("Y-m-d H:i:s")."' WHERE `ID`=" . $_GET['ID_P'];
+                $DB->Query("UPDATE `PROTOCOLS` SET `PROTOCOL_SEND_DATETIME`='".date("Y-m-d H:i:s")."' WHERE `ID`=" . $_GET['ID_P']);
             } else {
                 $attach[] = "/home/bitrix/www/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $filePdf;
-//                $attach[] = "/protocol_generator/archive/" . $tzId  . $yearProtocol . "/" . $fileSig;
 
                 $subj1= "Протокол испытаний от Испытательного центра ООО УралНИИстром. Заявка ".$_GET['TITLE'];
                 $request1 = "UPDATE `ba_tz` SET `PROTOCOL_SEND_DATE`='".date('Y-m-d')."' WHERE `ID`=" . $tzId;
