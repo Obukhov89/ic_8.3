@@ -3516,7 +3516,7 @@ class Requirement extends Model
             if (!empty($trial)) {
                 $actualValue = json_decode($trial['actual_value'], true);
                 $sheet = json_decode($trial['measuring_sheet'], true);
-                if (!empty($trial['actual_value']) || !empty($trial['measuring_sheet']) || !empty($actualValue) || !empty($sheet)) {
+                if (!empty($trial['actual_value']) || (!empty($trial['measuring_sheet']) && $trial['measuring_sheet'] != 0) || !empty($actualValue) || !empty($sheet)) {
                     $hasResults = true;
                 }
             }
