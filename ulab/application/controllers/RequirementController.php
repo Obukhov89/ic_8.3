@@ -1097,9 +1097,11 @@ class RequirementController extends Controller
         /** @var Status $statusModel */
         $statusModel = $this->model('Status');
 
-
         // добавляем методики
         $requirementModel->addMethodsToProbe($probeIdList, $_POST['form']);
+
+        // заполняем подтверждение методики
+        $requirementModel->checkHaveLeader($_POST['deal_id'], $_POST['form']);
 
         // обновляем цены у заявки
         $requirementModel->updatePrice($_POST['deal_id']);
