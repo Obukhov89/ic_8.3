@@ -54,7 +54,7 @@ class LabController extends Controller
 
         $this->data['rooms'] = $labModel->getLabaRoom();
         $this->data['pressure'] = end($pressure)['pressure'] ?? '';
-        $this->data['may_edit_pressure'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], ['10', '222', '215']);
+        $this->data['may_edit_pressure'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], ['10', '222', '215', '227']);
         // Проверка на доступ редактирования данных условий окружающей среды(помещения)
 //        echo "<pre>";
 //        print_r($permissionInfo);

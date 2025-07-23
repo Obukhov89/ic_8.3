@@ -1784,6 +1784,8 @@ class Methods extends Model
         $oborudProtocol = $oborudModel->getTzObConnectByProtocolId($protocolId);
         $protocol = $protocolModel->getProtocolById((int)$protocolId);
 
+        $haveException = false;
+
 
         // Текущий диапазон проверки
         if ( empty($dateEnd) ) {
@@ -1848,6 +1850,8 @@ class Methods extends Model
                     if ($condition['min_temp'] < $method['cond_temp_1'] || $condition['max_temp'] > $method['cond_temp_2']) {
                         $errors[] =
                             "Внимание! Температура при проведении испытаний, {$roomName} {$conditionList}, не соответствует условиям в методике {$anchor} за {$range}!";
+
+                        $haveException = true;
                     }
                 }
 
@@ -1961,8 +1965,12 @@ class Methods extends Model
         $errors = array_unique($errors);
 
 
-        if ( !empty($errors) ) {
+        if ( !empty($errors)) {
             $isSuccess = false;
+        }
+
+        if (count($errors) == 1 && $haveException) {
+            $isSuccess = true;
         }
 
         return [
