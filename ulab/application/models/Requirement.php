@@ -2559,6 +2559,10 @@ class Requirement extends Model
     {
         $idTz = $this->getTzIdByDealId($dealId);
 
+        $checkRows = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$idTz}'")->Fetch();
+
+        if (!$checkRows) return;
+
         foreach ($probesArray as $value) {
             $leadersResponse = $this->DB->Query(
                 "
