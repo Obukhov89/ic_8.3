@@ -83,6 +83,38 @@
                         </div>
 
                         <div class="col-sm-6">
+                            <label class="form-label mb-1">Заказчик</label>
+                            <div class="formation-protocol-reason">
+                                <strong>
+                                    <?= $this->data['company_title'] ?>
+                                </strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label class="form-label mb-1" for="day_to_test">Срок проведения испытаний</label>
+                                <div class="input-group mb-3">
+                                    <input
+                                            type="<?=$this->data['tz']['type_of_day'] == 'custom'? 'date' : 'number'?>"
+                                            class="clear_confirm_change form-control <?=$this->data['tz']['type_of_day'] == 'custom' ? '' : 'number-only'?> day-to-test"
+                                            id="day_to_test"
+                                            name="tz[DAY_TO_TEST]"
+                                            value="<?= $this->data['tz']['DAY_TO_TEST'] ?>"
+                                            aria-describedby="basic-addon2" readonly
+                                    >
+                                    <select class="input-group-text col-3 clear_confirm_change type_of_day" id="basic-addon2" name="tz[type_of_day]">
+                                        <option value="work_day" <?=$this->data['tz']['type_of_day'] == 'work_day' ? 'selected' : ''?>>рабочих дней</option>
+                                        <option value="day" <?=$this->data['tz']['type_of_day'] == 'day' ? 'selected' : ''?>>дней</option>
+                                        <option value="month" <?=$this->data['tz']['type_of_day'] == 'month' ? 'selected' : ''?>>месяц(ев)</option>
+                                        <option value="custom" <?=$this->data['tz']['type_of_day'] == 'custom' ? 'selected' : ''?>>своя дата</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 d-flex flex-column justify-content-center">
                             <label class="form-label mb-1">Основание для формирования протокола</label>
                             <div class="formation-protocol-reason">
                                 <strong>
@@ -92,28 +124,6 @@
                                         Пробы не поступили
                                     <?php endif; ?>
                                 </strong>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="form-group">
-                            <label class="form-label mb-1" for="day_to_test">Срок проведения испытаний</label>
-                            <div class="input-group mb-3">
-                                <input
-                                        type="<?=$this->data['tz']['type_of_day'] == 'custom'? 'date' : 'number'?>"
-                                        class="clear_confirm_change form-control <?=$this->data['tz']['type_of_day'] == 'custom' ? '' : 'number-only'?> day-to-test"
-                                        id="day_to_test"
-                                        name="tz[DAY_TO_TEST]"
-                                        value="<?= $this->data['tz']['DAY_TO_TEST'] ?>"
-                                        aria-describedby="basic-addon2" readonly
-                                >
-                                <select class="input-group-text col-3 clear_confirm_change type_of_day" id="basic-addon2" name="tz[type_of_day]">
-                                    <option value="work_day" <?=$this->data['tz']['type_of_day'] == 'work_day' ? 'selected' : ''?>>рабочих дней</option>
-                                    <option value="day" <?=$this->data['tz']['type_of_day'] == 'day' ? 'selected' : ''?>>дней</option>
-                                    <option value="month" <?=$this->data['tz']['type_of_day'] == 'month' ? 'selected' : ''?>>месяц(ев)</option>
-                                    <option value="custom" <?=$this->data['tz']['type_of_day'] == 'custom' ? 'selected' : ''?>>своя дата</option>
-                                </select>
                             </div>
                         </div>
                     </div>
@@ -141,7 +151,7 @@
 
                 <div class="form-group row">
                     <label class="col-sm-2 col-form-label">
-                        Указывать соответствие
+                        Указывать нормативную документацию на объект испытаний
                     </label>
                     <div class="col-sm-2 pt-2">
                         <div class="form-check form-check-inline">

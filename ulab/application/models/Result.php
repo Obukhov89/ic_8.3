@@ -3171,9 +3171,9 @@ class Result extends Model
         foreach ($dopInfoArray as $key => $value) {
             if(!$value || empty($value)) continue;
 
-            if($key != 0) {
-                $data['DOP_INFO'] .= "\n";
-            }
+//            if($key != 0) {
+//                $data['DOP_INFO'] .= "\n";
+//            }
 
             if($value[0] != '-' && $value[1] != '-') {
                 $data['DOP_INFO'] .= "- {$value}";

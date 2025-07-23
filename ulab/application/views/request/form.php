@@ -285,7 +285,7 @@
 						<option value="<?=$this->data['request']['DOGOVOR_NUM'] ?? ''?>">Новый договор</option>
 						<?php foreach ($this->data['contracts'] as $contract): ?>
 							<option value="<?=$contract['ID']?>" <?=$this->data['request']['DOGOVOR_NUM'] == $contract['ID']? 'selected' : '' ?>>
-								<?=$contract['CONTRACT_TYPE'] ?? 'Договор'?> №<?=$contract['NUMBER']?> от <?=$contract['DATE']?><?= $contract['endless_text'] ?>
+								<?=$contract['CONTRACT_TYPE'] ?? 'Договор'?> №<?=$contract['number_client'] ? $contract['number_client'] : $contract['NUMBER']?> от <?=$contract['DATE']?><?= $contract['endless_text'] ?>
 							</option>
 						<?php endforeach; ?>
 					</select>

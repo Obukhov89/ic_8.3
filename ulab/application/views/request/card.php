@@ -4,17 +4,23 @@
         <ul class="nav">
             <li class="nav-item me-2">
                 <a class="nav-link" href="<?=URI?>/request/list/" title="Вернуться к списку">
-                    <i class="fa-solid fa-list"></i>
+                    <svg class="icon" width="20" height="20">
+                        <use xlink:href="<?= URI ?>/assets/images/icons.svg#list"/>
+                    </svg>
                 </a>
             </li>
             <li class="nav-item me-2">
                 <a class="nav-link" href="<?=URI?>/request/edit/<?=$this->data['deal_id']?>" title="Редактировать заявку">
-                    <i class="fa fa-edit"></i>
+                    <svg class="icon" width="20" height="20">
+                        <use xlink:href="<?= URI ?>/assets/images/icons.svg#edit"/>
+                    </svg>
                 </a>
             </li>
             <li class="nav-item me-2">
                 <a class="nav-link disable-after-click <?=empty($this->data['request']['ID']) ? 'disabled' : ''?>" href="<?=URI?>/request/copy/<?=$this->data['deal_id']?>" title="Скопировать">
-                    <i class="fa-regular fa-copy icon-fix"></i>
+                    <svg class="icon" width="20" height="20">
+                        <use xlink:href="<?= URI ?>/assets/images/icons.svg#docs"/>
+                    </svg>
                 </a>
             </li>
             <li class="nav-item me-2">
@@ -1109,7 +1115,10 @@
                 </td>
                 <td class="align-top">
                     <?php foreach ($this->data['file']['order']['files'] as $item): ?>
-                        <a target="_blank" href="<?=$this->data['file']['order']['dir']?><?=$item?>"><?=$item?></a><br>
+                        <a target="_blank"
+                           href="<?= $this->data['file']['order']['dir'] . $item['original'] ?>">
+                            <?= $item['display'] ?>
+                        </a><br>
                     <?php endforeach; ?>
                 </td>
                 <td class="align-top">

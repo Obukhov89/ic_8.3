@@ -295,52 +295,6 @@
                         <td class="w30"></td>
                     </tr>
 
-                    <tr class="<?=$this->data['proposal']['check']? 'table-green' : ''?>">
-                        <td><strong>Коммерческое предложение</strong></td>
-                        <td>
-                            <?=$this->data['proposal']['number']?>
-                        </td>
-                        <td>
-                            <?=$this->data['proposal']['date']?>
-                        </td>
-                        <td>
-                            <?=$this->data['proposal']['date_send']?>
-                        </td>
-                        <td>
-                            <?php if ($this->data['proposal']['is_disable_form']): ?>
-                                <a class="no-decoration me-1 disabled" href="#" title="Сформировать">
-                                    <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
-                                </a>
-                            <?php else: ?>
-                                <a class="no-decoration me-1 reload" data-href="<?=$this->data['proposal']['link']?>" title="Сформировать">
-                                    <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
-                                </a>
-                            <?php endif; ?>
-                        </td>
-                        <td>
-                            <?php if ($this->data['proposal']['is_disable_mail']): ?>
-                                <a class="no-decoration me-1 disabled" href="#" title="Отправить клиенту">
-                                    <i class="fa-regular fa-envelope-open text-black font-size-35"></i>
-                                </a>
-                            <?php else: ?>
-                                <a class="no-decoration me-1 popup-mail"
-                                   data-id="<?=$this->data['deal_id']?>"
-                                   data-type="2"
-                                   data-title="<?=$this->data['deal_title']?>"
-                                   data-attach="<?=$this->data['proposal']['attach']?>"
-                                   href="#email-check"
-                                   title="Отправить клиенту"
-                                >
-                                    <svg class="icon" width="35" height="35">
-                                        <use xlink:href="<?=URI?>/assets/images/icons.svg#mail"/>
-                                    </svg>
-                                </a>
-                            <?php endif; ?>
-                        </td>
-                        <td></td>
-                        <td></td>
-                    </tr>
-
                     <tr class="<?=$this->data['order']['check']?>">
                         <td><strong>Договор</strong></td>
                         <td>
@@ -453,109 +407,6 @@
                                 <i class="fa-regular fa-envelope-open text-black font-size-35"></i>
                             </a>
                         </td>
-                    </tr>
-
-                    <tr class="<?=$this->data['invoice']['check']? 'table-green' : ''?>">
-                        <td><strong>Счет</strong></td>
-                        <td><?=$this->data['invoice']['number']?></td>
-                        <td><?=$this->data['invoice']['date']?></td>
-                        <td><?=$this->data['invoice']['date_send']?></td>
-                        <td>
-                            <?php if ($this->data['invoice']['is_disable_form'] && $_SESSION['SESS_AUTH']['USER_ID'] != 61): ?>
-                                <a class="no-decoration disabled me-1" href="" title="Сформировать">
-                                    <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
-                                </a>
-                            <?php else: ?>
-                                <a class="no-decoration me-1 reloadS" data-href="<?=$this->data['invoice']['link']?>" title="Сформировать">
-                                    <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
-                                </a>
-                            <?php endif; ?>
-                        </td>
-                        <td>
-                            <?php if ($this->data['invoice']['is_disable_mail']): ?>
-                                <a class="no-decoration disabled me-1" href="" title="Отправить клиенту">
-                                    <i class="fa-regular fa-envelope-open text-black font-size-35"></i>
-                                </a>
-                            <?php else: ?>
-                                <a class="no-decoration me-1 popup-mail"
-                                   data-id="<?=$this->data['deal_id']?>"
-                                   data-type="4"
-                                   data-title="<?=$this->data['deal_title']?>"
-                                   data-attach="<?=$this->data['invoice']['attach']?>"
-                                   href="#email-check"
-                                   title="Отправить клиенту">
-                                    <i class="fa-regular fa-envelope-open text-black font-size-35"></i>
-                                </a>
-                            <?php endif; ?>
-                        </td>
-                        <td class="text-center">
-                            <input type="checkbox" data-text="Счет" class="form-check-input check-mail" <?=$this->data['invoice']['check']? 'checked' : 'disabled'?>>
-                        </td>
-                        <td></td>
-                    </tr>
-
-                    <tr class="<?=$this->data['payment']['check']? 'table-green' : ''?>">
-                        <td><strong>Оплата</strong></td>
-                        <td><?=$this->data['payment']['status']?></td>
-                        <td><?=$this->data['payment']['datePayment']?></td>
-                        <td>--</td>
-                        <td>
-                            <a class="no-decoration me-1 popup-with-form <?=$this->data['payment']['check'] && $_SESSION['SESS_AUTH']['USER_ID'] != 88 ? 'disabled' : ''?>" href="#pay-modal-form" title="Заполнить данные по оплате">
-                                <i class="fa-light fa-file-pen text-black font-size-35"></i>
-                            </a>
-                        </td>
-                        <td colspan="3">Остаток:<br><?=$this->data['payment']['surcharge']?> ₽</td>
-                    </tr>
-
-                    <tr class="<?=$this->data['sample']['check']? 'table-green' : ''?>">
-                        <td><strong>Акт приемки проб</strong></td>
-                        <td>
-                            <?php if ($this->data['sample']['check']): ?>
-                                <a href="/ulab/probe/card/<?=$this->data['deal_id']?>"><?=$this->data['sample']['number']?></a>
-                            <?php else: ?>
-                                Не сформировано
-                            <?php endif; ?>
-                        </td>
-                        <td>
-                            <?=$this->data['sample']['date']?>
-                        </td>
-                        <td>
-                            <?=$this->data['sample']['date_send']?>
-                        </td>
-                        <td>
-                            <?php if ($this->data['sample']['is_disable_form']): ?>
-                                <a class="no-decoration disabled me-1 popup-with-form" href="#" title="Заполнить данные акта">
-                                    <i class="fa-light fa-file-pen text-black font-size-35"></i>
-                                </a>
-                            <?php else: ?>
-                                <?php if (DEAL_NEW_TZ < $this->data['deal_id'] || $this->data['deal_id'] == 9735 ):?>
-                                    <a class="no-decoration me-1" href="/ulab/probe/new/<?=$this->data['deal_id']?>" title="Заполнить данные акта">
-                                        <i class="fa-light fa-file-pen text-black font-size-35"></i>
-                                    </a>
-                                <?php else:?>
-                                    <a class="no-decoration me-1 popup-with-form" href="#act-probe-modal-form" title="Заполнить данные акта">
-                                        <i class="fa-light fa-file-pen text-black font-size-35"></i>
-                                    </a>
-                                <?php endif; ?>
-                            <?php endif; ?>
-                        </td>
-                        <td>
-                            <a class="no-decoration me-1" href="<?=$this->data['sample']['link']?>" title="Скачать акт приемки проб">
-                                <i class="fa-light fa-file-export text-black font-size-35"></i>
-                            </a>
-                        </td>
-                        <td>
-                            <?php if($this->data['sample']['check']): ?>
-                                <a class="no-decoration me-1" href="#" id="sign-btn" onclick="tabletStart(<?=$this->data['deal_id']?>); return false;" title="Расписаться">
-                                    <i class="fa-light fa-file-signature text-black font-size-35"></i>
-                                </a>
-                            <?php else: ?>
-                                <a class="no-decoration disabled me-1" href="#" id="sign-btn" onclick="tabletStart(<?=$this->data['deal_id']?>); return false;" title="Расписаться">
-                                    <i class="fa-light fa-file-signature text-black font-size-35"></i>
-                                </a>
-                            <?php endif; ?>
-                        </td>
-                        <td></td>
                     </tr>
 
                     <tr class="<?=$this->data['results']['check']? 'table-green' : ''?>">
@@ -955,7 +806,10 @@
                         </td>
                         <td class="align-top">
                             <?php foreach ($this->data['file']['order']['files'] as $item): ?>
-                                <a target="_blank" href="<?=$this->data['file']['order']['dir']?><?=$item?>"><?=$item?></a><br>
+                                <a target="_blank"
+                                   href="<?= $this->data['file']['order']['dir'] . $item['original'] ?>">
+                                    <?= $item['display'] ?>
+                                </a><br>
                             <?php endforeach; ?>
                         </td>
                         <td class="align-top">

@@ -2549,6 +2549,38 @@ class Requirement extends Model
         }
     }
 
+    /**
+     * @param $dealId
+     * @param $probesArray
+     * @return void
+     * При добавлении методик проверяет, учавствуют ли уже лаборатории, относящиеся к добавленным методикам
+     */
+    public function checkHaveLeader($dealId, $probesArray) : void
+    {
+        $idTz = $this->getTzIdByDealId($dealId);
+
+        foreach ($probesArray as $value) {
+            $leadersResponse = $this->DB->Query(
+                "
+                SELECT bl.HEAD_ID
+                FROM ulab_methods_lab uml   
+                INNER JOIN ba_laba bl ON bl.ID = uml.lab_id
+                WHERE uml.method_id = '{$value['new_method_id']}'
+                "
+            );
+
+            while($row = $leadersResponse->Fetch()) {
+                $checkLeader = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$idTz}' AND leader = '{$row['HEAD_ID']}'")->Fetch();
+
+                if ($checkLeader) continue;
+
+                $currentDate = date('Y-m-d H:i:s');
+
+                $this->DB->Query("INSERT INTO CHECK_TZ (tz_id, user_sent_id, date_submission, leader, confirm) 
+                                    VALUES('{$idTz}', '{$_SESSION['SESS_AUTH']['USER_ID']}', '{$currentDate}', '{$row['HEAD_ID']}', 0)");
+            }
+        }
+    }
 
     /**
      * @param $umtrId
@@ -3516,7 +3548,7 @@ class Requirement extends Model
             if (!empty($trial)) {
                 $actualValue = json_decode($trial['actual_value'], true);
                 $sheet = json_decode($trial['measuring_sheet'], true);
-                if (!empty($trial['actual_value']) || !empty($trial['measuring_sheet']) || !empty($actualValue) || !empty($sheet)) {
+                if (!empty($trial['actual_value']) || (!empty($trial['measuring_sheet']) && $trial['measuring_sheet'] != 0) || !empty($actualValue) || !empty($sheet)) {
                     $hasResults = true;
                 }
             }
