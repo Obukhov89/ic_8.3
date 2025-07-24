@@ -5924,7 +5924,7 @@ class DocumentGenerator extends Model
     /**
      * @param $dealId
      */
-    public function actVrGenerate($dealId, $paydocs, $actNumber)
+    public function actVrGenerate($dealId, $paydocs, $actNumber, $actDate)
     {
         //Реквизиты
         $companyModel = new Company();
@@ -5955,6 +5955,8 @@ class DocumentGenerator extends Model
         $dateUpdRu = StringHelper::getMonthGen($actVr['DATE']);
         $dateUpd = date('d.m.Y', strtotime($actVr['DATE']));
 
+        $currentDate = date('Y-m-d', strtotime($actDate));
+
         $desiredFilename = "УПД №{$actVr['NUMBER']} от {$dateUpdRu} г" ;
 
         $params = [
@@ -5968,16 +5970,17 @@ class DocumentGenerator extends Model
             if(!$actNumber) $actNumber = '--';
 
             $this->DB->Query("UPDATE `AKT_VR` SET
-                 ACTUAL_VER = '{$desiredFilename}', NUMBER = '{$actNumber}', paydocs = '{$paydocs}'
+                 ACTUAL_VER = '{$desiredFilename}', NUMBER = '{$actNumber}', paydocs = '{$paydocs}', DATE = '{$currentDate}'
                  WHERE TZ_ID = {$params['TZ_ID']}");
         } else {
             $this->DB->Query("INSERT INTO `AKT_VR`
-                 (DATE, TZ_ID, ACTUAL_VER, NUMBER)
+                 (DATE, TZ_ID, ACTUAL_VER, NUMBER, DATE)
                  VALUES (
                     '{$params['DATE']}',
                     {$params['TZ_ID']},
                     '{$params['ACTUAL_VER']}',
-                    '{$params['NUMBER']}'
+                    '{$params['NUMBER']}',
+                    '{$currentDate}'
                  )");
         }
 

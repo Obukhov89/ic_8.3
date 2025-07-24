@@ -274,10 +274,11 @@ class GeneratorController extends Controller
         $dealId = $_POST['deal_id'];
         $paydocs = $_POST['paydocs'];
         $actNumber = $_POST['actNumber'];
+        $actDate = $_POST['actDate'];
         /** @var DocumentGenerator $generator */
         $generator = $this->model('DocumentGenerator');
 
-        $generator->actVrGenerate((int)$dealId, $paydocs, $actNumber);
+        $generator->actVrGenerate((int)$dealId, $paydocs, $actNumber, $actDate);
 
         $this->showSuccessMessage("УПД сформировано");
     }
