@@ -61,7 +61,11 @@ class Request extends Model
 
     public function saveSign($dealId, $base64)
     {
-        $path = "/home/bitrix/www/protocol_generator/archive_client/{$dealId}";
+        if($dealId == 15554) {
+            $path = "/home/bitrix/www/protocol_generator/archive_client/{$dealId}";
+        }else {
+            $path = "/home/bitrix/www/protocol_generator/archive_client/{$dealId}";
+        }
 
         if (preg_match('/^data:image\/(\w+);base64,/', $base64, $type)) {
             $data = substr($base64, strpos($base64, ',') + 1);
