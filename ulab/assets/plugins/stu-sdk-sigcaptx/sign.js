@@ -184,6 +184,8 @@ function tabletStart(id, actid = 0) {
     WacomGSS.STU.isDCAReady()
         .then(function (message) {
             if (!message) {
+                console.log('DCA NOT READY')
+
                 throw new DCANotReady();
             }
             // Set handler for Device Control App timeout
