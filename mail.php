@@ -27,12 +27,22 @@ function mail_to ($addr, $name, $client_name, $msg, $attachment, $subj, $newAtta
     $mail->CharSet = 'UTF-8';
     $mail->Host   = 'ssl://smtp.yandex.ru';
     $mail->SMTPAuth   = true;
-    $mail->Username   = 'lab@2170812.ru';
-    $mail->Password   = 'mxfzdbscinknqwgn';
     $mail->SMTPSecure = 'ssl';
     $mail->Port   = 465;
 
-    $mail->setFrom('lab@2170812.ru', $name);
+    if($_GET['TYPE'] != 8) {
+        $mail->Username   = 'lab@2170812.ru';
+        $mail->Password   = 'mxfzdbscinknqwgn';
+
+        $mail->setFrom('lab@2170812.ru', $name);
+    }else {
+        $mail->Username   = 'Buh@2170212.ru';
+        $mail->Password   = 'Lab$3310';
+
+        $mail->setFrom('Buh@2170212.ru', $name);
+    }
+
+
 
     if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
         //Для аккаунта тех. поддержки перехватываем письмо ВСЕ письма отправляем только на тестовый адрес
