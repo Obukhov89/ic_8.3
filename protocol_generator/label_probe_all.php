@@ -5,7 +5,9 @@
  * Date: 26.04.2019
  * Time: 9:38
  */
-
+pre(1);
+exit();
+die();
 
 use \Bitrix\Main\Loader;
 use \Bitrix\DocumentGenerator;
@@ -161,8 +163,7 @@ while ($arrProbe = $probeToMaterial->Fetch()) {
 //    pre($probe_arr);
 //    exit();
 //}
-    pre($probe_arr);
-    exit();
+
 $dateCreateAct = date('d.m.Y');
 echo '________'.$gosts;
 
