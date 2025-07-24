@@ -16,7 +16,7 @@
                 </a>
             </li>
             <li class="nav-item me-2">
-                <a class="nav-link" href="/protocol_generator/label_probe_all.php?ID=<?=$this->data['deal_id']?>&TZ_ID=<?=$this->data['tz_id']?>"
+                <a class="nav-link" href="/protocol_generator/label_probe_all.php?ID=<?=$this->data['deal_id']?>&TZ_ID=<?=$this->data['tz_id']?><?= $this->data['deal_id'] == 15554 ? '&ACT_ID=' . $this->data['act_id'] : ''?>"
                    title="Скачать этикетки на все пробы">
                     <svg class="icon" width="20" height="20">
                         <use xlink:href="<?=URI?>/assets/images/icons.svg#download"/>

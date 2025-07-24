@@ -97,7 +97,7 @@ $gosts = implode(', ', array_unique($gosts));
 $assigned = CUser::GetByID($USER->GetID())->arResult[0];
 $assigned_user = $assigned['NAME'].' '.$assigned['LAST_NAME'];
 //Имя пробоприемщика
-$actId = isset($_GET['ACT_ID']) ? $_GET['ACT_ID'] : 0;
+$actId = $_GET['ACT_ID'] ? $_GET['ACT_ID'] : 0;
 //Формируем данные
 
 $actNumber = 0;
@@ -122,6 +122,9 @@ if ($_GET['ID'] < 9763) {
 	$probeToMaterial = $DB->Query("SELECT mtr.`NAME_MATERIAL`, ptm.`cipher` FROM `MATERIALS_TO_REQUESTS` mtr, `probe_to_materials` ptm WHERE ptm.`material_request_id` = mtr.`ID` AND mtr.`ID_DEAL` = {$_GET['ID']}");
 } else {
     if($actNumber) {
+        echo $actNumber;
+        die();
+
         $probeToMaterial = $DB->Query("SELECT m.`NAME`, mtr.`cipher`, mtr.`name_for_protocol`, g.name as gName , CONCAT('[', GROUP_CONCAT(gtp.method_id SEPARATOR ', '), ']') as method_id
                                     FROM `ulab_material_to_request` mtr
                                     join `MATERIALS` m on m.ID = mtr.material_id
@@ -130,6 +133,7 @@ if ($_GET['ID'] < 9763) {
                                     WHERE mtr.`deal_id` = {$_GET['ID']} AND mtr.`cipher` LIKE '{$actNumber}.%'
                                     group by mtr.id ORDER BY mtr.probe_number");
     } else {
+
         $probeToMaterial = $DB->Query("SELECT m.`NAME`, mtr.`cipher`, mtr.`name_for_protocol`, g.name as gName , CONCAT('[', GROUP_CONCAT(gtp.method_id SEPARATOR ', '), ']') as method_id
                                     FROM `ulab_material_to_request` mtr
                                     join `MATERIALS` m on m.ID = mtr.material_id
