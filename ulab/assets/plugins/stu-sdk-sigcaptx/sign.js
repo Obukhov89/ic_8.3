@@ -170,9 +170,9 @@ window.addEventListener("unload", function (e) {
 function DCANotReady() { }
 DCANotReady.prototype = new Error();
 
-function tabletStart(id, actId = 0) {
+function tabletStart(id, actid = 0) {
     dealId = id
-    actId = actId
+    actId = actid
     var p = new WacomGSS.STU.Protocol();
     console.log('Protocol' + WacomGSS.STU)
     var intf;
