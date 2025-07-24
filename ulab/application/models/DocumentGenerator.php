@@ -5924,7 +5924,7 @@ class DocumentGenerator extends Model
     /**
      * @param $dealId
      */
-    public function actVrGenerate($dealId, $paydocs, $actNumber, $actDate)
+    public function actVrGenerate($dealId, $paydocs, $actNumber, $currentActDate)
     {
         //Реквизиты
         $companyModel = new Company();
@@ -5955,7 +5955,7 @@ class DocumentGenerator extends Model
         $dateUpdRu = StringHelper::getMonthGen($actVr['DATE']);
         $dateUpd = date('d.m.Y', strtotime($actVr['DATE']));
 
-        $currentDate = date('Y-m-d', strtotime($actDate));
+        $currentDate = date('Y-m-d', strtotime($currentActDate));
 
         $desiredFilename = "УПД №{$actVr['NUMBER']} от {$dateUpdRu} г" ;
 
