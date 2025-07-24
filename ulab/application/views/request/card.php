@@ -626,7 +626,7 @@
                             </a>
                         </td>
                         <td>
-                            <a class="no-decoration me-1" href="#" id="sign-btn" onclick="tabletStart(<?=$this->data['deal_id']?>); return false;" title="Расписаться">
+                            <a class="no-decoration me-1" href="#" id="sign-btn" onclick="tabletStart(<?=$this->data['deal_id']?>, <?=$value['ID']?>); return false;" title="Расписаться">
                                 <i class="fa-light fa-file-signature text-black font-size-35"></i>
                             </a>
                         </td>

@@ -5446,8 +5446,8 @@ class DocumentGenerator extends Model
         $userModel = new User();
 
         $fileDoc = $_SERVER['DOCUMENT_ROOT'] . '/ActNew.docx';
-        $signPath = $_SERVER['DOCUMENT_ROOT'] . "/protocol_generator/archive_client/{$dealID}/sign.png";
-        $signAct = $_SERVER['DOCUMENT_ROOT'] . "/protocol_generator/archive_client/{$dealID}/Act.docx";
+        $signPath = $_SERVER['DOCUMENT_ROOT'] . "/protocol_generator/archive_client/{$dealID}/{$actId}/sign.png";
+        $signAct = $_SERVER['DOCUMENT_ROOT'] . "/protocol_generator/archive_client/{$dealID}/{$actId}/Act.docx";
 
         $pathDoc = $_SERVER['DOCUMENT_ROOT'] . '/ActNew.docx';
         $newTemplate = new \PhpOffice\PhpWord\Template($pathDoc);

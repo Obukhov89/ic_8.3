@@ -1924,6 +1924,45 @@ class RequestController extends Controller
     }
 
 
+    /**
+     * сохраняет картинку с росписью
+     * получает POST с картинкой в base64
+     * возвращает json с результатом операции
+     * @param $dealId
+     */
+    public function saveSignAjaxNew($dealId)
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        if ( !isset($_POST['src']) || !isset($_POST['actId'])) {
+            $response = [
+                'success' => false,
+                'error' => "Не пришел POST"
+            ];
+            echo json_encode($response, JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        if ( empty($dealId) ) {
+            $response = [
+                'success' => false,
+                'error' => "Не пришел ид сделки"
+            ];
+            echo json_encode($response, JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        /** @var  Request $request*/
+        $request = $this->model('Request');
+
+        $response = $request->saveSign($dealId, $_POST['src'], $_POST['actId']);
+
+        echo json_encode($response, JSON_UNESCAPED_UNICODE);
+    }
+
+
     public function uploadUserFileAjax($dealId)
     {
         global $APPLICATION;
