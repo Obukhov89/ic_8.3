@@ -275,6 +275,7 @@ class ProbeController extends Controller
         $actBase = $requirement->getActBaseWithActId($actId);
 
 		$this->data['deal_id']  = $dealId;
+        $this->data['act_id']   = $actId;
 		$this->data['tz_id']    = $tzId;
 		$this->data['deal_title'] = $tzData['REQUEST_TITLE'];
 		$this->data['selection_type'] = $tzData['SELECTION_TYPE'];
