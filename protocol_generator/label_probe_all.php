@@ -156,12 +156,12 @@ while ($arrProbe = $probeToMaterial->Fetch()) {
 		'Lab' => implode(', ', array_unique($arrLabNameByProbe))
 	];
 }
-if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
-    echo "<pre>";
-    print_r($probe_arr);
-    echo "</pre>";
-    die();
-}
+//if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
+//    echo "<pre>";
+//    print_r($probe_arr);
+//    echo "</pre>";
+//    die();
+//}
 
 //if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
 //    pre($probe_arr);
