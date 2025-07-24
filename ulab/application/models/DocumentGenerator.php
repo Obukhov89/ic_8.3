@@ -5976,7 +5976,6 @@ class DocumentGenerator extends Model
             $this->DB->Query("INSERT INTO `AKT_VR`
                  (TZ_ID, ACTUAL_VER, NUMBER, DATE)
                  VALUES (
-                    '{$params['DATE']}',
                     {$params['TZ_ID']},
                     '{$params['ACTUAL_VER']}',
                     '{$params['NUMBER']}',
