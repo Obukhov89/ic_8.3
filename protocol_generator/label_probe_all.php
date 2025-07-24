@@ -5,9 +5,6 @@
  * Date: 26.04.2019
  * Time: 9:38
  */
-pre(1);
-exit();
-die();
 
 use \Bitrix\Main\Loader;
 use \Bitrix\DocumentGenerator;
@@ -159,6 +156,12 @@ while ($arrProbe = $probeToMaterial->Fetch()) {
 		'Lab' => implode(', ', array_unique($arrLabNameByProbe))
 	];
 }
+
+echo "<pre>";
+print_r($probe_arr);
+echo "</pre>";
+die();
+
 //if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
 //    pre($probe_arr);
 //    exit();
