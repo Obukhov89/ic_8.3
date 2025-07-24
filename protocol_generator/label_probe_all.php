@@ -122,9 +122,6 @@ if ($_GET['ID'] < 9763) {
 	$probeToMaterial = $DB->Query("SELECT mtr.`NAME_MATERIAL`, ptm.`cipher` FROM `MATERIALS_TO_REQUESTS` mtr, `probe_to_materials` ptm WHERE ptm.`material_request_id` = mtr.`ID` AND mtr.`ID_DEAL` = {$_GET['ID']}");
 } else {
     if($actNumber) {
-        echo $actNumber;
-        die();
-
         $probeToMaterial = $DB->Query("SELECT m.`NAME`, mtr.`cipher`, mtr.`name_for_protocol`, g.name as gName , CONCAT('[', GROUP_CONCAT(gtp.method_id SEPARATOR ', '), ']') as method_id
                                     FROM `ulab_material_to_request` mtr
                                     join `MATERIALS` m on m.ID = mtr.material_id
@@ -164,6 +161,8 @@ while ($arrProbe = $probeToMaterial->Fetch()) {
 //    pre($probe_arr);
 //    exit();
 //}
+    pre($probe_arr);
+    exit();
 $dateCreateAct = date('d.m.Y');
 echo '________'.$gosts;
 
