@@ -367,7 +367,7 @@ class Requirement extends Model
                     left join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
                     WHERE mtr.deal_id = {$dealId} and {$where}
                     group by mtr.id
-                    ORDER BY mtr.id {$limit}"
+                    ORDER BY mtr.material_number asc, mtr.probe_number asc {$limit}"
         );
 
         $dataTotal = $this->DB->Query(
