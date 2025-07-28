@@ -36,7 +36,7 @@ function mail_to ($addr, $name, $client_name, $msg, $attachment, $subj, $newAtta
 
         $mail->setFrom('lab@2170812.ru', $name);
     }else {
-        $mail->Username   = 'Buh@2170212.ru';
+        $mail->Username   = 'buh@2170212.ru';
         $mail->Password   = 'Lab$3310';
 
         $mail->setFrom('Buh@2170212.ru', $name);
