@@ -258,7 +258,7 @@ class ResultController extends Controller
         }
 
         // Проверка на доступ к разблокированию протокола
-        $this->data['is_may_unlock'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]);
+        $this->data['is_may_unlock'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], [86]);
         // Проверка на доступ к признанию протокола недействительным
         $this->data['is_may_invalid'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]);
         // Проверка на доступ редактирования данных условий окружающей среды(помещения)
