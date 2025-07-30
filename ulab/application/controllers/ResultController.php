@@ -258,11 +258,11 @@ class ResultController extends Controller
         }
 
         // Проверка на доступ к разблокированию протокола
-        $this->data['is_may_unlock'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], [86]);
+        $this->data['is_may_unlock'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], [86, 63]);
         // Проверка на доступ к признанию протокола недействительным
         $this->data['is_may_invalid'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]);
         // Проверка на доступ редактирования данных условий окружающей среды(помещения)
-        $this->data['may_edit_conditions'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], [86]);
+        $this->data['may_edit_conditions'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], [86, 63]);
         // Проверка на доступ выдачи протокола с аттестатом аккредитации
         $this->data['is_adds_certificate'] = true;
         $this->data['is_adds_certificate'] = !empty($protocol['probe_count']) && !empty($protocol['IN_ATTESTAT_DIAPASON']) &&
