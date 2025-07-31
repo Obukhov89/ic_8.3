@@ -4,17 +4,23 @@
         <ul class="nav">
             <li class="nav-item me-2">
                 <a class="nav-link" href="<?=URI?>/request/list/" title="Вернуться к списку">
-                    <i class="fa-solid fa-list"></i>
+                    <svg class="icon" width="20" height="20">
+                        <use xlink:href="<?= URI ?>/assets/images/icons.svg#list"/>
+                    </svg>
                 </a>
             </li>
             <li class="nav-item me-2">
                 <a class="nav-link" href="<?=URI?>/request/edit/<?=$this->data['deal_id']?>" title="Редактировать заявку">
-                    <i class="fa fa-edit"></i>
+                    <svg class="icon" width="20" height="20">
+                        <use xlink:href="<?= URI ?>/assets/images/icons.svg#edit"/>
+                    </svg>
                 </a>
             </li>
             <li class="nav-item me-2">
                 <a class="nav-link disable-after-click <?=empty($this->data['request']['ID']) ? 'disabled' : ''?>" href="<?=URI?>/request/copy/<?=$this->data['deal_id']?>" title="Скопировать">
-                    <i class="fa-regular fa-copy icon-fix"></i>
+                    <svg class="icon" width="20" height="20">
+                        <use xlink:href="<?= URI ?>/assets/images/icons.svg#docs"/>
+                    </svg>
                 </a>
             </li>
             <li class="nav-item me-2">
@@ -406,7 +412,7 @@
                     <?=$this->data['attach']['date_send']?>
                 </td>
                 <td>
-                    <?php if($this->data['deal_id'] == 15844 || $this->data['deal_id'] == 15572): ?>
+                    <?php if($this->data['deal_id'] == 15844 || $this->data['deal_id'] == 15572 || $this->data['deal_id'] == 16777): ?>
                         <a class="no-decoration me-1 reload" data-href="<?=$this->data['attach']['link']?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
@@ -474,7 +480,7 @@
                 <td><?=$this->data['invoice']['date']?></td>
                 <td><?=$this->data['invoice']['date_send']?></td>
                 <td>
-                    <?php if($this->data['deal_id'] == 15554): ?>
+                    <?php if($this->data['deal_id'] == 15554 || $this->data['deal_id'] == 16166): ?>
                         <a class="no-decoration me-1 reloadS" data-href="/ulab/generator/invoiceDoc/<?= $this->data['deal_id'] ?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
@@ -530,7 +536,7 @@
                 <td></td>
             </tr>
 
-            <?php if ($this->data['deal_id'] != 15554): ?>
+            <?php if ($this->data['deal_id'] != 15554 && $this->data['deal_id'] != 16166): ?>
                 <tr class="<?=$this->data['sample']['check']? 'table-green' : ''?>">
                 <td><strong>Акт приемки проб</strong></td>
                 <td>
@@ -620,7 +626,7 @@
                             </a>
                         </td>
                         <td>
-                            <a class="no-decoration me-1" href="#" id="sign-btn" onclick="tabletStart(<?=$this->data['deal_id']?>); return false;" title="Расписаться">
+                            <a class="no-decoration me-1" href="#" id="sign-btn" onclick="tabletStart(<?=$this->data['deal_id']?>, <?=$value['ID']?>); return false;" title="Расписаться">
                                 <i class="fa-light fa-file-signature text-black font-size-35"></i>
                             </a>
                         </td>

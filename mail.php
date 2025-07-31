@@ -26,13 +26,15 @@ function mail_to ($addr, $name, $client_name, $msg, $attachment, $subj, $newAtta
     $mail->isSMTP();
     $mail->CharSet = 'UTF-8';
     $mail->Host   = 'ssl://smtp.yandex.ru';
-    $mail->SMTPAuth   = true;
     $mail->Username   = 'lab@2170812.ru';
     $mail->Password   = 'mxfzdbscinknqwgn';
+    $mail->SMTPAuth   = true;
     $mail->SMTPSecure = 'ssl';
     $mail->Port   = 465;
 
     $mail->setFrom('lab@2170812.ru', $name);
+
+
 
     if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
         //Для аккаунта тех. поддержки перехватываем письмо ВСЕ письма отправляем только на тестовый адрес
@@ -270,7 +272,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -375,7 +377,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
 																		</td>
 																		
 																	</tr>
@@ -488,7 +490,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -596,7 +598,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -696,7 +698,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -827,7 +829,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -972,7 +974,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -1078,7 +1080,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -1165,7 +1167,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -1271,7 +1273,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -1305,7 +1307,7 @@ switch ($_GET['TYPE']) {
 
         $basename = basename($attach);
 
-        $parts = explode("/", $nDogovor['NUMBER']);
+        $parts = explode("/", $nDogovor);
         $number = $parts[0];
         if (preg_match('/SO_([0-9]+)_/', $basename, $matches)) {
             $newAttachName = str_replace("SO_", "СО № ", $basename);
@@ -1320,8 +1322,6 @@ switch ($_GET['TYPE']) {
         ob_start();
         include 'general_mail.php';
         $msg1 .= ob_get_clean();
-
-
 
         foreach ($_GET['PROTOCOLS'] as $value) {
             $protocolDataArray = explode("|N", $value);
@@ -1343,25 +1343,17 @@ switch ($_GET['TYPE']) {
             $tzId = !empty($_GET['TZ_ID']) ? $_GET['TZ_ID'] : '';
 
             if (!empty($resTz['ID_Z']) && (in_array((int)$resTz['ID_Z'], $newResult->arrIdDeal) || (int)$resTz['ID_Z'] > $newResult->idDealВefore)) {
-//			if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
-//				echo '<pre>';
-//				var_dump($_GET);
-//				exit();
-//			}
                 if ($_GET['OL'] == 1) {
                     $attach[] = $_SERVER['DOCUMENT_ROOT'] . $filePdf;
-//                    $attach[] = $_SERVER['DOCUMENT_ROOT'] . '/pdf/'. $idP . '/' . $fileSig;
                 } else {
                     $attach[] = "/home/bitrix/www/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $idP . "/" . $filePdf;
-//                    $attach[] = "/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $idP . "/" . $fileSig;
                 }
 
                 $subj1= "Протокол испытаний от Испытательного центра ООО УралНИИстром. Заявка ".$_GET['TITLE'];
 
-                $request1 = "UPDATE `PROTOCOLS` SET `PROTOCOL_SEND_DATETIME`='".date("Y-m-d H:i:s")."' WHERE `ID`=" . $idP;
+                $DB->Query("UPDATE `PROTOCOLS` SET `PROTOCOL_SEND_DATETIME`='".date("Y-m-d H:i:s")."' WHERE `ID`=" . $_GET['ID_P']);
             } else {
                 $attach[] = "/home/bitrix/www/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $filePdf;
-//                $attach[] = "/protocol_generator/archive/" . $tzId  . $yearProtocol . "/" . $fileSig;
 
                 $subj1= "Протокол испытаний от Испытательного центра ООО УралНИИстром. Заявка ".$_GET['TITLE'];
                 $request1 = "UPDATE `ba_tz` SET `PROTOCOL_SEND_DATE`='".date('Y-m-d')."' WHERE `ID`=" . $tzId;

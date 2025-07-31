@@ -6,7 +6,6 @@
  * Time: 9:38
  */
 
-
 use \Bitrix\Main\Loader;
 use \Bitrix\DocumentGenerator;
 require_once $_SERVER['DOCUMENT_ROOT'] . '/vendor/autoload.php';
@@ -19,8 +18,6 @@ require_once($_SERVER['DOCUMENT_ROOT'] . '/ulab/application/models/Methods.php')
 require_once($_SERVER['DOCUMENT_ROOT'] . '/ulab/application/models/Lab.php');
 require($_SERVER["DOCUMENT_ROOT"] . "/bitrix/header.php");
 use  NcJoes\OfficeConverter\OfficeConverter;
-
-
 
 Loader::includeModule('documentgenerator');
 Loader::IncludeModule("crm");
@@ -38,18 +35,7 @@ $sql = $res->Fetch();
 $tz = unserialize($sql['TZ']);//[$_GET['mater']];
 $probe = unserialize($sql['PROBE']);//[$_GET['mater']];
 $gosts = [];
-//-------подбор лаборатории------//
-//if (!empty($sql['LABA_ID'])) {
-//	$labaNum = explode(',', $sql['LABA_ID']);
-//	$labaNumCheck = (int)$labaNum[0];
-//
-//} else {
-//	$labAssigned = $DB->Query("SELECT * FROM `assigned_to_request` WHERE `deal_id` = {$sql['ID_Z']} AND `is_main` = 1")->Fetch();
-//	$assignToLab = CUser::GetByID($labAssigned['user_id'])->Fetch();
-//	$labaNum = $assignToLab['UF_DEPARTMENT'];
-//}
 
-//
 $labaNumName = [];
 
 $labShortName = [
@@ -73,14 +59,6 @@ while ($row = $checkTzResponse->Fetch()) {
         $labaNumName []= $currentShortName;
     }
 }
-//foreach ($labaNum as $lab) {
-//    $labaNumName[] = $labShortName[$lab];
-//}
-
-//echo "<pre>";
-//print_r($sql['LABA_ID']);
-//echo "</pre>";
-//die();
 
 //-------------конец подбра лаборатории------------//
 
@@ -118,8 +96,14 @@ $gosts = implode(', ', array_unique($gosts));
 $assigned = CUser::GetByID($USER->GetID())->arResult[0];
 $assigned_user = $assigned['NAME'].' '.$assigned['LAST_NAME'];
 //Имя пробоприемщика
-
+$actId = $_GET['ACT_ID'] ? $_GET['ACT_ID'] : 0;
 //Формируем данные
+
+$actNumber = 0;
+
+if ($actId) {
+    $actNumber = $DB->Query("SELECT ACT_NUM FROM ACT_BASE WHERE ID = '{$actId}'")->Fetch()['ACT_NUM'];
+}
 
 //$probe_arr = [];
 //$h = 0;
@@ -136,12 +120,23 @@ $assigned_user = $assigned['NAME'].' '.$assigned['LAST_NAME'];
 if ($_GET['ID'] < 9763) {
 	$probeToMaterial = $DB->Query("SELECT mtr.`NAME_MATERIAL`, ptm.`cipher` FROM `MATERIALS_TO_REQUESTS` mtr, `probe_to_materials` ptm WHERE ptm.`material_request_id` = mtr.`ID` AND mtr.`ID_DEAL` = {$_GET['ID']}");
 } else {
-//	$probeToMaterial = $DB->Query("SELECT m.`NAME`, mtr.`cipher`, mtr.`name_for_protocol`, CONCAT('[', GROUP_CONCAT(gtp.method_id SEPARATOR ', '), ']') as method_id FROM `ulab_material_to_request` mtr, `MATERIALS` m, `ulab_gost_to_probe` gtp WHERE m.ID = mtr.material_id and gtp.material_to_request_id = mtr.id and mtr.`deal_id` = {$_GET['ID']} group by mtr.id");
-	$probeToMaterial = $DB->Query("SELECT m.`NAME`, mtr.`cipher`, mtr.`name_for_protocol`, g.name as gName , CONCAT('[', GROUP_CONCAT(gtp.method_id SEPARATOR ', '), ']') as method_id FROM `ulab_material_to_request` mtr
+    if($actNumber) {
+        $probeToMaterial = $DB->Query("SELECT m.`NAME`, mtr.`cipher`, mtr.`name_for_protocol`, g.name as gName , CONCAT('[', GROUP_CONCAT(gtp.method_id SEPARATOR ', '), ']') as method_id
+                                    FROM `ulab_material_to_request` mtr
+                                    join `MATERIALS` m on m.ID = mtr.material_id
+                                    left join `materials_groups` g on g.id = mtr.group
+                                    left join `ulab_gost_to_probe` gtp on gtp.material_to_request_id = mtr.id
+                                    WHERE mtr.`deal_id` = {$_GET['ID']} AND mtr.`cipher` LIKE '{$actNumber}.%'
+                                    group by mtr.id ORDER BY mtr.probe_number");
+    } else {
+
+        $probeToMaterial = $DB->Query("SELECT m.`NAME`, mtr.`cipher`, mtr.`name_for_protocol`, g.name as gName , CONCAT('[', GROUP_CONCAT(gtp.method_id SEPARATOR ', '), ']') as method_id
+                                    FROM `ulab_material_to_request` mtr
                                     join `MATERIALS` m on m.ID = mtr.material_id
                                     left join `materials_groups` g on g.id = mtr.group
                                     left join `ulab_gost_to_probe` gtp on gtp.material_to_request_id = mtr.id
                                     WHERE mtr.`deal_id` = {$_GET['ID']} group by mtr.id ORDER BY mtr.probe_number");
+    }
 }
 
 $methodModel = new Methods();
@@ -160,14 +155,19 @@ while ($arrProbe = $probeToMaterial->Fetch()) {
 		'Name' => $arrProbe['NAME'] . ' ' . $arrProbe['gName'],
 		'Lab' => implode(', ', array_unique($arrLabNameByProbe))
 	];
-//    if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
-//        pre($probe_arr);
-//    }
 }
+//if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
+//    echo "<pre>";
+//    print_r($probe_arr);
+//    echo "</pre>";
+//    die();
+//}
+
 //if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
 //    pre($probe_arr);
 //    exit();
 //}
+
 $dateCreateAct = date('d.m.Y');
 echo '________'.$gosts;
 

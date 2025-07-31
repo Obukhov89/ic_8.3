@@ -1065,7 +1065,7 @@ class RequestController extends Controller
         }
 
         // Акт приемки проб
-        if($dealId != 15554) {
+        if($dealId != 15554 && $dealId != 16166) {
             $this->data['sample']['link'] = $dealId >= DEAL_START_NEW_AREA || $dealId == 9735 ? "/ulab/generator/actSampleDocument/{$dealId}" : "/protocol_generator/probe_all.php?ID={$dealId}";
             $this->data['sample']['check'] = !empty($requestData['ACT_NUM']);
             $this->data['sample']['number'] = $requestData['ACT_NUM'] . "/" . date("Y", strtotime($requestData['DATE_ACT']));
@@ -1919,6 +1919,45 @@ class RequestController extends Controller
         $request = $this->model('Request');
 
         $response = $request->saveSign($dealId, $_POST['src']);
+
+        echo json_encode($response, JSON_UNESCAPED_UNICODE);
+    }
+
+
+    /**
+     * сохраняет картинку с росписью
+     * получает POST с картинкой в base64
+     * возвращает json с результатом операции
+     * @param $dealId
+     */
+    public function saveSignAjaxNew($dealId)
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        if ( !isset($_POST['src']) || !isset($_POST['actId'])) {
+            $response = [
+                'success' => false,
+                'error' => "Не пришел POST"
+            ];
+            echo json_encode($response, JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        if ( empty($dealId) ) {
+            $response = [
+                'success' => false,
+                'error' => "Не пришел ид сделки"
+            ];
+            echo json_encode($response, JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        /** @var  Request $request*/
+        $request = $this->model('Request');
+
+        $response = $request->saveSign($dealId, $_POST['src'], $_POST['actId']);
 
         echo json_encode($response, JSON_UNESCAPED_UNICODE);
     }

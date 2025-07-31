@@ -59,9 +59,13 @@ class Request extends Model
     }
 
 
-    public function saveSign($dealId, $base64)
+    public function saveSign($dealId, $base64, $actId = 0)
     {
-        $path = "/home/bitrix/www/protocol_generator/archive_client/{$dealId}";
+        if($dealId == 15554 || $dealId == 16166) {
+            $path = "/home/bitrix/www/protocol_generator/archive_client/{$dealId}/{$actId}";
+        }else {
+            $path = "/home/bitrix/www/protocol_generator/archive_client/{$dealId}";
+        }
 
         if (preg_match('/^data:image\/(\w+);base64,/', $base64, $type)) {
             $data = substr($base64, strpos($base64, ',') + 1);

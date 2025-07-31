@@ -1889,7 +1889,7 @@
                                                     <span data-js-input-count class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger rounded">
                                                     </span>
                         </div>
-                        <input class="form-control d-none" type="file"  id="edictBtn" name="memo_doc[]">
+                        <input class="form-control d-none" type="file" form="formInfo"  id="edictBtn" name="memo_doc[]">
                       </label>
                     </div>
 
@@ -1961,6 +1961,7 @@
                         <input class="d-none"
                                id="serviceAssignmentBtn"
                                type="file"
+                               form="formInfo"
                                name="waybill[]"
                         >
                         <div class="btn btn-primary position-relative rounded fa-solid fa-plus" style="margin-left: 10px; font-size: 16px">

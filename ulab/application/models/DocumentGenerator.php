@@ -371,7 +371,7 @@ class DocumentGenerator extends Model
             'id' => $TZ_ID,
             'num_request' => !empty($str_num_request) ? $str_num_request . ' от ' . date('d.m.Y', strtotime($res_tz['DATE'])) : '',
             'nDogovor' => $dogovor_num,
-            'nZakazchik' => $companyInformation['NAME'],
+            'nZakazchik' => preg_replace('/"([^"]*)"/', "«$1»", $companyInformation['NAME']),
             'innZakazchik' => $companyInformation['RQ_INN'],
             'ogrnZakazchik' => $companyInformation['RQ_OGRN'],
             'aZakazchik' => $companyInformation['RQ_ACCOUNTANT'],
@@ -703,7 +703,7 @@ class DocumentGenerator extends Model
             'order_id' => $res_tz['ID'],
             'num_request' => !empty($str_num_request) ? $str_num_request : '',
             'nDogovor' => $dogovor_num,
-            'nZakazchik' => $companyInformation['NAME'],
+            'nZakazchik' => preg_replace('/"([^"]*)"/', "«$1»", $companyInformation['NAME']),
             'innZakazchik' => $companyInformation['RQ_INN'],
             'ogrnZakazchik' => $companyInformation['RQ_OGRN'],
             'aZakazchik' => $companyInformation['RQ_ACCOUNTANT'],
@@ -930,7 +930,7 @@ class DocumentGenerator extends Model
         $TZInformation = [
             'NUM_ACC' => $invNum,
             'DATE_ACC' => date("d.m.Y", strtotime($resInv['DATE'])),
-            'nZakazchik' => $dealInformation['COMPANY_TITLE'],
+            'nZakazchik' => preg_replace('/"([^"]*)"/', '«$1»', str_replace('&quot;', '"', $dealInformation['COMPANY_TITLE'])),
             'innZakazchik' => $companyInformation['RQ_INN'],
             'ogrnZakazchik' => $companyInformation['RQ_OGRN'],
             'aZakazchik' => $companyInformation['RQ_ACCOUNTANT'],
@@ -946,34 +946,213 @@ class DocumentGenerator extends Model
         $TZInformation['curdateEng'] = $curdateEng;
         $TZInformation['invNum'] = $invNum;
 
-        $this->invoiceDocument($TZInformation, $arrGost, $dealID);
+        $this->invoiceDocument($TZInformation, $arrGost, $dealID, $dealInformation);
     }
 
-    public function invoiceDocument($tz, $arrGost, $dealID)
+    public function invoiceDocument($tz, $arrGost, $dealID, $dealInfo)
     {
         $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/Account_updated.docx';
         $template_doc2 = $_SERVER["DOCUMENT_ROOT"] . '/Account_updated2.docx';
 
         $t = 1;
-
+        //$this->pre($arrGost);
 //        $this->pre($arrGost, true);
+        foreach ($arrGost as $key => $val) {
+            if ($dealInfo['group_type'] == 1 || !$dealInfo['group_type']) {
+                $result[$val['material_id']]['material_name'] = $val['material_name'];
+                $result[$val['material_id']]['material_id'] = $val['material_id'];
+                $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
 
-        foreach ($arrGost as $gost) {
+                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'])) {
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                } else {
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                        'Specification' => $val['method_name'] . " " . $val['gost_name'],
+                        'Price' => $val['price'],
+                        'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
+                        'Sum' => $val['sum'],
+                        'Obiem' => $val['amount'],
+                        'NUM' => $t,
+                        'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
+                        'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
+                        'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                    ];
+                }
 
-            $result[] = [
-                'Object' => $gost['material_name'],//$probe[$num+1]['number_probe'][$number]. ' (' . $probe[$num+1]['sh_number'][$number] .')',//$number_probes[$i] . ' (' . $numbers[$i] .')',
-                'Specification' => $gost['method_name'] . " " . $gost['gost_name'],
-                'Price' => number_format($gost['price'], 2, ',', ' '),//$arrDatum['price'][$k],
-                'Sum' => $gost['sum'],//(int)$arrDatum['price'][$k]*(int)$arrDatum['obiem'],
-                'Obiem' => $gost['amount'],
-                'NUM' => $t,
-                'Nds' => $gost['nds'] ? number_format($gost['price'] * 0.05, 2, ',', ' ') : '--',
-                'SumNds' => $gost['nds'] ? number_format($gost['price'] * 1.05, 2, ',', ' ') : '--',
-                'EndSum' => $gost['nds'] ? number_format($gost['price'] * $gost['amount'] * 1.05, 2, ',', ' ') : number_format($gost['price'], 2, ',', '')
-            ];
+                $result[$val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+            } else if ($dealInfo['group_type'] == 2) {
+                $result[$val['name_for_protocol']]['material_name'] = $val['name_for_protocol'];
+                $result[$val['name_for_protocol']]['material_id'] = $val['material_id'];
+                $result[$val['name_for_protocol']]['nfp'] = $val['name_for_protocol'];
+                $result[$val['name_for_protocol']]['is_only_name_for_protocol'] = 1;
 
+                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol']]['gosts'])) {
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                } else {
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                        'Specification' => $val['method_name'] . " " . $val['gost_name'],
+                        'Price' => $val['price'],
+                        'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
+                        'Sum' => $val['sum'],
+                        'Obiem' => $val['amount'],
+                        'NUM' => $t,
+                        'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
+                        'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
+                        'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                    ];
+                }
+
+                $result[$val['name_for_protocol']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+            } else if ($dealInfo['group_type'] == 3) {
+                $result[$val['name_for_protocol'] . $val['material_id']]['material_name'] = $val['material_name'] . " ({$val['name_for_protocol']})";
+                $result[$val['name_for_protocol'] . $val['material_id']]['material_id'] = $val['material_id'];
+                $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
+                $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
+
+                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                } else {
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                        'Specification' => $val['method_name'] . " " . $val['gost_name'],
+                        'Price' => $val['price'],
+                        'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
+                        'Sum' => $val['sum'],
+                        'Obiem' => $val['amount'],
+                        'NUM' => $t,
+                        'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
+                        'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
+                        'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                    ];
+                }
+
+                $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+            } else if ($dealInfo['group_type'] == 4) {
+                if (!$val['group_id']) {
+                    $result[$val['material_id']]['material_name'] = $val['material_name'];
+                    $result[$val['material_id']]['material_id'] = $val['material_id'];
+                    $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
+
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'])) {
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    } else {
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                            'Specification' => $val['method_name'] . " " . $val['gost_name'],
+                            'Price' => $val['price'],
+                            'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
+                            'Sum' => $val['sum'],
+                            'Obiem' => $val['amount'],
+                            'NUM' => $t,
+                            'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
+                            'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
+                            'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                        ];
+                    }
+
+                    $result[$val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+                } else {
+                    $result[$val['group_id']]['material_name'] = $val['material_name']; //  . " ({$val['group']})"
+                    $result[$val['group_id']]['material_id'] = $val['material_id'];
+                    $result[$val['group_id']]['nfp'] = $val['name_for_protocol'];
+                    $result[$val['group_id']]['group'] = $val['group_id'];
+                    $result[$val['group_id']]['group_name'] = $val['group'];
+
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['group_id']]['gosts'])) {
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    } else {
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                            'Specification' => $val['method_name'] . " " . $val['gost_name'],
+                            'Price' => $val['price'],
+                            'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
+                            'Sum' => $val['sum'],
+                            'Obiem' => $val['amount'],
+                            'NUM' => $t,
+                            'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
+                            'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
+                            'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                        ];
+                    }
+
+                    $result[$val['group_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+                }
+
+
+            } else {
+                if (!$val['group_id']) {
+                    $result[$val['name_for_protocol'] . $val['material_id']]['material_name'] = $val['material_name'] . ($val['name_for_protocol'] ? " ({$val['name_for_protocol']})" : "");
+                    $result[$val['name_for_protocol'] . $val['material_id']]['material_id'] = $val['material_id'];
+                    $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
+                    $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
+
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
+                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    } else {
+                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                            'Specification' => $val['method_name'] . " " . $val['gost_name'],
+                            'Price' => $val['price'],
+                            'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
+                            'Sum' => $val['sum'],
+                            'Obiem' => $val['amount'],
+                            'NUM' => $t,
+                            'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
+                            'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
+                            'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                        ];
+                    }
+
+                    $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+                } else {
+                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['material_name'] = $val['material_name'] . ($val['name_for_protocol'] ? " ({$val['name_for_protocol']})" : ""); //  . " ({$val['group']})"
+                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['material_id'] = $val['material_id'];
+                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['nfp'] = $val['name_for_protocol'];
+                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group'] = $val['group_id'];
+                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group_name'] = $val['group'];
+
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'])) {
+                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    } else {
+                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                            'Specification' => $val['method_name'] . " " . $val['gost_name'],
+                            'Price' => $val['price'],
+                            'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
+                            'Sum' => $val['sum'],
+                            'Obiem' => $val['amount'],
+                            'NUM' => $t,
+                            'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
+                            'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
+                            'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                        ];
+                    }
+
+                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+                }
+            }
             $t++;
         }
+//        $this->pre($arrGost);
+//        foreach ($arrGost as $gost) {
+//
+//            $result[] = [
+//                'Object' => $gost['material_name'],//$probe[$num+1]['number_probe'][$number]. ' (' . $probe[$num+1]['sh_number'][$number] .')',//$number_probes[$i] . ' (' . $numbers[$i] .')',
+//                'Specification' => $gost['method_name'] . " " . $gost['gost_name'],
+//                'Price' => number_format($gost['price'], 2, ',', ' '),//$arrDatum['price'][$k],
+//                'Sum' => $gost['sum'],//(int)$arrDatum['price'][$k]*(int)$arrDatum['obiem'],
+//                'Obiem' => $gost['amount'],
+//                'NUM' => $t,
+//                'Nds' => $gost['nds'] ? number_format($gost['price'] * 0.05, 2, ',', ' ') : '--',
+//                'SumNds' => $gost['nds'] ? number_format($gost['price'] * 1.05, 2, ',', ' ') : '--',
+//                'EndSum' => $gost['nds'] ? number_format($gost['price'] * $gost['amount'] * 1.05, 2, ',', ' ') : number_format($gost['price'], 2, ',', '')
+//            ];
+//
+//            $t++;
+//        }
+//        $this->pre($result);
 
         $phpWord = new \PhpOffice\PhpWord\PhpWord();
 
@@ -997,19 +1176,23 @@ class DocumentGenerator extends Model
         $table->addCell(self::centimeterSizeToTwips(2.79), $cellRowSpan)->addText('Цена за пробу (образец), руб.', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(2.94), $cellRowSpan)->addText('Стоимость с НДС 5%, руб.', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(3.46), $cellRowSpan)->addText('Стоимость за испытание с НДС 5%, руб.', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
+        foreach ($result as $itemMater) {
+            //$this->pre($result);
+            $table->addRow(600);
+            $table->addCell('auto', array('gridSpan' => 7, 'valign' => 'center'))->addText(strtoupper($itemMater['material_name']), array('size' => 10, 5, 'bold' => true), $cellHCentered);
 
-        foreach ($result as $val) {
-            $table->addRow();
+            foreach ($itemMater['gosts'] as $k => $value) {
+                $table->addRow();
 
-            $table->addCell(self::centimeterSizeToTwips(0.77), $cellVerticalAlign)->addText($val['NUM'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
-            $table->addCell(self::centimeterSizeToTwips(6.04), $cellVerticalAlign)->addText($val['Specification'], array('size' => 9, 'name' => 'Arial'), $cellHLeft);
-            $table->addCell(self::centimeterSizeToTwips(1.49), $cellVerticalAlign)->addText($val['Obiem'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
-            $table->addCell(self::centimeterSizeToTwips(1.25), $cellVerticalAlign)->addText('--', array('size' => 9, 'name' => 'Arial'), $cellHCentered);
-            $table->addCell(self::centimeterSizeToTwips(2.79), $cellVerticalAlign)->addText($val['Price'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
-            $table->addCell(self::centimeterSizeToTwips(2.94), $cellVerticalAlign)->addText($val['SumNds'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
-            $table->addCell(self::centimeterSizeToTwips(3.46), $cellVerticalAlign)->addText($val['EndSum'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(0.77), $cellVerticalAlign)->addText($value['NUM'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(6.04), $cellVerticalAlign)->addText($value['Specification'], array('size' => 9, 'name' => 'Arial'), $cellHLeft);
+                $table->addCell(self::centimeterSizeToTwips(1.49), $cellVerticalAlign)->addText($value['Obiem'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(1.25), $cellVerticalAlign)->addText('--', array('size' => 9, 'name' => 'Arial'), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(2.79), $cellVerticalAlign)->addText($value['Price'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(2.94), $cellVerticalAlign)->addText($value['SumNds'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(3.46), $cellVerticalAlign)->addText($value['EndSum'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
+            }
         }
-
         $template = new \PhpOffice\PhpWord\TemplateProcessor($template_doc);
         $template2 = new \PhpOffice\PhpWord\TemplateProcessor($template_doc2);
 
@@ -2207,7 +2390,7 @@ class DocumentGenerator extends Model
                     }
                 } else {
 
-                    if ($actualValue) {
+                    if ($actualValue || strval($actualValue) == "0") {
                         $count_val++;
 
                         $results[] = [
@@ -2245,8 +2428,6 @@ class DocumentGenerator extends Model
             $results['count'][$k] = $count_val;
             $results['name_table'] = '${table_result}';
         }
-
-
 
         if(!$protocolInformation['automatic_comments']) {
             if ($needBiggest && $needSmaller) {
@@ -3194,7 +3375,8 @@ class DocumentGenerator extends Model
                 $table_sred->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan10 : $cellColSpan9)
 //				->addText(trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>'. "\n", htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
 //				->addText(trim(str_replace(["\r\n", "\n", "\r", '<w:br/><w:br/>'], '<w:br/>', htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
-                    ->addText('Примечание:<w:br/>' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
+                    ->addText("Примечание:\n<w:br/>" .
+                        trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
             }
         }
         else if (!empty($tableData['sred']) && !$protocolShort) {
@@ -3268,7 +3450,8 @@ class DocumentGenerator extends Model
                 $table_sred->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan10 : $cellColSpan9)
 //				->addText(trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>'. "\n", htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
 //				->addText(trim(str_replace(["\r\n", "\n", "\r", '<w:br/><w:br/>'], '<w:br/>', htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
-                    ->addText('Примечание:<w:br/>' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
+                    ->addText("Примечание:\n<w:br/>" .
+                        trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
             }
         }
 
@@ -5002,7 +5185,13 @@ class DocumentGenerator extends Model
 
             $info['id'] = $request_number;
         }
+        if($type === 'dog') {
+            $nDogovor = $this->DB->Query("SELECT NUMBER FROM DOGOVOR WHERE ID = '{$info['id']}'")->Fetch()['NUMBER'];
+            $parts = explode("/", $nDogovor);
+            $request_number = $parts[0];
 
+            $info['id'] = $request_number;
+        }
 
         header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         header('Content-Disposition: attachment; filename="' . $name_file . ' №' . $info['id'] . ' от ' . date('d.m.Y', strtotime($info['date'])) . '.docx"');
@@ -5257,8 +5446,8 @@ class DocumentGenerator extends Model
         $userModel = new User();
 
         $fileDoc = $_SERVER['DOCUMENT_ROOT'] . '/ActNew.docx';
-        $signPath = $_SERVER['DOCUMENT_ROOT'] . "/protocol_generator/archive_client/{$dealID}/sign.png";
-        $signAct = $_SERVER['DOCUMENT_ROOT'] . "/protocol_generator/archive_client/{$dealID}/Act.docx";
+        $signPath = $_SERVER['DOCUMENT_ROOT'] . "/protocol_generator/archive_client/{$dealID}/{$actId}/sign.png";
+        $signAct = $_SERVER['DOCUMENT_ROOT'] . "/protocol_generator/archive_client/{$dealID}/{$actId}/Act.docx";
 
         $pathDoc = $_SERVER['DOCUMENT_ROOT'] . '/ActNew.docx';
         $newTemplate = new \PhpOffice\PhpWord\Template($pathDoc);
@@ -5735,7 +5924,7 @@ class DocumentGenerator extends Model
     /**
      * @param $dealId
      */
-    public function actVrGenerate($dealId, $paydocs, $actNumber)
+    public function actVrGenerate($dealId, $paydocs, $actNumber, $currentActDate)
     {
         //Реквизиты
         $companyModel = new Company();
@@ -5766,6 +5955,8 @@ class DocumentGenerator extends Model
         $dateUpdRu = StringHelper::getMonthGen($actVr['DATE']);
         $dateUpd = date('d.m.Y', strtotime($actVr['DATE']));
 
+        $currentDate = date('Y-m-d', strtotime($currentActDate));
+
         $desiredFilename = "УПД №{$actVr['NUMBER']} от {$dateUpdRu} г" ;
 
         $params = [
@@ -5779,16 +5970,16 @@ class DocumentGenerator extends Model
             if(!$actNumber) $actNumber = '--';
 
             $this->DB->Query("UPDATE `AKT_VR` SET
-                 ACTUAL_VER = '{$desiredFilename}', NUMBER = '{$actNumber}', paydocs = '{$paydocs}'
+                 ACTUAL_VER = '{$desiredFilename}', NUMBER = '{$actNumber}', paydocs = '{$paydocs}', DATE = '{$currentDate}'
                  WHERE TZ_ID = {$params['TZ_ID']}");
         } else {
             $this->DB->Query("INSERT INTO `AKT_VR`
-                 (DATE, TZ_ID, ACTUAL_VER, NUMBER)
+                 (TZ_ID, ACTUAL_VER, NUMBER, DATE)
                  VALUES (
-                    '{$params['DATE']}',
                     {$params['TZ_ID']},
                     '{$params['ACTUAL_VER']}',
-                    '{$params['NUMBER']}'
+                    '{$params['NUMBER']}',
+                    '{$currentDate}'
                  )");
         }
 

@@ -112,7 +112,7 @@ $(function ($) {
                 orderable: false,
                 render: function (data, type, item) {
                     if ( item['PROTOCOL_OUTSIDE_LIS'] == 1 ) {
-                        return 'Вне ЛИС'
+                        return 'Вне ЛИМС'
                     }
                     return `<a class="results-link"
                                href="/ulab/result/card_new/${item['ID_Z']}?protocol_id=${item['protocol_id']}" target="_blank">

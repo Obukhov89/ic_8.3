@@ -18,6 +18,7 @@ var lastPoint;
 var isDown;
 let btnSign = document.getElementById("sign-btn");
 let dealId = 0;
+let actId = 0
 
 var retry = 0;
 function checkForSigCaptX() {
@@ -169,8 +170,9 @@ window.addEventListener("unload", function (e) {
 function DCANotReady() { }
 DCANotReady.prototype = new Error();
 
-function tabletStart(id) {
+function tabletStart(id, actid = 0) {
     dealId = id
+    actId = actid
     var p = new WacomGSS.STU.Protocol();
     console.log('Protocol' + WacomGSS.STU)
     var intf;
@@ -182,6 +184,8 @@ function tabletStart(id) {
     WacomGSS.STU.isDCAReady()
         .then(function (message) {
             if (!message) {
+                console.log('DCA NOT READY')
+
                 throw new DCANotReady();
             }
             // Set handler for Device Control App timeout
@@ -620,17 +624,18 @@ function generateImage() {
 
 function saveImg(src) {
     // аяксом отправить файл
-    $.ajax({
-        url: "/ulab/request/saveSignAjax/" + dealId,
-        data: {"src": src},
-        dataType: "json",
-        method: "POST",
-        success: function (data) {
-            console.log(data)
-            let $msgContainer = $('.messages')
-            if (data.success) {
-                $msgContainer.append(
-                    `<div class="alert alert-success d-flex align-items-center alert-dismissible fade show" role="alert">
+    if(dealId === 15554 || dealId === 16166) {
+        $.ajax({
+            url: "/ulab/request/saveSignAjaxNew/" + dealId,
+            data: {"src": src, "actId": actId},
+            dataType: "json",
+            method: "POST",
+            success: function (data) {
+                console.log(data)
+                let $msgContainer = $('.messages')
+                if (data.success) {
+                    $msgContainer.append(
+                        `<div class="alert alert-success d-flex align-items-center alert-dismissible fade show" role="alert">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-exclamation-triangle-fill flex-shrink-0 me-2" viewBox="0 0 16 16" role="img" aria-label="Warning:">
                             <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
                         </svg>
@@ -639,10 +644,10 @@ function saveImg(src) {
                         </div>
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>`
-                )
-            } else {
-                $msgContainer.append(
-                    `<div class="alert alert-danger d-flex align-items-center alert-dismissible fade show" role="alert">
+                    )
+                } else {
+                    $msgContainer.append(
+                        `<div class="alert alert-danger d-flex align-items-center alert-dismissible fade show" role="alert">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-exclamation-triangle-fill flex-shrink-0 me-2" viewBox="0 0 16 16" role="img" aria-label="Warning:">
                             <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
                         </svg>
@@ -651,29 +656,85 @@ function saveImg(src) {
                         </div>
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>`
-                )
+                    )
+                }
+            },
+            error: function (jqXHR, exception) {
+                let msg = '';
+                if (jqXHR.status === 0) {
+                    msg = 'Not connect.\n Verify Network.';
+                } else if (jqXHR.status === 404) {
+                    msg = 'Requested page not found. [404]';
+                } else if (jqXHR.status === 500) {
+                    msg = 'Internal Server Error [500].';
+                } else if (exception === 'parsererror') {
+                    msg = 'Requested JSON parse failed.';
+                } else if (exception === 'timeout') {
+                    msg = 'Time out error.';
+                } else if (exception === 'abort') {
+                    msg = 'Ajax request aborted.';
+                } else {
+                    msg = 'Uncaught Error.\n' + jqXHR.responseText;
+                }
+                console.log(msg)
             }
-        },
-        error: function (jqXHR, exception) {
-            let msg = '';
-            if (jqXHR.status === 0) {
-                msg = 'Not connect.\n Verify Network.';
-            } else if (jqXHR.status === 404) {
-                msg = 'Requested page not found. [404]';
-            } else if (jqXHR.status === 500) {
-                msg = 'Internal Server Error [500].';
-            } else if (exception === 'parsererror') {
-                msg = 'Requested JSON parse failed.';
-            } else if (exception === 'timeout') {
-                msg = 'Time out error.';
-            } else if (exception === 'abort') {
-                msg = 'Ajax request aborted.';
-            } else {
-                msg = 'Uncaught Error.\n' + jqXHR.responseText;
+        })
+    }else {
+        $.ajax({
+            url: "/ulab/request/saveSignAjax/" + dealId,
+            data: {"src": src},
+            dataType: "json",
+            method: "POST",
+            success: function (data) {
+                console.log(data)
+                let $msgContainer = $('.messages')
+                if (data.success) {
+                    $msgContainer.append(
+                        `<div class="alert alert-success d-flex align-items-center alert-dismissible fade show" role="alert">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-exclamation-triangle-fill flex-shrink-0 me-2" viewBox="0 0 16 16" role="img" aria-label="Warning:">
+                            <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
+                        </svg>
+                        <div>
+                            Подпись сохранена
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>`
+                    )
+                } else {
+                    $msgContainer.append(
+                        `<div class="alert alert-danger d-flex align-items-center alert-dismissible fade show" role="alert">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-exclamation-triangle-fill flex-shrink-0 me-2" viewBox="0 0 16 16" role="img" aria-label="Warning:">
+                            <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+                        </svg>
+                        <div>
+                            ${data.error}
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>`
+                    )
+                }
+            },
+            error: function (jqXHR, exception) {
+                let msg = '';
+                if (jqXHR.status === 0) {
+                    msg = 'Not connect.\n Verify Network.';
+                } else if (jqXHR.status === 404) {
+                    msg = 'Requested page not found. [404]';
+                } else if (jqXHR.status === 500) {
+                    msg = 'Internal Server Error [500].';
+                } else if (exception === 'parsererror') {
+                    msg = 'Requested JSON parse failed.';
+                } else if (exception === 'timeout') {
+                    msg = 'Time out error.';
+                } else if (exception === 'abort') {
+                    msg = 'Ajax request aborted.';
+                } else {
+                    msg = 'Uncaught Error.\n' + jqXHR.responseText;
+                }
+                console.log(msg)
             }
-            console.log(msg)
-        }
-    })
+        })
+    }
 }
 
 function close() {

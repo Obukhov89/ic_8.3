@@ -473,7 +473,9 @@ class Probe extends Model
 		$requirementModel = new Requirement();
 
 		$tzId = $requirementModel->getTzIdByDealId((int)$data['deal_id']);
-        $probe = $requirementModel->getProbeFromTzWithoutAct($data['deal_id']);
+//        $probe = $requirementModel->getProbeFromTzWithoutAct($data['deal_id']);
+
+        $probes = $data['probe']['umtr_id'];
 
 		$curYear = date("Y");
 		$curYearCipher = date("y");
@@ -511,28 +513,30 @@ class Probe extends Model
 		$requestModel->updateTz($data['deal_id'], $requestSqlData);
 
 		$i = 1;
-		foreach ($probe as $val) {
+		foreach ($probes as $val) {
 
-			$val['cipher'] = $data['ACT_NUM'] . '.' . $i . "/$curYearCipher";
-			$val['in_act'] = 1;
+            $currentVal = [];
+
+			$currentVal['cipher'] = $data['ACT_NUM'] . '.' . $i . "/$curYearCipher";
+			$currentVal['in_act'] = 1;
 			if ( !empty($data['place_all']) ) {
-                $val['place'] = $data['place_all'];
+                $currentVal['place'] = $data['place_all'];
             }
             if ( !empty($data['date_all']) && $data['date_all'] !== '0000-00-00' ) {
-                $val['date_probe'] = $data['date_all'];
+                $currentVal['date_probe'] = $data['date_all'];
             }
             if ( !empty($data['quarry_all']) ) {
-                $val['quarry_id'] = $data['quarry_all'];
+                $currentVal['quarry_id'] = $data['quarry_all'];
             }
 
-			$this->setLabHeaderByUmtrId($val['id']);
+			$this->setLabHeaderByUmtrId($val);
 
-			$umtrSqlData = $this->prepearTableData('ulab_material_to_request', $val);
+			$umtrSqlData = $this->prepearTableData('ulab_material_to_request', $currentVal);
 
-			$this->DB->Update('ulab_material_to_request', $umtrSqlData, "where id = {$val['id']} AND in_act <> 1");
+			$this->DB->Update('ulab_material_to_request', $umtrSqlData, "where id = {$val} AND in_act <> 1");
 			$i++;
 
-			$this->addHistory($val['id'], "Пробу принял");
+			$this->addHistory($val, "Пробу принял");
 		}
 
 
@@ -746,7 +750,7 @@ class Probe extends Model
                 mater.NAME material_name, mater.GROUPS,
                 ugtp.id as ugtp_id, ugtp.new_method_id as method_id, ugtp.measuring_sheet,  
                 ugtp.tech_condition_id as condition_id, ugtp.assigned_id, ugtp.price, ugtp.gost_number, 
-                res.actual_value 
+                res.actual_value, umtr.id as umtr_id
             from ulab_material_to_request as umtr
             left join MATERIALS as mater on mater.ID = umtr.material_id
             left join ulab_gost_to_probe as ugtp on ugtp.material_to_request_id = umtr.id

@@ -26,7 +26,7 @@ class ProbeController extends Controller
 
         $this->showSuccessMessage("Данные пробы изменены");
 
-        if($dealId == 15554) {
+        if($dealId == 15554 || $dealId == 16166) {
             $actId = $probeModel->getActIdByProbeAndDeal($_POST['id'], $dealId);
 
             $this->redirect("/probe/newCard/{$actId}");
@@ -275,6 +275,7 @@ class ProbeController extends Controller
         $actBase = $requirement->getActBaseWithActId($actId);
 
 		$this->data['deal_id']  = $dealId;
+        $this->data['act_id']   = $actId;
 		$this->data['tz_id']    = $tzId;
 		$this->data['deal_title'] = $tzData['REQUEST_TITLE'];
 		$this->data['selection_type'] = $tzData['SELECTION_TYPE'];
@@ -483,6 +484,11 @@ class ProbeController extends Controller
 		$probeModel = $this->model('Probe');
         /** @var Status $statusModel */
         $statusModel = $this->model('Status');
+
+        if(count($_POST['act']['probe']['umtr_id']) <= 0) {
+            $this->showErrorMessage('Акт не сформирован, выберите хотябы одну пробу!');
+            $this->redirect("/probe/new/{$dealId}");
+        }
 
         $probeModel->insertUpdateActProbeNew($_POST['act']);
 

@@ -83,6 +83,38 @@
                         </div>
 
                         <div class="col-sm-6">
+                            <label class="form-label mb-1">Заказчик</label>
+                            <div class="formation-protocol-reason">
+                                <strong>
+                                    <?= $this->data['company_title'] ?>
+                                </strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label class="form-label mb-1" for="day_to_test">Срок проведения испытаний</label>
+                                <div class="input-group mb-3">
+                                    <input
+                                            type="<?=$this->data['tz']['type_of_day'] == 'custom'? 'date' : 'number'?>"
+                                            class="clear_confirm_change form-control <?=$this->data['tz']['type_of_day'] == 'custom' ? '' : 'number-only'?> day-to-test"
+                                            id="day_to_test"
+                                            name="tz[DAY_TO_TEST]"
+                                            value="<?= $this->data['tz']['DAY_TO_TEST'] ?>"
+                                            aria-describedby="basic-addon2" readonly
+                                    >
+                                    <select class="input-group-text col-3 clear_confirm_change type_of_day" id="basic-addon2" name="tz[type_of_day]">
+                                        <option value="work_day" <?=$this->data['tz']['type_of_day'] == 'work_day' ? 'selected' : ''?>>рабочих дней</option>
+                                        <option value="day" <?=$this->data['tz']['type_of_day'] == 'day' ? 'selected' : ''?>>дней</option>
+                                        <option value="month" <?=$this->data['tz']['type_of_day'] == 'month' ? 'selected' : ''?>>месяц(ев)</option>
+                                        <option value="custom" <?=$this->data['tz']['type_of_day'] == 'custom' ? 'selected' : ''?>>своя дата</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 d-flex flex-column justify-content-center">
                             <label class="form-label mb-1">Основание для формирования протокола</label>
                             <div class="formation-protocol-reason">
                                 <strong>
@@ -92,28 +124,6 @@
                                         Пробы не поступили
                                     <?php endif; ?>
                                 </strong>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="form-group">
-                            <label class="form-label mb-1" for="day_to_test">Срок проведения испытаний</label>
-                            <div class="input-group mb-3">
-                                <input
-                                        type="<?=$this->data['tz']['type_of_day'] == 'custom'? 'date' : 'number'?>"
-                                        class="clear_confirm_change form-control <?=$this->data['tz']['type_of_day'] == 'custom' ? '' : 'number-only'?> day-to-test"
-                                        id="day_to_test"
-                                        name="tz[DAY_TO_TEST]"
-                                        value="<?= $this->data['tz']['DAY_TO_TEST'] ?>"
-                                        aria-describedby="basic-addon2" readonly
-                                >
-                                <select class="input-group-text col-3 clear_confirm_change type_of_day" id="basic-addon2" name="tz[type_of_day]">
-                                    <option value="work_day" <?=$this->data['tz']['type_of_day'] == 'work_day' ? 'selected' : ''?>>рабочих дней</option>
-                                    <option value="day" <?=$this->data['tz']['type_of_day'] == 'day' ? 'selected' : ''?>>дней</option>
-                                    <option value="month" <?=$this->data['tz']['type_of_day'] == 'month' ? 'selected' : ''?>>месяц(ев)</option>
-                                    <option value="custom" <?=$this->data['tz']['type_of_day'] == 'custom' ? 'selected' : ''?>>своя дата</option>
-                                </select>
                             </div>
                         </div>
                     </div>
@@ -324,17 +334,11 @@
                                 </a>
                             </div>
 
-                            <?php
-                                if ($this->data['deal_id'] == 15554):
-                            ?>
-                                <div class="col-auto mb-3">
-                                    <a href="#import-probes-from-xlsx" class="btn-import-probes popup-with-form btn btn-success w125 btn-sm disabled">
-                                        <svg width="17px" height="17px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="#000000"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path fill-rule="evenodd" clip-rule="evenodd" d="M9.29289 1.29289C9.48043 1.10536 9.73478 1 10 1H18C19.6569 1 21 2.34315 21 4V9C21 9.55228 20.5523 10 20 10C19.4477 10 19 9.55228 19 9V4C19 3.44772 18.5523 3 18 3H11V8C11 8.55228 10.5523 9 10 9H5V20C5 20.5523 5.44772 21 6 21H7C7.55228 21 8 21.4477 8 22C8 22.5523 7.55228 23 7 23H6C4.34315 23 3 21.6569 3 20V8C3 7.73478 3.10536 7.48043 3.29289 7.29289L9.29289 1.29289ZM6.41421 7H9V4.41421L6.41421 7ZM19 12C19.5523 12 20 12.4477 20 13V19H23C23.5523 19 24 19.4477 24 20C24 20.5523 23.5523 21 23 21H19C18.4477 21 18 20.5523 18 20V13C18 12.4477 18.4477 12 19 12ZM11.8137 12.4188C11.4927 11.9693 10.8682 11.8653 10.4188 12.1863C9.96935 12.5073 9.86526 13.1318 10.1863 13.5812L12.2711 16.5L10.1863 19.4188C9.86526 19.8682 9.96935 20.4927 10.4188 20.8137C10.8682 21.1347 11.4927 21.0307 11.8137 20.5812L13.5 18.2205L15.1863 20.5812C15.5073 21.0307 16.1318 21.1347 16.5812 20.8137C17.0307 20.4927 17.1347 19.8682 16.8137 19.4188L14.7289 16.5L16.8137 13.5812C17.1347 13.1318 17.0307 12.5073 16.5812 12.1863C16.1318 11.8653 15.5073 11.9693 15.1863 12.4188L13.5 14.7795L11.8137 12.4188Z" fill="#ffffff"></path> </g></svg> Импорт
-                                    </a>
-                                </div>
-                            <?php
-                                endif;
-                            ?>
+                            <div class="col-auto mb-3">
+                                <a href="#import-probes-from-xlsx" class="btn-import-probes popup-with-form btn btn-success w125 btn-sm disabled">
+                                    <svg width="17px" height="17px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="#000000"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path fill-rule="evenodd" clip-rule="evenodd" d="M9.29289 1.29289C9.48043 1.10536 9.73478 1 10 1H18C19.6569 1 21 2.34315 21 4V9C21 9.55228 20.5523 10 20 10C19.4477 10 19 9.55228 19 9V4C19 3.44772 18.5523 3 18 3H11V8C11 8.55228 10.5523 9 10 9H5V20C5 20.5523 5.44772 21 6 21H7C7.55228 21 8 21.4477 8 22C8 22.5523 7.55228 23 7 23H6C4.34315 23 3 21.6569 3 20V8C3 7.73478 3.10536 7.48043 3.29289 7.29289L9.29289 1.29289ZM6.41421 7H9V4.41421L6.41421 7ZM19 12C19.5523 12 20 12.4477 20 13V19H23C23.5523 19 24 19.4477 24 20C24 20.5523 23.5523 21 23 21H19C18.4477 21 18 20.5523 18 20V13C18 12.4477 18.4477 12 19 12ZM11.8137 12.4188C11.4927 11.9693 10.8682 11.8653 10.4188 12.1863C9.96935 12.5073 9.86526 13.1318 10.1863 13.5812L12.2711 16.5L10.1863 19.4188C9.86526 19.8682 9.96935 20.4927 10.4188 20.8137C10.8682 21.1347 11.4927 21.0307 11.8137 20.5812L13.5 18.2205L15.1863 20.5812C15.5073 21.0307 16.1318 21.1347 16.5812 20.8137C17.0307 20.4927 17.1347 19.8682 16.8137 19.4188L14.7289 16.5L16.8137 13.5812C17.1347 13.1318 17.0307 12.5073 16.5812 12.1863C16.1318 11.8653 15.5073 11.9693 15.1863 12.4188L13.5 14.7795L11.8137 12.4188Z" fill="#ffffff"></path> </g></svg> Импорт
+                                </a>
+                            </div>
 
                             <div class="col-auto mb-3">
                                 <a href="#delete-method-modal-form" class="btn-delete-method popup-with-form btn btn-danger w125 btn-sm disabled">
