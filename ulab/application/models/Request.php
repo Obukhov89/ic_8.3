@@ -563,6 +563,21 @@ class Request extends Model
         return $sql['ID_Z'];
     }
 
+    public function getDealIdByProbeToLab(int $probeToLabId)
+    {
+        $result = $this->DB->Query(
+            "
+                SELECT umtr.deal_id
+                FROM probe_to_lab ptl
+                INNER JOIN ulab_material_to_request umtr ON umtr.id = ptl.umtr_id
+                WHERE ptl.id = '{$probeToLabId}'
+                LIMIT 1
+            "
+        )->Fetch()['deal_id'];
+
+        return $result;
+    }
+
     public function fillAssigned()
     {
         if ( !isset($_COOKIE['test']) ) {

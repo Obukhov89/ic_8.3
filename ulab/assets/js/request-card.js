@@ -145,7 +145,7 @@ $(function ($) {
             const type = emailCheckOpener.data('type');
             const statusId = statusMap[type];
             if (statusId !== undefined) {
-                updateStatusTz(statusId);
+                // updateStatusTz(statusId);
             }
         }
         // После отправки сбрасываем инициатора
@@ -285,14 +285,14 @@ $(function ($) {
                 success: function (textContent) {
                     if (textContent) {
                         if (stage === 4) {
-                            updateStatusTz(21);
+                            // updateStatusTz(21);
                         } else if (stage === 'WON') {
-                            updateStatusTz(22);
+                            // updateStatusTz(22);
                         } else if(stage === 'WON-NO-ACT') {
-                            updateStatusTz(24);
+                            // updateStatusTz(24);
                         }
                         else {
-                            updateStatusTz(23);
+                            // updateStatusTz(23);
                         }
 
                         location.reload()

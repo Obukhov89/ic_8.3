@@ -77,16 +77,6 @@ class Status extends Model
         while($row = $response->Fetch()) {
             $result[] = $row['NUMBER'];
         }
-
-        if(!in_array('', $result)) {
-            $data = [
-                'user_id' => $user_id,
-                'status_id' => 20,
-                'date' => date('Y-m-d H:i:s')
-            ];
-
-            $this->setNewTzStatus($dealId, $data);
-        }
     }
 
     public function getStatusesForDeal($dealId, $takenDeal = false)

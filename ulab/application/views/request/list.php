@@ -264,11 +264,7 @@
                     <table class="table">
                         <tbody>
                         <?php foreach ($this->data['probe_in_lab_payed'] as $k => $res): ?>
-<!--                            --><?php
-//                                echo "<pre>";
-//                                print_r($res);
-//                                echo "</pre>";
-//                            ?>
+<!--                            --><?php ?>
                             <?php if (count($res['data']) > 5): ?>
                                 <tr class="text-center probe_row bg-light-secondary">
                                     <td class="">

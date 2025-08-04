@@ -86,20 +86,6 @@ class GeneratorController extends Controller
 
         $this->data['payment']['surcharge'] = (float)$requestData['price_discount'] - (float)$requestData['OPLATA'];
 
-        if($this->data['payment']['surcharge'] <= 0) {
-            $data = [
-                'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
-                'status_id' => 16,
-                'date' => date('Y-m-d H:i:s')
-            ];
-
-            $status->setNewTzStatus($dealID, $data);
-
-            $data['status_id'] = 12;
-
-            $status->setNewTzStatus($dealID, $data);
-        }
-
 		$this->showSuccessMessage("Акт приема проб сформирован");
 	}
 
@@ -128,20 +114,6 @@ class GeneratorController extends Controller
         $requestData = $request->getTzByDealId($dealID);
 
         $this->data['payment']['surcharge'] = (float)$requestData['price_discount'] - (float)$requestData['OPLATA'];
-
-        if($this->data['payment']['surcharge'] <= 0) {
-            $data = [
-                'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
-                'status_id' => 16,
-                'date' => date('Y-m-d H:i:s')
-            ];
-
-            $status->setNewTzStatus($dealID, $data);
-
-            $data['status_id'] = 12;
-
-            $status->setNewTzStatus($dealID, $data);
-        }
 
 		$this->showSuccessMessage("Акт приема проб сформирован");
 	}

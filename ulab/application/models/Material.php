@@ -455,10 +455,18 @@ class Material extends Model
                 $labsArray []= $value['short_name'];
             }
 
+            $currentProbeState = 'МФЦ';
+
+            $currentProbeToLab = $this->DB->Query("SELECT id FROM probe_to_lab WHERE umtr_id = '{$row['id']}'")->Fetch()['id'];
+
+            if ($currentProbeToLab) {
+                $currentProbeState = '';
+            }
+
             $result[$row['material_id']]['probe'][$row['id']]['is_in_act'] = $row['in_act'];
             $result[$row['material_id']]['probe'][$row['id']]['lab_info'] = $labs;
             $result[$row['material_id']]['probe'][$row['id']]['lab_name'] = implode(', ', $labsArray);
-            $result[$row['material_id']]['probe'][$row['id']]['state'] = $row['state'];
+            $result[$row['material_id']]['probe'][$row['id']]['state'] = $currentProbeState;
             $result[$row['material_id']]['probe'][$row['id']]['user_status'] = $probeModel->getAcceptStatusUser($row['id'], $_SESSION['SESS_AUTH']['USER_ID']);
 
             $acceptStatus = $probeModel->getAcceptStatus($row['id']);

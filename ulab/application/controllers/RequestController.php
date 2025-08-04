@@ -591,14 +591,6 @@ class RequestController extends Controller
                 $this->redirect($location);
             }
 
-            $data = [
-                'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
-                'status_id' => 1,
-                'date' => date('Y-m-d H:i:s')
-            ];
-
-            $statusModel->setNewTzStatus($dealId, $data);
-
             $material->setMaterialToRequest($dealId, $materialDataList);
         }
 
@@ -1428,12 +1420,11 @@ class RequestController extends Controller
         $today = date('Y-m-d');
         $request->updateTz($dealId, ['dateEnd' => "'{$today}'"]);
 
-        $data = [
-            'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
-            'status_id' => 18,
-            'date' => date('Y-m-d H:i:s')
-        ];
-
+        $data =
+            [
+                'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
+                'status_id' => 5,
+                'date' => date('Y-m-d H:i:s')];
         $status->setNewTzStatus($dealId, $data);
 
         $this->showSuccessMessage('Статус заявки изменен на "Завершено"');
@@ -1655,33 +1646,6 @@ class RequestController extends Controller
         }
 
         $requestData = $request->getTzByDealId($idDeal);
-
-        $data = [
-            'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
-            'date' => date('Y-m-d H:i:s')
-        ];
-
-
-        if(intval($_POST['pay']) >= intval($_POST['surcharge'])) {
-            $data['status_id'] = 14;
-
-            $status->setNewTzStatus($idDeal, $data);
-            $data['status_id'] = 13;
-
-            $status->setNewTzStatus($idDeal, $data);
-        }else {
-            $data['status_id'] = 13;
-
-            $status->setNewTzStatus($idDeal, $data);
-        }
-
-
-
-        if($requestData['ACT_NUM'] != '' && intval($_POST['pay']) >= intval($_POST['surcharge'])) {
-            $data['status_id'] = 16;
-
-            $status->setNewTzStatus($idDeal, $data);
-        }
 
         $request->addPay($idDeal, $_POST['pay'], "'" . date("d.m.Y", strtotime($_POST['payDate'])) . "'");
         $request->addMessage($idDeal, $_POST['pay']);

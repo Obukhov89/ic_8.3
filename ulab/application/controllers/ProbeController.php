@@ -492,14 +492,6 @@ class ProbeController extends Controller
 
         $probeModel->insertUpdateActProbeNew($_POST['act']);
 
-        $data = [
-            'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
-            'status_id' => 10,
-            'date' => date('Y-m-d H:i:s'),
-        ];
-
-        $statusModel->setNewTzStatus($dealId, $data);
-
 		$this->showSuccessMessage('Акт сформирован');
 		$this->redirect("/request/card/{$dealId}");
 	}
@@ -507,23 +499,42 @@ class ProbeController extends Controller
 
 	public function acceptProbeAjax()
 	{
-
 		global $APPLICATION;
 
 		$APPLICATION->RestartBuffer();
 
 		/** @var  Probe $probeModel */
 		$probeModel = $this->model('Probe');
+		/** @var  Status $statusModel */
+		$statusModel = $this->model('Status');
+		/** @var  Request $requestModel */
+        $requestModel = $this->model('Request');
 
 		$idReq = (int)$_POST['id'];
+        $dealId = '';
+
+        echo json_encode(['result' => $_POST], JSON_UNESCAPED_UNICODE);
 
 		if ($_POST['arr']) {
+            $dealId = $idReq;
+
 			foreach ($_POST['arr'] as $idUmtr) {
 				$probeModel->acceptProbe($idUmtr);
 			}
 		} else {
+            $dealId = $requestModel->getDealIdByProbeToLab($idReq);
+
 			$probeModel->acceptProbe($idReq);
 		}
+
+        $data =
+            [
+                'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
+                'status_id' => 3,
+                'date' => date('Y-m-d H:i:s')
+            ];
+
+        $statusModel->setNewTzStatus($dealId, $data);
 
 		echo json_encode(['accept'=>'true'], JSON_UNESCAPED_UNICODE);
 	}

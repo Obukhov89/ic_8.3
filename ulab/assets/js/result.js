@@ -590,39 +590,6 @@ $(function ($) {
                     let dealId = $("input[name=deal_id]").val();
                     let userId = $("#user-id-input").val();
 
-                    console.log(dealId)
-                    console.log(userId)
-
-                    $.ajax({
-                        method: 'POST',
-                        url: '/ulab/status/updateTzStatusAjax',
-                        data: {
-                            deal_id: dealId,
-                            status_id: 17,
-                            user_id: userId
-                        },
-                        success: function(textContent) {},
-                        error: function (jqXHR, exception) {
-                            let msg = '';
-                            if (jqXHR.status === 0) {
-                                msg = 'Not connect.\n Verify Network.';
-                            } else if (jqXHR.status === 404) {
-                                msg = 'Requested page not found. [404]';
-                            } else if (jqXHR.status === 500) {
-                                msg = 'Internal Server Error [500].';
-                            } else if (exception === 'parsererror') {
-                                msg = 'Requested JSON parse failed.';
-                            } else if (exception === 'timeout') {
-                                msg = 'Time out error.';
-                            } else if (exception === 'abort') {
-                                msg = 'Ajax request aborted.';
-                            } else {
-                                msg = 'Uncaught Error.\n' + jqXHR.responseText;
-                            }
-                            console.log(msg)
-                        }
-                    })
-
                     location.reload();
 
                     return false;
@@ -825,16 +792,6 @@ $(function ($) {
 
                     let dealId = $("input[name=deal_id]").val();
                     let userId = $("#user-id-input").val();
-
-                    $.ajax({
-                        method: 'POST',
-                        url: '/ulab/status/updateTzStatusAjaxWithTrials',
-                        data: {
-                            deal_id: dealId,
-                            user_id: userId
-                        },
-                        success: function(textContent) {}
-                    })
 
                     location.reload();
                     return false;

@@ -950,28 +950,10 @@ class RequirementController extends Controller
         $mtrArray = $requirementModel->getMtrToDeal($dealId);
 
         if (count($mtrArray) > 0) {
-            $data = [
-                'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
-                'status_id' => 2,
-                'date' => date('Y-m-d H:i:s')
-            ];
-
-            $statusModel->setNewTzStatus($dealId, $data);
-
             $requirementModel->confirmTzClear($tzId);
         }
 
         $assignedIds = $requirementModel->getAssignedGostToProbe($dealId);
-
-        if(!in_array(0, $assignedIds) && !in_array('', $assignedIds)) {
-            $data = [
-                'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
-                'status_id' => 15,
-                'date' => date('Y-m-d H:i:s')
-            ];
-
-            $statusModel->setNewTzStatus($dealId, $data);
-        }
 
         if ( !empty($_POST['form_leader']) ) {
             $requirementModel->setTzLabDuration($dealId, $_POST['form_leader']);
@@ -1106,16 +1088,6 @@ class RequirementController extends Controller
         // обновляем цены у заявки
         $requirementModel->updatePrice($_POST['deal_id']);
 
-        if(count($probeIdList) > 0) {
-            $data = [
-                'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
-                'status_id' => 2,
-                'date' => date('Y-m-d H:i:s')
-            ];
-
-            $statusModel->setNewTzStatus($_POST['deal_id'], $data);
-        }
-
         $showWarningMessage = $requirementModel->checkDogovorPrice($_POST['deal_id']);
 
         if($showWarningMessage) {
@@ -1148,18 +1120,6 @@ class RequirementController extends Controller
                 $requirementModel->setGroupAssignedProbeMethod((int)$probeId, $_POST['ga']);
             }
 
-            if ($probeIdList && $_POST['form'] && $_POST['form']['method_id']) {
-                /** @var Status $statusModel */
-                $statusModel = $this->model('Status');
-
-                $data = [
-                    'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
-                    'status_id' => 2,
-                    'date' => date('Y-m-d H:i:s')
-                ];
-
-                $statusModel->setNewTzStatus($_POST['deal_id'], $data);
-            }
 
             $this->showSuccessMessage("Проба обновлена");
         } else if ( $_POST['button'] === 'delete' ) {
@@ -1213,14 +1173,6 @@ class RequirementController extends Controller
 
         $tzId = (int)$_POST['tz_id'];
         $dealId = (int)$_POST['deal_id'];
-
-        $data = [
-            'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
-            'status_id' => 4,
-            'date' => date('Y-m-d H:i:s')
-        ];
-
-        $statusModel->setNewTzStatus($dealId, $data);
 
         if ( empty($_POST['users']) ) {
             $this->showErrorMessage("Техническое задание не отправлено на проверку. Не выбраны руководители.");
@@ -2017,19 +1969,6 @@ class RequirementController extends Controller
 
         foreach ($probeIdList as $probeId) {
             $requirementModel->replaceMethodForProbe($probeId, $oldMethodId, $newMethodData);
-        }
-
-        if ($probeIdList && $oldMethodId && $newMethodData) {
-            /** @var Status $statusModel */
-            $statusModel = $this->model('Status');
-
-            $data = [
-                'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
-                'status_id' => 2,
-                'date' => date('Y-m-d H:i:s')
-            ];
-
-            $statusModel->setNewTzStatus($_POST['deal_id'], $data);
         }
 
         $this->showSuccessMessage("Пробы обновлены");
