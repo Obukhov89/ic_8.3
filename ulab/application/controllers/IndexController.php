@@ -933,6 +933,7 @@ class IndexController extends Controller
         $requestResponse = $DB->Query(
             "
             SELECT bt.ID_Z, ptl.id as 'work_in_lab', ptl.accept_date, bt.STAGE_ID as 'close_request', av.SEND_DATE, bt.DATE_SOZD, bt.lose_comment
+                 , bt.TYPE_ID, bt.TAKEN_ID_DEAL
             FROM ba_tz bt
             INNER JOIN ulab_material_to_request umtr ON umtr.deal_id = bt.ID_Z
             LEFT JOIN probe_to_lab ptl ON ptl.umtr_id = umtr.id AND ptl.accept_probe = 1
@@ -953,6 +954,10 @@ class IndexController extends Controller
 
             if($row['close_request'] == 2 || $row['close_request'] == 4 || $row['close_request'] == 'WON') {
                 $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 5, '{$row['accept_date']}')");
+
+                if($row['TYPE_ID'] == "COMPLEX" || $row['TYPE_ID'] == '7' || $row['TAKEN_ID_DEAL']) {
+                    $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 6, '{$row['accept_date']}')");
+                }
             }
 
             if($row['close_request'] == 'WON-NO-ACT' || $row['close_request'] == 4 || $row['close_request'] == 'WON') {
