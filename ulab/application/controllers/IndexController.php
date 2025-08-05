@@ -973,6 +973,17 @@ class IndexController extends Controller
                 }
             }
 
+            $countUmtr = $DB->Query(
+                "
+                SELECT ugtp.id
+                FROM ulab_material_to_request umtr
+                INNER JOIN ulab_gost_to_probe ugtp ON ugtp.material_to_request_id = umtr.id
+                WHERE umtr.deal_id = '{$row['ID_Z']}'
+                "
+            )->SelectedRowsCount();
+
+            if ($countUmtr <= 0) continue;
+
             $umtrResponse = $DB->Query(
                 "
                 SELECT ugtp.actual_value, ugtp.measuring_sheet
@@ -981,8 +992,6 @@ class IndexController extends Controller
                 WHERE umtr.deal_id = '{$row['ID_Z']}'
                 "
             );
-
-            if (!$umtrResponse) continue;
 
             while($r = $umtrResponse->Fetch()) {
                 if (!$r['actual_value'] && strval($r['actual_value']) != '0' && !$r['measuring_sheet']) {
