@@ -957,7 +957,7 @@ class RequestController extends Controller
         $this->data['order']['date'] = !empty($dogovorData['DATE'])? StringHelper::dateRu($dogovorData['DATE']) : '--';
 //		$request->pre($dogovorData);
         $this->data['order']['attach'] = $dogovorData['ACTUAL_VER'];
-        $this->data['order']['date_send'] = !empty($dogovorData['SEND_DATE'])? StringHelper::dateRu($dogovorData['SEND_DATE']) : 'Не отправлялся из ЛИС';
+        $this->data['order']['date_send'] = !empty($dogovorData['SEND_DATE'])? StringHelper::dateRu($dogovorData['SEND_DATE']) : 'Не отправлялся из ЛИМС';
         $this->data['order']['is_disable_form'] =
             !empty($actVr) || !empty($requestData['dateEnd']) || !empty($requestData['DOGOVOR_NUM']);
         $this->data['order']['is_disable_mail'] = empty($dogovorData) || 0;
