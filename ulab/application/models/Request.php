@@ -2829,4 +2829,16 @@ class Request extends Model
 
         return $result;
     }
+
+    public function updateLoseComment($dealId, $comment)
+    {
+        $this->DB->Query("UPDATE ba_tz SET lose_comment = '{$comment}' WHERE ID_Z = '{$dealId}'");
+    }
+
+    public function getRequestType($dealId)
+    {
+        $result = $this->DB->Query("SELECT TYPE_ID FROM ba_tz WHERE ID_Z = '{$dealId}'")->Fetch()['TYPE_ID'];
+
+        return $result;
+    }
 }

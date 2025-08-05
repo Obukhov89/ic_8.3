@@ -213,4 +213,25 @@ class Status extends Model
 
         return $result;
     }
+
+    public function checkLooseRequest($dealId)
+    {
+        $result = $this->DB->Query("SELECT id FROM tz_status_history WHERE deal_id = '{$dealId}' AND status_id = 7 LIMIT 1")->Fetch()['id'];
+
+        return $result;
+    }
+
+    public function getLooseComment($dealId)
+    {
+        $result = $this->DB->Query("SELECT lose_comment FROM ba_tz WHERE ID_Z = '{$dealId}'")->Fetch()['lose_comment'];
+
+        return $result;
+    }
+
+    public function checkHasStatus($dealId, $statusId)
+    {
+        $result = $this->DB->Query("SELECT id FROM tz_status_history WHERE deal_id = '{$dealId}' AND status_id = '{$statusId}' LIMIT 1")->Fetch()['id'];
+
+        return $result;
+    }
 }

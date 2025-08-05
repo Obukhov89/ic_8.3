@@ -1,4 +1,13 @@
 $(function ($) {
+    if ($('#notify_lose').length) {
+        $.magnificPopup.open({
+            items: {
+                src: '#notify_lose'
+            },
+            type: 'inline'
+        })
+    }
+
     $('[data-bs-toggle="popover"]').popover()
     
     $('.reloadS').on('click', function () {
@@ -239,9 +248,11 @@ $(function ($) {
     $('.akt-finish').click(function() {
         let tzId = $('#finish-modal-form').find('input[name=tz_id]').val()
         let stage = $(this).data('stage')
+        let loseComment = $(this).data('text')
+
+        let dealId = $('input[name=deal_id]').val()
 
         if(stage === 11) {
-            let dealId = $('input[name=deal_id]').val()
             let comment = $('.lose-comment').val();
 
             $.ajax({
@@ -285,14 +296,43 @@ $(function ($) {
                 success: function (textContent) {
                     if (textContent) {
                         if (stage === 4) {
-                            // updateStatusTz(21);
+                            updateStatusTz(6);
                         } else if (stage === 'WON') {
-                            // updateStatusTz(22);
+                            updateStatusTz(6);
                         } else if(stage === 'WON-NO-ACT') {
-                            // updateStatusTz(24);
+                            updateStatusTz(6);
                         }
                         else {
-                            // updateStatusTz(23);
+                            $.ajax({
+                                method: 'POST',
+                                url: '/ulab/request/updateLoseCommentAjax',
+                                data: {
+                                    deal_id: dealId,
+                                    comment: loseComment,
+                                },
+                                success: function(textContent) {
+                                    location.reload();
+                                },
+                                error: function (jqXHR, exception) {
+                                    let msg = '';
+                                    if (jqXHR.status === 0) {
+                                        msg = 'Not connect.\n Verify Network.';
+                                    } else if (jqXHR.status === 404) {
+                                        msg = 'Requested page not found. [404]';
+                                    } else if (jqXHR.status === 500) {
+                                        msg = 'Internal Server Error [500].';
+                                    } else if (exception === 'parsererror') {
+                                        msg = 'Requested JSON parse failed.';
+                                    } else if (exception === 'timeout') {
+                                        msg = 'Time out error.';
+                                    } else if (exception === 'abort') {
+                                        msg = 'Ajax request aborted.';
+                                    } else {
+                                        msg = 'Uncaught Error.\n' + jqXHR.responseText;
+                                    }
+                                    console.log(msg)
+                                }
+                            })
                         }
 
                         location.reload()
