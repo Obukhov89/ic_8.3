@@ -2160,4 +2160,27 @@ class RequestController extends Controller
 //        $requestModel->deleteTechSpec();
 //    }
 
+    /**
+     * route /request/docShow/
+     * Просмотр документов
+     */
+    public function docShow($dealId)
+    {
+        $this->data['title'] = 'Просмотр документа';
+
+        $documentName = $_GET['file'];
+
+        $url = "/ulab/upload/request/{$dealId}/{$documentName}";
+
+        $hash = md5($url.time());
+
+        $cache = Bitrix\Main\Data\Cache::createInstance();
+        $cache->endDataCache($url, 'file_'.$hash, '/file_access/', 3600);
+
+        $publicUrl = 'https://ulab.niistrom.pro/file_access.php?hash='.$hash;
+
+        $viewerUrl = 'https://docs.google.com/viewer?url='.urlencode($publicUrl).'&embedded=true';
+
+        echo '<iframe src="'.$viewerUrl.'" width="100%" height="600px"></iframe>';
+    }
 }

@@ -12,7 +12,6 @@ use  NcJoes\OfficeConverter\OfficeConverter;
 use Bitrix\Crm\EntityRequisite;
 //use Bitrix\Crm\EntityBankDetail;
 
-
 require_once $_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/main/include/prolog_before.php';
 
 

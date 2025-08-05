@@ -1006,6 +1006,7 @@
                     <?php if ($this->data['is_managers']): ?>
                         <div class="file-preview-back flex-column">
                             <a class="btn btn-danger" href="/ulab/request/deleteFile/<?=$this->data['deal_id']?>?file=<?=$file['name']?>">Удалить</a>
+                            <a class="btn btn-primary" target="_blank" href="/ulab/request/docShow/<?=$this->data['deal_id']?>?file=<?=$file['name']?>">Просмотр</a>
                             <a download class="btn btn-success" href="/ulab/upload/request/<?=$this->data['deal_id']?>/<?=$file['name']?>">Скачать</a>
                         </div>
                     <?php endif; ?>
@@ -1482,3 +1483,4 @@
         <button style="min-width: 50%; margin: 0 auto" data-stage="11" class="akt-finish btn btn-primary">Отправить</button>
     </div>
 </div>
+
