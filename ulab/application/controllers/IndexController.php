@@ -923,5 +923,75 @@ class IndexController extends Controller
             );
         }
     }
+
+    public function changeOldStatusListToNewList()
+    {
+        global $DB;
+
+        $DB->Query("DELETE FROM tz_status_history");
+
+        $requestResponse = $DB->Query(
+            "
+            SELECT bt.ID_Z, ptl.id as 'work_in_lab', ptl.accept_date, bt.STAGE_ID as 'close_request', av.SEND_DATE, bt.DATE_SOZD, bt.lose_comment
+            FROM ba_tz bt
+            INNER JOIN ulab_material_to_request umtr ON umtr.deal_id = bt.ID_Z
+            LEFT JOIN probe_to_lab ptl ON ptl.umtr_id = umtr.id AND ptl.accept_probe = 1
+            LEFT JOIN AKT_VR av ON av.TZ_ID = bt.ID
+            WHERE (bt.DATE_SOZD between '2024-01-01' and '2025-12-31') 
+            GROUP BY bt.ID_Z
+            ORDER BY bt.ID DESC
+            "
+        );
+
+        while ($row = $requestResponse->Fetch()) {
+            $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 1, '{$row['DATE_SOZD']}')");
+
+            if ($row['work_in_lab']) {
+                $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 2, '{$row['accept_date']}')");
+                $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 3, '{$row['accept_date']}')");
+            }
+
+            if($row['STAGE_ID'] == 2 || $row['STAGE_ID'] == 4 || $row['STAGE_ID'] == 'WON') {
+                $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 5, '{$row['accept_date']}')");
+            }
+
+            if($row['STAGE_ID'] == 'WON-NO-ACT' || $row['STAGE_ID'] == 4 || $row['STAGE_ID'] == 'WON') {
+                $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 6, '{$row['accept_date']}')");
+            }
+
+            if ($row['SEND_DATE']) {
+                $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 6, '{$row['SEND_DATE']}')");
+            }
+
+            if($row['STAGE_ID'] == 'LOSE' || $row['STAGE_ID'] == '5' || $row['STAGE_ID'] == '6'
+                || $row['STAGE_ID'] == '7' || $row['STAGE_ID'] == '8' || $row['STAGE_ID'] == '9'
+                || $row['STAGE_ID'] == '10' || $row['STAGE_ID'] == '11') {
+                $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 7, '{$row['accept_date']}')");
+
+                if (!$row['lose_comment']) {
+                    $DB->Query("UPDATE ba_tz SET lose_comment = '-' WHERE ID_Z = '{$row['ID_Z']}'");
+                }
+            }
+
+            $umtrResponse = $DB->Query(
+                "
+                SELECT ugtp.actual_value, ugtp.measuring_sheet
+                FROM ulab_material_to_request umtr
+                INNER JOIN ulab_gost_to_probe ugtp ON ugtp.material_to_request_id = umtr.id
+                WHERE umtr.deal_id = '{$row['ID_Z']}'
+                "
+            );
+
+            if (!$umtrResponse) continue;
+
+            while($r = $umtrResponse->Fetch()) {
+                if (!$r['actual_value'] && strval($r['actual_value']) != '0' && !$r['measuring_sheet']) {
+                    continue 2;
+                }
+            }
+
+            $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 4, '{$row['accept_date']}')");
+        }
+    }
 }
 
