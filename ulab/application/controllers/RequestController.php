@@ -2171,10 +2171,10 @@ class RequestController extends Controller
         $documentName = $_GET['file'];
 
         $url = "/home/bitrix/www/ulab/upload/request/{$dealId}/{$documentName}";
-        $saveUrl = "/home/bitrix/www/ulab/upload/request/{$dealId}/{$documentName}.html";
+        $saveUrl = "/home/bitrix/www/ulab/upload/htmlreq/{$dealId}/";
 
         $result = exec("soffice --headless --convert-to html '{$url}' --outdir '{$saveUrl}'");
 
-        readfile("/home/bitrix/www/ulab/upload/request/{$dealId}/{$documentName}.html");
+        readfile("/home/bitrix/www/ulab/upload/htmlreq/{$dealId}");
     }
 }
