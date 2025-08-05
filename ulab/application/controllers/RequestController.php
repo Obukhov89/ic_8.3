@@ -2171,16 +2171,10 @@ class RequestController extends Controller
         $documentName = $_GET['file'];
 
         $url = "/ulab/upload/request/{$dealId}/{$documentName}";
+        $saveUrl = "/ulab/upload/request/{$dealId}/";
 
-        $hash = md5($url.time());
+        $result = exec("soffice --headless --convert-to html '{$url}' --outdir '{$saveUrl}'");
 
-        $cache = Bitrix\Main\Data\Cache::createInstance();
-        $cache->endDataCache($url, 'file_'.$hash, '/file_access/', 3600);
 
-        $publicUrl = 'https://ulab.niistrom.pro/file_access.php?hash='.$hash;
-
-        $viewerUrl = 'https://docs.google.com/viewer?url='.urlencode($publicUrl).'&embedded=true';
-
-        echo '<iframe src="'.$viewerUrl.'" width="100%" height="600px"></iframe>';
     }
 }
