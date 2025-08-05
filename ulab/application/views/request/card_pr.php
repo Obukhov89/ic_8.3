@@ -1110,3 +1110,21 @@
                 <button style="min-width: 50%; margin: 0 auto" data-stage="11" class="akt-finish btn btn-primary">Отправить</button>
             </div>
         </div>
+
+        <?php if($this->data['lose_comment']): ?>
+        <div id="notify_lose" class="bg-light mfp-hide col-xl-8 col-lg-9 m-auto p-3 position-relative">
+            <div class="row">
+                <div class="col">
+                    <div class="title mb-3 h-2">
+                        Внимание сделка проиграна
+                    </div>
+
+                    <div class="line-dashed-small"></div>
+
+                    <div class="body mb-3 row">
+                        <div>Причина: <?= $this->data['lose_comment'] ?></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>

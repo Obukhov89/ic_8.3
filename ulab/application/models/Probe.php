@@ -156,7 +156,7 @@ class Probe extends Model
      */
     public function transferProbe($umtrId)
     {
-        $this->DB->Query("update ulab_material_to_request set `state` = 2 where id = {$umtrId}");
+//        $this->DB->Query("update ulab_material_to_request set `state` = 2 where id = {$umtrId}");
 
         $heads = $this->getLabHeadByProbe($umtrId);
 

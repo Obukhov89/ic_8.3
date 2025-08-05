@@ -1299,7 +1299,9 @@ class ResultController extends Controller
         /** @var Result $resultModel */
         $resultModel = $this->model('Result');
         /** @var Requirement $requirement */
-        $requirement = $this->model('Requirement');
+        $requirement = $this->model('Requirement');;
+        /** @var Status $statusModel */
+        $statusModel = $this->model('Status');
 
         $dealId = (int)$_POST['deal_id'];
         $protocolId = (int)$_POST['protocol_id'];
@@ -1355,6 +1357,17 @@ class ResultController extends Controller
         // Стадия заявки
         if (!in_array($deal['STAGE_ID'], ['2', '3', '4', 'WON']) && $deal['TYPE_ID'] !== 'COMPLEX') {
             $request->updateStageDeal($dealId, 1);
+        }
+
+        $checkAllResultsSave = $resultModel->checkResultsForProbes($dealId);
+
+        if ($checkAllResultsSave) {
+            $data =
+                [
+                    'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
+                    'status_id' => 4,
+                    'date' => date('Y-m-d H:i:s')];
+            $statusModel->setNewTzStatus($dealId, $data);
         }
 
         unset($_SESSION['result_post']);
@@ -3549,6 +3562,8 @@ class ResultController extends Controller
     {
         /** @var Result $resultModel */
         $resultModel = $this->model('Result');
+        /** @var Status $statusModel */
+        $statusModel = $this->model('Status');
 
 //        $resultModel->pre($_POST['direct']);
 
@@ -3584,6 +3599,17 @@ class ResultController extends Controller
             $resultModel->saveMeasurementDataNew($data, $ugtpId);
         }
 //        $resultModel->pre($_POST['direct']);
+
+        $checkAllResultsSave = $resultModel->checkResultsForProbes($_POST['deal_id']);
+
+        if ($checkAllResultsSave) {
+            $data =
+                [
+                    'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
+                    'status_id' => 4,
+                    'date' => date('Y-m-d H:i:s')];
+            $statusModel->setNewTzStatus($_POST['deal_id'], $data);
+        }
 
         $this->showSuccessMessage("Листы измерения сохранены");
         $this->redirect("/result/{$_POST['direct']}/{$_POST['deal_id']}");

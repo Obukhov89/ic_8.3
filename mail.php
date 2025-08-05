@@ -1008,6 +1008,15 @@ switch ($_GET['TYPE']) {
 
         $subj1= "Заявка ".$nRequest." от ".$dRequest." - УПД";
         $request1 = "UPDATE `AKT_VR` SET `SEND_DATE`='".date('Y-m-d')."' WHERE `TZ_ID`=".$_GET['TZ_ID'];
+
+        $statusData =
+            [
+                'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
+                'date' => date('Y-m-d H:i:s')
+            ];
+
+        $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$_GET['ID']}', '{$statusData['user_id']}', 6, '{$statusData['date']}')");
+
         $flAkt=1;
         break;
 

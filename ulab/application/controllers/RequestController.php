@@ -591,14 +591,6 @@ class RequestController extends Controller
                 $this->redirect($location);
             }
 
-            $data = [
-                'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
-                'status_id' => 1,
-                'date' => date('Y-m-d H:i:s')
-            ];
-
-            $statusModel->setNewTzStatus($dealId, $data);
-
             $material->setMaterialToRequest($dealId, $materialDataList);
         }
 
@@ -816,6 +808,12 @@ class RequestController extends Controller
                 'name' => $file,
                 'img' => $imgLinc
             ];
+        }
+
+        $isLoseRequest = $statusModel->checkLooseRequest($dealId);
+
+        if($isLoseRequest) {
+            $this->data['lose_comment'] = $statusModel->getLooseComment($dealId);
         }
 
         $isConfirm = $request->isConfirmTz($tzId);
@@ -1186,11 +1184,14 @@ class RequestController extends Controller
         if (!empty($this->data['is_deal_pr'])) {
             $this->data['complete']['is_disabled'] = 0;
         }
+
+        $hasEndChecks = $statusModel->checkHasStatus($dealId, 5);
+
         // Проверка на доступ к ручному завершению испытаний (может завершить Руководитель ИЦ и Админ)
-        $this->data['complete']['may_return'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]);
+        $this->data['complete']['may_return'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) && !$hasEndChecks;
         $this->data['complete']['may_complete'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) &&
             ($deal['STAGE_ID'] == 'PREPARATION' || $deal['STAGE_ID'] == 'PREPAYMENT_INVOICE' ||
-                $deal['STAGE_ID'] == 'EXECUTING'|| $deal['STAGE_ID'] == 'FINAL_INVOICE' || $deal['STAGE_ID'] == 1 || $deal['STAGE_ID'] == 'WON-NO-ACT');
+                $deal['STAGE_ID'] == 'EXECUTING'|| $deal['STAGE_ID'] == 'FINAL_INVOICE' || $deal['STAGE_ID'] == 1 || $deal['STAGE_ID'] == 'WON-NO-ACT' && !$hasEndChecks);
         if (!empty($this->data['is_deal_pr'])) {
             $this->data['complete']['may_complete'] = 1;
         }
@@ -1428,13 +1429,22 @@ class RequestController extends Controller
         $today = date('Y-m-d');
         $request->updateTz($dealId, ['dateEnd' => "'{$today}'"]);
 
-        $data = [
-            'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
-            'status_id' => 18,
-            'date' => date('Y-m-d H:i:s')
-        ];
+        $requestType = $request->getRequestType($dealId);
+        $takenDealId = $request->getTakenDealId($dealId);
 
+        $data =
+            [
+                'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
+                'status_id' => 5,
+                'date' => date('Y-m-d H:i:s')
+            ];
         $status->setNewTzStatus($dealId, $data);
+
+        if ($requestType == "COMPLEX" || $requestType == '7' || $takenDealId) {
+            $data['status_id'] = 6;
+
+            $status->setNewTzStatus($dealId, $data);
+        }
 
         $this->showSuccessMessage('Статус заявки изменен на "Завершено"');
         $this->redirect("/request/card/{$dealId}");
@@ -1655,33 +1665,6 @@ class RequestController extends Controller
         }
 
         $requestData = $request->getTzByDealId($idDeal);
-
-        $data = [
-            'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
-            'date' => date('Y-m-d H:i:s')
-        ];
-
-
-        if(intval($_POST['pay']) >= intval($_POST['surcharge'])) {
-            $data['status_id'] = 14;
-
-            $status->setNewTzStatus($idDeal, $data);
-            $data['status_id'] = 13;
-
-            $status->setNewTzStatus($idDeal, $data);
-        }else {
-            $data['status_id'] = 13;
-
-            $status->setNewTzStatus($idDeal, $data);
-        }
-
-
-
-        if($requestData['ACT_NUM'] != '' && intval($_POST['pay']) >= intval($_POST['surcharge'])) {
-            $data['status_id'] = 16;
-
-            $status->setNewTzStatus($idDeal, $data);
-        }
 
         $request->addPay($idDeal, $_POST['pay'], "'" . date("d.m.Y", strtotime($_POST['payDate'])) . "'");
         $request->addMessage($idDeal, $_POST['pay']);
@@ -2138,27 +2121,30 @@ class RequestController extends Controller
         echo json_encode(['message' => 'success'], JSON_UNESCAPED_UNICODE);
     }
 
-//    public function changeMethods()
-//    {
-//        global $APPLICATION;
-//
-//        $APPLICATION->RestartBuffer();
-//
-//        $requestModel = $this->model('Request');
-//
-//        $requestModel->changeMethods();
-//    }
-//
-//    public function deleteTechConditions()
-//    {
-//        global $APPLICATION;
-//
-//        $APPLICATION->RestartBuffer();
-//
-//        $requestModel = $this->model('Request');
-//
-//        $requestModel->deleteTechSpec();
-//    }
+    public function updateLoseCommentAjax()
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        $statusModel = $this->model('Status');
+        $requestModel = $this->model('Request');
+
+        $statusData =
+            [
+                'user_id' => $_SESSION['SESS_AUTH']['USER_ID'],
+                'status_id' => 7,
+                'date' => date('Y-m-d H:i:s')
+            ];
+
+        $dealId = $_POST['deal_id'];
+        $comment = $_POST['comment'];
+
+        $statusModel->setNewTzStatus($dealId, $statusData);
+        $requestModel->updateLoseComment($dealId, $comment);
+
+        echo json_encode(['message' => 'success'], JSON_UNESCAPED_UNICODE);
+    }
 
     /**
      * route /request/docShow/

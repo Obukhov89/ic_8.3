@@ -77,16 +77,6 @@ class Status extends Model
         while($row = $response->Fetch()) {
             $result[] = $row['NUMBER'];
         }
-
-        if(!in_array('', $result)) {
-            $data = [
-                'user_id' => $user_id,
-                'status_id' => 20,
-                'date' => date('Y-m-d H:i:s')
-            ];
-
-            $this->setNewTzStatus($dealId, $data);
-        }
     }
 
     public function getStatusesForDeal($dealId, $takenDeal = false)
@@ -220,6 +210,27 @@ class Status extends Model
         while ($row = $response->Fetch()) {
             $result[] = $row['status_id'];
         }
+
+        return $result;
+    }
+
+    public function checkLooseRequest($dealId)
+    {
+        $result = $this->DB->Query("SELECT id FROM tz_status_history WHERE deal_id = '{$dealId}' AND status_id = 7 LIMIT 1")->Fetch()['id'];
+
+        return $result;
+    }
+
+    public function getLooseComment($dealId)
+    {
+        $result = $this->DB->Query("SELECT lose_comment FROM ba_tz WHERE ID_Z = '{$dealId}'")->Fetch()['lose_comment'];
+
+        return $result;
+    }
+
+    public function checkHasStatus($dealId, $statusId)
+    {
+        $result = $this->DB->Query("SELECT id FROM tz_status_history WHERE deal_id = '{$dealId}' AND status_id = '{$statusId}' LIMIT 1")->Fetch()['id'];
 
         return $result;
     }

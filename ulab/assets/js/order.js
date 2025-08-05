@@ -323,24 +323,6 @@ $(function ($) {
 				console.log('error')
 			}
 		})
-
-		let dealId = $('#deal_id_input').val();
-		let userID = $('#user_id_input').val();
-
-		$.ajax({
-			url: '/ulab/status/updateTzStatusAjax',
-			data: {
-				user_id: userID,
-				deal_id: dealId,
-				status_id: 9
-			},
-			method: 'POST',
-			success: function () {
-				console.log(dealId)
-				console.log(userID)
-
-			}
-		})
 	})
 
 

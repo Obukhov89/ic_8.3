@@ -437,39 +437,6 @@ $(function ($) {
                 a.text('Отменить')
             }
         })
-
-        let userId = $('#inp-id-usr').val();
-        let dealId = $(this).data('id-z');
-
-        $.ajax({
-            method: 'POST',
-            url: '/ulab/status/updateTzStatusAjax',
-            data: {
-                deal_id: dealId,
-                status_id: 11,
-                user_id: userId
-            },
-            success: function(textContent) {},
-            error: function (jqXHR, exception) {
-                let msg = '';
-                if (jqXHR.status === 0) {
-                    msg = 'Not connect.\n Verify Network.';
-                } else if (jqXHR.status === 404) {
-                    msg = 'Requested page not found. [404]';
-                } else if (jqXHR.status === 500) {
-                    msg = 'Internal Server Error [500].';
-                } else if (exception === 'parsererror') {
-                    msg = 'Requested JSON parse failed.';
-                } else if (exception === 'timeout') {
-                    msg = 'Time out error.';
-                } else if (exception === 'abort') {
-                    msg = 'Ajax request aborted.';
-                } else {
-                    msg = 'Uncaught Error.\n' + jqXHR.responseText;
-                }
-                console.log(msg)
-            }
-        })
     })
 
     $('body').on('click', '.accept_all', function () {
@@ -506,36 +473,6 @@ $(function ($) {
 
         let userId = $('#inp-id-usr').val();
         let dealId = $(this).data('id-z');
-
-        $.ajax({
-            method: 'POST',
-            url: '/ulab/status/updateTzStatusAjax',
-            data: {
-                deal_id: dealId,
-                status_id: 11,
-                user_id: userId
-            },
-            success: function(textContent) {},
-            error: function (jqXHR, exception) {
-                let msg = '';
-                if (jqXHR.status === 0) {
-                    msg = 'Not connect.\n Verify Network.';
-                } else if (jqXHR.status === 404) {
-                    msg = 'Requested page not found. [404]';
-                } else if (jqXHR.status === 500) {
-                    msg = 'Internal Server Error [500].';
-                } else if (exception === 'parsererror') {
-                    msg = 'Requested JSON parse failed.';
-                } else if (exception === 'timeout') {
-                    msg = 'Time out error.';
-                } else if (exception === 'abort') {
-                    msg = 'Ajax request aborted.';
-                } else {
-                    msg = 'Uncaught Error.\n' + jqXHR.responseText;
-                }
-                console.log(msg)
-            }
-        })
     })
 
     $('body').on('click', '.accept_probe_pay', function () {

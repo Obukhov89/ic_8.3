@@ -1455,25 +1455,25 @@
     <input name="tz_id" value="<?=$this->data['tz_id']?>" type="hidden">
 
     <div class="mb-1">
-        <button data-stage="LOSE" style="min-width: 100%" class="akt-finish btn btn-primary">Сделка не состоялась</button>
+        <button data-stage="LOSE" data-text="Сделка не состоялась" style="min-width: 100%" class="akt-finish btn btn-primary">Сделка не состоялась</button>
     </div>
     <div class="mb-1">
-        <button data-stage="5" style="min-width: 100%" class="akt-finish btn btn-primary">Не устроила цена</button>
+        <button data-stage="5" data-text="Не устроила цена" style="min-width: 100%" class="akt-finish btn btn-primary">Не устроила цена</button>
     </div>
     <div class="mb-1">
-        <button data-stage="6" style="min-width: 100%" class="akt-finish btn btn-primary">Заказчик не выходит на связь</button>
+        <button data-stage="6" data-text="Заказчик не выходит на связь" style="min-width: 100%" class="akt-finish btn btn-primary">Заказчик не выходит на связь</button>
     </div>
     <div class="mb-1">
-        <button data-stage="7" style="min-width: 100%" class="akt-finish btn btn-primary">Не можем провести испытания</button>
+        <button data-stage="7" data-text="Не можем провести испытания" style="min-width: 100%" class="akt-finish btn btn-primary">Не можем провести испытания</button>
     </div>
     <div class="mb-1">
-        <button data-stage="8" style="min-width: 100%" class="akt-finish btn btn-primary">Истек срок заявки (60 дней)</button>
+        <button data-stage="8" data-text="Истек срок заявки (60 дней)" style="min-width: 100%" class="akt-finish btn btn-primary">Истек срок заявки (60 дней)</button>
     </div>
     <div class="mb-1">
-        <button data-stage="9" style="min-width: 100%" class="akt-finish btn btn-primary">Заказчик отказался</button>
+        <button data-stage="9" data-text="Заказчик отказался" style="min-width: 100%" class="akt-finish btn btn-primary">Заказчик отказался</button>
     </div>
     <div class="mb-1">
-        <button data-stage="10" style="min-width: 100%" class="akt-finish btn btn-primary">Не устроили сроки</button>
+        <button data-stage="10" data-text="Не устроили сроки" style="min-width: 100%" class="akt-finish btn btn-primary">Не устроили сроки</button>
     </div>
     <div class="mb-1">
         <button style="min-width: 100%" class="open-lose-comment btn btn-primary">Другое (комментарий)</button>
@@ -1484,3 +1484,20 @@
     </div>
 </div>
 
+<?php if($this->data['lose_comment']): ?>
+    <div id="notify_lose" class="bg-light mfp-hide col-xl-8 col-lg-9 m-auto p-3 position-relative">
+        <div class="row">
+            <div class="col">
+                <div class="title mb-3 h-2">
+                    Внимание сделка проиграна
+                </div>
+
+                <div class="line-dashed-small"></div>
+
+                <div class="body mb-3 row">
+                    <div>Причина: <?= $this->data['lose_comment'] ?></div>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>

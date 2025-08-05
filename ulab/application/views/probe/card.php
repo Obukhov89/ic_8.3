@@ -155,11 +155,7 @@
                                 <?php endif; ?>
                             <?php endif; ?>
                         </td>
-<!--                        --><?php
-//                        echo "<pre>";
-//                        print_r($item);
-//                        echo "</pre>";
-//                        ?>
+<!--                        --><?php ?>
                         <?php if ( $this->data['user_id'] == 156): ?>
                         <td class="text-center">
                                 <div class="d-flex flex-column gap-1 align-items-start">

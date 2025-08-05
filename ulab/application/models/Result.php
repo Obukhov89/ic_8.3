@@ -3392,4 +3392,26 @@ class Result extends Model
         $this->DB->Query("UPDATE ulab_gost_to_probe SET description = '{$description}' WHERE id = '{$ugtpId}'");
     }
 
+    public function checkResultsForProbes($dealId)
+    {
+        $result = true;
+
+        $response = $this->DB->Query(
+            "
+            SELECT ugtp.*
+            FROM ulab_material_to_request umtr
+            INNER JOIN ulab_gost_to_probe ugtp ON ugtp.material_to_request_id = umtr.id
+            WHERE umtr.deal_id = '{$dealId}'
+            "
+        );
+
+        while ($row = $response->Fetch()) {
+            if (!$row['actual_value'] && strval($row['actual_value']) != '0' && !$row['measuring_sheet']) {
+                $result = false;
+            }
+        }
+
+        return $result;
+    }
+
 }
