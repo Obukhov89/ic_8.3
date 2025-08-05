@@ -2841,4 +2841,11 @@ class Request extends Model
 
         return $result;
     }
+
+    public function getTakenDealId($dealId)
+    {
+        $result = $this->DB->Query("SELECT TAKEN_ID_DEAL FROM ba_tz WHERE ID_Z = '{$dealId}'")->Fetch()['TAKEN_ID_DEAL'];
+
+        return $result;
+    }
 }

@@ -1015,7 +1015,7 @@ switch ($_GET['TYPE']) {
                 'date' => date('Y-m-d H:i:s')
             ];
 
-        $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$_GET['ID']}', '{$statusData['user_id']}', 5, '{$statusData['date']}')");
+        $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$_GET['ID']}', '{$statusData['user_id']}', 6, '{$statusData['date']}')");
 
         $flAkt=1;
         break;

@@ -1430,6 +1430,7 @@ class RequestController extends Controller
         $request->updateTz($dealId, ['dateEnd' => "'{$today}'"]);
 
         $requestType = $request->getRequestType($dealId);
+        $takenDealId = $request->getTakenDealId($dealId);
 
         $data =
             [
@@ -1439,7 +1440,7 @@ class RequestController extends Controller
             ];
         $status->setNewTzStatus($dealId, $data);
 
-        if ($requestType == "COMPLEX" || $requestType == '7') {
+        if ($requestType == "COMPLEX" || $requestType == '7' || $takenDealId) {
             $data['status_id'] = 6;
 
             $status->setNewTzStatus($dealId, $data);
