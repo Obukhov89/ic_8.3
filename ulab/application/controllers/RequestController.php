@@ -2175,6 +2175,11 @@ class RequestController extends Controller
 
         $result = exec("soffice --headless --convert-to html '{$url}' --outdir '{$saveUrl}'");
 
+        echo "<pre>";
+        print_r($result);
+        echo "</pre>";
+        die();
+
         readfile("/home/bitrix/www/ulab/upload/htmlreq/{$dealId}");
     }
 }
