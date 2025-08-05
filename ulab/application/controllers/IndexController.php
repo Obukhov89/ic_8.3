@@ -951,11 +951,11 @@ class IndexController extends Controller
                 $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 3, '{$row['accept_date']}')");
             }
 
-            if($row['STAGE_ID'] == 2 || $row['STAGE_ID'] == 4 || $row['STAGE_ID'] == 'WON') {
+            if($row['close_request'] == 2 || $row['close_request'] == 4 || $row['close_request'] == 'WON') {
                 $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 5, '{$row['accept_date']}')");
             }
 
-            if($row['STAGE_ID'] == 'WON-NO-ACT' || $row['STAGE_ID'] == 4 || $row['STAGE_ID'] == 'WON') {
+            if($row['close_request'] == 'WON-NO-ACT' || $row['close_request'] == 4 || $row['close_request'] == 'WON') {
                 $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 6, '{$row['accept_date']}')");
             }
 
@@ -963,9 +963,9 @@ class IndexController extends Controller
                 $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 6, '{$row['SEND_DATE']}')");
             }
 
-            if($row['STAGE_ID'] == 'LOSE' || $row['STAGE_ID'] == '5' || $row['STAGE_ID'] == '6'
-                || $row['STAGE_ID'] == '7' || $row['STAGE_ID'] == '8' || $row['STAGE_ID'] == '9'
-                || $row['STAGE_ID'] == '10' || $row['STAGE_ID'] == '11') {
+            if($row['close_request'] == 'LOSE' || $row['close_request'] == '5' || $row['close_request'] == '6'
+                || $row['close_request'] == '7' || $row['close_request'] == '8' || $row['close_request'] == '9'
+                || $row['close_request'] == '10' || $row['close_request'] == '11') {
                 $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 7, '{$row['accept_date']}')");
 
                 if (!$row['lose_comment']) {
