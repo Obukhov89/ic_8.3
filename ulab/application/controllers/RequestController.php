@@ -2179,6 +2179,10 @@ class RequestController extends Controller
         $fileType = "." . end($arr);
         $newFile = str_replace($fileType, ".html", $documentName);
 
+        echo "<pre>";
+        print_r("{$saveUrl}/{$newFile}");
+        echo "</pre>";
+
         readfile("{$saveUrl}/{$newFile}");
 
         unlink("{$saveUrl}/{$newFile}");
