@@ -2156,20 +2156,26 @@ class RequestController extends Controller
 
         $documentName = $_GET['file'];
 
-        $url = "/home/bitrix/www/ulab/upload/request/{$dealId}/{$documentName}";
-        $saveUrl = "/home/bitrix/www/ulab/upload/htmlreq/{$dealId}";
+        $url = "/ulab/upload/request/{$dealId}/{$documentName}";
 
-        $result = exec("soffice --headless --convert-to html '{$url}' --outdir '{$saveUrl}'");
+        $secretKey = "bnjvskdvjfsaczva";
 
-        $arr = explode(".", $documentName);
-        $fileType = "." . end($arr);
-        $newFile = str_replace($fileType, ".html", $documentName);
+        $expiry = time() + (2 * 3600);
+        $hash = md5('sha256', $url . $expiry, $secretKey);
 
-        echo "<pre>";
-        print_r("{$saveUrl}/{$newFile}");
-        echo "</pre>";
+        echo "view_file.php?file=" . urlencode(base64_encode($url)) . "&exp=" . $expiry . "&hash=" . $hash;
 
-        readfile("{$saveUrl}/{$newFile}");
+//        $result = exec("soffice --headless --convert-to html '{$url}' --outdir '{$saveUrl}'");
+//
+//        $arr = explode(".", $documentName);
+//        $fileType = "." . end($arr);
+//        $newFile = str_replace($fileType, ".html", $documentName);
+//
+//        echo "<pre>";
+//        print_r("{$saveUrl}/{$newFile}");
+//        echo "</pre>";
+//
+//        readfile("{$saveUrl}/{$newFile}");
 
 //        unlink("{$saveUrl}/{$newFile}");
     }
