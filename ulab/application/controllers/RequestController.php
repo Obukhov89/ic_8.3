@@ -2156,12 +2156,12 @@ class RequestController extends Controller
 
         $documentName = $_GET['file'];
 
-        $url = "/ulab/upload/request/{$dealId}/{$documentName}";
+        $url = "/home/bitrix/www/ulab/upload/request/{$dealId}/{$documentName}";
 
         $secretKey = "bnjvskdvjfsaczva";
 
         $expiry = time() + (2 * 3600);
-        $hash = md5('sha256', $url . $expiry, $secretKey);
+        $hash = hash_hmac('sha256', $url . $expiry, $secretKey);
 
         echo "view_file.php?file=" . urlencode(base64_encode($url)) . "&exp=" . $expiry . "&hash=" . $hash;
 
