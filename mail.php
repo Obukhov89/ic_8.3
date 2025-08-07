@@ -22,7 +22,7 @@ function mail_to ($addr, $name, $client_name, $msg, $attachment, $subj, $newAtta
 {
     if ($_GET['TYPE'] == 8) {
         $username = 'buh@2170812.ru';
-        $passowrd = 'nlpesqoqdclbsqnu';
+        $passowrd = 'pqlidazmqzqcumyo';
     }else {
         $username = 'lab@2170812.ru';
         $passowrd = 'mxfzdbscinknqwgn';
