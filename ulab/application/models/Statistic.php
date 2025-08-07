@@ -3908,7 +3908,7 @@ group by umtr.id");
         // поступило
         $sql = $this->DB->Query($this->getSqlReportFromLims(
             "tz.DATE_CREATE_TIMESTAMP >= '{$dateStart}' and ml.lab_id <> 6 and st.state is null and tz.ACT_NUM is not null and tz.TYPE_ID <> 7"
-        ));
+        ));;
 
         // в работе
         $sql2 = $this->DB->Query($this->getSqlReportFromLims(
