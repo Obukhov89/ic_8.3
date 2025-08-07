@@ -20,30 +20,27 @@ $user_id = !empty($USER->GetID()) ? (int)$USER->GetID() : '';
 
 function mail_to ($addr, $name, $client_name, $msg, $attachment, $subj, $newAttachName)
 {
+    if ($_GET['TYPE'] == 8) {
+        $username = 'buh@2170812.ru';
+        $passowrd = 'pqlidazmqzqcumyo';
+    }else {
+        $username = 'lab@2170812.ru';
+        $passowrd = 'mxfzdbscinknqwgn';
+    }
+
 
     $mail = new PHPMailer();
 
     $mail->isSMTP();
     $mail->CharSet = 'UTF-8';
     $mail->Host   = 'ssl://smtp.yandex.ru';
-    if ($_GET['TYPE'] == 8) {
-        $mail->Username   = 'Buh@2170812.ru';
-        $mail->Password   = 'nlpesqoqdclbsqnu';
-    }else {
-        $mail->Username   = 'lab@2170812.ru';
-        $mail->Password   = 'mxfzdbscinknqwgn';
-    }
+    $mail->Username   = $username;
+    $mail->Password   = $passowrd;
     $mail->SMTPAuth   = true;
     $mail->SMTPSecure = 'ssl';
     $mail->Port   = 465;
 
-    if ($_GET['TYPE'] == 8) {
-        $mail->setFrom('Buh@2170812.ru', $name);
-    }else {
-        $mail->setFrom('lab@2170812.ru', $name);
-    }
-
-
+    $mail->setFrom($username, $name);
 
 
 
