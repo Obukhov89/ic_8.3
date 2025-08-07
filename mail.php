@@ -26,13 +26,22 @@ function mail_to ($addr, $name, $client_name, $msg, $attachment, $subj, $newAtta
     $mail->isSMTP();
     $mail->CharSet = 'UTF-8';
     $mail->Host   = 'ssl://smtp.yandex.ru';
-    $mail->Username   = 'lab@2170812.ru';
-    $mail->Password   = 'mxfzdbscinknqwgn';
+    if ($_GET['TYPE'] == 8) {
+        $mail->Username   = 'Buh@2170812.ru';
+        $mail->Password   = 'nlpesqoqdclbsqnu';
+    }else {
+        $mail->Username   = 'lab@2170812.ru';
+        $mail->Password   = 'mxfzdbscinknqwgn';
+    }
     $mail->SMTPAuth   = true;
     $mail->SMTPSecure = 'ssl';
     $mail->Port   = 465;
 
-    $mail->setFrom('lab@2170812.ru', $name);
+    if ($_GET['TYPE'] == 8) {
+        $mail->setFrom('Buh@2170812.ru', $name);
+    }else {
+        $mail->setFrom('lab@2170812.ru', $name);
+    }
 
 
 
