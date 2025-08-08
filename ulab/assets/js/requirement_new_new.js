@@ -1155,22 +1155,39 @@ $(function ($) {
         const tzId = $('#tz_id').val()
         const $block = $('.curr_user')
         const $btn = $(this)
+        const dealId = $('#deal_id').val()
 
-        $btn.find('i').removeClass().addClass('fa-solid fa-arrows-rotate spinner-animation')
-        $btn.addClass('disable')
-        $('.not_approve_tz').addClass('disable')
+        let dateLeader = $('#date-start-leader').val()
+        let daysLeader = $('#days-leader').val()
+        let leaderId = $('#leader-id').val()
 
-        $.ajax({
-            method: 'POST',
-            data: {
-                tz_id: tzId
-            },
-            url: '/ulab/requirement/confirmTzApproveAjax',
-            dataType: 'json',
-        }).always( function (data) {
-            $block.find('.icon').addClass('text-green').find('i').removeClass().addClass('fa-regular fa-circle-check').attr('title', 'ТЗ потверждено')
-            $btn.find('i').removeClass().addClass('fa-regular fa-circle-check')
-        })
+        if (!dateLeader || !daysLeader) {
+            showErrorMessage("Заполните ориентировочную дату начала и кол-во рабочий дней!")
+
+            window.scrollTo(0, 0)
+        }else {
+            $btn.find('i').removeClass().addClass('fa-solid fa-arrows-rotate spinner-animation')
+            $btn.addClass('disable')
+            $('.not_approve_tz').addClass('disable')
+
+            $.ajax({
+                method: 'POST',
+                data: {
+                    tz_id: tzId,
+                    deal_id: dealId,
+                    date_leader: dateLeader,
+                    days_leader: daysLeader,
+                    leader_id: leaderId
+                },
+                url: '/ulab/requirement/confirmTzApproveAjax',
+                dataType: 'json',
+            }).always( function (data) {
+                $block.find('.icon').addClass('text-green').find('i').removeClass().addClass('fa-regular fa-circle-check').attr('title', 'ТЗ потверждено')
+                $btn.find('i').removeClass().addClass('fa-regular fa-circle-check')
+
+                location.reload()
+            })
+        }
     })
 
     // отправить и одобрить тз

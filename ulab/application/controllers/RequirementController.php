@@ -1231,7 +1231,14 @@ class RequirementController extends Controller
         /** @var Requirement $requirementModel */
         $requirementModel = $this->model('Requirement');
 
-        $requirementModel->confirmTzApprove($_POST['tz_id'], $_SESSION['SESS_AUTH']['USER_ID']);
+        $dataForTzLabDuration = [
+            'dealId' => $_POST['deal_id'],
+            'dateLeader' => $_POST['date_leader'],
+            'daysLeader' => $_POST['days_leader'],
+            'leaderId' => $_POST['leader_id'],
+        ];
+
+        $requirementModel->confirmTzApprove($_POST['tz_id'], $_SESSION['SESS_AUTH']['USER_ID'], $dataForTzLabDuration);
     }
 
 

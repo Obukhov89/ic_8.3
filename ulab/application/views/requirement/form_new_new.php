@@ -575,14 +575,14 @@
                             <div class="mb-3">
                                 <label class="form-label">Ориентировочная дата начала <span class="redStars">*</span></label>
 
-                                <input type="date" name="form_leader[date_start]" class="form-control" value="<?=$this->data['form_leader']['date_start']?? ''?>" required>
+                                <input type="date" id="date-start-leader" name="form_leader[date_start]" class="form-control" value="<?=$this->data['form_leader']['date_start']?? ''?>" required>
                             </div>
 
                             <div class="">
                                 <label class="form-label">Количество рабочих дней <span class="redStars">*</span></label>
 
-                                <input type="hidden" name="form_leader[user_id]" value="<?=$this->data['curr_user']?>">
-                                <input type="number" name="form_leader[days]" class="form-control" min="0" step="1" value="<?=$this->data['form_leader']['days']?? '1'?>" required>
+                                <input type="hidden" id="leader-id" name="form_leader[user_id]" value="<?=$this->data['curr_user']?>">
+                                <input type="number" id="days-leader" name="form_leader[days]" class="form-control" min="0" step="1" value="<?=$this->data['form_leader']['days']?? '1'?>" required>
                             </div>
                         </div>
                     <?php endif; ?>

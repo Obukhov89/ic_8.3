@@ -1872,7 +1872,7 @@ class Requirement extends Model
      * @param $tzId
      * @param $userId
      */
-    public function confirmTzApprove($tzId, $userId) {
+    public function confirmTzApprove($tzId, $userId, $dataForLabDuration = []) {
         $data = [
             'confirm' => 1,
             'date_reply' => date('Y-m-d H:i:s'),
@@ -1881,6 +1881,13 @@ class Requirement extends Model
         $sqlData = $this->prepearTableData('CHECK_TZ', $data);
 
         $this->DB->Update('CHECK_TZ', $sqlData, "where tz_id = {$tzId} and leader = {$userId}");
+
+        if ($dataForLabDuration) {
+            $labId = $this->DB->Query("SELECT ID FROM ba_laba WHERE HEAD_ID = '{$dataForLabDuration['leaderId']}'")->Fetch()['ID'];
+            $dateStart = date('Y-m-d', strtotime($dataForLabDuration['dateLeader']));
+
+            $this->DB->Query("INSERT INTO ulab_tz_lab_duration(deal_id, lab_id, date_start, days) VALUES('{$dataForLabDuration['dealId']}', '{$labId}', '{$dateStart}', '{$dataForLabDuration['daysLeader']}')");
+        }
     }
 
 
