@@ -1612,12 +1612,15 @@ class DocumentGenerator extends Model
         $namesForProtocol = implode(', ', array_column($probeResults, 'name_for_protocol'));
 
         $cipherArray = [];
-
-
+        $quarryArray = [];
 
         foreach ($probeResults as $item) {
             $material_probe[] = $item['material_name'] . ($item['name_for_protocol'] ? ' ' . $item['name_for_protocol'] . ' (' . $item['cipher'] . ')' : ' (' . $item['cipher'] . ')');
             $cipherArray[$item['material_name']][] = $item['cipher'];
+
+            if ($item['quarry']) {
+                $quarryArray[$item['quarry']][] = $item['cipher'];
+            }
 
             foreach ($item['gosts']['method'] as $key => $value) {
                 if ($value['is_selection'] == 0) {
@@ -1645,6 +1648,12 @@ class DocumentGenerator extends Model
         // Вывод всех объектов с шифрами проб
 
         $allProbeInProtocol = '';
+
+        $resultQuarryArray = [];
+
+        foreach ($quarryArray as $key => $value) {
+            $resultQuarryArray[]= $key . " - " . implode(", ", $value);
+        }
 
         foreach ($cipherArray as $key => $value) {
             for ($i = 0; $i < count($material_probe); $i++) {
@@ -1762,7 +1771,8 @@ class DocumentGenerator extends Model
             'mestoSboraProbe' => (!empty($protocol['PLACE_PROBE']) ? htmlspecialchars(trim($protocol['PLACE_PROBE'])) : '-') . '; ' . (!empty($protocol['DATE_PROBE']) && $protocol['DATE_PROBE'] != '0000-00-00' ? date('d.m.Y', strtotime($protocol['DATE_PROBE'])) : '-'),
             'inputInProtocol' => htmlspecialchars($protocol['OUTPUT_IN_PROTOCOL']),
             'dealTypeId' => htmlspecialchars($dealInformation['TYPE_ID']),
-            'automatic_comments' => htmlspecialchars($protocol['automatic_comments'])
+            'automatic_comments' => htmlspecialchars($protocol['automatic_comments']),
+            'career' => htmlspecialchars(implode("; ", $resultQuarryArray))
         ];
 
         //Таблица оборудования
@@ -4237,6 +4247,9 @@ class DocumentGenerator extends Model
             $table_information->addRow($rowHeight);
             $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText('Место отбора; дата отбора проб/образцов*', array('size' => 10), array('align' => 'both'));
             $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText("{$protocolInformation['mestoSboraProbe']}", array('size' => 10), array('align' => 'both'));
+            $table_information->addRow($rowHeight);
+            $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText('Наименование карьера*', array('size' => 10), array('align' => 'both'));
+            $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText("{$protocolInformation['career']}", array('size' => 10), array('align' => 'both'));
         }
         if (!empty($protocolInformation['oStroit'])) {
 //			$this->pre($protocolInformation['namesForProtocol']);
@@ -4300,6 +4313,10 @@ class DocumentGenerator extends Model
         $table_information_short->addRow();
         $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Место отбора и дата отбора*', $FontStyle, $paragraphStyleTableInfo);
         $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['mestoSboraProbe']}", $FontStyle, $paragraphStyleTableInfo);
+
+        $table_information_short->addRow();
+        $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Наименование карьера*', $FontStyle, $paragraphStyleTableInfo);
+        $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['career']}", $FontStyle, $paragraphStyleTableInfo);
 
         if (!empty($protocolInformation['oStroit'])) {
             $table_information_short->addRow();

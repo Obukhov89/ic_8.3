@@ -694,6 +694,7 @@ class Protocol extends Model
             $result[$row['id']]['material_name'] = $row['material_name'];
             $result[$row['id']]['name_for_protocol'] = $row['name_for_protocol'];
             $result[$row['id']]['ugtp_id'] = $row['ugtp_id'];
+            $result[$row['id']]['quarry'] = $this->getQuarry($row['quarry_id'])['NAME'];
             $result[$row['id']]['normative_val'][] = $row['normative_val'];
             $result[$row['id']]['actual_value'][] = $row['actual_value'];
             $result[$row['id']]['ugtp_desc'][] = $row['ugtp_desc'];
@@ -710,6 +711,13 @@ class Protocol extends Model
         }
 
         return $result;
+    }
+
+    public function getQuarry($id)
+    {
+        $response = $this->DB->Query("SELECT * FROM Quarry WHERE ID = '{$id}'")->Fetch();
+
+        return $response;
     }
 
 
