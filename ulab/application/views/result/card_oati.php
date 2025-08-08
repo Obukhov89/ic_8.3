@@ -847,7 +847,7 @@
                                     <ins>Вернуть по умолчанию</ins>
                                 </button>
                             </div>
-                            <select class="form-select min-h-180 equipment-used" name="equipment_used" multiple="multiple">
+                            <select class="form-select min-h-250 equipment-used" name="equipment_used" multiple="multiple">
 
                             </select>
                         </div>
