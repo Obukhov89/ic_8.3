@@ -3365,7 +3365,7 @@ class Requirement extends Model
 
         $this->DB->Query("UPDATE ulab_material_to_request SET probe_number = probe_number + {$count} 
                                 WHERE deal_id = '{$umtr['deal_id']}' 
-                                  AND id > {$umtr['id']}");
+                                  AND probe_number > {$umtr['probe_number']} AND material_number >= {$umtr['material_number']}");
 
         $ugtpResponse = $this->DB->Query("SELECT * FROM ulab_gost_to_probe WHERE material_to_request_id = '{$umtr['id']}'");
 
@@ -3632,6 +3632,16 @@ class Requirement extends Model
         $newDealPrice = $currentDeal['PRICE'] - $price;
 
         $this->DB->Query("UPDATE ba_tz SET PRICE = {$newDealPrice} WHERE ID_Z = '{$dealId}'");
+
+        $sortedUmtr = $this->DB->Query("SELECT * FROM ulab_material_to_request WHERE deal_id = '{$dealId}' ORDER BY material_number, probe_number");
+
+        $currentIndex = 0;
+
+        while ($row = $sortedUmtr->Fetch()) {
+            $this->DB->Query("UPDATE ulab_material_to_request SET probe_number = '{$currentIndex}' WHERE id = '{$row['id']}'");
+
+            $currentIndex++;
+        }
     }
 
     public function deleteCanceledLab($tzId, $leaderId)
