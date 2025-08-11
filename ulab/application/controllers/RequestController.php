@@ -2158,7 +2158,7 @@ class RequestController extends Controller
             'id' => 0,
             'fileContent' => $fileBase64,
             'fileName' => basename($filePath),
-            'NAME' => {$_GET['file']}
+            'NAME' => $_GET['file']
         ];
 
         $ch = curl_init();
