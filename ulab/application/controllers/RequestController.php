@@ -2157,7 +2157,8 @@ class RequestController extends Controller
         $postData = [
             'id' => 0,
             'fileContent' => $fileBase64,
-            'fileName' => basename($filePath)
+            'fileName' => basename($filePath),
+            'NAME' => basename($filePath)
         ];
 
         $ch = curl_init();
