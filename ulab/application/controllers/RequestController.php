@@ -2146,72 +2146,38 @@ class RequestController extends Controller
         echo json_encode(['message' => 'success'], JSON_UNESCAPED_UNICODE);
     }
 
-    public function docShow()
+    public function docShow($dealId)
     {
-        $filePath = $_POST['file'];
+        $filePath = UPLOAD_DIR . "/request/{$dealId}/{$_GET['file']}";
+        $bitrixRestUrl = 'https://ulab.niistrom.pro/rest/61/xg2s53ej268lr63r/disk.folder.uploadfile';
 
-        $extension = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+        $fileContent = file_get_contents($filePath);
+        $fileBase64 = base64_encode($fileContent);
 
-        try {
-            switch ($extension) {
-                case 'pdf':
-                    echo json_encode($this->renderPdf($filePath), JSON_UNESCAPED_UNICODE);
-                case 'docx':
-                case 'doc':
-                    echo json_encode($this->renderWord($filePath), JSON_UNESCAPED_UNICODE);
-                case 'xlsx':
-                case 'xls':
-                    echo json_encode($this->renderExcel($filePath), JSON_UNESCAPED_UNICODE);
-                default:
-                    throw new Exception("Неподдерживаемый формат файла");
-            }
-        } catch (Exception $e) {
-            return "<div class='alert alert-danger'>Ошибка: " . $e->getMessage() . "</div>";
+        $postData = [
+            'id' => 0,
+            'fileContent' => $fileBase64,
+            'fileName' => basename($filePath)
+        ];
+
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $bitrixRestUrl);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postData));
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+        $response = curl_exec($ch);
+        curl_close($ch);
+
+        $data = json_decode($response, true);
+
+        if (isset($data['result'])) {
+            $fileId = $data['result']['ID'];
+            $previewUrl = "https://ulab.niistrom.pro/disk/downloadFile/{$fileId}/?&forcePopup=true";
+
+            echo "<iframe src='{$previewUrl}' width='100%' height='600px'></iframe>";
+        }else {
+            echo "Ошибка: " . print_r($data, true);
         }
-    }
-
-    function renderPdf($filePath) {
-        // Конвертируем первую страницу PDF в изображение
-        $pdf = new Spatie\PdfToImage\Pdf($filePath);
-        $tempImage = tempnam(sys_get_temp_dir(), 'pdf_') . '.jpg';
-        $pdf->setPage(1)->saveImage($tempImage);
-
-        $html = '<div class="pdf-preview">';
-        $html .= '<img src="data:image/jpeg;base64,' . base64_encode(file_get_contents($tempImage)) . '" class="img-fluid">';
-        $html .= '<div class="mt-3"><a href="download.php?file=' . urlencode($filePath) . '" class="btn btn-sm btn-primary">Скачать PDF</a></div>';
-        $html .= '</div>';
-
-        unlink($tempImage);
-        return $html;
-    }
-
-    function renderWord($filePath) {
-        $phpWord = \PhpOffice\PhpWord\IOFactory::load($filePath);
-
-        $htmlWriter = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'HTML');
-        $htmlWriter->save('/ulab/upload/newHTML/new.html');
-
-        readfile('/ulab/upload/newHTML/new.html');
-    }
-
-    function renderExcel($filePath) {
-        $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($filePath);
-        $worksheet = $spreadsheet->getActiveSheet();
-
-        $html = '<div class="table-responsive"><table class="table table-bordered">';
-
-        foreach ($worksheet->getRowIterator() as $row) {
-            $html .= '<tr>';
-            $cellIterator = $row->getCellIterator();
-            $cellIterator->setIterateOnlyExistingCells(false);
-
-            foreach ($cellIterator as $cell) {
-                $html .= '<td>' . $cell->getValue() . '</td>';
-            }
-            $html .= '</tr>';
-        }
-
-        $html .= '</table></div>';
-        return $html;
     }
 }
