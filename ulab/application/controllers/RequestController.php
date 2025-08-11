@@ -2187,17 +2187,11 @@ class RequestController extends Controller
 
     function renderWord($filePath) {
         $phpWord = \PhpOffice\PhpWord\IOFactory::load($filePath);
-        $htmlWriter = new \PhpOffice\PhpWord\Writer\HTML($phpWord);
 
-        ob_start();
-        $htmlWriter->save('php://output');
-        $content = ob_get_clean();
+        $htmlWriter = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'HTML');
+        $htmlWriter->save('/ulab/upload/newHTML/new.html');
 
-        // Упрощаем стили для модального окна
-        $content = preg_replace('/<style>.*?<\/style>/s', '', $content);
-        $content = str_replace(['<body>', '</body>'], '', $content);
-
-        return '<div class="word-preview">' . $content . '</div>';
+        readfile('/ulab/upload/newHTML/new.html');
     }
 
     function renderExcel($filePath) {
