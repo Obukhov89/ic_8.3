@@ -389,7 +389,7 @@ $(function ($) {
         if (extension === 'jpg' || extension === 'jpeg' || extension === 'png' || extension === 'pdf') {
             let host = window.location.hostname
 
-            window.open(`${host}/upload/upload/request/${dealId}/${filePath}`)
+            window.open(`http://${host}/ulab/upload/request/${dealId}/${filePath}`)
         }else {
             $.ajax({
                 method: 'POST',
