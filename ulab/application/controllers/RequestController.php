@@ -2157,21 +2157,64 @@ class RequestController extends Controller
         $fileName = basename($_GET['file']);
         $fileName = preg_replace('/[^a-z0-9\._-]/i', '', $fileName);
 
-        $postData = [
-            'id' => 114,
-            'fileContent' => $fileBase64,
-            'data' => [
-                "NAME" => $fileName
+        $responseCheck = $this->checkFileExists(114, $fileName);
+
+        if (!$responseCheck['exists']) {
+            $postData = [
+                'id' => 114,
+                'fileContent' => $fileBase64,
+                'data' => [
+                    "NAME" => $fileName
+                ]
+            ];
+
+            $ch = curl_init();
+            curl_setopt($ch, CURLOPT_URL, $bitrixRestUrl);
+            curl_setopt($ch, CURLOPT_POST, true);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postData));
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                'Content-Type: application/x-www-form-urlencoded'
+            ]);
+
+            $response = curl_exec($ch);
+            curl_close($ch);
+
+            $data = json_decode($response, true);
+
+            if (isset($data['result'])) {
+                $fileId = $data['result']['ID'];
+                $previewUrl = "https://ulab.niistrom.pro/disk/downloadFile/{$fileId}/?&forcePopup=true";
+
+                echo "<iframe src='{$previewUrl}' width='100%' height='600px'></iframe>";
+            }else {
+                echo "Ошибка: " . print_r($data, true);
+            }
+        }else {
+            $fileId = $responseCheck['fileId'];
+            $previewUrl = "https://ulab.niistrom.pro/disk/downloadFile/{$fileId}/?&forcePopup=true";
+
+            echo "<iframe src='{$previewUrl}' width='100%' height='600px'></iframe>";
+        }
+    }
+
+    function checkFileExists($folderId, $fileName) {
+        $webhookUrl = 'https://ulab.niistrom.pro/rest/61/xg2s53ej268lr63r/disk.folder.getchildren';
+
+        $queryData = [
+            'id' => $folderId,
+            'filter' => [
+                'TYPE' => 'file',       // Ищем только файлы
+                'NAME' => $fileName    // Конкретное имя файла
             ]
         ];
 
         $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $bitrixRestUrl);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postData));
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            'Content-Type: application/x-www-form-urlencoded'
+        curl_setopt_array($ch, [
+            CURLOPT_URL => $webhookUrl,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => http_build_query($queryData),
+            CURLOPT_RETURNTRANSFER => true
         ]);
 
         $response = curl_exec($ch);
@@ -2179,17 +2222,13 @@ class RequestController extends Controller
 
         $data = json_decode($response, true);
 
-        echo "<pre>";
-        print_r($data);
-        echo "</pre>";
-
-        if (isset($data['result'])) {
-            $fileId = $data['result']['ID'];
-            $previewUrl = "https://ulab.niistrom.pro/disk/downloadFile/{$fileId}/?&forcePopup=true";
-
-            echo "<iframe src='{$previewUrl}' width='100%' height='600px'></iframe>";
-        }else {
-            echo "Ошибка: " . print_r($data, true);
+        if (isset($data['result'][0]['ID'])) {
+            return [
+                'exists' => true,
+                'fileId' => $data['result'][0]['ID']
+            ];
         }
+
+        return ['exists' => false];
     }
 }
