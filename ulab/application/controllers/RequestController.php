@@ -2148,13 +2148,19 @@ class RequestController extends Controller
 
     public function docShow($dealId)
     {
-        $filePath = UPLOAD_DIR . "/request/{$dealId}/{$_GET['file']}";
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        $file = $_POST['file'];
+
+        $filePath = UPLOAD_DIR . "/request/{$dealId}/{$file}";
         $bitrixRestUrl = 'https://ulab.niistrom.pro/rest/61/xg2s53ej268lr63r/disk.folder.uploadfile';
 
         $fileContent = file_get_contents($filePath);
         $fileBase64 = base64_encode($fileContent);
 
-        $fileName = basename($_GET['file']);
+        $fileName = basename($file);
         $fileName = preg_replace('/[^a-z0-9\._-]/i', '', $fileName);
 
         $responseCheck = $this->checkFileExists(114, $fileName);
@@ -2184,17 +2190,19 @@ class RequestController extends Controller
 
             if (isset($data['result'])) {
                 $fileId = $data['result']['ID'];
-                $previewUrl = "https://ulab.niistrom.pro/disk/downloadFile/{$fileId}/?&forcePopup=true";
 
-                echo "<iframe src='{$previewUrl}' width='100%' height='600px'></iframe>";
+                $googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($data['result']['DOWNLOAD_URL'])."&embedded=true";
+
+                echo json_encode(['response' => $googleViewerUrl], JSON_UNESCAPED_UNICODE);
             }else {
-                echo "Ошибка: " . print_r($data, true);
+                echo json_encode(['response' => "Ошибка: " . print_r($data, true)], JSON_UNESCAPED_UNICODE);
             }
         }else {
             $fileId = $responseCheck['fileId'];
-            $previewUrl = "https://ulab.niistrom.pro/disk/downloadFile/{$fileId}/?&forcePopup=true";
 
-            echo "<iframe src='{$previewUrl}' width='100%' height='600px'></iframe>";
+            $googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($responseCheck['downloadUrl'])."&embedded=true";
+
+            echo json_encode(['response' => $googleViewerUrl], JSON_UNESCAPED_UNICODE);
         }
     }
 
@@ -2225,7 +2233,8 @@ class RequestController extends Controller
         if (isset($data['result'][0]['ID'])) {
             return [
                 'exists' => true,
-                'fileId' => $data['result'][0]['ID']
+                'fileId' => $data['result'][0]['ID'],
+                'downloadUrl' => $data['result'][0]['DOWNLOAD_URL']
             ];
         }
 

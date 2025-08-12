@@ -1006,7 +1006,7 @@
                     <?php if ($this->data['is_managers']): ?>
                         <div class="file-preview-back flex-column">
                             <a class="btn btn-danger" href="/ulab/request/deleteFile/<?=$this->data['deal_id']?>?file=<?=$file['name']?>">Удалить</a>
-                            <a class="btn btn-primary" href="/ulab/request/docShow/<?=$this->data['deal_id']?>?file=<?=$file['name']?>">Просмотр</a>
+                            <a class="btn btn-primary btn-show-file" data-file="<?= $file['name'] ?>" href="#">Просмотр</a>
                             <a download class="btn btn-success" href="/ulab/upload/request/<?=$this->data['deal_id']?>/<?=$file['name']?>">Скачать</a>
                         </div>
                     <?php endif; ?>
@@ -1508,10 +1508,8 @@
             <div class="modal-header">
                 <h5 class="modal-title" id="documentModalLabel">Просмотр документа</h5>
             </div>
-            <div class="modal-body">
-                <div id="documentContent" class="document-preview">
-                    Загрузка документа...
-                </div>
+            <div class="modal-body d-flex justify-content-center">
+                <iframe src="" id="document-viewer" width='67%' height='900px'></iframe>
             </div>
         </div>
     </div>

@@ -8,49 +8,6 @@ $(function ($) {
         })
     }
 
-    $('.btn-show-file').on('click', function () {
-        let filePath = $(this).data('file')
-
-        openDocumentModal(filePath)
-    })
-
-    function openDocumentModal(filePath) {
-        const modalTitle = $('#documentModalLabel');
-        const modalContent = $('#documentContent');
-
-        modalTitle.textContent = filePath.split('/').pop();
-
-        modalContent.innerHTML = '<div class="text-center my-5"><div class="spinner-border" role="status"><span class="visually-hidden">Загрузка...</span></div></div>';
-
-        $.ajax({
-            method: 'POST',
-            url: `/ulab/request/docShow`,
-            data: {
-                'file': filePath
-            },
-            success: function (data) {
-                modalContent.innerHTML = data
-                console.log(data)
-                $.magnificPopup.open({
-                    items: {
-                        src: '#show_document'
-                    },
-                    type: 'inline'
-                })
-            },
-            error: function (jqXHR, exception) {
-                modalContent.innerHTML = `<div class="alert alert-danger">Ошибка загрузки документа: ${error.message}</div>`
-                console.log(exception)
-                $.magnificPopup.open({
-                    items: {
-                        src: '#show_document'
-                    },
-                    type: 'inline'
-                })
-            }
-        })
-    }
-
     $('[data-bs-toggle="popover"]').popover()
     
     $('.reloadS').on('click', function () {
@@ -414,6 +371,47 @@ $(function ($) {
             $btnSend.removeClass('disabled')
         }
     })
+
+    $('.btn-show-file').on('click', function () {
+        let filePath = $(this).data('file')
+
+        openDocumentModal(filePath)
+    })
+
+    function openDocumentModal(filePath) {
+        const modalTitle = $('#documentModalLabel');
+
+        let dealId = $('input[name=deal_id]').val()
+
+        modalTitle.textContent = filePath.split('/').pop();
+
+        $.ajax({
+            method: 'POST',
+            url: `/ulab/request/docShow/${dealId}`,
+            data: {
+                'file': filePath
+            },
+            success: function (data) {
+                $('#document-viewer').attr('src', JSON.parse(data).response)
+
+                $.magnificPopup.open({
+                    items: {
+                        src: '#show_document'
+                    },
+                    type: 'inline'
+                })
+            },
+            error: function (jqXHR, exception) {
+                console.log(exception)
+                $.magnificPopup.open({
+                    items: {
+                        src: '#show_document'
+                    },
+                    type: 'inline'
+                })
+            }
+        })
+    }
 
     // настройки summernote (поле с сопроводительным текстом)
     $('#additional-message-text').summernote({
