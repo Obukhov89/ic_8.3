@@ -380,37 +380,44 @@ $(function ($) {
 
     function openDocumentModal(filePath) {
         const modalTitle = $('#documentModalLabel');
+        const extension = filePath.split('.').pop().toLowerCase();
 
         let dealId = $('input[name=deal_id]').val()
 
         modalTitle.textContent = filePath.split('/').pop();
 
-        $.ajax({
-            method: 'POST',
-            url: `/ulab/request/docShow/${dealId}`,
-            data: {
-                'file': filePath
-            },
-            success: function (data) {
-                $('#document-viewer').attr('src', JSON.parse(data).response)
+        if (extension === 'jpg' || extension === 'jpeg' || extension === 'png' || extension === 'pdf') {
+            let host = window.location.hostname
 
-                $.magnificPopup.open({
-                    items: {
-                        src: '#show_document'
-                    },
-                    type: 'inline'
-                })
-            },
-            error: function (jqXHR, exception) {
-                console.log(exception)
-                $.magnificPopup.open({
-                    items: {
-                        src: '#show_document'
-                    },
-                    type: 'inline'
-                })
-            }
-        })
+            window.open(`${host}/ulab/upload/request/${dealId}/${filePath}`)
+        }else {
+            $.ajax({
+                method: 'POST',
+                url: `/ulab/request/docShow/${dealId}`,
+                data: {
+                    'file': filePath
+                },
+                success: function (data) {
+                    $('#document-viewer').attr('src', JSON.parse(data).response)
+
+                    $.magnificPopup.open({
+                        items: {
+                            src: '#show_document'
+                        },
+                        type: 'inline'
+                    })
+                },
+                error: function (jqXHR, exception) {
+                    console.log(exception)
+                    $.magnificPopup.open({
+                        items: {
+                            src: '#show_document'
+                        },
+                        type: 'inline'
+                    })
+                }
+            })
+        }
     }
 
     // настройки summernote (поле с сопроводительным текстом)
