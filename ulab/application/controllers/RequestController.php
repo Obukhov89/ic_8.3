@@ -2154,11 +2154,13 @@ class RequestController extends Controller
         $fileContent = file_get_contents($filePath);
         $fileBase64 = base64_encode($fileContent);
 
+        $fileName = basename($_GET['file']);
+        $fileName = preg_replace('/[^a-z0-9\._-]/i', '', $fileName);
+
         $postData = [
-            'id' => 0,
+            'id' => 114,
             'fileContent' => $fileBase64,
-            'fileName' => basename($filePath),
-            'NAME' => $_GET['file']
+            "NAME" => $fileName
         ];
 
         $ch = curl_init();
@@ -2171,6 +2173,10 @@ class RequestController extends Controller
         curl_close($ch);
 
         $data = json_decode($response, true);
+
+        echo "<pre>";
+        print_r($postData);
+        echo "</pre>";
 
         if (isset($data['result'])) {
             $fileId = $data['result']['ID'];

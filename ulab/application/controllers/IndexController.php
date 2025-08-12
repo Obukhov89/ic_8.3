@@ -1007,5 +1007,41 @@ class IndexController extends Controller
             $DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) VALUES('{$row['ID_Z']}', 61, 4, '{$row['accept_date']}')");
         }
     }
+
+    public function getBitrixFolders()
+    {
+        $webhookUrl = 'https://ulab.niistrom.pro/rest/61/xg2s53ej268lr63r/disk.folder.getchildren';
+        $folderId = 1; // 0 — корневая папка (можно указать ID конкретной папки)
+
+        // Параметры запроса
+        $queryData = [
+            'id' => $folderId,
+            'filter' => [
+                'TYPE' => 'folder' // Только папки (исключает файлы)
+            ]
+        ];
+
+        // Отправляем запрос
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $webhookUrl);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($queryData));
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+        $response = curl_exec($ch);
+        curl_close($ch);
+
+        // Обработка ответа
+        $data = json_decode($response, true);
+
+        if (isset($data['result'])) {
+            echo "<h2>Список папок:</h2>";
+            foreach ($data['result'] as $folder) {
+                echo "ID: <b>{$folder['ID']}</b> | Название: <b>{$folder['NAME']}</b><br>";
+            }
+        } else {
+            echo "Ошибка: " . print_r($data, true);
+        }
+    }
 }
 
