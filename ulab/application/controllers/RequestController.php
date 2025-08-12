@@ -2160,7 +2160,9 @@ class RequestController extends Controller
         $postData = [
             'id' => 114,
             'fileContent' => $fileBase64,
-            "NAME" => $fileName
+            'data' => [
+                "NAME" => $fileName
+            ]
         ];
 
         $ch = curl_init();
@@ -2168,6 +2170,9 @@ class RequestController extends Controller
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postData));
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'Content-Type: application/x-www-form-urlencoded'
+        ]);
 
         $response = curl_exec($ch);
         curl_close($ch);
@@ -2175,7 +2180,7 @@ class RequestController extends Controller
         $data = json_decode($response, true);
 
         echo "<pre>";
-        print_r($postData);
+        print_r($data);
         echo "</pre>";
 
         if (isset($data['result'])) {

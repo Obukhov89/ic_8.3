@@ -1043,5 +1043,41 @@ class IndexController extends Controller
             echo "Ошибка: " . print_r($data, true);
         }
     }
+
+    function checkFolderAccess($folderId) {
+        $webhookUrl = 'https://ulab.niistrom.pro/rest/61/xg2s53ej268lr63r/disk.folder.get';
+
+        $queryData = [
+            'id' => $folderId
+        ];
+
+        $ch = curl_init();
+        curl_setopt_array($ch, [
+            CURLOPT_URL => $webhookUrl,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => http_build_query($queryData),
+            CURLOPT_RETURNTRANSFER => true
+        ]);
+
+        $response = curl_exec($ch);
+        curl_close($ch);
+
+        $data = json_decode($response, true);
+
+        if (isset($data['result'])) {
+            echo "<pre>";
+            print_r( [
+                'exists' => true,
+                'name' => $data['result']['NAME'],
+                'rights' => $data['result']['RIGHTS'] // Права доступа
+            ]);
+            echo "</pre>";
+        } else {
+            return [
+                'exists' => false,
+                'error' => $data['error_description'] ?? 'Unknown error'
+            ];
+        }
+    }
 }
 
