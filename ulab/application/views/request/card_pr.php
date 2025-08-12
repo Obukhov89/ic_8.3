@@ -1129,3 +1129,16 @@
             </div>
         </div>
         <?php endif; ?>
+
+        <div id="show_document" class="bg-light mfp-hide col-xl-8 col-lg-9 m-auto p-3 position-relative">
+            <div class="modal-dialog modal-dialog-centered modal-document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="documentModalLabel">Просмотр документа</h5>
+                    </div>
+                    <div class="modal-body d-flex justify-content-center">
+                        <iframe src="" id="document-viewer" width='67%' height='900px'></iframe>
+                    </div>
+                </div>
+            </div>
+        </div>
