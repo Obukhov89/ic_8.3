@@ -5827,7 +5827,7 @@ class DocumentGenerator extends Model
             $template = new \PhpOffice\PhpWord\TemplateProcessor($pathDoc);
             $template->setValue('work_position', $userInfo['work_position']);
             $template->setValue('header', $userInfo['short_name']);
-            $template->setValue('date_sign', date("d.m.Y"));
+            $template->setValue('date_sign', date("d.m.Y", strtotime($protocolInfo['DATE'])));
             $template->saveAs($pathDoc);
 
             $pathFile2 = $_SERVER['DOCUMENT_ROOT'] . "/sign_{$_SESSION['SESS_AUTH']['USER_ID']}.png";
