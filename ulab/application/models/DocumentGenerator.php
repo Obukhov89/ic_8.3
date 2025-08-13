@@ -2451,14 +2451,14 @@ class DocumentGenerator extends Model
 
         if(!$protocolInformation['automatic_comments']) {
             if ($needBiggest && $needSmaller) {
-                $protocolInformation['dopInfo'] = "1. < - менее нижнего предела обнаружения.\n2. > - более верхнего предела обнаружения.\n" . $protocolInformation['dopInfo'];
-                $protocolInformation['dopInfo1'] = "1. < - менее нижнего предела обнаружения.\n2. > - более верхнего предела обнаружения.\n" . $protocolInformation['dopInfo1'];
+                $protocolInformation['dopInfo'] = "- < - менее нижнего предела обнаружения.\n- > - более верхнего предела обнаружения.\n" . $protocolInformation['dopInfo'];
+                $protocolInformation['dopInfo1'] = "- < - менее нижнего предела обнаружения.\n- > - более верхнего предела обнаружения.\n" . $protocolInformation['dopInfo1'];
             } else if ($needBiggest && !$needSmaller) {
-                $protocolInformation['dopInfo'] = "1. > - более верхнего предела обнаружения.\n" . $protocolInformation['dopInfo'];
-                $protocolInformation['dopInfo1'] = "1. > - более верхнего предела обнаружения.\n" . $protocolInformation['dopInfo1'];
+                $protocolInformation['dopInfo'] = "- > - более верхнего предела обнаружения.\n" . $protocolInformation['dopInfo'];
+                $protocolInformation['dopInfo1'] = "- > - более верхнего предела обнаружения.\n" . $protocolInformation['dopInfo1'];
             } else if (!$needBiggest && $needSmaller) {
-                $protocolInformation['dopInfo'] = "1. < - менее нижнего предела обнаружения.\n" . $protocolInformation['dopInfo'];
-                $protocolInformation['dopInfo1'] = "1. < - менее нижнего предела обнаружения.\n" . $protocolInformation['dopInfo1'];
+                $protocolInformation['dopInfo'] = "- < - менее нижнего предела обнаружения.\n" . $protocolInformation['dopInfo'];
+                $protocolInformation['dopInfo1'] = "- < - менее нижнего предела обнаружения.\n" . $protocolInformation['dopInfo1'];
             }
         }
 
