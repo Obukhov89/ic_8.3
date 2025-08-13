@@ -24,7 +24,6 @@
             <select id="selectStageGroup" class="form-control filter filter-stage-group">
                 <option value='0' style="font-weight: bold" selected>Все статусы</option>
                 <?php foreach ($this->data['statuses'] as $key => $value): ?>
-                    <option value="g <?= $key ?>" style="font-weight: bold"><?= $value['group_name'] ?></option>
                     <?php foreach ($value['statuses_list'] as $k => $v): ?>
                         <option value="<?= $v['status_id'] ?>"><?= $v['status_name'] ?></option>
                     <?php endforeach; ?>

@@ -188,12 +188,6 @@ class Status extends Model
             $result[$row['group_id']]['group_name'] = $row['group_name'];
         }
 
-        $result[7]['statuses_list'][] =
-            [
-                'status_id' => 'custom_1',
-                'status_name' => 'Испытания завершены, не все протоколы выданы'
-            ];
-
         return $result;
     }
 
