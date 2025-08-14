@@ -132,7 +132,15 @@ class Request extends Model
             return $result;
         }
 
-        $ba_contr = $this->DB->Query("SELECT * FROM `DOGOVOR` WHERE `CLIENT_ID` = {$companyId} and `IS_ACTION` > 0");
+        $ba_contr = $this->DB->Query
+        (
+            "
+                SELECT d.*
+                FROM `DOGOVOR` d
+                INNER JOIN ba_tz bt ON bt.ID_Z = d.DEAL_ID
+                WHERE bt.COMPANY_ID = {$companyId} and d.IS_ACTION > 0
+            "
+        );
 
         while ($row = $ba_contr->Fetch()) {
             $row['DATE'] = date("d.m.Y", strtotime($row['DATE']));
