@@ -137,7 +137,7 @@ class Request extends Model
             "
                 SELECT d.*
                 FROM `DOGOVOR` d
-                INNER JOIN ba_tz bt ON bt.ID_Z = d.DEAL_ID
+                INNER JOIN ba_tz bt ON bt.ID_Z = d.DEAL_ID OR bt.ID = d.TZ_ID
                 WHERE (bt.COMPANY_ID = {$companyId} OR d.CLIENT_ID = {$companyId}) and d.IS_ACTION > 0
             "
         );
