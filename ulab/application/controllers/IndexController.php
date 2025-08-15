@@ -1008,6 +1008,25 @@ class IndexController extends Controller
         }
     }
 
+    public function correctSuccessStatuses()
+    {
+        global $DB;
+
+        $requestResponse = $DB->Query(
+            "
+            SELECT bt.ID_Z, bt.dateEnd, tsh.id
+            FROM ba_tz bt
+            INNER JOIN tz_status_history tsh ON tsh.deal_id = bt.ID_Z AND tsh.status_id = 5
+            "
+        );
+
+        while ($row = $requestResponse->Fetch()) {
+            if (!$row['dateEnd']) {
+                $DB->Query("DELETE FROM tz_status_history WHERE id = '{$row['id']}'");
+            }
+        }
+    }
+
     public function getBitrixFolders()
     {
         $webhookUrl = 'https://ulab.niistrom.pro/rest/61/xg2s53ej268lr63r/disk.folder.getchildren';

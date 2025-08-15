@@ -1180,7 +1180,7 @@ class RequestController extends Controller
         // Завершение испытаний
         $this->data['complete']['check'] = false;
         $this->data['complete']['date'] = $requestData['dateEnd'] ? StringHelper::dateRu($requestData['dateEnd']) : '--';
-        $this->data['complete']['is_disabled'] = empty($this->data['protocol']) || 0;
+        $this->data['complete']['is_disabled'] = empty($this->data['protocol']) || 0 || $_SESSION['SESS_AUTH']['USER_ID'] == 88;
         if (!empty($this->data['is_deal_pr'])) {
             $this->data['complete']['is_disabled'] = 0;
         }
@@ -1188,7 +1188,7 @@ class RequestController extends Controller
         $hasEndChecks = $statusModel->checkHasStatus($dealId, 5);
 
         // Проверка на доступ к ручному завершению испытаний (может завершить Руководитель ИЦ и Админ)
-        $this->data['complete']['may_return'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) && !$hasEndChecks;
+        $this->data['complete']['may_return'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) && !$hasEndChecks && $_SESSION['SESS_AUTH']['USER_ID'] != 88;
         $this->data['complete']['may_complete'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) &&
             ($deal['STAGE_ID'] == 'PREPARATION' || $deal['STAGE_ID'] == 'PREPAYMENT_INVOICE' ||
                 $deal['STAGE_ID'] == 'EXECUTING'|| $deal['STAGE_ID'] == 'FINAL_INVOICE' || $deal['STAGE_ID'] == 1 || $deal['STAGE_ID'] == 'WON-NO-ACT' && !$hasEndChecks);

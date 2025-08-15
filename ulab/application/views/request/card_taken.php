@@ -729,7 +729,7 @@
                             </span>
                                 <?php endif; ?>
                             <?php elseif($this->data['complete']['is_disabled']): ?>
-                                <span title="Отсутсвует протокол, невозможно завершить испытание">
+                                <span title="Отсутсвует протокол или недостаточно прав, невозможно завершить испытание">
                             <a class="no-decoration me-1 disabled" href="#">
                                 <i class="fa-light fa-lock-open text-black font-size-35"></i>
                             </a>
