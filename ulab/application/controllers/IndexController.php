@@ -1023,6 +1023,16 @@ class IndexController extends Controller
         while ($row = $requestResponse->Fetch()) {
             if (!$row['dateEnd']) {
                 $DB->Query("DELETE FROM tz_status_history WHERE id = '{$row['id']}'");
+
+                $lastSuccessStatus = $DB->Query(
+                    "
+                    SELECT id FROM tz_status_history WHERE deal_id = '{$row['ID_Z']}' AND status_id = 6
+                    "
+                )->Fetch()['id'];
+
+                if ($lastSuccessStatus) {
+                    $DB->Query("DELETE FROM tz_status_history WHERE id = '{$lastSuccessStatus}'");
+                }
             }
         }
     }
