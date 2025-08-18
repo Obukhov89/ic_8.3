@@ -412,7 +412,8 @@
                     <?=$this->data['attach']['date_send']?>
                 </td>
                 <td>
-                    <?php if($this->data['deal_id'] == 15844 || $this->data['deal_id'] == 15572 || $this->data['deal_id'] == 16777): ?>
+                    <?php if($this->data['deal_id'] == 15844 || $this->data['deal_id'] == 15572 || $this->data['deal_id'] == 16777
+                        || $this->data['deal_id'] == 16821): ?>
                         <a class="no-decoration me-1 reload" data-href="<?=$this->data['attach']['link']?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
