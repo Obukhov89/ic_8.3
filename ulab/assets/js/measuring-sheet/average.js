@@ -65,6 +65,11 @@ $(function ($) {
      */
     function calculateAverage(actualValues, calculationType) {
         const values = [...actualValues].sort((a, b) => b - a); // Сортируем по убыванию
+        let sum = values.reduce(function (a, b) {
+            return a + b
+        }, 0).toFixed(8)
+
+        console.log(sum)
 
         switch (calculationType) {
             case 'top2':
@@ -78,7 +83,7 @@ $(function ($) {
                         values.length === 2 ? average(values) : values[0];
             case 'simple':
             default:
-                return average(actualValues);
+                return sum / values.length;
         }
     }
 
@@ -114,11 +119,17 @@ $(function ($) {
 
         // Вычисляем среднее значение в зависимости от выбранного типа
         let averageValue = calculateAverage(actualValue, calculationType);
-        let roundAverage = round(averageValue, decimalPlaces);
+        // let roundAverage = round(averageValue, decimalPlaces);
 
-        if (decimalPlaces) {
-            roundAverage = roundAverage.toFixed(decimalPlaces);
-        }
+        // let roundAverage = averageValue.toFixed(decimalPlaces);
+
+        console.log(averageValue)
+
+        let rounded = Math.round(averageValue * (10 ** decimalPlaces)) / (10 ** decimalPlaces)
+        let roundAverage = rounded.toFixed(decimalPlaces)
+
         inputAverageValue.val(roundAverage);
     });
+
+
 });
