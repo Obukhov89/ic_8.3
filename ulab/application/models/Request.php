@@ -153,6 +153,10 @@ class Request extends Model
                 $row['endless_text'] = " (срок действия договора до {$currenRuDate})";
             }
 
+            if($row['custom_number']) {
+                $row['NUMBER'] = $row['number_client'];
+            }
+
             $result[] = $row;
         }
 
