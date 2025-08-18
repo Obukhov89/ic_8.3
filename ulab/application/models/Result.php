@@ -3414,4 +3414,17 @@ class Result extends Model
         return $result;
     }
 
+    public function checkProtocolNumbers($dealId)
+    {
+        $response = $this->DB->Query("SELECT * FROM PROTOCOLS WHERE DEAL_ID = '{$dealId}' WHERE INVALID = 0");
+
+        while ($row = $response->Fetch()) {
+            if (!$row['NUMBER']) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
 }

@@ -3548,6 +3548,11 @@ class ResultController extends Controller
 
             $historyModel->addHistory($historyData);
 
+            $checkAllProtocolsHaveNumber = $result->checkProtocolNumbers($_POST['deal_id']);
+
+            if ($checkAllProtocolsHaveNumber) {
+                $this->showWarningMessage("Если все протоколы выданы, завершите испытания (в карточке заявки 'закройте замок' в строке 'Завершение испытаний')");
+            }
 
             $this->showSuccessMessage("Номер протоколу успешно присвоен");
             $this->redirect($location);
