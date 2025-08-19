@@ -26,6 +26,19 @@ class FsaProtocol extends Fsa
         $guidFile = [];
         $result = '';
 
+        if($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
+            echo "<pre>";
+            print_r($this->filePath);
+            echo "</pre>";
+            echo "<pre>";
+            print_r($protocol['file_xml']);
+            echo "</pre>";
+            echo "<pre>";
+            print_r($protocol['file_sig']);
+            echo "</pre>";
+            die();
+        }
+
         foreach ([$protocol['file_xml'], $protocol['file_sig']] as $file) {
             $error = false;
             for ($i = 0; $i < 3; $i++) {
