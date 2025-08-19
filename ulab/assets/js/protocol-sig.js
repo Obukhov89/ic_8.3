@@ -107,24 +107,36 @@ $(function () {
                 }
             })
         } else {
+            $.ajax({
+                url: '/ulab/protocol/getProtocolTypeAjax/',
+                method: "POST",
+                dataType: 'json',
+                data: {protocol_id: protocol_id},
+                success: function (data) {
+                    let imgParams = ''
 
-            let imgParams = JSON.parse('{"x": 150,"y": 630,"width": 240,"height": 50}');
+                    if (data.type_id == 33) {
+                        imgParams = JSON.parse('{"x": 150,"y": 630,"width": 240,"height": 50}');
+                    }else {
+                        imgParams = JSON.parse('{"x": 150,"y": 600,"width": 240,"height": 50}');
+                    }
 
-            // let textParams = JSON.parse('{"x": 435, "y": 625, "size": 11}');
+                    addImgToPdf(outsideLisPathPdf, `/sign_${userId}.png`, imgParams, newPath).then(
+                        function (result) {
 
-            // addImgToPdf(outsideLisPathPdf, `/sign_${userId}.png`, imgParams, dateToday, textParams).then(
-            addImgToPdf(outsideLisPathPdf, `/sign_${userId}.png`, imgParams, newPath).then(
-                function (result) {
+                            fileContent = result
+                            $('#res').val(result)
 
-                    fileContent = result
-                    $('#res').val(result)
+                            Common_SignCadesBES_File('CertListBox', '')
 
-                    Common_SignCadesBES_File('CertListBox', '')
+                            $button.html(btnHtml)
+                            $button.removeClass('disabled')
+                        }
+                    )
+                },
+            })
 
-                    $button.html(btnHtml)
-                    $button.removeClass('disabled')
-                }
-            )
+
         }
     })
 })

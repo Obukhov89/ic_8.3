@@ -1186,4 +1186,11 @@ class Protocol extends Model
             'file_name' => $fileName,
         ];
     }
+
+    public function getProtocolType($protocolId)
+    {
+        $responseProtocolType = $this->DB->Query("SELECT PROTOCOL_TYPE FROM PROTOCOLS WHERE ID = '{$protocolId}'")->Fetch()['PROTOCOL_TYPE'];
+
+        return $responseProtocolType;
+    }
 }

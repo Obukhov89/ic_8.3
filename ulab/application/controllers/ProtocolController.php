@@ -217,4 +217,18 @@ Class ProtocolController extends Controller
 
         echo json_encode($result, JSON_UNESCAPED_UNICODE);
     }
+
+    public function getProtocolTypeAjax()
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        /** @var  Protocol $protocolModel */
+        $protocolModel = $this->model('Protocol');
+
+        $data = $protocolModel->getProtocolType($_POST['protocol_id']);
+
+        echo json_encode(['type_id' => $data], JSON_UNESCAPED_UNICODE);
+    }
 }
