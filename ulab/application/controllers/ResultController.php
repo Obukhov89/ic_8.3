@@ -83,6 +83,8 @@ class ResultController extends Controller
             $this->redirect('/request/list/');
         }
 
+        $this->redirect("/result/card_oati/{$dealId}");
+
         if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [1, 11, 100, 230, 87/*, 227*/]) ) {
             $this->redirect("/result/card_oati/{$dealId}");
         }
