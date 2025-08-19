@@ -108,7 +108,7 @@ $(function () {
             })
         } else {
 
-            let imgParams = JSON.parse('{"x": 150,"y": 500,"width": 240,"height": 50}');
+            let imgParams = JSON.parse('{"x": 150,"y": 625,"width": 240,"height": 50}');
 
             // let textParams = JSON.parse('{"x": 435, "y": 625, "size": 11}');
 
