@@ -58,74 +58,52 @@ $(function () {
         $button.html(`<i class="fa-solid fa-arrows-rotate spinner-animation"></i>`)
         $button.addClass('disabled')
 
-        if ( isOutsideLis == 0 ) {
+        $.ajax({
+            url: '/ulab/protocol/sigAjax/',
+            method: "POST",
+            dataType: 'json',
+            data: {protocol_id: protocol_id},
+            success: function (data) {
+                if (data.success) {
+                    fileContent = data.file_base64
+                    $('#res').val(data.file_base64)
 
-            $.ajax({
-                url: '/ulab/protocol/sigAjax/',
-                method: "POST",
-                dataType: 'json',
-                data: {protocol_id: protocol_id},
-                success: function (data) {
-                    if (data.success) {
-                        fileContent = data.file_base64
-                        $('#res').val(data.file_base64)
+                    file_name = data.pdf_file_name
+                    $('#file_name').val(data.pdf_file_name)
+                    $('#place_file_name').text(data.pdf_file_name)
 
-                        file_name = data.pdf_file_name
-                        $('#file_name').val(data.pdf_file_name)
-                        $('#place_file_name').text(data.pdf_file_name)
+                    $('#url_file').val(data.url_file)
 
-                        $('#url_file').val(data.url_file)
-
-                        Common_SignCadesBES_File('CertListBox', data.url_file)
-                    } else {
-                        showErrorMessage('Ошибка создания файла для подписи: ' + data.error)
-                    }
-                },
-                error: function (jqXHR, exception) {
-                    let msg = '';
-                    if (jqXHR.status === 0) {
-                        msg = 'Not connect.\n Verify Network.';
-                    } else if (jqXHR.status === 404) {
-                        msg = 'Requested page not found. [404]';
-                    } else if (jqXHR.status === 500) {
-                        msg = 'Internal Server Error [500].';
-                    } else if (exception === 'parsererror') {
-                        msg = 'Requested JSON parse failed.';
-                    } else if (exception === 'timeout') {
-                        msg = 'Time out error.';
-                    } else if (exception === 'abort') {
-                        msg = 'Ajax request aborted.';
-                    } else {
-                        msg = 'Uncaught Error.\n' + jqXHR.responseText;
-                    }
-                    console.error(msg)
-                    showErrorMessage('Ошибка: не удалось подготовить файл для подписи: ' + msg)
-                },
-                complete: function () {
-                    $button.html(btnHtml)
-                    $button.removeClass('disabled')
+                    Common_SignCadesBES_File('CertListBox', data.url_file)
+                } else {
+                    showErrorMessage('Ошибка создания файла для подписи: ' + data.error)
                 }
-            })
-        } else {
-
-            let imgParams = JSON.parse('{"x": 150,"y": 580,"width": 240,"height": 50}');
-
-            // let textParams = JSON.parse('{"x": 435, "y": 625, "size": 11}');
-
-            // addImgToPdf(outsideLisPathPdf, `/sign_${userId}.png`, imgParams, dateToday, textParams).then(
-            addImgToPdf(outsideLisPathPdf, `/sign_${userId}.png`, imgParams, newPath).then(
-                function (result) {
-
-                    fileContent = result
-                    $('#res').val(result)
-
-                    Common_SignCadesBES_File('CertListBox', '')
-
-                    $button.html(btnHtml)
-                    $button.removeClass('disabled')
+            },
+            error: function (jqXHR, exception) {
+                let msg = '';
+                if (jqXHR.status === 0) {
+                    msg = 'Not connect.\n Verify Network.';
+                } else if (jqXHR.status === 404) {
+                    msg = 'Requested page not found. [404]';
+                } else if (jqXHR.status === 500) {
+                    msg = 'Internal Server Error [500].';
+                } else if (exception === 'parsererror') {
+                    msg = 'Requested JSON parse failed.';
+                } else if (exception === 'timeout') {
+                    msg = 'Time out error.';
+                } else if (exception === 'abort') {
+                    msg = 'Ajax request aborted.';
+                } else {
+                    msg = 'Uncaught Error.\n' + jqXHR.responseText;
                 }
-            )
-        }
+                console.error(msg)
+                showErrorMessage('Ошибка: не удалось подготовить файл для подписи: ' + msg)
+            },
+            complete: function () {
+                $button.html(btnHtml)
+                $button.removeClass('disabled')
+            }
+        })
     })
 })
 
