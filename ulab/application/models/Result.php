@@ -3416,7 +3416,7 @@ class Result extends Model
 
     public function checkProtocolNumbers($dealId)
     {
-        $response = $this->DB->Query("SELECT * FROM PROTOCOLS WHERE DEAL_ID = '{$dealId}' WHERE INVALID = 0");
+        $response = $this->DB->Query("SELECT * FROM PROTOCOLS WHERE DEAL_ID = '{$dealId}' AND INVALID = 0");
 
         while ($row = $response->Fetch()) {
             if (!$row['NUMBER']) {
