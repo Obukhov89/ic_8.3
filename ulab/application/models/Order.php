@@ -1524,8 +1524,8 @@ AND (SELECT COUNT(id) FROM dogovor_document_send WHERE dogovor_id = d.ID AND typ
                 RQ_EMAIL = '{$data['POST_MAIL']}',
                 RQ_PHONE = '{$data['PHONE']}',
                 RQ_NAME = '{$data['CONTACT']}',
-                RQ_COMPANY_REG_DATE = '{$data['DirectorFIO']}',
-                RQ_DIRECTOR = '{$data['Position2']}'
+                RQ_COMPANY_REG_DATE = '{$data['Position2']}',
+                RQ_DIRECTOR = '{$data['DirectorFIO']}'
             WHERE ENTITY_ID = '{$data['id']}'
             "
         );
