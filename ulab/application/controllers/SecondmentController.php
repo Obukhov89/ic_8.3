@@ -559,13 +559,6 @@ class SecondmentController extends Controller
                 }
             }
 
-            if($_SESSION['SESS_AUTH']['USER_ID'] == 43) {
-                echo "<pre>";
-                print_r($_FILES);
-                echo "</pre>";
-                die();
-            }
-
             foreach ($_FILES as $category => $files) {
                 for ($i = 0; $i < count($files["name"]); $i++) {
                     if (in_array($category, self::SECONDMENT_FILE_CATEGORIES)) {
