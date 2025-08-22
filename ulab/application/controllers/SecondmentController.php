@@ -459,6 +459,7 @@ class SecondmentController extends Controller
         }
 
 
+
         if (!empty($secondmentId)) { // редактирование
             $secondmentData = $secondment->getSecondmentDataById($secondmentId);
 
@@ -556,6 +557,13 @@ class SecondmentController extends Controller
                         unlink($_SERVER["DOCUMENT_ROOT"] . $path);
                     }
                 }
+            }
+
+            if($secondmentId == 930) {
+                echo "<pre>";
+                print_r($_FILES);
+                echo "</pre>";
+                die();
             }
 
             foreach ($_FILES as $category => $files) {
