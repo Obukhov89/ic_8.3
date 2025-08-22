@@ -559,7 +559,7 @@ class SecondmentController extends Controller
                 }
             }
 
-            if($_SESSION['SESS_AUTH']['USER_ID'] == 123) {
+            if($_SESSION['SESS_AUTH']['USER_ID'] == 43) {
                 echo "<pre>";
                 print_r($_FILES);
                 echo "</pre>";
