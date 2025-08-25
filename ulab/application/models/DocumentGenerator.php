@@ -433,8 +433,8 @@ class DocumentGenerator extends Model
 
         $dateTZ = date('d-m-Y_H-i-s', strtotime($date));
 
-        $curdate = "SO_" . $TZ_ID . "_" . $dateTZ;
-        $curdateEng = "SO_" . $TZ_ID . "_" . $dateTZ;
+        $curdate = "СО_" . $TZ_ID . "_" . $dateTZ;
+        $curdateEng = "СО_" . $TZ_ID . "_" . $dateTZ;
 
         $res_deals = $orderModel->getContractDealByDealId($dealID);
 
@@ -473,7 +473,7 @@ class DocumentGenerator extends Model
             $curYear = date('y');
             $number = $orderModel->getCurrentNumberInvoiceOffer(date("Y")) . '/' . $curYear;
             $numberAcc = $orderModel->getCurrentAccountNumber();
-            $curdate = "SO_{$number}_{$dateTZ}";
+            $curdate = "СО_{$number}_{$dateTZ}";
             $data = [
                 'DATE' => $this->quoteStr($date),
                 'TZ_ID' => $TZ_ID,
