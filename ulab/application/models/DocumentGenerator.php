@@ -5212,9 +5212,7 @@ class DocumentGenerator extends Model
         $fullPathPDF = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$outputPath;
 
         $converter  =  new OfficeConverter($fullPathDocx, $fullPathPDF);
-        $converter -> convertTo($outputFile);
-
-
+        $converter->convertTo($outputFile);
     }
 
     /**
