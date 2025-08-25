@@ -2904,14 +2904,14 @@ class DocumentGenerator extends Model
             $section = $phpWord->addSection();
             $table_frost = $section->addTable($styleTable);
             $table_frost->addRow(null, array('tblHeader' => true));
-            $table_frost->addCell(null, $cellRowSpan)->addText('Объект испытаний (шифр проб/образцов в ИЦ)', array('size' => 10), $cellAllCentered);
-            $table_frost->addCell(null, $cellRowSpan)->addText('Метод испытаний, число циклов замораживания и оттаивания', array('size' => 10), $cellAllCentered);
-            $table_frost->addCell(null, $cellRowSpan)->addText('Определяемые характеристики контрольных образцов', array('size' => 10), $cellAllCentered);
-            $table_frost->addCell(null, $cellRowSpan)->addText('Ед. изм.', array('size' => 10), $cellAllCentered);
-            $table_frost->addCell(null, $cellRowSpan)->addText('Результаты испытаний контрольных образцов', array('size' => 10), $cellAllCentered);
-            $table_frost->addCell(null, $cellRowSpan)->addText('Определяемые характеристики основных образцов', array('size' => 10), $cellAllCentered);
-            $table_frost->addCell(null, $cellRowSpan)->addText('Ед. изм.', array('size' => 10), $cellAllCentered);
-            $table_frost->addCell(null, $cellRowSpan)->addText('Результаты испытаний основных образцов', array('size' => 10), $cellAllCentered);
+            $table_frost->addCell(self::percentToTwips(15, true), $cellRowSpan)->addText('Объект испытаний (шифр проб/образцов в ИЦ)', array('size' => 10), $cellAllCentered);
+            $table_frost->addCell(self::percentToTwips(15, true), $cellRowSpan)->addText('Метод испытаний, число циклов замораживания и оттаивания', array('size' => 10), $cellAllCentered);
+            $table_frost->addCell(self::percentToTwips(15, true), $cellRowSpan)->addText('Определяемые характеристики контрольных образцов', array('size' => 10), $cellAllCentered);
+            $table_frost->addCell(self::percentToTwips(5, true), $cellRowSpan)->addText('Ед. изм.', array('size' => 10), $cellAllCentered);
+            $table_frost->addCell(self::percentToTwips(15, true), $cellRowSpan)->addText('Результаты испытаний контрольных образцов', array('size' => 10), $cellAllCentered);
+            $table_frost->addCell(self::percentToTwips(15, true), $cellRowSpan)->addText('Определяемые характеристики основных образцов', array('size' => 10), $cellAllCentered);
+            $table_frost->addCell(self::percentToTwips(5, true), $cellRowSpan)->addText('Ед. изм.', array('size' => 10), $cellAllCentered);
+            $table_frost->addCell(self::percentToTwips(15, true), $cellRowSpan)->addText('Результаты испытаний основных образцов', array('size' => 10), $cellAllCentered);
 
             $table_frost->addRow();
             $table_frost->addCell(null, $cellRowSpan)->addText($frost['Object'], array('size' => 10), $cellAllCentered);
