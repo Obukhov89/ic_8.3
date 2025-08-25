@@ -1290,6 +1290,8 @@ class RequestController extends Controller
             }
         }
 
+        $request->pre($this->data['file']['order'], true);
+
         // Счет-оферта
         $this->data['file']['offer']['files'] = [];
         if ( !empty($dogovorData) ) {
