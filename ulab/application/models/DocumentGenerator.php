@@ -5208,17 +5208,9 @@ class DocumentGenerator extends Model
         header('Content-Disposition: attachment; filename="' . $name_file . ' №' . $info['id'] . ' от ' . date('d.m.Y', strtotime($info['date'])) .'.docx"');
         readfile($file);
 
-        $newDirectory = $_SERVER['DOCUMENT_ROOT'] ."/protocol_generator/archive_{$type}/" . $info['id'];
-
-        if( !is_dir( $newDirectory ) ) {
-            mkdir($newDirectory, 0777, true);
-        }
-
         $fullPathDocx = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$interimPath;
         $fullPathPDF = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$outputPath;
 
-//		$this->pre($fullPathDocx, false);
-//		$this->pre($fullPathPDF);
         $converter  =  new OfficeConverter($fullPathDocx, $fullPathPDF);
         $converter -> convertTo($outputFile);
 
