@@ -5171,7 +5171,10 @@ class DocumentGenerator extends Model
         $phpWord = new \PhpOffice\PhpWord\PhpWord();
         $template = new \PhpOffice\PhpWord\TemplateProcessor($templateDoc);
 
-        $interimPath = "interim_archive_{$type}/".$info['id']."/".$info['curDateEn'].".docx";
+        if ($type == 'dog') {
+            $info['curDateEn'] = str_replace("СО", "SO", $info['curDateEn']);
+        }
+        $interimPath = "interim_archive_{$type}/" . $info['id'] . "/" . $info['curDateEn'] . ".docx";
         $interimPathPDF = "interim_archive_{$type}/".$info['id']."/".$info['curDateEn'].".PDF";
         $outputFile = $info['curDate'].".pdf";
         $outputPath = "archive_{$type}/".$info['id']."/";
