@@ -5171,32 +5171,28 @@ class DocumentGenerator extends Model
         $phpWord = new \PhpOffice\PhpWord\PhpWord();
         $template = new \PhpOffice\PhpWord\TemplateProcessor($templateDoc);
 
-        if($type === 'dog') {
-            $info['curDateEn'] = str_replace("SO", "СО", $info['curDateEn']);
-        }
-
-        $interimPath = "interim_archive_{$type}/" . $info['id'] . "/" . $info['curDateEn'] . ".docx";
-        $interimPathPDF = "interim_archive_{$type}/" . $info['id'] . "/" . $info['curDateEn'] . ".PDF";
-        $outputFile = $info['curDate'] . ".pdf";
-        $outputPath = "archive_{$type}/" . $info['id'] . "/";
+        $interimPath = "interim_archive_{$type}/".$info['id']."/".$info['curDateEn'].".docx";
+        $interimPathPDF = "interim_archive_{$type}/".$info['id']."/".$info['curDateEn'].".PDF";
+        $outputFile = $info['curDate'].".pdf";
+        $outputPath = "archive_{$type}/".$info['id']."/";
 
 
-        $fullPathDocx = $_SERVER['DOCUMENT_ROOT'] . '/protocol_generator/' . $interimPath;
-        $fullPathPDF = $_SERVER['DOCUMENT_ROOT'] . '/protocol_generator/' . $outputPath;
 
-        $file = $_SERVER['DOCUMENT_ROOT'] . '/protocol_generator/' . $interimPath;
-        $filePDF = $_SERVER['DOCUMENT_ROOT'] . '/protocol_generator/' . $interimPathPDF;
+        $fullPathDocx = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$interimPath;
+        $fullPathPDF = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$outputPath;
 
-        $newDirectory = $_SERVER['DOCUMENT_ROOT'] . "/protocol_generator/interim_archive_{$type}/" . $info['id'];
+        $file = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$interimPath;
+        $filePDF = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$interimPathPDF;
 
-        if (!is_dir($newDirectory)) {
+        $newDirectory = $_SERVER['DOCUMENT_ROOT'] . "/protocol_generator/interim_archive_{$type}/".$info['id'];
+
+        if( !is_dir( $newDirectory ) ) {
             mkdir($newDirectory, 0777, true);
         }
 
         $template->setValues($info);
 
         $template->setComplexBlock('table', $table);
-//		$template->setComplexBlock('table_info', $table_info);
 
         $template->saveAs($file);
 
@@ -5208,36 +5204,23 @@ class DocumentGenerator extends Model
             $name_file = 'CO';
         }
 
-        $newDirectory = $_SERVER['DOCUMENT_ROOT'] . "/protocol_generator/archive_{$type}/" . $info['id'];
+        header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        header('Content-Disposition: attachment; filename="' . $name_file . ' №' . $info['id'] . ' от ' . date('d.m.Y', strtotime($info['date'])) .'.docx"');
+        readfile($file);
 
-        if (!is_dir($newDirectory)) {
+        $newDirectory = $_SERVER['DOCUMENT_ROOT'] ."/protocol_generator/archive_{$type}/" . $info['id'];
+
+        if( !is_dir( $newDirectory ) ) {
             mkdir($newDirectory, 0777, true);
         }
 
-        if($type === 'tz') {
-            $request_number = $this->DB->Query("SELECT request_number FROM ba_tz WHERE ID = '{$info['id']}'")->Fetch()['request_number'];
-
-            $info['id'] = $request_number;
-        }
-        if($type === 'dog') {
-            $nDogovor = $this->DB->Query("SELECT NUMBER FROM DOGOVOR WHERE ID = '{$info['id']}'")->Fetch()['NUMBER'];
-            $parts = explode("/", $nDogovor);
-            $request_number = $parts[0];
-
-            $info['id'] = $request_number;
-        }
-
-        header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-        header('Content-Disposition: attachment; filename="' . $name_file . ' №' . $info['id'] . ' от ' . date('d.m.Y', strtotime($info['date'])) . '.docx"');
-        readfile($file);
-
-        $fullPathDocx = $_SERVER['DOCUMENT_ROOT'] . '/protocol_generator/' . $interimPath;
-        $fullPathPDF = $_SERVER['DOCUMENT_ROOT'] . '/protocol_generator/' . $outputPath;
+        $fullPathDocx = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$interimPath;
+        $fullPathPDF = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$outputPath;
 
 //		$this->pre($fullPathDocx, false);
 //		$this->pre($fullPathPDF);
-        $converter = new OfficeConverter($fullPathDocx, $fullPathPDF);
-        $converter->convertTo($outputFile);
+        $converter  =  new OfficeConverter($fullPathDocx, $fullPathPDF);
+        $converter -> convertTo($outputFile);
 
 
     }
