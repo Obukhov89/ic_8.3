@@ -5204,15 +5204,15 @@ class DocumentGenerator extends Model
             $name_file = 'CO';
         }
 
-        header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-        header('Content-Disposition: attachment; filename="' . $name_file . ' №' . $info['id'] . ' от ' . date('d.m.Y', strtotime($info['date'])) .'.docx"');
-        readfile($file);
-
         $fullPathDocx = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$interimPath;
         $fullPathPDF = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$outputPath;
 
-        $converter  =  new OfficeConverter($fullPathDocx, $fullPathPDF);
+        $converter = new OfficeConverter($fullPathDocx, $fullPathPDF);
         $converter->convertTo($outputFile);
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        header('Content-Disposition: attachment; filename="' . $name_file . ' №' . $info['id'] . ' от ' . date('d.m.Y', strtotime($info['date'])) .'.docx"');
+        readfile($file);
     }
 
     /**
