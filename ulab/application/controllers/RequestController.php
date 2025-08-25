@@ -1279,6 +1279,10 @@ class RequestController extends Controller
                 $number = $parts[0];
                 if (preg_match('/SO_([0-9]+)_/', $file, $matches)) {
                     $displayFile = str_replace("SO_", "СО № ", $file);
+                    $displayFile = str_replace($matches[1], $number, $displayFile);
+                }
+
+                if (preg_match('/СО_([0-9]+)_/', $file, $matches)) {
                     $displayFile = str_replace("СО_", "СО № ", $displayFile);
                     $displayFile = str_replace($matches[1], $number, $displayFile);
                 }
@@ -1289,8 +1293,6 @@ class RequestController extends Controller
                 ];
             }
         }
-
-        $request->pre($this->data['file']['order'], true);
 
         // Счет-оферта
         $this->data['file']['offer']['files'] = [];
