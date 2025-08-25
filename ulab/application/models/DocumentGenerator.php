@@ -5208,7 +5208,7 @@ class DocumentGenerator extends Model
         $fullPathPDF = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$outputPath;
 
         $converter = new OfficeConverter($fullPathDocx, $fullPathPDF);
-        $converter->convertTo($outputFile);
+        $converter->convertTo($fullPathPDF . $outputFile);
 
         header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         header('Content-Disposition: attachment; filename="' . $name_file . ' №' . $info['id'] . ' от ' . date('d.m.Y', strtotime($info['date'])) .'.docx"');
