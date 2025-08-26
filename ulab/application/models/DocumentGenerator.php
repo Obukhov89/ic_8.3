@@ -5210,18 +5210,18 @@ class DocumentGenerator extends Model
         $fullPathDocx = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$interimPath;
         $fullPathPDF = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$outputPath;
 
-//        if($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
-//            echo "<pre>";
-//            print_r($fullPathDocx);
-//            echo "</pre>";
-//            echo "<pre>";
-//            print_r($fullPathPDF);
-//            echo "</pre>";
-//            echo "<pre>";
-//            print_r($outputFile);
-//            echo "</pre>";
-//            die();
-//        }
+        if($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
+            echo "<pre>";
+            print_r($fullPathDocx);
+            echo "</pre>";
+            echo "<pre>";
+            print_r($fullPathPDF);
+            echo "</pre>";
+            echo "<pre>";
+            print_r($outputFile);
+            echo "</pre>";
+            die();
+        }
 
         $converter = new OfficeConverter($fullPathDocx, $fullPathPDF);
         $converter->convertTo($outputFile);
