@@ -3528,6 +3528,25 @@ class Requirement extends Model
         }
     }
 
+    public function replaceMethodListNew($probeId, $oldMethodId, $newMethodData)
+    {
+        $ugtpResponse = $this->DB->Query("SELECT * FROM ulab_gost_to_probe WHERE material_to_request_id = '{$probeId}' AND method_id = {$oldMethodId}");
+
+        while ($value = $ugtpResponse->Fetch()) {
+            $this->DB->Query(
+                            "
+                            UPDATE ulab_gost_to_probe 
+                            SET method_id = '{$newMethodData['id']}'
+                            , new_method_id = '{$newMethodData['id']}'
+                            , conditions_id = '{$newMethodData['tech_condition_id']}'
+                            , tech_condition_id = '{$newMethodData['tech_condition_id']}'
+                            , price = '{$newMethodData['price']}'
+                            , assigned_id = '{$newMethodData['assigned_id']}'
+                            WHERE id = '{$value['id']}'
+                            ");
+        }
+    }
+
     /**
      * Удаляет методику у переданной пробы.
      *
