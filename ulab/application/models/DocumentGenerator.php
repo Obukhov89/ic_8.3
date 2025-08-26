@@ -5210,8 +5210,8 @@ class DocumentGenerator extends Model
         $fullPathDocx = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$interimPath;
         $fullPathPDF = $_SERVER['DOCUMENT_ROOT'] .'/protocol_generator/'.$outputPath;
 
-        if( !is_dir( $outputFile ) ) {
-            mkdir($outputFile, 0777, true);
+        if( !is_dir( $fullPathPDF ) ) {
+            mkdir($fullPathPDF, 0777, true);
         }
 
         $converter = new OfficeConverter($fullPathDocx, $fullPathPDF);
