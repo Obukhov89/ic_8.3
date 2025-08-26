@@ -1975,7 +1975,7 @@ class RequirementController extends Controller
         }
 
         foreach ($probeIdList as $probeId) {
-            $requirementModel->replaceMethodForProbe($probeId, $oldMethodId, $newMethodData);
+            $requirementModel->replaceMethodListNew($probeId, $oldMethodId, $newMethodData);
         }
 
         $this->showSuccessMessage("Пробы обновлены");
