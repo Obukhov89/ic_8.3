@@ -413,7 +413,7 @@
                 </td>
                 <td>
                     <?php if($this->data['deal_id'] == 15844 || $this->data['deal_id'] == 15572 || $this->data['deal_id'] == 16777
-                        || $this->data['deal_id'] == 16821 || $this->data['deal_id'] == 17003): ?>
+                        || $this->data['deal_id'] == 16821 || $this->data['deal_id'] == 17003 || $this->data['deal_id'] == 17056): ?>
                         <a class="no-decoration me-1 reload" data-href="<?=$this->data['attach']['link']?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
@@ -481,7 +481,8 @@
                 <td><?=$this->data['invoice']['date']?></td>
                 <td><?=$this->data['invoice']['date_send']?></td>
                 <td>
-                    <?php if($this->data['deal_id'] == 15554 || $this->data['deal_id'] == 16166 || $this->data['deal_id'] == 17003): ?>
+                    <?php if($this->data['deal_id'] == 15554 || $this->data['deal_id'] == 16166 || $this->data['deal_id'] == 17003
+                        || $this->data['deal_id'] == 17056): ?>
                         <a class="no-decoration me-1 reloadS" data-href="/ulab/generator/invoiceDoc/<?= $this->data['deal_id'] ?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
