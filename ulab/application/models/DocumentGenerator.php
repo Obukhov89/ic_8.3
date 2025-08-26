@@ -2717,7 +2717,7 @@ class DocumentGenerator extends Model
                 $table_zern->addCell($countTitle <= 6 ? 2750 : 2800, ['vMerge' => 'restart'])->addText('Объект испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
                 $table_zern->addCell($countTitle <= 6 ? 2300 : 2000, ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
                 $table_zern->addCell(900, ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
-                $table_zern->addCell($countTitle <= 6 ? 2100 : 2000, ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
+                $table_zern->addCell($countTitle <= 6 ? 2100 : 2200, ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
 
                 $table_zern->addCell(($countTitle <= 6 ? 6350 : 6700) / $countTitle, ['gridSpan' => $countTitle, 'valign' => 'center'])->addText('Размер ячейки сита, мм', $FontStyle, $paragraphStyle);
 
