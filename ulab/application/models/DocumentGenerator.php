@@ -2716,12 +2716,12 @@ class DocumentGenerator extends Model
 
                 $table_zern->addRow(null, array('tblHeader' => true));
 
-                $table_zern->addCell($countTitle <= 6 ? 2750 : 2500, ['vMerge' => 'restart'])->addText('Объект испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
+                $table_zern->addCell($countTitle <= 6 ? 2750 : 2700, ['vMerge' => 'restart'])->addText('Объект испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
                 $table_zern->addCell($countTitle <= 6 ? 2100 : 1700, ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
                 $table_zern->addCell(1100, ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
                 $table_zern->addCell($countTitle <= 6 ? 2100 : 2200, ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
 
-                $table_zern->addCell(($countTitle <= 6 ? 6350 : 6900) / $countTitle, ['gridSpan' => $countTitle, 'valign' => 'center'])->addText('Размер ячейки сита, мм', $FontStyle, $paragraphStyle);
+                $table_zern->addCell(($countTitle <= 6 ? 6350 : 6700) / $countTitle, ['gridSpan' => $countTitle, 'valign' => 'center'])->addText('Размер ячейки сита, мм', $FontStyle, $paragraphStyle);
 
                 $table_zern->addRow(null, array('tblHeader' => true));
 
