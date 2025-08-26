@@ -1775,7 +1775,7 @@ function createChild(row) {
         } else if ( $thisCell.hasClass('method_view_name') && (userGroups.includes('23') || textConfirmTz.length === 0)) {
             $thisCell.html(`<select class="form-control select2">` + getHtmlOptionsMethod(methodList, data.new_method_id) + `</select>`)
         } else if ( $thisCell.hasClass('price') && userGroups.includes('23') ) {
-            $thisCell.html($(`<input type="number" class="form-control" value="${data.price}">`))
+            $thisCell.html($(`<input type="number" class="form-control" style="min-width: 160px" value="${data.price}">`))
         } else {
             return false
         }
