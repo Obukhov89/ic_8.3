@@ -2704,6 +2704,8 @@ class DocumentGenerator extends Model
 
 //        $this->pre(8600 / count($tableZern['title']));
 
+        $this->pre($tableZern, true);
+
         //Зерновой состав общий
         if (!empty($tableZern)) {
 //            $this->pre($tableZern);
