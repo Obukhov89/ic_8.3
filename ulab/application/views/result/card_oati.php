@@ -5,6 +5,10 @@
     .note-editable ul li {
         list-style-type: none;
     }
+    .min-wdt-700 {
+        min-width: 700px !important;
+        font-weight: bold;
+    }
 </style>
 <div class="wrapper-card m-auto">
     <header class="header-result mb-3">
@@ -104,6 +108,76 @@
                                             Пробы не поступили
                                         <?php endif; ?>
                                     </strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <label class="col-sm-2 col-form-label">
+                                Испытания проводятся
+                            </label>
+                            <div class="col-sm-2 pt-2">
+                                <div class="form-check form-check-inline min-wdt-700">
+                                    <p><?= $this->data['tz_data']['tests_for'] ?></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <label class="col-sm-2 col-form-label">
+                                Указывать нормативную документацию на объект испытаний
+                            </label>
+                            <div class="col-sm-2 pt-2">
+                                <div class="form-check form-check-inline min-wdt-700">
+                                    <p><?= $this->data['tz_data']['is_indicate_compliance'] ?></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <label class="col-sm-2 col-form-label">
+                                Результаты испытаний (исследований) оформить
+                            </label>
+                            <div class="col-sm-2 pt-2">
+                                <div class="form-check form-check-inline min-wdt-700">
+                                    <p><?= $this->data['tz_data']['presented_as'] ?></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <label class="col-sm-2 col-form-label">
+                                Выдача протокола(ов) испытаний
+                            </label>
+                            <div class="col-sm-2 pt-2">
+                                <div class="form-check form-check-inline min-wdt-700">
+                                    <p><?= $this->data['tz_data']['protocol_given'] ?></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <label class="col-sm-2 col-form-label">
+                                Необходимые сведения и документы для проведения испытаний (см. п.2.2.4)
+                            </label>
+                            <div class="col-sm-2 pt-2">
+                                <div class="form-check form-check-inline min-wdt-700">
+                                    <p><?= $this->data['tz_data']['add_info'] ?></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <label class="col-sm-2 col-form-label">
+                                Планируемая дата доставки проб в ИЦ
+                            </label>
+                            <div class="col-sm-2 pt-2">
+                                <div class="form-check form-check-inline min-wdt-700">
+                                    <p><?= $this->data['tz_data']['probes_to_ic'] ?></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <label class="col-sm-2 col-form-label">
+                                Необходимые дополнительные услуги
+                            </label>
+                            <div class="col-sm-2 pt-2">
+                                <div class="form-check form-check-inline min-wdt-700">
+                                    <p><?= $this->data['tz_data']['additional_services'] ?></p>
                                 </div>
                             </div>
                         </div>

@@ -178,13 +178,32 @@
                     <div class="col-sm-2 pt-2">
                         <div class="form-check form-check-inline">
                             <input class="form-check-input" type="radio" name="tz[presented_as]" id="inlineRadio31" value="protocol" <?=$this->data['tz']['presented_as'] == 'protocol' || empty($this->data['tz']['presented_as']) ? 'checked' : ''?>>
-                            <label class="form-check-label" for="inlineRadio31">протокол испытаний по ГОСТ Р 58973</label>
+                            <label class="form-check-label" for="inlineRadio31">ПИ с ЭЦП</label>
                         </div>
                     </div>
                     <div class="col-sm-2 pt-2">
                         <div class="form-check form-check-inline">
                             <input class="form-check-input" type="radio" name="tz[presented_as]" id="inlineRadio32" value="another" <?=$this->data['tz']['presented_as'] == 'another' ? 'checked' : ''?>>
-                            <label class="form-check-label" for="inlineRadio32">протокол испытаний по форме Заказчика</label>
+                            <label class="form-check-label" for="inlineRadio32">ПИ на бумажном носителе</label>
+                        </div>
+                    </div>
+                    <div class="col-sm-2"></div>
+                </div>
+
+                <div class="form-group row">
+                    <label class="col-sm-2 col-form-label">
+                        Выдача протокола(ов) испытаний
+                    </label>
+                    <div class="col-sm-2 pt-2">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="tz[protocol_given]" id="inlineRadio50" value="fact" <?=$this->data['tz']['protocol_given'] == 'fact' || empty($this->data['tz']['protocol_given']) ? 'checked' : ''?>>
+                            <label class="form-check-label" for="inlineRadio50">по факту завершения испытаний в лаборатории (поэтапно)</label>
+                        </div>
+                    </div>
+                    <div class="col-sm-2 pt-2">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="tz[protocol_given]" id="inlineRadio51" value="all" <?=$this->data['tz']['protocol_given'] == 'all' ? 'checked' : ''?>>
+                            <label class="form-check-label" for="inlineRadio51">по окончанию всего комплекса испытаний (КПИ)</label>
                         </div>
                     </div>
                     <div class="col-sm-2"></div>
@@ -207,13 +226,38 @@
                             <input class="form-check-input" type="checkbox" name="tz[add_info][]" id="inlineRadio43" value="consist" <?=in_array('consist', $this->data['tz']['add_info']) ? 'checked' : ''?>>
                             <label class="form-check-label" for="inlineRadio43">документ о качестве продукции</label>
                         </div>
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="checkbox" name="tz[add_info][]" id="inlineRadio44" value="another" <?=in_array('another', $this->data['tz']['add_info']) ? 'checked' : ''?>>
-                            <label class="form-check-label" for="inlineRadio44">иное</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <label class="form-check-label" for="inlineRadio54">Иное</label>
+                            <input class="form-control" type="text" placeholder="Иное" name="tz[req_inf]" id="inlineRadio54" value="<?= $this->data['tz']['req_inf'] ?>" style="width: 500px !important; min-width: 500px !important;">
                         </div>
                     </div>
                     <div class="col-sm-2"></div>
                 </div>
+
+                <div class="form-group row">
+                    <label class="col-sm-2 col-form-label">
+                        Планируемая дата доставки проб в ИЦ
+                    </label>
+                    <div class="col-sm-2 pt-2">
+                        <div class="form-check form-check-inline">
+                            <input class="form-control" type="text" name="tz[probes_to_ic]" id="inlineRadio52" value="<?= $this->data['tz']['probes_to_ic'] ?>" style="min-width: 500px !important;">
+                        </div>
+                    </div>
+                    <div class="col-sm-2"></div>
+                </div>
+
+                <div class="form-group row">
+                    <label class="col-sm-2 col-form-label">
+                        Необходимые дополнительные услуги
+                    </label>
+                    <div class="col-sm-2 pt-2">
+                        <div class="form-check form-check-inline">
+                            <input class="form-control" type="text" name="tz[additional_services]" id="inlineRadio53" value="<?= $this->data['tz']['additional_services'] ?>" style="min-width: 500px !important;">
+                        </div>
+                    </div>
+                    <div class="col-sm-2"></div>
+                </div>
+
                 <div class="form-group">
                     <div class="form-check form-check-inline">
                         <input

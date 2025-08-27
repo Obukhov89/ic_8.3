@@ -229,6 +229,8 @@ class ResultController extends Controller
             $this->redirect('/request/list/');
         }
 
+        $this->data['tz_data'] = $requirementModel->getTzInformationDataByDealId($dealId);
+
         $selectedProtocol = !empty($_GET['protocol_id']) && $_GET['protocol_id'] > 0 ? $_GET['protocol_id'] : null;
         $checkedProtocol = isset($_GET['selected']) ? $selectedProtocol : null;
         $isDealNk = $deal['TYPE_ID'] === TYPE_DEAL_NK;

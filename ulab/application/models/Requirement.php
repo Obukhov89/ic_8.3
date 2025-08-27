@@ -3716,4 +3716,50 @@ class Requirement extends Model
 
         unlink($uploadDir);
     }
+
+    public function getTzInformationDataByDealId($dealId)
+    {
+        $response = $this->DB->Query(
+            "
+            SELECT tests_for, is_indicate_compliance, compliance, presented_as, protocol_given, add_info, req_inf
+            , probes_to_ic, additional_services
+            FROM ba_tz 
+            WHERE ID_Z = '{$dealId}'  
+            "
+        )->Fetch();
+
+        $addInfoArray = json_decode($response['add_info'], JSON_UNESCAPED_UNICODE);
+        $addInfoResultArray = [];
+
+        if(in_array('passport', $addInfoArray)) {
+            $addInfoResultArray[] = 'особые сведения о физических, химических характеристиках продукции (состав, направления формования и т.д.)';
+        }
+
+        if(in_array('tu', $addInfoArray)) {
+            $addInfoResultArray[] = 'ТУ на производство продукции';
+        }
+
+        if(in_array('consist', $addInfoArray)) {
+            $addInfoResultArray[] = 'документ о качестве продукции';
+        }
+
+        if ($response['req_inf']) {
+            $addInfoResultArray[] = $response['req_inf'];
+        }
+
+        $addInfoResult = implode(', ', $addInfoResultArray);
+
+        $result =
+            [
+                'tests_for' => $response['test_for'] == 'own' || empty($response['test_for']) ? 'для собственных нужд' : 'для предоставления в орган по сертификации (сертификация, декларация продукции)',
+                'is_indicate_compliance' => !$response['is_indicate_compliance'] ? 'нет' : ($response['compliance'] ?? '-'),
+                'presented_as' => $response['presented_as'] == 'protocol' || empty($response['presented_as']) ? 'ПИ с ЭЦП' : 'ПИ на бумажном носителе',
+                'protocol_given' => $response['protocol_given'] == 'fact' || empty($response['protocol_given']) ? 'по факту завершения испытаний в лаборатории (поэтапно)' : 'по окончанию всего комплекса испытаний (КПИ)',
+                'add_info' => $addInfoResult,
+                'probes_to_ic' => $response['probes_to_ic'] ? $response['probes_to_ic'] : '-',
+                'additional_services' => $response['additional_services'] ? $response['additional_services'] : '-',
+            ];
+
+        return $result;
+    }
 }
