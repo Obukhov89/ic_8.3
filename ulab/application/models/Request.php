@@ -2860,4 +2860,24 @@ class Request extends Model
 
         return $result;
     }
+
+    public function getMaterialsForDeal($dealId)
+    {
+        $result = [];
+
+        $response = $this->DB->Query(
+            "
+            SELECT DISTINCT m.NAME
+            FROM ulab_material_to_request umtr
+            INNER JOIN MATERIALS m ON m.ID = umtr.material_id
+            WHERE umtr.deal_id = '{$dealId}'
+            "
+        );
+
+        while ($row = $response->Fetch()) {
+            $result[] = $row['NAME'];
+        }
+
+        return $result;
+    }
 }

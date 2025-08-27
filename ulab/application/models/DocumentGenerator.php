@@ -234,6 +234,9 @@ class DocumentGenerator extends Model
 
         $dealInformation = $requestModel->getTzByDealId($dealID);
 
+        $materialsArray = $requestModel->getMaterialsForDeal($dealID);
+        $materialsString = implode(', ', $materialsArray);
+
         $TZ_ID = $dealInformation['ID'];
 
         $date = date('Y-m-d H:i:s');
@@ -398,6 +401,7 @@ class DocumentGenerator extends Model
             'contact' => $companyInformation['RQ_NAME'],
             'phone' => $companyInformation['RQ_PHONE'],
             'mail' => $companyInformation['RQ_EMAIL'],
+            'oIspit' => $materialsString ? $materialsString : '-'
         ];
 
         $arrGost = $gostModel->getGostMaterialByDealID($dealID);
@@ -4971,6 +4975,7 @@ class DocumentGenerator extends Model
         $cellColSpan2 = array('gridSpan' => 2, 'valign' => 'center');
         $cellColSpan3 = array('gridSpan' => 3, 'valign' => 'center');
         $cellColSpan4 = array('gridSpan' => 4, 'valign' => 'center');
+        $cellColSpan5 = array('gridSpan' => 5, 'valign' => 'center');
         $cellColSpan6 = array('gridSpan' => 6, 'valign' => 'center');
         $cellColSpan9 = array('gridSpan' => 9, 'valign' => 'center');
         $cellColSpan8 = array('gridSpan' => 8, 'valign' => 'center');
@@ -4978,7 +4983,7 @@ class DocumentGenerator extends Model
 
         $cellHCentered = array('align' => 'center');
         $cellHRight = array('align' => 'right', 'valign' => 'center');
-        $cellHLeft = array('align' => 'left');
+        $cellHLeft = array('align' => 'left', 'valign' => 'center');
         $cellVCentered = array('valign' => 'center');
 
         $width = 10150;
@@ -4987,11 +4992,11 @@ class DocumentGenerator extends Model
         $section = $phpWord->addSection();
 
         if ($info['nds']) {
-            $count = 8;
-            $spanCount = 7;
-        } else {
             $count = 7;
             $spanCount = 6;
+        } else {
+            $count = 6;
+            $spanCount = 5;
         }
 
         if(!$needSequence) {
@@ -5012,18 +5017,18 @@ class DocumentGenerator extends Model
         $table = $section->addTable($styleTable);
         $table->addRow(null, array('tblHeader' => true));
 //        $table->addCell($width / $count, $cellRowSpan)->addText('Наименование объекта испытаний (пробы/образца)', array('size' => 9, 5, 'bold' => true), $cellHCentered);
-        $table->addCell(self::centimeterSizeToTwips($additionalPx), $cellRowSpan)->addText('Определяемые характеристики', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+        $table->addCell(self::centimeterSizeToTwips($additionalPx), $cellRowSpan)->addText('Определяемые характеристики*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         if($needSequence) {
             $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText('Очередность выдачи протоколов', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         }
-        $table->addCell(self::centimeterSizeToTwips(2.5), $cellRowSpan)->addText('Нормативный документ на метод испытания', array('size' => 9, 5, 'bold' => true), $cellHCentered);
-        $table->addCell(self::centimeterSizeToTwips(1.75), $cellRowSpan)->addText('Нормативный документ на требования к объекту испытаний', array('size' => 9, 5, 'bold' => true), $cellHCentered);
-        $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText('Цена за пробу (образец), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+        $table->addCell(self::centimeterSizeToTwips(3), $cellRowSpan)->addText('Нормативный документ на метод испытания*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+        $table->addCell(self::centimeterSizeToTwips(1.25), $cellRowSpan)->addText('Количество проб (образцов), шт.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+        $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText('Цена за пробу (образец, партию), руб.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         if($info['nds']) {
-            $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText('Цена за пробу (образец) с НДС (5%), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+            $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText('Стоимость за пробу (образец, партию) с НДС (5%), руб.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         }
-        $table->addCell(self::centimeterSizeToTwips(1.25), $cellRowSpan)->addText('Количество проб (образцов), шт.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
-        $table->addCell(self::centimeterSizeToTwips(3), $cellRowSpan)->addText('Стоимость '. ($info['nds'] ? ' с учетом НДС (5%)' : '') . ', руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+
+        $table->addCell(self::centimeterSizeToTwips(3.5), $cellRowSpan)->addText('Стоимость за испытание '. ($info['nds'] ? ' с учетом НДС (5%)' : '') . ', руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         $i = 1;
         $sumTotal = 0;
 //		$this->pre($result);
@@ -5109,7 +5114,7 @@ class DocumentGenerator extends Model
 //            }
 
             $table->addRow(600);
-            $table->addCell('auto', $info['nds'] ? $cellColSpan8 : $cellColSpan6)->addText(strtoupper($itemMater['material_name']), array('size' => 10, 5, 'bold' => true), $cellHCentered);
+            $table->addCell('auto', $info['nds'] ? $cellColSpan7 : $cellColSpan5)->addText(strtoupper($itemMater['material_name']), array('size' => 10, 5, 'bold' => true), $cellHCentered);
 
             foreach ($itemMater['gosts'] as $k => $value) {
                 $table->addRow();
@@ -5118,40 +5123,38 @@ class DocumentGenerator extends Model
                 if($needSequence) {
                     $table->addCell(self::centimeterSizeToTwips(2.25))->addText($value['sequence'], array('size' => 10), $cellHCentered);
                 }
-                $table->addCell(self::centimeterSizeToTwips(2.5))->addText($value['gost_name'], array('size' => 10), $cellHCentered);
-                $table->addCell(self::centimeterSizeToTwips(1.75))->addText($value['tech_condition'], array('size' => 10), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(3))->addText($value['gost_name'], array('size' => 10), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(1.25))->addText($value['amount'], array('size' => 10), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(2.25))->addText(number_format($value['price'], 2, ',', ' '), array('size' => 10), $cellHCentered);
                 if($info['nds']) {
                     $table->addCell(self::centimeterSizeToTwips(2.25))->addText(number_format($value['price'] * 0.05 + $value['price'], 2, ',', ' '), array('size' => 10), $cellHCentered);
                 }
-                $table->addCell(self::centimeterSizeToTwips(1.25))->addText($value['amount'], array('size' => 10), $cellHCentered);
-                $table->addCell(self::centimeterSizeToTwips(3))->addText(number_format($info['nds'] ? ($value['sum'] * 1.05) : $value['sum'], 2, ',', ' '), array('size' => 10), $cellHCentered);
+
+                $table->addCell(self::centimeterSizeToTwips(3.5))->addText(number_format($info['nds'] ? ($value['sum'] * 1.05) : $value['sum'], 2, ',', ' '), array('size' => 10), $cellHCentered);
             }
         }
 
-        $table->addRow(100);
-        $table->addCell('auto', array('gridSpan' => $spanCount + 1, 'valign' => 'center', 'borderLeftSize' => 0, 'borderRightSize' => 0, 'borderBottomSize' => 0, 'borderColor' => 'FFFFFF'))->addText('', array('size' => 10), $cellHRight);
-
         if ($info['nds'] || $dealInfo['DISCOUNT']) {
             $table->addRow();
-            $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText('Стоимость услуг (работ)', array('size' => 10), $cellHRight);
-            $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText(number_format((float)$dealInfo['PRICE_FL'], 2, ',', ' '), array('size' => 10), $cellHRight);
+            $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center'))->addText('Стоимость услуг (работ)', array('size' => 10), $cellHRight);
+            $table->addCell('auto', array('valign' => 'center'))->addText(number_format((float)$dealInfo['PRICE_FL'], 2, ',', ' '), array('size' => 10), $cellHRight);
         }
         if($dealInfo['DISCOUNT']) {
             $table->addRow();
-            $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText("Стоимость услуг (работ) с учетом скидки {$dealInfo['DISCOUNT']} %", array('size' => 10), $cellHRight);
-            $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText(number_format((float)explode(' ', $dealInfo['price_ru'])[0], 2, ',', ' '), array('size' => 10), $cellHRight);
+            $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center'))->addText("Стоимость услуг (работ) с учетом скидки {$dealInfo['DISCOUNT']} %", array('size' => 10), $cellHRight);
+            $table->addCell('auto', array('valign' => 'center'))->addText(number_format((float)explode(' ', $dealInfo['price_ru'])[0], 2, ',', ' '), array('size' => 10), $cellHRight);
         }
         if ($info['nds']) {
             $table->addRow();
-            $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText('Сумма НДС (5%)', array('size' => 10), $cellHRight);
-            $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText(number_format($dealInfo['price_discount'] * .05,2, ',', ' '), array('size' => 10), $cellHRight);
+            $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center'))->addText('Сумма НДС (5%)', array('size' => 10), $cellHRight);
+            $table->addCell('auto', array('valign' => 'center'))->addText(number_format($dealInfo['price_discount'] * .05,2, ',', ' '), array('size' => 10), $cellHRight);
         }
         $table->addRow();
-        $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText('Итоговая стоимость услуг(работ)' . ($info['nds'] ?' с учетом НДС (5%)' : ''), array('size' => 10, 'bold' => true), $cellHRight);
-        $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText($info['nds'] ? number_format($dealInfo['price_discount'] * 1.05,2, ',', ' ') : $dealInfo['price_discount'] . ' руб.', array('size' => 10, 'bold' => true), $cellHRight);
+        $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center'))->addText('Итоговая стоимость услуг(работ)' . ($info['nds'] ?' с учетом НДС (5%)' : ''), array('size' => 10, 'bold' => true), $cellHRight);
+        $table->addCell('auto', array('valign' => 'center'))->addText($info['nds'] ? number_format($dealInfo['price_discount'] * 1.05,2, ',', ' ') : $dealInfo['price_discount'] . ' руб.', array('size' => 10, 'bold' => true), $cellHRight);
 
-
+        $table->addRow();
+        $table->addCell('auto', array('gridSpan' => $spanCount + 1, 'valign' => 'center'))->addText('* - для заполнения Заказчиком', array('size' => 10), $cellHLeft);
 
         $this->generateDocumentWithTable($table, $info, $template_doc, $type);
     }
