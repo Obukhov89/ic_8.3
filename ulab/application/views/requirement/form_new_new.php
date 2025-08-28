@@ -277,18 +277,6 @@
                     <div class="col-sm-2"></div>
                 </div>
 
-                <div class="form-group row">
-                    <label class="col-sm-2 col-form-label">
-                        Местоположение
-                    </label>
-                    <div class="col-sm-2 pt-2">
-                        <div class="form-check form-check-inline">
-                            <input class="form-control" type="text" name="tz[location]" id="inlineRadio54" value="<?= $this->data['tz']['location'] ?>" style="min-width: 500px !important;">
-                        </div>
-                    </div>
-                    <div class="col-sm-2"></div>
-                </div>
-
                 <div class="form-group">
                     <div class="form-check form-check-inline">
                         <input
@@ -330,7 +318,7 @@
                         </div>
                     </div>
 
-                    <div class="row mb-2">
+                    <div class="row">
                         <div class="form-group col-sm-6">
                             <label class="form-label mb-1" for="commentTz">Комментарий к ТЗ</label>
                             <textarea class="form-control mw-100 comment-requirement" id="commentTz" name="tz[COMMENT_TZ]" placeholder="Введите текст"><?= $this->data['tz']['COMMENT_TZ'] ?></textarea>
@@ -363,6 +351,14 @@
 <!--                                    <input type="hidden" class="hidden-taken">-->
 <!--                                </div>-->
 <!--                            </div>-->
+
+                        </div>
+                    </div>
+
+                    <div class="row mb-2">
+                        <div class="form-group col-sm-6">
+                            <label class="form-label mb-1">Местоположение карьера/месторождения</label>
+                            <textarea class="form-control mw-100" type="text" name="tz[location]" id="inlineRadio54" style="min-width: 500px !important;"><?= $this->data['tz']['location'] ?></textarea>
                         </div>
                     </div>
                 </div>
