@@ -374,7 +374,7 @@ class DocumentGenerator extends Model
         }
         $addInfoResult = implode('<w:br/>', $addInfoParam2);
 
-        $currentLocation = $dealInformation['location'] ? $dealInformation['location'] : '';
+        $currentLocation = $dealInformation['location'] ? $dealInformation['location'] : '-';
 
         $threeArray = [];
         if ($dealInformation['tests_for'] == 'own') {
@@ -519,7 +519,7 @@ class DocumentGenerator extends Model
 
         $TZInformation = [
             'id' => $TZ_ID,
-            'num_request' => !empty($str_num_request) ? $str_num_request . ' от ' . date('d.m.Y', strtotime($res_tz['DATE'])) : '',
+            'num_request' => !empty($str_num_request) ? $str_num_request . ' от ' . date('d.m.Y', strtotime($res_tz['DATE'])) : '-',
             'nDogovor' => $dogovor_num,
             'nZakazchik' => preg_replace('/"([^"]*)"/', "«$1»", $companyInformation['NAME']),
             'innZakazchik' => $companyInformation['RQ_INN'],
@@ -527,28 +527,28 @@ class DocumentGenerator extends Model
             'aZakazchik' => $companyInformation['RQ_ACCOUNTANT'],
             'Phone' => 'тел: ' . $companyInformation['RQ_PHONE'],
             'Email' => 'E-mail: ' . $companyInformation['RQ_FIRST_NAME'],
-            'oStroit' => !empty($dealInformation['OBJECT']) ? $dealInformation['OBJECT'] : '',
+            'oStroit' => !empty($dealInformation['OBJECT']) ? $dealInformation['OBJECT'] : '-',
             'DAY_TO_TEST_TEXT' => $day_to_test_text,
             'DAY_TO_TEST_NOTE' => $day_to_test_note,
-            'dProbe' => ($dealInformation['DATE_ACT'] ? date("d.m.Y", strtotime($dealInformation['DATE_ACT'])) : ''),
+            'dProbe' => ($dealInformation['DATE_ACT'] ? date("d.m.Y", strtotime($dealInformation['DATE_ACT'])) : '-'),
             'date' => $res_tz['DATE'],
             'curDate' => $curdate,
             'curDateEn' => $curdateEng,
             'SUM' => $sumPrice,
             'nds' => $dealInformation['is_nds'],
             'NDS_TEXT' => $nds_text,
-            'NUM_REQUEST' => !empty($str_num_request) ? 'ПО ЗАЯВКЕ ' . $str_num_request : '',
+            'NUM_REQUEST' => !empty($str_num_request) ? 'ПО ЗАЯВКЕ ' . $str_num_request : '-',
             'CLIENT_NAME' => $companyInformation['NAME'],
-            'COMMENT_TZ' => !empty($dealInformation['COMMENT_TZ']) ? $dealInformation['COMMENT_TZ'] : '',
+            'COMMENT_TZ' => !empty($dealInformation['COMMENT_TZ']) ? $dealInformation['COMMENT_TZ'] : '-',
             'mestoSboraProbe' => $placeDateStr,
             'tests_for' => $test_for,
             'compliance' => $compliance,
             'presented_as' => $protocol_as,
-            'add_info' => !empty($addInfoResult) ? $addInfoResult : '',
+            'add_info' => !empty($addInfoResult) ? $addInfoResult : '-',
             'contact' => $companyInformation['RQ_NAME'],
             'phone' => $companyInformation['RQ_PHONE'],
             'mail' => $companyInformation['RQ_EMAIL'],
-            'oIspit' => $materialsString ? $materialsString : '',
+            'oIspit' => $materialsString ? $materialsString : '-',
             'location' => $currentLocation,
             'threeOne' => $threeArray[0],
             'threeTwo' => $threeArray[1],
@@ -567,8 +567,8 @@ class DocumentGenerator extends Model
             'sewenThree' => $sevenArray[2],
             'sewenFour' => $sevenArray[3],
             'reqInf' => $reqInfo,
-            'icProbe' => $dealInformation['probes_to_ic'] ? $dealInformation['probes_to_ic'] : '',
-            'icAddServices' => $dealInformation['additional_services'] ? $dealInformation['additional_services'] : '',
+            'icProbe' => $dealInformation['probes_to_ic'] ? $dealInformation['probes_to_ic'] : '-',
+            'icAddServices' => $dealInformation['additional_services'] ? $dealInformation['additional_services'] : '-',
             'dayStart' => $dayStart ? $dayStart : '__',
             'monthStart' => $monthStart ? $monthStart : '__',
             'daysCount' => $current_day ? $current_day : '__'
