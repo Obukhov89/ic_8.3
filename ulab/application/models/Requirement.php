@@ -3722,7 +3722,7 @@ class Requirement extends Model
         $response = $this->DB->Query(
             "
             SELECT tests_for, is_indicate_compliance, compliance, presented_as, protocol_given, add_info, req_inf
-            , probes_to_ic, additional_services
+            , probes_to_ic, additional_services, location, tu_sto
             FROM ba_tz 
             WHERE ID_Z = '{$dealId}'  
             "
@@ -3744,20 +3744,43 @@ class Requirement extends Model
         }
 
         if ($response['req_inf']) {
-            $addInfoResultArray[] = $response['req_inf'];
+            $addInfoResultArray[] = 'иное: ' . $response['req_inf'];
         }
 
         $addInfoResult = implode(', ', $addInfoResultArray);
 
+        $testsFor = '';
+        if($response['tests_for'] == 'own' || empty($response['tests_for'])) {
+            $testsFor = 'для собственных нужд';
+        }else if($response['tests_for'] == 'certification') {
+            $testsFor = 'для сертификации';
+        }else if($response['tests_for'] == 'declaration') {
+            $testsFor = 'для декларации';
+        }else if($response['tests_for'] == 'forensic') {
+            $testsFor = 'для проведения судебной экспертизы';
+        }else {
+            $testsFor = '-';
+        }
+
+        $norm = 'нет';
+        if(strval($response['is_indicate_compliance']) == '0') {
+            $norm = 'нет';
+        }else if ($response['is_indicate_compliance'] == 1) {
+            $norm = 'ГОСТ ТУ: ' . ($response['compliance'] ?? '-');
+        }else if ($response['is_indicate_compliance'] == 2) {
+            $norm = 'ТУ СТО: ' . ($response['tu_sto'] ?? '-');
+        }
+
         $result =
             [
-                'tests_for' => $response['test_for'] == 'own' || empty($response['test_for']) ? 'для собственных нужд' : 'для предоставления в орган по сертификации (сертификация, декларация продукции)',
-                'is_indicate_compliance' => !$response['is_indicate_compliance'] ? 'нет' : ($response['compliance'] ?? '-'),
+                'tests_for' => $testsFor,
+                'is_indicate_compliance' => $norm,
                 'presented_as' => $response['presented_as'] == 'protocol' || empty($response['presented_as']) ? 'ПИ с ЭЦП' : 'ПИ на бумажном носителе',
                 'protocol_given' => $response['protocol_given'] == 'fact' || empty($response['protocol_given']) ? 'по факту завершения испытаний в лаборатории (поэтапно)' : 'по окончанию всего комплекса испытаний (КПИ)',
                 'add_info' => $addInfoResult,
                 'probes_to_ic' => $response['probes_to_ic'] ? $response['probes_to_ic'] : '-',
                 'additional_services' => $response['additional_services'] ? $response['additional_services'] : '-',
+                'location' => $response['location'] ? $response['location'] : '-',
             ];
 
         return $result;

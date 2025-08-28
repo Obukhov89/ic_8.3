@@ -181,6 +181,16 @@
                                 </div>
                             </div>
                         </div>
+                        <div class="row">
+                            <label class="col-sm-2 col-form-label">
+                                Местоположение
+                            </label>
+                            <div class="col-sm-2 pt-2">
+                                <div class="form-check form-check-inline min-wdt-700">
+                                    <p><?= $this->data['tz_data']['location'] ?></p>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     <!--./wrapper-info-header-->
                 </div>
