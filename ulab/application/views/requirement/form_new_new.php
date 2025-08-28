@@ -148,13 +148,13 @@
                     </div>
                     <div class="col-2 pt-2">
                         <div class="form-check form-check-inline">
-                            <input class="form-check-input " type="radio" name="tz[tests_for]" id="inlineRadio55" value="declaration" <?=$this->data['tz']['tests_for'] == 'declaration' || $this->data['tz']['TAKEN_SERT_ISP'] ? 'checked' : ''?>>
+                            <input class="form-check-input " type="radio" name="tz[tests_for]" id="inlineRadio55" value="declaration" <?=$this->data['tz']['tests_for'] == 'declaration' ? 'checked' : ''?>>
                             <label class="form-check-label" for="inlineRadio55">для декларации</label>
                         </div>
                     </div>
                     <div class="col-2 pt-2">
                         <div class="form-check form-check-inline">
-                            <input class="form-check-input " type="radio" name="tz[tests_for]" id="inlineRadio56" value="forensic" <?=$this->data['tz']['tests_for'] == 'forensic' || $this->data['tz']['TAKEN_SERT_ISP'] ? 'checked' : ''?>>
+                            <input class="form-check-input " type="radio" name="tz[tests_for]" id="inlineRadio56" value="forensic" <?=$this->data['tz']['tests_for'] == 'forensic' ? 'checked' : ''?>>
                             <label class="form-check-label" for="inlineRadio56">для проведения судебной экспертизы</label>
                         </div>
                     </div>
