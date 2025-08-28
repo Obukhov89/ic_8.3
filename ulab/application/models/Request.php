@@ -2880,4 +2880,9 @@ class Request extends Model
 
         return $result;
     }
+
+    public function getDateStartIsp($dealId)
+    {
+        $result = [];
+    }
 }

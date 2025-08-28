@@ -140,10 +140,22 @@
                             <label class="form-check-label" for="inlineRadio1">для собственных нужд</label>
                         </div>
                     </div>
-                    <div class="col-6 pt-2">
+                    <div class="col-2 pt-2">
                         <div class="form-check form-check-inline">
                             <input class="form-check-input " type="radio" name="tz[tests_for]" id="inlineRadio3" value="certification" <?=$this->data['tz']['tests_for'] == 'certification' || $this->data['tz']['TAKEN_SERT_ISP'] ? 'checked' : ''?>>
-                            <label class="form-check-label" for="inlineRadio3">для предоставления в орган по сертификации (сертификация, декларация продукции)</label>
+                            <label class="form-check-label" for="inlineRadio3">для сертификации</label>
+                        </div>
+                    </div>
+                    <div class="col-2 pt-2">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input " type="radio" name="tz[tests_for]" id="inlineRadio55" value="declaration" <?=$this->data['tz']['tests_for'] == 'declaration' || $this->data['tz']['TAKEN_SERT_ISP'] ? 'checked' : ''?>>
+                            <label class="form-check-label" for="inlineRadio55">для декларации</label>
+                        </div>
+                    </div>
+                    <div class="col-2 pt-2">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input " type="radio" name="tz[tests_for]" id="inlineRadio56" value="forensic" <?=$this->data['tz']['tests_for'] == 'forensic' || $this->data['tz']['TAKEN_SERT_ISP'] ? 'checked' : ''?>>
+                            <label class="form-check-label" for="inlineRadio56">для проведения судебной экспертизы</label>
                         </div>
                     </div>
                     <div class="col-sm-2"></div>
@@ -169,6 +181,17 @@
                         <input class="form-control" type="text" id="compliance" maxlength="255" name="tz[compliance]" value="<?=$this->data['tz']['compliance']?? ''?>" placeholder="ГОСТ ТУ" <?=$this->data['tz']['is_indicate_compliance'] != 1 ? 'disabled' : '' ?>>
                     </div>
                     <div class="col-sm-2"></div>
+                    <div class="col-sm-2"></div>
+                    <div class="col-sm-2"></div>
+                    <div class="col-sm-2 pt-2">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="tz[is_indicate_compliance]" id="inlineRadio60" value="2" <?=$this->data['tz']['is_indicate_compliance'] == 2 ? 'checked' : ''?>>
+                            <label class="form-check-label" for="inlineRadio60">да (указать экземпляр ТУ, СТО)</label>
+                        </div>
+                    </div>
+                    <div class="col-sm-4">
+                        <input class="form-control" type="text" id="tu_sto" maxlength="255" name="tz[tu_sto]" value="<?=$this->data['tz']['tu_sto']?? ''?>" placeholder="ТУ СТО" <?=$this->data['tz']['is_indicate_compliance'] != 2 ? 'disabled' : '' ?>>
+                    </div>
                 </div>
 
                 <div class="form-group row">
@@ -219,10 +242,6 @@
                             <label class="form-check-label" for="inlineRadio41">особые сведения о физических, химических характеристиках продукции (состав, направления формования и т.д.)</label>
                         </div>
                         <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="checkbox" name="tz[add_info][]" id="inlineRadio42" value="tu" <?=in_array('tu', $this->data['tz']['add_info']) ? 'checked' : ''?>>
-                            <label class="form-check-label" for="inlineRadio42">ТУ на производство продукции</label>
-                        </div>
-                        <div class="form-check form-check-inline">
                             <input class="form-check-input" type="checkbox" name="tz[add_info][]" id="inlineRadio43" value="consist" <?=in_array('consist', $this->data['tz']['add_info']) ? 'checked' : ''?>>
                             <label class="form-check-label" for="inlineRadio43">документ о качестве продукции</label>
                         </div>
@@ -253,6 +272,18 @@
                     <div class="col-sm-2 pt-2">
                         <div class="form-check form-check-inline">
                             <input class="form-control" type="text" name="tz[additional_services]" id="inlineRadio53" value="<?= $this->data['tz']['additional_services'] ?>" style="min-width: 500px !important;">
+                        </div>
+                    </div>
+                    <div class="col-sm-2"></div>
+                </div>
+
+                <div class="form-group row">
+                    <label class="col-sm-2 col-form-label">
+                        Местоположение
+                    </label>
+                    <div class="col-sm-2 pt-2">
+                        <div class="form-check form-check-inline">
+                            <input class="form-control" type="text" name="tz[location]" id="inlineRadio54" value="<?= $this->data['tz']['location'] ?>" style="min-width: 500px !important;">
                         </div>
                     </div>
                     <div class="col-sm-2"></div>

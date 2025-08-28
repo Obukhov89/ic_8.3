@@ -233,6 +233,7 @@ class DocumentGenerator extends Model
         $companyInformation = $companyModel->getRequisiteByDealId($dealID);
 
         $dealInformation = $requestModel->getTzByDealId($dealID);
+        $dateStartIsp = $requestModel->getDateStartIsp($dealID);
 
         $materialsArray = $requestModel->getMaterialsForDeal($dealID);
         $materialsString = implode(', ', $materialsArray);
@@ -307,6 +308,9 @@ class DocumentGenerator extends Model
             $day_to_test_note = '';
         }
 
+        $monthStart = date('m', strtotime($dateStart));
+        $dayStart = date('d', strtotime($dateStart));
+
 
         $res_tz = $this->DB->Query("SELECT * FROM `TZ_DOC` WHERE `TZ_ID`=" . $TZ_ID)->Fetch();
         $str_num_request = !empty($dealInformation['REQUEST_TITLE']) ? explode(' ', $dealInformation['REQUEST_TITLE'])[1] : '';
@@ -370,6 +374,149 @@ class DocumentGenerator extends Model
         }
         $addInfoResult = implode('<w:br/>', $addInfoParam2);
 
+        $currentLocation = $dealInformation['location'] ? $dealInformation['location'] : '';
+
+        $threeArray = [];
+        if ($dealInformation['tests_for'] == 'own') {
+            $threeArray =
+                [
+                    '☒',
+                    '☐',
+                    '☐',
+                    '☐',
+                ];
+        }else if($dealInformation['tests_for'] == 'certification') {
+            $threeArray =
+                [
+                    '☐',
+                    '☒',
+                    '☐',
+                    '☐',
+                ];
+        }else if($dealInformation['tests_for'] == 'declaration') {
+            $threeArray =
+                [
+                    '☐',
+                    '☐',
+                    '☒',
+                    '☐',
+                ];
+        }else if($dealInformation['tests_for'] == 'forensic') {
+            $threeArray =
+                [
+                    '☐',
+                    '☐',
+                    '☐',
+                    '☒',
+                ];
+        }else {
+            $threeArray =
+                [
+                    '☐',
+                    '☐',
+                    '☐',
+                    '☐',
+                ];
+        }
+
+        $fourArray = [];
+        if(strval($dealInformation['is_indicate_compliance']) == '0') {
+            $normativeGost = '__________________________';
+            $normativeSTO = '_______________________________________________';
+            $fourArray =
+                [
+                    '☐',
+                    '☐',
+                    '☒',
+                ];
+        }else if($dealInformation['is_indicate_compliance'] == 1) {
+            $normativeGost = $dealInformation['compliance'] ? $dealInformation['compliance'] : '-';
+            $normativeSTO = '_______________________________________________';
+            $fourArray =
+                [
+                    '☒',
+                    '☐',
+                    '☐',
+                ];
+        }else if($dealInformation['is_indicate_compliance'] == 2) {
+            $normativeGost = '__________________________';
+            $normativeSTO = $dealInformation['tu_sto'] ? $dealInformation['tu_sto'] : '-';
+            $fourArray =
+                [
+                    '☐',
+                    '☒',
+                    '☐',
+                ];
+        }else {
+            $normativeGost = '__________________________';
+            $normativeSTO = '_______________________________________________';
+            $fourArray =
+                [
+                    '☐',
+                    '☐',
+                    '☐',
+                ];
+        }
+
+        $fiveArray = [];
+        if ($dealInformation['presented_as'] == 'protocol') {
+            $fiveArray =
+                [
+                    '☒',
+                    '☐'
+                ];
+        }else if ($dealInformation['presented_as'] == 'another') {
+            $fiveArray =
+                [
+                    '☐',
+                    '☒'
+                ];
+        }else {
+            $fiveArray =
+                [
+                    '☐',
+                    '☐'
+                ];
+        }
+
+        $sixArray = [];
+        if ($dealInformation['protocol_given'] == 'fact') {
+            $sixArray =
+                [
+                    '☒',
+                    '☐'
+                ];
+        }else if($dealInformation['protocol_given'] == 'all') {
+            $sixArray =
+                [
+                    '☐',
+                    '☒'
+                ];
+        }else {
+            $sixArray =
+                [
+                    '☐',
+                    '☐'
+                ];
+        }
+
+        $sevenArray = ['', '☐', '☐', '☐'];
+        $reqInfo = '_____________________________________________';
+        $addInfoArray = json_decode($dealInformation['add_info'], JSON_UNESCAPED_UNICODE);
+
+        if (in_array('passport', $addInfoArray)) {
+            $sevenArray[1] = '☒';
+        }
+
+        if (in_array('consist', $addInfoArray)) {
+            $sevenArray[2] = '☒';
+        }
+
+        if ($dealInformation['req_inf']) {
+            $reqInfo = $dealInformation['req_inf'];
+            $sevenArray[3] = '☒';
+        }
+
         $TZInformation = [
             'id' => $TZ_ID,
             'num_request' => !empty($str_num_request) ? $str_num_request . ' от ' . date('d.m.Y', strtotime($res_tz['DATE'])) : '',
@@ -380,10 +527,10 @@ class DocumentGenerator extends Model
             'aZakazchik' => $companyInformation['RQ_ACCOUNTANT'],
             'Phone' => 'тел: ' . $companyInformation['RQ_PHONE'],
             'Email' => 'E-mail: ' . $companyInformation['RQ_FIRST_NAME'],
-            'oStroit' => !empty($dealInformation['OBJECT']) ? $dealInformation['OBJECT'] : '-',
+            'oStroit' => !empty($dealInformation['OBJECT']) ? $dealInformation['OBJECT'] : '',
             'DAY_TO_TEST_TEXT' => $day_to_test_text,
             'DAY_TO_TEST_NOTE' => $day_to_test_note,
-            'dProbe' => ($dealInformation['DATE_ACT'] ? date("d.m.Y", strtotime($dealInformation['DATE_ACT'])) : '-'),
+            'dProbe' => ($dealInformation['DATE_ACT'] ? date("d.m.Y", strtotime($dealInformation['DATE_ACT'])) : ''),
             'date' => $res_tz['DATE'],
             'curDate' => $curdate,
             'curDateEn' => $curdateEng,
@@ -397,11 +544,34 @@ class DocumentGenerator extends Model
             'tests_for' => $test_for,
             'compliance' => $compliance,
             'presented_as' => $protocol_as,
-            'add_info' => !empty($addInfoResult) ? $addInfoResult : '-',
+            'add_info' => !empty($addInfoResult) ? $addInfoResult : '',
             'contact' => $companyInformation['RQ_NAME'],
             'phone' => $companyInformation['RQ_PHONE'],
             'mail' => $companyInformation['RQ_EMAIL'],
-            'oIspit' => $materialsString ? $materialsString : '-'
+            'oIspit' => $materialsString ? $materialsString : '',
+            'location' => $currentLocation,
+            'threeOne' => $threeArray[0],
+            'threeTwo' => $threeArray[1],
+            'threeThree' => $threeArray[2],
+            'threeFour' => $threeArray[3],
+            'fourOne' => $fourArray[0],
+            'fourTwo' => $fourArray[1],
+            'fourThree' => $fourArray[2],
+            'normativeGost' => $normativeGost,
+            'normativeSTO' => $normativeSTO,
+            'fiveOne' => $fiveArray[0],
+            'fiveTwo' => $fiveArray[1],
+            'sixOne' => $sixArray[0],
+            'sixTwo' => $sixArray[1],
+            'sewenTwo' => $sevenArray[1],
+            'sewenThree' => $sevenArray[2],
+            'sewenFour' => $sevenArray[3],
+            'reqInf' => $reqInfo,
+            'icProbe' => $dealInformation['probes_to_ic'] ? $dealInformation['probes_to_ic'] : '',
+            'icAddServices' => $dealInformation['additional_services'] ? $dealInformation['additional_services'] : '',
+            'dayStart' => $dayStart ? $dayStart : '__',
+            'monthStart' => $monthStart ? $monthStart : '__',
+            'daysCount' => $current_day ? $current_day : '__'
         ];
 
         $arrGost = $gostModel->getGostMaterialByDealID($dealID);
