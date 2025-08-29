@@ -1348,10 +1348,10 @@ class RequestController extends Controller
 
         if ($dealId == 15554) {
             echo "<pre>";
-            print_r($this->data);
+            print_r($deal['STAGE_ID'] == '2' || $deal['STAGE_ID'] == '4' || $deal['STAGE_ID'] == 'WON');
             echo "</pre>";
             echo "<pre>";
-            print_r($deal['STAGE_ID'] == '2' || $deal['STAGE_ID'] == '4' || $deal['STAGE_ID'] == 'WON');
+            print_r($deal);
             echo "</pre>";
             die();
         }
