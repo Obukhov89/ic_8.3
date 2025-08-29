@@ -847,7 +847,7 @@ class RequestController extends Controller
 
         $this->data['is_complete'] = !($deal['STAGE_ID'] != '2' && $deal['STAGE_ID'] != '3' && $deal['STAGE_ID'] != '4' && $deal['STAGE_ID'] != 'WON');
         $this->data['is_may_change'] = in_array($_SESSION['SESS_AUTH']['USER_ID'], [1, 10, 35, 62, 9, 11, 58, 34, 43, 61, 13, 7, 15, 87]);
-        $this->data['is_end_test'] = $deal['STAGE_ID'] == 2 || $deal['STAGE_ID'] == 4 || $deal['STAGE_ID'] == 'WON';
+        $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
 //        $this->data['is_end_test'] = true;
 
         $this->data['user']['name'] = $_SESSION['SESS_AUTH']['NAME'];
@@ -1346,15 +1346,15 @@ class RequestController extends Controller
             }
         }
 
-        if ($dealId == 15554) {
-            echo "<pre>";
-            print_r($deal['STAGE_ID'] == '2' || $deal['STAGE_ID'] == '4' || $deal['STAGE_ID'] == 'WON');
-            echo "</pre>";
-            echo "<pre>";
-            print_r($deal);
-            echo "</pre>";
-            die();
-        }
+//        if ($dealId == 15554) {
+//            echo "<pre>";
+//            print_r($deal['STAGE_ID'] == '2' || $deal['STAGE_ID'] == '4' || $deal['STAGE_ID'] == 'WON');
+//            echo "</pre>";
+//            echo "<pre>";
+//            print_r($deal);
+//            echo "</pre>";
+//            die();
+//        }
 
         // Фото
         $this->data['file']['photo']['files'] = [];
