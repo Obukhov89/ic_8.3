@@ -80,6 +80,36 @@ class Requirement extends Model
         return $result;
     }
 
+
+    /**
+     * @param int $dealId
+     * @return array
+     */
+    public function getLabFromTz(int $dealId)
+    {
+        if ( empty($dealId) ) {
+            return [];
+        }
+
+        $result = [];
+
+        $sql = $this->DB->Query(
+            "select distinct bl.short_name, bl.ID
+                from ulab_material_to_request as umtr
+                inner join ulab_gost_to_probe as ugtp on ugtp.material_to_request_id = umtr.id
+                inner join ulab_methods_lab as uml on uml.method_id = ugtp.method_id
+                inner join ba_laba as bl on bl.ID = uml.lab_id
+                where umtr.deal_id = {$dealId}
+                order by umtr.material_number, umtr.probe_number"
+        );
+
+        while ($row = $sql->Fetch()) {
+            $result[] = $row;
+        }
+
+        return $result;
+    }
+
     /**
      * @param int $dealId
      * @return array

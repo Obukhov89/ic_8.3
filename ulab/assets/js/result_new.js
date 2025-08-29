@@ -180,6 +180,7 @@ $(function ($) {
                 d.method_id = $('#filter-methods').val()
                 d.probe_id = $('#filter-probe').val()
                 d.status = $('#filter-status').val()
+                d.lab_id = $('#filter-lab').val()
                 d.protocol_id = $('.selected-probe:checked').val()
                 d.selected_protocol_id = $('.selected_protocol_id').val()
             },

@@ -296,6 +296,7 @@ class ResultController extends Controller
         $this->data['tz_material_list'] = $requirementModel->getMaterialFromTz($dealId);
         $this->data['tz_methods_list'] = $requirementModel->getMethodsFromTz($dealId);
         $this->data['tz_probe_list'] = $requirementModel->getProbeFromTz($dealId);
+        $this->data['tz_lab_list'] = $requirementModel->getLabFromTz($dealId);
 
         $this->addCSS("/assets/plugins/select2/dist/css/select2.min.css");
         $this->addCSS("/assets/plugins/select2/dist/css/select2-bootstrap-5-theme.min.css");
@@ -5447,6 +5448,9 @@ class ResultController extends Controller
         }
         if ( !empty($_POST['probe_id']) ) {
             $filter['search']['probe_id'] = $_POST['probe_id'];
+        }
+        if ( !empty($_POST['lab_id']) ) {
+            $filter['search']['lab_id'] = $_POST['lab_id'];
         }
         if ( !empty($_POST['assigned_id']) ) {
             $filter['search']['assigned_id'] = $_POST['assigned_id'];

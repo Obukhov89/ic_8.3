@@ -665,6 +665,9 @@
                                     <div class="col text-center">
                                         Пробы
                                     </div>
+                                    <div class="col text-center">
+                                        Лаборатория
+                                    </div>
                                 </div>
 
                                 <div class="row">
@@ -692,6 +695,13 @@
                                                     <option disabled><b><?=$item['material_name']?></b></option>
                                                 <?php endif; ?>
                                                 <option value="<?=$item['id']?>"><?=$item['cipher']?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                    <div class="col">
+                                        <select id="filter-lab" class="form-control select2 filter" multiple>
+                                            <?php foreach ($this->data['tz_lab_list'] as $item): ?>
+                                                <option value="<?=$item['ID']?>"><?=$item['short_name']?></option>
                                             <?php endforeach; ?>
                                         </select>
                                     </div>

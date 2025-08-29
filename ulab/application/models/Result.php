@@ -770,6 +770,10 @@ class Result extends Model
                     $str = implode(',', $filter['search']['probe_id']);
                     $where .= "mtr.id in ({$str}) AND ";
                 }
+                if ( isset($filter['search']['lab_id']) ) {
+                    $str = implode(',', $filter['search']['lab_id']);
+                    $where .= "uml.lab_id in ({$str}) AND ";
+                }
                 if ( isset($filter['search']['protocol_id']) ) {
                     $where .= "gtp.protocol_id = {$filter['search']['protocol_id']} AND ";
                 }
@@ -834,6 +838,7 @@ class Result extends Model
                     inner join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
                     inner join ba_tz as tz on tz.ID_Z = mtr.deal_id
                     inner join ulab_methods as method on method.id = gtp.method_id
+                    left join ulab_methods_lab as uml on uml.method_id = method.id
                     WHERE method.is_selection = 0 and {$whereDealId} and {$where}
                     group by gtp.id, mtr.id
                     ORDER BY {$order[$filter['order']]} {$limit}"
@@ -846,6 +851,7 @@ class Result extends Model
                     inner join MATERIALS as m ON m.ID = mtr.material_id
                     inner join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
                     inner join ulab_methods as method on method.id = gtp.method_id
+                    left join ulab_methods_lab as uml on uml.method_id = method.id
                     WHERE method.is_selection = 0 and {$whereDealId}
                     group by gtp.id, mtr.id"
         )->SelectedRowsCount();
@@ -858,6 +864,7 @@ class Result extends Model
                     inner join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
                     inner join ba_tz as tz on tz.ID_Z = mtr.deal_id
                     inner join ulab_methods as method on method.id = gtp.method_id
+                    left join ulab_methods_lab as uml on uml.method_id = method.id
                     WHERE method.is_selection = 0 and {$whereDealId} and {$where}
                     group by gtp.id, mtr.id"
         )->SelectedRowsCount();
