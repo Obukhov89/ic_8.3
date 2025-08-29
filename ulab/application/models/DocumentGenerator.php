@@ -1357,7 +1357,7 @@ class DocumentGenerator extends Model
             foreach ($itemMater['gosts'] as $k => $value) {
                 $table->addRow();
 
-                $table->addCell(self::centimeterSizeToTwips(0.77), $cellVerticalAlign)->addText($k, array('size' => 9, 'name' => 'Arial'), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(0.77), $cellVerticalAlign)->addText($value['NUM'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(6.04), $cellVerticalAlign)->addText($value['Specification'], array('size' => 9, 'name' => 'Arial'), $cellHLeft);
                 $table->addCell(self::centimeterSizeToTwips(1.49), $cellVerticalAlign)->addText($value['Obiem'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(1.25), $cellVerticalAlign)->addText('--', array('size' => 9, 'name' => 'Arial'), $cellHCentered);
