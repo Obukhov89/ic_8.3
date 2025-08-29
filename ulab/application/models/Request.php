@@ -548,9 +548,16 @@ class Request extends Model
         $deal->Update($dealId,
             $arDealUpdate,
             true,
-            true,
-            ['DISABLE_USER_FIELD_CHECK' => true]
+            true
         );
+
+        echo "<pre>";
+        print_r($dealId);
+        echo "</pre>";
+        echo "<pre>";
+        print_r($stage);
+        echo "</pre>";
+        die();
 
         $data = [
             'STAGE_ID' => "'{$stage}'",
