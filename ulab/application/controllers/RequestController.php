@@ -1350,6 +1350,9 @@ class RequestController extends Controller
             echo "<pre>";
             print_r($this->data);
             echo "</pre>";
+            echo "<pre>";
+            print_r($deal);
+            echo "</pre>";
             die();
         }
 
