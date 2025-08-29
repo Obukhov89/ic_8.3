@@ -551,14 +551,6 @@ class Request extends Model
             true
         );
 
-        echo "<pre>";
-        print_r($dealId);
-        echo "</pre>";
-        echo "<pre>";
-        print_r($stage);
-        echo "</pre>";
-        die();
-
         $data = [
             'STAGE_ID' => "'{$stage}'",
             'STAGE_NUMBER' => $stageNumber
