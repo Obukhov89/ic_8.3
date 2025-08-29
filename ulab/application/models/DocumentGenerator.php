@@ -1151,6 +1151,8 @@ class DocumentGenerator extends Model
                         'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
                         'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
                     ];
+
+                    $t++;
                 }
 
                 $result[$val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
@@ -1175,6 +1177,8 @@ class DocumentGenerator extends Model
                         'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
                         'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
                     ];
+
+                    $t++;
                 }
 
                 $result[$val['name_for_protocol']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
@@ -1199,6 +1203,8 @@ class DocumentGenerator extends Model
                         'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
                         'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
                     ];
+
+                    $t++;
                 }
 
                 $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
@@ -1223,6 +1229,8 @@ class DocumentGenerator extends Model
                             'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
                             'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
                         ];
+
+                        $t++;
                     }
 
                     $result[$val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
@@ -1248,6 +1256,8 @@ class DocumentGenerator extends Model
                             'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
                             'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
                         ];
+
+                        $t++;
                     }
 
                     $result[$val['group_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
@@ -1276,6 +1286,8 @@ class DocumentGenerator extends Model
                             'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
                             'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
                         ];
+
+                        $t++;
                     }
 
                     $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
@@ -1301,12 +1313,13 @@ class DocumentGenerator extends Model
                             'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
                             'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
                         ];
+
+                        $t++;
                     }
 
                     $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
                 }
             }
-            $t++;
         }
 //        $this->pre($arrGost);
 //        foreach ($arrGost as $gost) {
