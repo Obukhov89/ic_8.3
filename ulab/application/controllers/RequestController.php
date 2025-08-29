@@ -1346,6 +1346,13 @@ class RequestController extends Controller
             }
         }
 
+        if ($dealId == 15554) {
+            echo "<pre>";
+            print_r($this->data);
+            echo "</pre>";
+            die();
+        }
+
         // Фото
         $this->data['file']['photo']['files'] = [];
         $dir  = "/home/bitrix/www/photo/{$dealId}/";
