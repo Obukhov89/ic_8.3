@@ -1137,11 +1137,11 @@ class DocumentGenerator extends Model
                 $result[$val['material_id']]['material_id'] = $val['material_id'];
                 $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'])) {
-                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['material_id']]['gosts'])) {
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
                 } else {
-                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                         'Specification' => $val['method_name'] . " " . $val['gost_name'],
                         'Price' => $val['price'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
@@ -1161,11 +1161,11 @@ class DocumentGenerator extends Model
                 $result[$val['name_for_protocol']]['nfp'] = $val['name_for_protocol'];
                 $result[$val['name_for_protocol']]['is_only_name_for_protocol'] = 1;
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol']]['gosts'])) {
-                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol']]['gosts'])) {
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
                 } else {
-                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                         'Specification' => $val['method_name'] . " " . $val['gost_name'],
                         'Price' => $val['price'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
@@ -1185,11 +1185,11 @@ class DocumentGenerator extends Model
                 $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
                 $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
-                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
                 } else {
-                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                         'Specification' => $val['method_name'] . " " . $val['gost_name'],
                         'Price' => $val['price'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
@@ -1209,11 +1209,11 @@ class DocumentGenerator extends Model
                     $result[$val['material_id']]['material_id'] = $val['material_id'];
                     $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'])) {
-                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['material_id']]['gosts'])) {
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
                     } else {
-                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                             'Specification' => $val['method_name'] . " " . $val['gost_name'],
                             'Price' => $val['price'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
@@ -1234,11 +1234,11 @@ class DocumentGenerator extends Model
                     $result[$val['group_id']]['group'] = $val['group_id'];
                     $result[$val['group_id']]['group_name'] = $val['group'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['group_id']]['gosts'])) {
-                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['group_id']]['gosts'])) {
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
                     } else {
-                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                             'Specification' => $val['method_name'] . " " . $val['gost_name'],
                             'Price' => $val['price'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
@@ -1262,11 +1262,11 @@ class DocumentGenerator extends Model
                     $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
                     $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
-                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
+                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
+                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
                     } else {
-                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                             'Specification' => $val['method_name'] . " " . $val['gost_name'],
                             'Price' => $val['price'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
@@ -1287,11 +1287,11 @@ class DocumentGenerator extends Model
                     $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group'] = $val['group_id'];
                     $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group_name'] = $val['group'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'])) {
-                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'])) {
+                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
+                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
                     } else {
-                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                             'Specification' => $val['method_name'] . " " . $val['gost_name'],
                             'Price' => $val['price'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
