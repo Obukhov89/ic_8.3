@@ -1129,8 +1129,7 @@ class DocumentGenerator extends Model
         $template_doc2 = $_SERVER["DOCUMENT_ROOT"] . '/Account_updated2.docx';
 
         $t = 1;
-        //$this->pre($arrGost);
-//        $this->pre($arrGost, true);
+
         foreach ($arrGost as $key => $val) {
             if ($dealInfo['group_type'] == 1 || !$dealInfo['group_type']) {
                 $result[$val['material_id']]['material_name'] = $val['material_name'];
@@ -1358,7 +1357,7 @@ class DocumentGenerator extends Model
             foreach ($itemMater['gosts'] as $k => $value) {
                 $table->addRow();
 
-                $table->addCell(self::centimeterSizeToTwips(0.77), $cellVerticalAlign)->addText($value['NUM'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(0.77), $cellVerticalAlign)->addText($k, array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(6.04), $cellVerticalAlign)->addText($value['Specification'], array('size' => 9, 'name' => 'Arial'), $cellHLeft);
                 $table->addCell(self::centimeterSizeToTwips(1.49), $cellVerticalAlign)->addText($value['Obiem'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(1.25), $cellVerticalAlign)->addText('--', array('size' => 9, 'name' => 'Arial'), $cellHCentered);
