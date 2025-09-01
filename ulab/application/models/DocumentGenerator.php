@@ -1372,11 +1372,11 @@ class DocumentGenerator extends Model
 
                 $table->addCell(self::centimeterSizeToTwips(0.77), $cellVerticalAlign)->addText($value['NUM'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(6.04), $cellVerticalAlign)->addText($value['Specification'], array('size' => 9, 'name' => 'Arial'), $cellHLeft);
-                $table->addCell(self::centimeterSizeToTwips(1.49), $cellVerticalAlign)->addText($value['amount'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(1.49), $cellVerticalAlign)->addText($value['Obiem'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(1.25), $cellVerticalAlign)->addText('--', array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(2.79), $cellVerticalAlign)->addText($value['Price'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(2.94), $cellVerticalAlign)->addText($value['SumNds'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
-                $table->addCell(self::centimeterSizeToTwips(3.46), $cellVerticalAlign)->addText(number_format($tz['nds'] ? ($value['sum'] * 1.05) : $value['sum']), array('size' => 9, 'name' => 'Arial'), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(3.46), $cellVerticalAlign)->addText($value['EndSum'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
             }
         }
         $template = new \PhpOffice\PhpWord\TemplateProcessor($template_doc);
