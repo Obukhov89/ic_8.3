@@ -1324,8 +1324,6 @@ class DocumentGenerator extends Model
 
         $table->addRow(null, array('tblHeader' => true));
 
-        $this->pre($result, true);
-
         $table->addCell(self::centimeterSizeToTwips(0.77), $cellRowSpan)->addText('№', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(6.04), $cellRowSpan)->addText('Товары (работы, услуги)', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(1.49), $cellRowSpan)->addText('Кол-во', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
@@ -1347,7 +1345,7 @@ class DocumentGenerator extends Model
                 $table->addCell(self::centimeterSizeToTwips(1.25), $cellVerticalAlign)->addText('--', array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(2.79), $cellVerticalAlign)->addText($value['Price'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(2.94), $cellVerticalAlign)->addText($value['SumNds'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
-                $table->addCell(self::centimeterSizeToTwips(3.46), $cellVerticalAlign)->addText($value['EndSum'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(3.46), $cellVerticalAlign)->addText(number_format($value['Sum'] * 1.05, 2, ',', ' '), array('size' => 9, 'name' => 'Arial'), $cellHCentered);
             }
         }
         $template = new \PhpOffice\PhpWord\TemplateProcessor($template_doc);
