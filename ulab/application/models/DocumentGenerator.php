@@ -1324,7 +1324,7 @@ class DocumentGenerator extends Model
 
         $table->addRow(null, array('tblHeader' => true));
 
-        $this->pre($result, true);
+        $this->pre($arrGost, true);
 
         $table->addCell(self::centimeterSizeToTwips(0.77), $cellRowSpan)->addText('№', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(6.04), $cellRowSpan)->addText('Товары (работы, услуги)', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
