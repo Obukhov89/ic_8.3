@@ -1131,195 +1131,161 @@ class DocumentGenerator extends Model
         $t = 1;
 
         foreach ($arrGost as $key => $val) {
-            if ($dealInfo['group_type'] == 1 || !$dealInfo['group_type']) {
+            if($dealInfo['group_type'] == 1 || !$dealInfo['group_type']) {
                 $result[$val['material_id']]['material_name'] = $val['material_name'];
                 $result[$val['material_id']]['material_id'] = $val['material_id'];
                 $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['material_id']]['gosts'])) {
-                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
-                } else {
-                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
-                        'Specification' => $val['method_name'] . " " . $val['gost_name'],
-                        'Price' => $val['price'],
+                if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'])) {
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                }else {
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                        'method_name' => $val['method_name'],
+                        'gost_name' => $val['gost_name'],
+                        'price' => $val['price'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                        'Sum' => $val['sum'],
-                        'Obiem' => $val['amount'],
-                        'NUM' => $t,
-                        'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
-                        'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
-                        'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                        'sum' => $val['sum'],
+                        'amount' => $val['amount'],
                     ];
-
-                    $t++;
                 }
 
                 $result[$val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
-            } else if ($dealInfo['group_type'] == 2) {
+            }else if($dealInfo['group_type'] == 2) {
                 $result[$val['name_for_protocol']]['material_name'] = $val['name_for_protocol'];
                 $result[$val['name_for_protocol']]['material_id'] = $val['material_id'];
                 $result[$val['name_for_protocol']]['nfp'] = $val['name_for_protocol'];
                 $result[$val['name_for_protocol']]['is_only_name_for_protocol'] = 1;
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol']]['gosts'])) {
-                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
-                } else {
-                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
-                        'Specification' => $val['method_name'] . " " . $val['gost_name'],
-                        'Price' => $val['price'],
+                if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol']]['gosts'])) {
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                }else {
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                        'method_name' => $val['method_name'],
+                        'gost_name' => $val['gost_name'],
+                        'price' => $val['price'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                        'Sum' => $val['sum'],
-                        'Obiem' => $val['amount'],
-                        'NUM' => $t,
-                        'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
-                        'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
-                        'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                        'sum' => $val['sum'],
+                        'amount' => $val['amount'],
                     ];
-
-                    $t++;
                 }
 
                 $result[$val['name_for_protocol']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
-            } else if ($dealInfo['group_type'] == 3) {
+            }else if($dealInfo['group_type'] == 3) {
                 $result[$val['name_for_protocol'] . $val['material_id']]['material_name'] = $val['material_name'] . " ({$val['name_for_protocol']})";
                 $result[$val['name_for_protocol'] . $val['material_id']]['material_id'] = $val['material_id'];
                 $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
                 $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
-                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
-                } else {
-                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
-                        'Specification' => $val['method_name'] . " " . $val['gost_name'],
-                        'Price' => $val['price'],
+                if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                }else {
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                        'method_name' => $val['method_name'],
+                        'gost_name' => $val['gost_name'],
+                        'price' => $val['price'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                        'Sum' => $val['sum'],
-                        'Obiem' => $val['amount'],
-                        'NUM' => $t,
-                        'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
-                        'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
-                        'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                        'sum' => $val['sum'],
+                        'amount' => $val['amount'],
                     ];
-
-                    $t++;
                 }
 
                 $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
-            } else if ($dealInfo['group_type'] == 4) {
-                if (!$val['group_id']) {
+            }else if($dealInfo['group_type'] == 4){
+                if(!$val['group_id']) {
                     $result[$val['material_id']]['material_name'] = $val['material_name'];
                     $result[$val['material_id']]['material_id'] = $val['material_id'];
                     $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['material_id']]['gosts'])) {
-                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
-                    } else {
-                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
-                            'Specification' => $val['method_name'] . " " . $val['gost_name'],
-                            'Price' => $val['price'],
+                    if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'])) {
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    }else {
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                            'method_name' => $val['method_name'],
+                            'gost_name' => $val['gost_name'],
+                            'price' => $val['price'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'Sum' => $val['sum'],
-                            'Obiem' => $val['amount'],
-                            'NUM' => $t,
-                            'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
-                            'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
-                            'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                            'sum' => $val['sum'],
+                            'amount' => $val['amount'],
                         ];
-
-                        $t++;
                     }
 
                     $result[$val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
-                } else {
+                }else {
                     $result[$val['group_id']]['material_name'] = $val['material_name']; //  . " ({$val['group']})"
                     $result[$val['group_id']]['material_id'] = $val['material_id'];
                     $result[$val['group_id']]['nfp'] = $val['name_for_protocol'];
                     $result[$val['group_id']]['group'] = $val['group_id'];
                     $result[$val['group_id']]['group_name'] = $val['group'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['group_id']]['gosts'])) {
-                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
-                    } else {
-                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
-                            'Specification' => $val['method_name'] . " " . $val['gost_name'],
-                            'Price' => $val['price'],
+                    if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['group_id']]['gosts'])) {
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    }else {
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                            'method_name' => $val['method_name'],
+                            'gost_name' => $val['gost_name'],
+                            'price' => $val['price'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'Sum' => $val['sum'],
-                            'Obiem' => $val['amount'],
-                            'NUM' => $t,
-                            'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
-                            'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
-                            'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                            'sum' => $val['sum'],
+                            'amount' => $val['amount'],
                         ];
-
-                        $t++;
                     }
 
                     $result[$val['group_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
                 }
 
 
-            } else {
-                if (!$val['group_id']) {
+            }else {
+                if(!$val['group_id']) {
                     $result[$val['name_for_protocol'] . $val['material_id']]['material_name'] = $val['material_name'] . ($val['name_for_protocol'] ? " ({$val['name_for_protocol']})" : "");
                     $result[$val['name_for_protocol'] . $val['material_id']]['material_id'] = $val['material_id'];
                     $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
                     $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
-                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
-                    } else {
-                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
-                            'Specification' => $val['method_name'] . " " . $val['gost_name'],
-                            'Price' => $val['price'],
+                    if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
+                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    }else {
+                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                            'method_name' => $val['method_name'],
+                            'gost_name' => $val['gost_name'],
+                            'price' => $val['price'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'Sum' => $val['sum'],
-                            'Obiem' => $val['amount'],
-                            'NUM' => $t,
-                            'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
-                            'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
-                            'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                            'sum' => $val['sum'],
+                            'amount' => $val['amount'],
                         ];
-
-                        $t++;
                     }
 
                     $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
-                } else {
+                }else {
                     $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['material_name'] = $val['material_name'] . ($val['name_for_protocol'] ? " ({$val['name_for_protocol']})" : ""); //  . " ({$val['group']})"
                     $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['material_id'] = $val['material_id'];
                     $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['nfp'] = $val['name_for_protocol'];
                     $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group'] = $val['group_id'];
                     $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group_name'] = $val['group'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'])) {
-                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
-                    } else {
-                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
-                            'Specification' => $val['method_name'] . " " . $val['gost_name'],
-                            'Price' => $val['price'],
+                    if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'])) {
+                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
+                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    }else {
+                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
+                            'method_name' => $val['method_name'],
+                            'gost_name' => $val['gost_name'],
+                            'price' => $val['price'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'Sum' => $val['sum'],
-                            'Obiem' => $val['amount'],
-                            'NUM' => $t,
-                            'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
-                            'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
-                            'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                            'sum' => $val['sum'],
+                            'amount' => $val['amount'],
                         ];
-
-                        $t++;
                     }
 
                     $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
                 }
             }
+            $countM[] = $val['method_id'];
         }
 //        $this->pre($arrGost);
 //        foreach ($arrGost as $gost) {
@@ -1355,7 +1321,7 @@ class DocumentGenerator extends Model
 
         $table->addRow(null, array('tblHeader' => true));
 
-        $this->pre($arrGost, true);
+        $this->pre($result, true);
 
         $table->addCell(self::centimeterSizeToTwips(0.77), $cellRowSpan)->addText('№', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(6.04), $cellRowSpan)->addText('Товары (работы, услуги)', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
