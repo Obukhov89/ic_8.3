@@ -897,6 +897,7 @@ class RequestController extends Controller
         $this->data['contact'] = $companyDataRequisite['RQ_NAME'];
 
         $this->data['comment'] = $request->getComment($dealId);
+        $this->data['comment_history'] = $request->getCommentsHistoryByDealId($dealId);
 
         // ТЗ
         $this->data['tz']['tz_link'] = $dealId >= DEAL_START_NEW_AREA? URI."/requirement/card/{$requestData['ID']}" : URI."/requirement/card_old/{$requestData['ID']}";
@@ -1655,9 +1656,23 @@ class RequestController extends Controller
         /** @var Request $request */
         $request = $this->model('Request');
 
-        $request->addComment($idDeal, $_POST['comment']);
+        $request->addComment($idDeal, $_POST['comment'], $_POST['oldComment']);
 
         $this->redirect("/request/card/{$idDeal}");
+    }
+
+    public function addCommentFromTz($idDeal)
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        /** @var Request $request */
+        $request = $this->model('Request');
+
+        $request->addComment($idDeal, $_POST['comment'], $_POST['oldComment']);
+
+        $this->redirect("/requirement/card_new_new/{$_POST['tz_id']}");
     }
 
     public function setOplata()

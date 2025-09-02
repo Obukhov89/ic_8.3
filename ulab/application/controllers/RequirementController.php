@@ -476,6 +476,8 @@ class RequirementController extends Controller
         $this->data['company_title'] = $tzData['COMPANY_TITLE'];
 
         $this->data['deal_id'] = $dealId;
+        $this->data['comment'] = $request->getComment($dealId);
+        $this->data['comment_history'] = $request->getCommentsHistoryByDealId($dealId);
 
         if (empty($tzData)) {
             $this->showErrorMessage("Технического задания с ИД {$tzId} не существует");

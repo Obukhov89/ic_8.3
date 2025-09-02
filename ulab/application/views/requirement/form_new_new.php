@@ -712,6 +712,47 @@
             <!--./panel-body-->
         </div>
 
+        <div class="panel panel-default">
+            <div class="panel-body">
+                <div class="row">
+                    <div class="col-10">
+                        <textarea style="min-width: 100%" form="createComment" name="comment" class="form-control" placeholder="Комментарий" required><?=$this->data['comment']?></textarea>
+                        <input type="hidden" form="createComment" name="oldComment" value="<?= $this->data['comment'] ?>">
+                        <input name="tz_id" form="createComment" value="<?=$this->data['tz_id']?>" type="hidden">
+                    </div>
+                    <div class="col-auto">
+                        <button class="btn btn-primary m-0" form="createComment" type="submit" id="button-addon2">Добавить</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel panel-default">
+            <header class="panel-heading">
+                История изменений комментариев
+                <span class="tools float-end">
+                    <a href="javascript:;" class="fa fa-star-of-life bg-transparent text-danger d-none"></a>
+                    <a href="javascript:;" class="fa fa-chevron-up"></a>
+                </span>
+            </header>
+            <div class="panel-body">
+                <div class="row mb-2">
+                    <div class="col" style="font-weight: bold">Старый комментарий</div>
+                    <div class="col" style="font-weight: bold">Новый комментарий</div>
+                    <div class="col" style="font-weight: bold">Пользователь</div>
+                    <div class="col" style="font-weight: bold">Дата изменения</div>
+                </div>
+                <?php foreach ($this->data['comment_history'] as $value): ?>
+                    <div class="row mb-2 <?= $value['bg'] ?>">
+                        <div class="col"><?= $value['old_comment'] ?></div>
+                        <div class="col"><?= $value['new_comment'] ?></div>
+                        <div class="col"><?= $value['user_short'] ?></div>
+                        <div class="col"><?= $value['date'] ?></div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+
         <?php if ($this->data['is_disable_save']): ?>
             <button class="form-control btn btn-primary mw-100 disabled" type="button">Сохранить</button>
         <?php else: ?>
@@ -728,6 +769,8 @@
 </div>
 <!--./wrapper-requirement-->
 
+<form id="createComment" action="<?=URI?>/request/addCommentFromTz/<?=$this->data['deal_id']?>" method="post">
+</form>
 
 <form id="edit-group-probe-modal-form" class="bg-light mfp-hide col-6 m-auto p-3 position-relative" method="post" action="<?=URI?>/requirement/editProbe/">
     <div class="title mb-3 h-2">

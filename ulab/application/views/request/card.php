@@ -976,6 +976,7 @@
             <div class="row">
                 <div class="col-10">
                     <textarea style="min-width: 100%" name="comment" class="form-control" placeholder="Комментарий" required><?=$this->data['comment']?></textarea>
+                    <input type="hidden" name="oldComment" value="<?= $this->data['comment'] ?>">
                 </div>
                 <div class="col-auto">
                     <button class="btn btn-primary m-0" type="submit" id="button-addon2">Добавить</button>
@@ -984,6 +985,32 @@
         </form>
     </div>
 </div>
+
+        <div class="panel panel-default">
+            <header class="panel-heading">
+                История изменений комментариев
+                <span class="tools float-end">
+                    <a href="javascript:;" class="fa fa-star-of-life bg-transparent text-danger d-none"></a>
+                    <a href="javascript:;" class="fa fa-chevron-up"></a>
+                </span>
+            </header>
+            <div class="panel-body">
+                <div class="row mb-2">
+                    <div class="col" style="font-weight: bold">Старый комментарий</div>
+                    <div class="col" style="font-weight: bold">Новый комментарий</div>
+                    <div class="col" style="font-weight: bold">Пользователь</div>
+                    <div class="col" style="font-weight: bold">Дата изменения</div>
+                </div>
+                <?php foreach ($this->data['comment_history'] as $value): ?>
+                    <div class="row mb-2 <?= $value['bg'] ?>">
+                        <div class="col"><?= $value['old_comment'] ?></div>
+                        <div class="col"><?= $value['new_comment'] ?></div>
+                        <div class="col"><?= $value['user_short'] ?></div>
+                        <div class="col"><?= $value['date'] ?></div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
 
 <a id="close_app" class="btn btn-primary popup-with-form" href="#finish-modal-form">Завершить заявку</a>
 

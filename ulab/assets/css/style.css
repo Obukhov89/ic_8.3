@@ -1624,4 +1624,8 @@ input[readonly] {
 .b-none {
     border: unset;
 }
+
+.bg-light-grey {
+    background-color: #cdcdcd;
+}
 /**********ТАБЫ***********/

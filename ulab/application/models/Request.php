@@ -1531,8 +1531,11 @@ class Request extends Model
      * @param $idDeal
      * @param $comment
      */
-    public function addComment($idDeal, $comment)
+    public function addComment($idDeal, $comment, $oldComment)
     {
+        $currentDate = date('Y-m-d H:i:s');
+        $userId = $_SESSION['SESS_AUTH']['USER_ID'];
+
         $this->DB->Query("DELETE FROM `COMMENTS` WHERE `ID_REQ` = {$idDeal}");
 
         $this->DB->Insert(
@@ -1541,6 +1544,13 @@ class Request extends Model
                 'ID_REQ' => $idDeal,
                 'TEXT' => $this->quoteStr($this->DB->ForSql($comment))
             ]
+        );
+
+        $this->DB->Query(
+            "
+            INSERT INTO deals_comments_history(old_comment, new_comment, user_id, deal_id, date_comment) 
+            VALUES('{$oldComment}', '{$comment}', '{$userId}', '{$idDeal}', '{$currentDate}')  
+            "
         );
     }
 
@@ -2883,5 +2893,36 @@ class Request extends Model
     public function getDateStartIsp($dealId)
     {
         $result = [];
+    }
+
+    public function getCommentsHistoryByDealId($dealId)
+    {
+        $userModel = new User();
+
+        $result = [];
+
+        $response = $this->DB->Query(
+            "
+            SELECT * 
+            FROM deals_comments_history
+            WHERE deal_id = '{$dealId}'
+            "
+        );
+
+        $greyBg = true;
+
+        while($row = $response->Fetch()) {
+            $row['user_short'] = $userModel->getUserData($row['user_id'])['short_name'];
+            $row['date'] = date('d.m.Y H:i', strtotime($row['date_comment']));
+
+            if ($greyBg) $row['bg'] = 'bg-light-grey';
+            else $row['bg'] = '';
+
+            $greyBg = !$greyBg;
+
+            $result[] = $row;
+        }
+
+        return $result;
     }
 }
