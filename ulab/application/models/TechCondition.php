@@ -319,6 +319,14 @@ class TechCondition extends Model
         )->SelectedRowsCount();
 
         while ($row = $data->Fetch()) {
+            if($row['is_actual']) {
+                $row['bgStage'] = 'bg-green';
+                $row['titleStage'] = 'ТУ Актуально';
+            }else {
+                $row['bgStage'] = 'bg-grey';
+                $row['titleStage'] = 'ТУ Не актуально';
+            }
+
             $result[] = $row;
         }
 

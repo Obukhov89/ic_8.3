@@ -13,6 +13,7 @@
 <table id="journal_tc" class="table table-striped journal">
     <thead>
     <tr class="table-light">
+        <th scope="col" class="text-nowrap"></th>
         <th scope="col" class="text-nowrap">Номер документа</th>
         <th scope="col" class="text-nowrap">Год</th>
         <th scope="col" class="text-nowrap">Пункт</th>
@@ -21,6 +22,7 @@
         <th scope="col" class="text-nowrap">Единица измерения</th>
     </tr>
     <tr class="header-search">
+        <th scope="col"></th>
         <th scope="col">
             <input type="text" class="form-control search">
         </th>

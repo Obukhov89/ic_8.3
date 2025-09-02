@@ -20,6 +20,13 @@ $(function () {
         },
         columns: [
             {
+                data: 'is_actual',
+                orderable: false,
+                render: function (data, type, item) {
+                    return `<div class="stage rounded ${item['bgStage']}" title="${item['titleStage']}"></div>`
+                }
+            },
+            {
                 data: 'reg_doc',
                 render: function (data, type, item) {
                     return `<a href="/ulab/techCondition/edit/${item.id}">${item.reg_doc}</a>`
