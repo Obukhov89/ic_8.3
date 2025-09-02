@@ -2906,6 +2906,7 @@ class Request extends Model
             SELECT * 
             FROM deals_comments_history
             WHERE deal_id = '{$dealId}'
+            ORDER BY id DESC
             "
         );
 
