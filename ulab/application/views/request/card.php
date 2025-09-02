@@ -488,7 +488,7 @@
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
                     <?php else: ?>
-                        <?php if ($this->data['invoice']['is_disable_form'] && !in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 88, 83, 212]) && !$this->data['invoice']['is_disable_form_for_rostovskaya']): ?>
+                        <?php if ($this->data['invoice']['is_disable_form'] && !in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 88, 83, 212, 123]) && !$this->data['invoice']['is_disable_form_for_rostovskaya']): ?>
                             <a class="no-decoration disabled me-1" href="" title="Сформировать">
                                 <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                             </a>
