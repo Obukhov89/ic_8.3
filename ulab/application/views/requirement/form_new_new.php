@@ -312,19 +312,8 @@
                             <textarea class="form-control mw-100" name="tz[OBJECT]"><?= $this->data['tz']['OBJECT'] ?></textarea>
                         </div>
 
-                        <div class="form-group col-sm-6">
-                            <label class="form-label mb-1" for="commentKp">Комментарий к КП</label>
-                            <textarea class="form-control mw-100 comment-kp" id="commentKp" name="tz[COMMENT_KP]" placeholder="Введите текст"><?= $this->data['tz']['COMMENT_KP'] ?></textarea>
-                        </div>
-                    </div>
 
-                    <div class="row">
                         <div class="form-group col-sm-6">
-                            <label class="form-label mb-1" for="commentTz">Комментарий к ТЗ</label>
-                            <textarea class="form-control mw-100 comment-requirement" id="commentTz" name="tz[COMMENT_TZ]" placeholder="Введите текст"><?= $this->data['tz']['COMMENT_TZ'] ?></textarea>
-                        </div>
-
-                        <div class="form-group col-sm-6 row">
                             <?php if ($this->data['requirement']['creation_stage'] !== 'new'): ?>
                                 <div class="col-sm-9">
                                     <label class="form-label mb-1">Заявка учтена</label>
@@ -338,22 +327,34 @@
                                     </select>
                                 </div>
                             <?php endif; ?>
-<!--                            <div class="col-sm-3">-->
-<!--                                <label class="form-label mb-1">Серт. испытания</label>-->
-<!--                                <div class="d-flex align-items-center taken-request-wrapper">-->
-<!--                                    <div>-->
-<!--                                        <label class="switch">-->
-<!--                                            <input class="form-check-input clear_confirm_change" name="tz[TAKEN_SERT_ISP]" type="checkbox" value="1"-->
-<!--                                                <?//= $this->data['tz']['TAKEN_SERT_ISP'] == 1 ? 'checked' : '' ?>>-->
-<!--                                            <span class="slider"></span>-->
-<!--                                        </label>-->
-<!--                                    </div>-->
-<!--                                    <input type="hidden" class="hidden-taken">-->
-<!--                                </div>-->
-<!--                            </div>-->
+                            <!--                            <div class="col-sm-3">-->
+                            <!--                                <label class="form-label mb-1">Серт. испытания</label>-->
+                            <!--                                <div class="d-flex align-items-center taken-request-wrapper">-->
+                            <!--                                    <div>-->
+                            <!--                                        <label class="switch">-->
+                            <!--                                            <input class="form-check-input clear_confirm_change" name="tz[TAKEN_SERT_ISP]" type="checkbox" value="1"-->
+                            <!--                                                <?//= $this->data['tz']['TAKEN_SERT_ISP'] == 1 ? 'checked' : '' ?>>-->
+                            <!--                                            <span class="slider"></span>-->
+                            <!--                                        </label>-->
+                            <!--                                    </div>-->
+                            <!--                                    <input type="hidden" class="hidden-taken">-->
+                            <!--                                </div>-->
+                            <!--                            </div>-->
 
                         </div>
+
+<!--                        <div class="form-group col-sm-6">-->
+<!--                            <label class="form-label mb-1" for="commentKp">Комментарий к КП</label>-->
+<!--                            <textarea class="form-control mw-100 comment-kp" id="commentKp" name="tz[COMMENT_KP]" placeholder="Введите текст">--><?//= $this->data['tz']['COMMENT_KP'] ?><!--</textarea>-->
+<!--                        </div>-->
                     </div>
+<!---->
+<!--                    <div class="row">-->
+<!--                        <div class="form-group col-sm-6">-->
+<!--                            <label class="form-label mb-1" for="commentTz">Комментарий к ТЗ</label>-->
+<!--                            <textarea class="form-control mw-100 comment-requirement" id="commentTz" name="tz[COMMENT_TZ]" placeholder="Введите текст">--><?//= $this->data['tz']['COMMENT_TZ'] ?><!--</textarea>-->
+<!--                        </div>-->
+<!--                    </div>-->
 
                     <div class="row mb-2">
                         <div class="form-group col-sm-6">
