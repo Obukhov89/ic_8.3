@@ -483,7 +483,7 @@
                 <td><?=$this->data['invoice']['date_send']?></td>
                 <td>
                     <?php if($this->data['deal_id'] == 15554 || $this->data['deal_id'] == 16166 || $this->data['deal_id'] == 17003
-                        || $this->data['deal_id'] == 17056 || $this->data['deal_id'] == 16633): ?>
+                        || $this->data['deal_id'] == 17056 || $this->data['deal_id'] == 16633 || $this->data['deal_id'] == 12866): ?>
                         <a class="no-decoration me-1 reloadS" data-href="/ulab/generator/invoiceDoc/<?= $this->data['deal_id'] ?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
