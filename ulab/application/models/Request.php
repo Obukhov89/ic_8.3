@@ -2929,7 +2929,7 @@ class Request extends Model
 
     public function getActDataByDealID($dealId)
     {
-        $response = $this->DB->Query("SELECT * FROM ACT_BASE WHERE ID_Z = '{$dealId}'")->Fetch();
+        $response = $this->DB->Query("SELECT * FROM ba_tz WHERE ID_Z = '{$dealId}'")->Fetch();
 
         return $response;
     }

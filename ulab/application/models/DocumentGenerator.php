@@ -4508,7 +4508,7 @@ class DocumentGenerator extends Model
         $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['dProbe']} ({$protocolInformation['nProbe_reg']})", $FontStyle, $paragraphStyleTableInfo);
 
         $table_information_short->addRow();
-        $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Место отбора и дата отбора*', $FontStyle, $paragraphStyleTableInfo);
+        $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Место отбора и дата отбора' . ($protocolInformation['clientTaken'] ? '*' : ''), $FontStyle, $paragraphStyleTableInfo);
         $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['mestoSboraProbe']}", $FontStyle, $paragraphStyleTableInfo);
 
         if ($protocolInformation['career']) {
