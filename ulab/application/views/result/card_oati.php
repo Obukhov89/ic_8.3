@@ -1019,27 +1019,22 @@
                                 <span class="slider"></span>
                             </label>
                             <?php endif; ?>
-
-                            <!--                            --><?php //if ($this->data['is_adds_certificate']): ?>
-                            <!--                                <label class="switch">-->
-                            <!--                                    <input class="form-check-input attestat-in-protocol" name="protocol[ATTESTAT_IN_PROTOCOL]"-->
-                            <!--                                           type="checkbox" value="1">-->
-                            <!--                                    <span class="slider"></span>-->
-                            <!--                                </label>-->
-                            <!--                            --><?php //else: ?>
-                            <!--                                <span title="К выдачи протокола с аттестатом аккредитации имеет доступ пользователи с ролью 'Админ' и 'Руководитель ИЦ'">-->
-                            <!--                                        <label class="switch checkbox-disabled">-->
-                            <!--                                            <input class="form-check-input attestat-in-protocol" type="checkbox" disabled>-->
-                            <!--                                            <span class="slider"></span>-->
-                            <!--                                        </label>-->
-                            <!--                                    </span>-->
-                            <!--                            --><?php //endif; ?>
                         </div>
                         <div class="col">
                             <div>Не выводить автоматические примечания</div>
                             <label class="switch">
                                 <input class="form-check-input automatic-comments"
                                        name="protocol[automatic_comments]" type="checkbox" value="1">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col">
+                            <div>Определяемые характеристики</div>
+                            <label class="switch">
+                                <input class="form-check-input determined-characteristics"
+                                       name="protocol[determined_characteristics]" type="checkbox" value="1">
                                 <span class="slider"></span>
                             </label>
                         </div>

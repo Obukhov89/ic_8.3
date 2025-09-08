@@ -2926,4 +2926,31 @@ class Request extends Model
 
         return $result;
     }
+
+    public function getActDataByDealID($dealId)
+    {
+        $response = $this->DB->Query("SELECT * FROM ACT_BASE WHERE ID_Z = '{$dealId}'")->Fetch();
+
+        return $response;
+    }
+
+    public function getDeterminedCharacteristicsFromProtocolId($protocolId)
+    {
+        $result = [];
+
+        $response = $this->DB->Query(
+            "
+            SELECT DISTINCT um.name
+            FROM ulab_gost_to_probe ugtp
+            INNER JOIN ulab_methods um ON um.id = ugtp.method_id
+            WHERE ugtp.protocol_id = '{$protocolId}'
+            "
+        );
+
+        while ($row = $response->Fetch()) {
+            $result[] = $row['name'];
+        }
+
+        return $result;
+    }
 }

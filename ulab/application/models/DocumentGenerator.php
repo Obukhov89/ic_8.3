@@ -1882,6 +1882,12 @@ class DocumentGenerator extends Model
             $verifyText = count($verify) > 1 ? 'Исполнители' : 'Исполнитель';
         }
 
+        $getActData = $requestModel->getActDataByDealID($protocol['DEAL_ID']);
+        $clientTaken = (!$getActData['SELECTION_TYPE'] || $getActData['SELECTION_TYPE'] == 0) ? true : false;
+
+        $determinedCharacteristics = $requestModel->getDeterminedCharacteristicsFromProtocolId($protocolID)
+        $determinedCharacteristicsStr = implode(', ', $determinedCharacteristics);
+
         $protocolInformation = [
             'protocol_type' => htmlspecialchars($protocol['PROTOCOL_TYPE']),
             'tz_id' => htmlspecialchars($protocol['ID_TZ']),
@@ -1937,7 +1943,10 @@ class DocumentGenerator extends Model
             'inputInProtocol' => htmlspecialchars($protocol['OUTPUT_IN_PROTOCOL']),
             'dealTypeId' => htmlspecialchars($dealInformation['TYPE_ID']),
             'automatic_comments' => htmlspecialchars($protocol['automatic_comments']),
-            'career' => htmlspecialchars(implode("; ", $resultQuarryArray))
+            'career' => htmlspecialchars(implode("; ", $resultQuarryArray)),
+            'clientTaken' => $clientTaken,
+            'determined_characteristics' => $protocol['determined_characteristics'],
+            'determined_characteristics_list' => $determinedCharacteristicsStr,
         ];
 
         //Таблица оборудования
@@ -4408,7 +4417,7 @@ class DocumentGenerator extends Model
             $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText('Дата поступления проб/образцов (№ регистрации в ИЦ)', array('size' => 10), array('align' => 'both'));
             $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText("{$protocolInformation['dProbe']} ({$protocolInformation['nProbe_reg']})", array('size' => 10), array('align' => 'both'));
             $table_information->addRow($rowHeight);
-            $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText('Место отбора; дата отбора проб/образцов*', array('size' => 10), array('align' => 'both'));
+            $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText('Место отбора; дата отбора проб/образцов' . ($protocolInformation['clientTaken'] ? '*' : ''), array('size' => 10), array('align' => 'both'));
             $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText("{$protocolInformation['mestoSboraProbe']}", array('size' => 10), array('align' => 'both'));
             if ($protocolInformation['career']) {
                 $table_information->addRow($rowHeight);
@@ -4421,6 +4430,11 @@ class DocumentGenerator extends Model
             $table_information->addRow($rowHeight);
             $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText('Объект строительства*', array('size' => 10), array('align' => 'both'));
             $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText("{$protocolInformation['oStroit']}", array('size' => 10), array('align' => 'both'));
+        }
+        if ($protocolInformation['determined_characteristics'] && $protocolInformation['protocol_type'] == '2') {
+            $table_information->addRow($rowHeight);
+            $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText('Определяемые характеристики', array('size' => 10), array('align' => 'both'));
+            $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText("{$protocolInformation['determined_characteristics_list']}", array('size' => 10), array('align' => 'both'));
         }
         if (in_array($protocolInformation['protocol_type'], [3, 4, 5])) {
             if(in_array($protocolInformation['protocol_type'], [3, 5])) {
