@@ -1863,12 +1863,23 @@ class DocumentGenerator extends Model
             ];
         }
 
+        $createProtocolUser = $userModel->getUserById($_SESSION['SESS_AUTH']['USER_ID']);
+        $createProtocolUserArr = [
+                'WorkPos' => $createProtocolUser['work_position'],
+                'Ispolnitel' => $createProtocolUser['short_name'],
+                'IC' => ($createProtocolUser['department'] == 58 ? '' : ' ИЦ')
+        ];
+
+        $createProtocolUserStr .= "{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»__________{$createProtocolUserArr['Ispolnitel']}";
+
         $pressureStart = $labModel->getPressureByDate(date('Y-m-d', strtotime($dateBegin)))[0]['pressure'];
         $pressureEnd = $labModel->getPressureByDate(date('Y-m-d', strtotime($dateEnd)))[0]['pressure'];
 
         $conditionsArray = $labModel->getConditionByProtocol($protocolID);
-
-        $this->pre($conditionsArray, true);
+        //number_format($pressureStart, 1, ',', '')
+        $temperatureProtocol = number_format((($conditionsArray['max_temp'] + $conditionsArray['min_temp']) / 2), 2, ',', '');
+        $humidityProtocol = number_format((($conditionsArray['max_humidity'] + $conditionsArray['min_humidity']) / 2), 2, ',', '');
+        $pressureProtocol = number_format((($pressureStart + $pressureEnd) / 2), 2, ',', '');
 
 //		$this->pre($number_probe);
         $order111 = array("\r\n", "\n", "\r");
@@ -1950,6 +1961,10 @@ class DocumentGenerator extends Model
             'clientTaken' => $clientTaken,
             'determined_characteristics' => $protocol['determined_characteristics'],
             'determined_characteristics_list' => $determinedCharacteristicsStr,
+            'temp' => $temperatureProtocol,
+            'hum' => $humidityProtocol,
+            'press' => $pressureProtocol,
+            'create_protocol' => $createProtocolUserStr,
         ];
 
         //Таблица оборудования
