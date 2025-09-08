@@ -1866,6 +1866,9 @@ class DocumentGenerator extends Model
         $pressureStart = $labModel->getPressureByDate(date('Y-m-d', strtotime($dateBegin)))[0]['pressure'];
         $pressureEnd = $labModel->getPressureByDate(date('Y-m-d', strtotime($dateEnd)))[0]['pressure'];
 
+        $conditionsArray = $labModel->getConditionByProtocol($protocolID);
+
+        $this->pre($conditionsArray, true);
 
 //		$this->pre($number_probe);
         $order111 = array("\r\n", "\n", "\r");
