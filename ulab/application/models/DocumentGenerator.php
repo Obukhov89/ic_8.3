@@ -4532,7 +4532,7 @@ class DocumentGenerator extends Model
         $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['d1Ispit']}{$protocolInformation['d2Ispit']}", $FontStyle, $paragraphStyleTableInfo);
 
         $table_information_short->addRow();
-        $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Место испытаний', $FontStyle, $paragraphStyleTableInfo);
+        $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Адрес места осуществления деятельности', $FontStyle, $paragraphStyleTableInfo);
         $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("ИЦ ООО \"УралНИИстром\", 454047, РОССИЯ, Челябинская обл, г.о. Челябинский, вн. р-н Металлургический, г. Челябинск, ул. Сталеваров, д 5, строение 5", $FontStyle, $paragraphStyleTableInfo);
 
         $table_information_short->addRow();
