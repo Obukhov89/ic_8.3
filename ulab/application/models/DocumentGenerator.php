@@ -1885,7 +1885,7 @@ class DocumentGenerator extends Model
         $getActData = $requestModel->getActDataByDealID($protocol['DEAL_ID']);
         $clientTaken = (!$getActData['SELECTION_TYPE'] || $getActData['SELECTION_TYPE'] == 0) ? true : false;
 
-        $determinedCharacteristics = $requestModel->getDeterminedCharacteristicsFromProtocolId($protocolID)
+        $determinedCharacteristics = $requestModel->getDeterminedCharacteristicsFromProtocolId($protocolID);
         $determinedCharacteristicsStr = implode(', ', $determinedCharacteristics);
 
         $protocolInformation = [
