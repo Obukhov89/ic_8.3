@@ -3727,7 +3727,7 @@ class DocumentGenerator extends Model
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normdoc'], $FontStyle, $paragraphStyle);
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['SpecificationTU'], $FontStyle, $paragraphStyle);
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normval'], $FontStyle, $paragraphStyle);
+                    $table_result->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $tableRes['Normval']), $FontStyle, $paragraphStyle);
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normdocmet'], $FontStyle, $paragraphStyle);
                     $tableRes['SingleValues'] = preg_replace('/\s+/u', '', $tableRes['SingleValues']);
                     $tableRes['SingleValues'] = trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>", "<w:br/>"], "\n<w:br/>",$tableRes['SingleValues']));
@@ -3829,7 +3829,7 @@ class DocumentGenerator extends Model
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normdoc'], $FontStyle, $paragraphStyle);
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['SpecificationTU'], $FontStyle, $paragraphStyle);
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normval'], $FontStyle, $paragraphStyle);
+                    $table_result->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $tableRes['Normval']), $FontStyle, $paragraphStyle);
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normdocmet'], $FontStyle, $paragraphStyle);
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['SingleValues'] ?? '-', $FontStyle, $paragraphStyle);
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Values'] . $additionalTopIndex, $FontStyle, $paragraphStyle);
@@ -3942,7 +3942,7 @@ class DocumentGenerator extends Model
 //					if ($results['no_compliance'] == 0) {
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normdoc'], $FontStyle, $paragraphStyle);
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['SpecificationTU'], $FontStyle, $paragraphStyle);
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normval'], $FontStyle, $paragraphStyle);
+                    $table_result->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $tableRes['Normval']), $FontStyle, $paragraphStyle);
 //					}
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normdocmet'], $FontStyle, $paragraphStyle);
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Values'] . $additionalTopIndex, $FontStyle, $paragraphStyle);
