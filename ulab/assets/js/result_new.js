@@ -1158,6 +1158,7 @@ $(function ($) {
                     protocolInformation.find('.additional-information').val(data['protocol']['DOP_INFO']);
                     protocolInformation.find('.protocol-outside-lis').prop('checked', +data['protocol']['PROTOCOL_OUTSIDE_LIS']);
                     protocolInformation.find('.automatic-comments').prop('checked', +data['protocol']['automatic_comments']);
+                    protocolInformation.find('.determined-characteristics').prop('checked', +data['protocol']['determined_characteristics']);
                     attestatInProtocol.prop('checked', +data['protocol']['ATTESTAT_IN_PROTOCOL']);
                 }
 
