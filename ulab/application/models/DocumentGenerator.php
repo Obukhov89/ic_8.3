@@ -1870,7 +1870,13 @@ class DocumentGenerator extends Model
                 'IC' => ($createProtocolUser['department'] == 58 ? '' : ' ИЦ')
         ];
 
-        $createProtocolUserStr .= "{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»__________{$createProtocolUserArr['Ispolnitel']}";
+        $createProtocolUserStr = "";
+
+        if ($protocolInformation['protocol_type'] == 1  || $protocolInformation['protocol_type'] == 33) {
+            $createProtocolUserStr = "{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром» {$createProtocolUserArr['Ispolnitel']}";
+        }else {
+            $createProtocolUserStr = "{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»__________{$createProtocolUserArr['Ispolnitel']}";
+        }
 
         $pressureStart = $labModel->getPressureByDate(date('Y-m-d', strtotime($dateBegin)))[0]['pressure'];
         $pressureEnd = $labModel->getPressureByDate(date('Y-m-d', strtotime($dateEnd)))[0]['pressure'];
