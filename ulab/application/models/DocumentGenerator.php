@@ -4500,6 +4500,10 @@ class DocumentGenerator extends Model
         $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText($protocolInformation['nZakazchik'], $FontStyle, $paragraphStyleTableInfo);
 
         $table_information_short->addRow();
+        $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Адрес Заказчика юридический/фактический*', $FontStyle, $paragraphStyleTableInfo);
+        $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText($protocolInformation['aZakazchik'], $FontStyle, $paragraphStyleTableInfo);
+
+        $table_information_short->addRow();
         $table_information_short->addCell(4540, array('valign' => 'center'))->addText('ИНН/ОГРН', $FontStyle, $paragraphStyleTableInfo);
         $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['innZakazchik']}/{$protocolInformation['ogrnZakazchik']}", $FontStyle, $paragraphStyleTableInfo);
 
