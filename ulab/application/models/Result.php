@@ -3199,6 +3199,7 @@ class Result extends Model
         $data['OUTPUT_IN_PROTOCOL'] = $data['OUTPUT_IN_PROTOCOL'] ?? 0;
         $data['PROTOCOL_OUTSIDE_LIS'] = $data['PROTOCOL_OUTSIDE_LIS'] ?? 0;
         $data['automatic_comments'] = $data['automatic_comments'] ?? 0;
+        $data['determined_characteristics'] = $data['determined_characteristics'] ?? 0;
         $attestatInProtocol = $data['ATTESTAT_IN_PROTOCOL'] ?? 0;
 
         // Протокол с аттестатом акредитации если протокол соответствует диапазону(условиям) аттестации
