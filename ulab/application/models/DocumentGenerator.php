@@ -1863,7 +1863,7 @@ class DocumentGenerator extends Model
             ];
         }
 
-        $createProtocolUser = $userModel->getUserById($_SESSION['SESS_AUTH']['USER_ID']);
+        $createProtocolUser = $userModel->getUserShortById($_SESSION['SESS_AUTH']['USER_ID']);
         $createProtocolUserArr = [
                 'WorkPos' => $createProtocolUser['work_position'],
                 'Ispolnitel' => $createProtocolUser['short_name'],
