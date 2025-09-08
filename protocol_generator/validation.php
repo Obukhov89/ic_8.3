@@ -183,6 +183,7 @@ $document->setValues([
 	'GOST_YEAR' => $res_gost['year'] ? "-".$res_gost['year'] : '',
 	'GOST_NAME' => $res_gost['description'],
 	'GOST_PUNKT' => $res_gost['clause'],
+    'OPR_HAR' => $res_gost['name'] ? $res_gost['name'] : '--',
 	'Lab' => $lab,
 	'Assigned' => $shortName,
 	'GOST_OBJECT' => $res_gost['materials'],
