@@ -1872,7 +1872,7 @@ class DocumentGenerator extends Model
 
         $createProtocolUserStr = "";
 
-        if ($protocol['protocol_type'] == 1  || $protocol['protocol_type'] == 33) {
+        if ($protocol['PROTOCOL_TYPE'] == 1  || $protocol['PROTOCOL_TYPE'] == 33) {
             $createProtocolUserStr = "{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром» {$createProtocolUserArr['Ispolnitel']}";
         }else {
             $createProtocolUserStr = "{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»__________{$createProtocolUserArr['Ispolnitel']}";
