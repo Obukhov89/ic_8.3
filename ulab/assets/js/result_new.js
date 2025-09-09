@@ -1028,6 +1028,7 @@ $(function ($) {
 
         // Сбрасываем значения формы
         protocolInformation.find('.verify').html('');
+        protocolInformation.find('.user-create-protocol').html('');
         protocolInformation.find('.equipment-used').html('');
         protocolInformation.find('.equipment').html('');
         protocolInformation.find('#equipmentIds').val('');
@@ -1092,6 +1093,7 @@ $(function ($) {
                     let protocolTemplate = data['protocol']['id_template'] ? data['protocol']['id_template'] : 0;
                     protocolInformation.find('.protocol-template').val(protocolTemplate);
                     protocolInformation.find('.verify').val(data['protocol']['verify']);
+                    protocolInformation.find('.user-create-protocol').val(data['protocol']['user_create_protocol']);
                     protocolInformation.find('.no-evaluate').prop('checked', +data['protocol']['NO_COMPLIANCE']);
 
                     //Информация об испытаниях

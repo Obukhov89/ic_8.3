@@ -831,6 +831,12 @@
                             <select class="form-select verify w-100 select2" name="protocol[VERIFY][]" multiple="multiple"></select>
                         </div>
                     </div>
+                    <div class="form-group row">
+                        <div class="col">
+                            <label for="user-create-protocol">Подпись в протоколе</label>
+                            <select class="form-select user-create-protocol w-100 select2" name="protocol[user_create_protocol]"></select>
+                        </div>
+                    </div>
                     <div class="form-group row mb-0">
                         <div class="col">
                             <div class="d-flex align-items-center">
