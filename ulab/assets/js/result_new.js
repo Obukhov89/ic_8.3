@@ -1065,6 +1065,12 @@ $(function ($) {
                         verify.append(`<option value="${value['user_id']}">${value['user_name']}</option>`);
                     });
 
+                    let userCreateProtocol = protocolInformation.find('.user-create-protocol')
+
+                    $.each(data['create_users'], function(key, value) {
+                        userCreateProtocol.append(`<option value="${value['ID']}">${value['user_name']}</option>`);
+                    });
+
                     $.each(data['protocol_equipment'], function(key, value) {
                         equipmentUsed.append(
                             `<option value="${value['b_o_id']}" class="${value['bg_color']}">

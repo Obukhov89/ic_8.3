@@ -48,10 +48,14 @@ class User extends Model
         $result = [];
 
         while ($row = $users->Fetch()) {
+            $name = trim($row['NAME']);
+            $lastName = trim($row['LAST_NAME']);
+
             $row['WORK_DEPARTMENT'] = trim($row['WORK_DEPARTMENT']);
             $row['WORK_POSITION'] = mb_strtoupper(mb_substr($row['WORK_POSITION'], 0, 1)) . mb_substr($row['WORK_POSITION'], 1);
             $row['NAME'] = trim($row['NAME']);
             $row['LAST_NAME'] = trim($row['LAST_NAME']);
+            $row['user_name'] = "{$name} {$lastName}";
 
             $result[] = $row;
         }

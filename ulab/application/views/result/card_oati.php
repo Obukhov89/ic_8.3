@@ -833,7 +833,7 @@
                     </div>
                     <div class="form-group row">
                         <div class="col">
-                            <label for="user-create-protocol">Подпись в протоколе</label>
+                            <label for="user-create-protocol">Протокол оформил</label>
                             <select class="form-select user-create-protocol w-100 select2" name="protocol[user_create_protocol]"></select>
                         </div>
                     </div>
