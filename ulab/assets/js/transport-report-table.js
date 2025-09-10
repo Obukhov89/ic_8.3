@@ -75,6 +75,9 @@ $(function ($) {
                                     <i class="fa-solid fa-pen"></i>
                                 </button>
                                 <button data-js-delete="${item.id}" class="btn"><i class="fa-solid fa-trash-can"></i></button>
+                                <button data-js-copy="${item.id}" class="btn">
+                                    <i class="fa-regular fa-copy icon-fix"></i>
+                                </button>
                            </div>`
                 }
             },
