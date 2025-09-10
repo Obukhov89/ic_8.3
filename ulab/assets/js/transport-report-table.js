@@ -451,7 +451,7 @@ $(function ($) {
     $("#copy-entry-modal-btn").click(function (e) {
         $.ajax({
             url: '/ulab/transport/copyAjax/',
-            data: $("#copy-entry-modal-btn").serialize(),
+            data: $("#copy-entry-modal-form").serialize(),
             method: 'POST',
             dataType: 'json',
             success: function (data) {
