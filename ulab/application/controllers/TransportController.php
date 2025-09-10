@@ -92,6 +92,24 @@ class TransportController extends Controller
         echo json_encode("Не удалось удалить");
     }
 
+    public function copyAjax()
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        $transport = $this->model('Transport');
+
+        if (!empty($_POST["id_copy_transport"])) {
+            $transport->copyTransport($_POST['id_copy_transport'], $_POST['copy_transport']);
+
+            echo json_encode("Успешно скопировано");
+            return;
+        }
+
+        echo json_encode("Не удалось скопировать");
+    }
+
     public function getListProcessingAjax()
     {
         global $APPLICATION;

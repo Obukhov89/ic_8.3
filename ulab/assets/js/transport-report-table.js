@@ -351,6 +351,19 @@ $(function ($) {
         $("#delete_transport").val(id)
     })
 
+    $("body").on('click', '[data-js-copy]', function () {
+        $.magnificPopup.open({
+            items: {
+                src: '#copy-entry-modal-form',
+                type: 'inline'
+            },
+            fixedContentPos: false
+        });
+
+        let id = $(this).attr("data-js-copy")
+        $("#id_copy_transport").val(id)
+    })
+
     $("body").on('click', '[data-js-delete-check]', function () {
         $.magnificPopup.open({
             items: {
@@ -403,6 +416,42 @@ $(function ($) {
         $.ajax({
             url: '/ulab/transport/deleteAjax/',
             data: $("#delete-entry-modal-form").serialize(),
+            method: 'POST',
+            dataType: 'json',
+            success: function (data) {
+                console.log(data)
+                if (data) {
+                    tableJournal.ajax.reload()
+                    $('.mfp-close').click();
+                }
+
+            },
+            error: function (jqXHR, exception) {
+                let msg = '';
+                if (jqXHR.status === 0) {
+                    msg = 'Not connect.\n Verify Network.';
+                } else if (jqXHR.status === 404) {
+                    msg = 'Requested page not found. [404]';
+                } else if (jqXHR.status === 500) {
+                    msg = 'Internal Server Error [500].';
+                } else if (exception === 'parsererror') {
+                    msg = 'Requested JSON parse failed.';
+                } else if (exception === 'timeout') {
+                    msg = 'Time out error.';
+                } else if (exception === 'abort') {
+                    msg = 'Ajax request aborted.';
+                } else {
+                    msg = 'Uncaught Error.\n' + jqXHR.responseText;
+                }
+                console.error(msg)
+            }
+        })
+    })
+
+    $("#copy-entry-modal-btn").click(function (e) {
+        $.ajax({
+            url: '/ulab/transport/copyAjax/',
+            data: $("#copy-entry-modal-btn").serialize(),
             method: 'POST',
             dataType: 'json',
             success: function (data) {

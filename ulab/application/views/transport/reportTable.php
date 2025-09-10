@@ -382,6 +382,19 @@
     >Удалить</button>
 </form>
 
+<form id="copy-entry-modal-form" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative">
+    <h3>
+        Скопировать поезду?
+    </h3>
+    <input type="hidden" id="id_copy_transport" name="id_copy_transport" class="form-control d-none" aria-describedby="id_copy_transport">
+    <input type="number" id="copy_transport" name="copy_transport" class="form-control" aria-describedby="copy_transport">
+    <button type="button"
+            class="btn btn-primary"
+            name="stage"
+            id="copy-entry-modal-btn"
+    >Скопировать</button>
+</form>
+
 <form id="delete-check-modal-form" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative">
     <h3>
         Удалить чек?

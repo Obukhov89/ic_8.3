@@ -691,5 +691,21 @@ class Transport extends Model {
         return $this->DB->Update("transport_report", $data, "WHERE id = {$id}");
     }
 
+    public function copyTransport($transportId, $copyAmount)
+    {
+        $response = $this->DB->Query("SELECT * FROM transport_report_row WHERE id = '{$transportId}'")->Fetch();
+
+        for($i = 0; $i < $copyAmount; $i++) {
+            $this->DB->Query(
+                "
+                INSERT INTO transport_report_row(report_id, date, time_start, time_end, km, gsm, price, place, company
+                , purpose, project_id, del) 
+                VALUES('{$response['report_id']}', '{$response['date']}', '{$response['time_start']}', '{$response['time_end']}'
+                , '{$response['km']}', '{$response['gsm']}', '{$response['price']}', '{$response['place']}', '{$response['company']}'
+                , '{$response['purpose']}', '{$response['project_id']}', '{$response['del']}')
+                "
+            );
+        }
+    }
 
 }
