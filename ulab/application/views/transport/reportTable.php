@@ -370,11 +370,11 @@
 </form>
 
 <form id="delete-entry-modal-form" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative">
-    <h3 class="mb-2">
+    <h3>
         Удалить поездку?
     </h3>
     <input type="number" id="delete_transport" name="delete_transport" class="form-control d-none" aria-describedby="delete_transport">
-    <input type="text" id="table" value="transport_report_row" name="table" class="form-control d-none mb-2" aria-describedby="table">
+    <input type="text" id="table" value="transport_report_row" name="table" class="form-control d-none" aria-describedby="table">
     <button type="button"
             class="btn btn-danger"
             name="stage"
@@ -383,11 +383,11 @@
 </form>
 
 <form id="copy-entry-modal-form" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative">
-    <h3>
+    <h3 class="mb-2">
         Скопировать поезду?
     </h3>
     <input type="hidden" id="id_copy_transport" name="id_copy_transport" class="form-control d-none" aria-describedby="id_copy_transport">
-    <input type="number" id="copy_transport" name="copy_transport" class="form-control" aria-describedby="copy_transport">
+    <input type="number" id="copy_transport" name="copy_transport" class="form-control mb-2" aria-describedby="copy_transport">
     <button type="button"
             class="btn btn-primary"
             name="stage"
