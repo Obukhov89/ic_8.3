@@ -243,6 +243,10 @@ class TechCondition extends Model
                 if ( isset($filter['search']['unit_rus']) ) {
                     $where .= "d.unit_rus LIKE '%{$filter['search']['unit_rus']}%' AND ";
                 }
+                // Актуальность
+                if ( isset($filter['search']['is_actual']) ) {
+                    $where .= "tu.is_actual = '{$filter['search']['is_actual']}' AND ";
+                }
             }
             // везде
             if (isset($filter['search']['everywhere'])) {

@@ -22,7 +22,13 @@
         <th scope="col" class="text-nowrap">Единица измерения</th>
     </tr>
     <tr class="header-search">
-        <th scope="col"></th>
+        <th scope="col">
+            <select class="form-control search">
+                <option value="">Все</option>
+                <option value="0">Не актуальные</option>
+                <option value="1">Актуальные</option>
+            </select>
+        </th>
         <th scope="col">
             <input type="text" class="form-control search">
         </th>
