@@ -1908,6 +1908,12 @@ class DocumentGenerator extends Model
         $determinedCharacteristics = $requestModel->getDeterminedCharacteristicsFromProtocolId($protocolID);
         $determinedCharacteristicsStr = implode(', ', $determinedCharacteristics);
 
+        $currentDescRes = $protocol['DESCRIPTION'];
+
+        if($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
+            $currentDescRes = str_replace("\n", "<w:br>", $protocol['DESCRIPTION']);
+        }
+
         $protocolInformation = [
             'protocol_type' => htmlspecialchars($protocol['PROTOCOL_TYPE']),
             'tz_id' => htmlspecialchars($protocol['ID_TZ']),
@@ -1952,7 +1958,7 @@ class DocumentGenerator extends Model
 //			'dopInfo' => trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>'. "\n", htmlspecialchars($protocol['DOP_INFO']))),
             'dopInfo' => trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>' . "\n", html_entity_decode($protocol['DOP_INFO']))),
 //			'dopInfo' => trim(html_entity_decode(str_replace(["\r\n", "\n", "\r"], "'&#182;'", $protocol['DOP_INFO']))),
-            'Description' => htmlspecialchars(trim(html_entity_decode($protocol['DESCRIPTION']))),
+            'Description' => htmlspecialchars(trim(html_entity_decode($currentDescRes))),
             'metodOtbor' => '',
             'ISP' => htmlspecialchars($verifyText),
             'Point' => '',
