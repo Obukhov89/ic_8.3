@@ -2505,7 +2505,7 @@ class Result extends Model
             $result[$i]['time'] = "{$hoursAll} ч. {$minutes} мин. {$seconds} сек.";
 
             if (!$result[$i]['cipher']) {
-                $result[$i]['time'] = '-';
+                $result[$i]['cipher'] = '-';
             }
 
             $i++;
