@@ -2439,6 +2439,10 @@ class Result extends Model
 
         $arrUst = [];
         while ($row = $data->Fetch()) {
+            if (!$row['cipher']) {
+                $row['cipher'] = '-';
+            }
+
             $arrUst[$row['id_ugtp']][] = $row;
         }
 
