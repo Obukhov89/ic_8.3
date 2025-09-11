@@ -2508,6 +2508,18 @@ class Result extends Model
                 $result[$i]['cipher'] = '-';
             }
 
+            if (!$result[$i]['date_start']) {
+                $result[$i]['date_start'] = '-';
+            }
+
+            if (!$result[$i]['deal_id']) {
+                $result[$i]['deal_id'] = '-';
+            }
+
+            if (!$result[$i]['short_name']) {
+                $result[$i]['short_name'] = '-';
+            }
+
             $i++;
         }
 
