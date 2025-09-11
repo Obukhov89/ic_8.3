@@ -2439,10 +2439,6 @@ class Result extends Model
 
         $arrUst = [];
         while ($row = $data->Fetch()) {
-            if (!$row['cipher']) {
-                $row['cipher'] = '-';
-            }
-
             $arrUst[$row['id_ugtp']][] = $row;
         }
 
@@ -2462,9 +2458,9 @@ class Result extends Model
                 $shortName = StringHelper::shortName($name);
                 $result[$i]['short_name'] = "{$shortName}. {$lastName}";
 
-                $result[$i]['TITLE'] = $ust[0]['TITLE'] ?? '';
-                $result[$i]['cipher'] = $ust[0]['cipher'] ?? '';
-                $result[$i]['deal_id'] = $ust[0]['deal_id'] ?? '';
+                $result[$i]['TITLE'] = $ust[0]['TITLE'] ? $ust[0]['TITLE'] : '';
+                $result[$i]['cipher'] = $ust[0]['cipher'] ? $ust[0]['cipher'] : '';
+                $result[$i]['deal_id'] = $ust[0]['deal_id'] ? $ust[0]['deal_id'] : '';
             }
 
             // Получаем дату окончания испытаний
