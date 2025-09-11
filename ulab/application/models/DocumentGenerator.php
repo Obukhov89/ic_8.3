@@ -1958,7 +1958,7 @@ class DocumentGenerator extends Model
 //			'dopInfo' => trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>'. "\n", htmlspecialchars($protocol['DOP_INFO']))),
             'dopInfo' => trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>' . "\n", html_entity_decode($protocol['DOP_INFO']))),
 //			'dopInfo' => trim(html_entity_decode(str_replace(["\r\n", "\n", "\r"], "'&#182;'", $protocol['DOP_INFO']))),
-            'Description' => trim(html_entity_decode($currentDescRes)),
+            'Description' => trim(html_entity_decode(htmlspecialchars($currentDescRes))),
             'metodOtbor' => '',
             'ISP' => htmlspecialchars($verifyText),
             'Point' => '',
