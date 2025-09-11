@@ -2458,9 +2458,9 @@ class Result extends Model
                 $shortName = StringHelper::shortName($name);
                 $result[$i]['short_name'] = "{$shortName}. {$lastName}";
 
-                $result[$i]['TITLE'] = $ust[0]['TITLE'] ? $ust[0]['TITLE'] : '';
-                $result[$i]['cipher'] = $ust[0]['cipher'] ? $ust[0]['cipher'] : '';
-                $result[$i]['deal_id'] = $ust[0]['deal_id'] ? $ust[0]['deal_id'] : '';
+                $result[$i]['TITLE'] = $ust[0]['TITLE'] ?? '';
+                $result[$i]['cipher'] = $ust[0]['cipher'] ?? '';
+                $result[$i]['deal_id'] = $ust[0]['deal_id'] ?? '';
             }
 
             // Получаем дату окончания испытаний
@@ -2503,6 +2503,10 @@ class Result extends Model
             $seconds = floor(($diff - $years * $timeYears - $months * $timeMonths - $days * $timeDays - $hours * $timeHours - $minutes * $timeMinutes));
 
             $result[$i]['time'] = "{$hoursAll} ч. {$minutes} мин. {$seconds} сек.";
+
+            if (!$result[$i]['cipher']) {
+                $result[$i]['time'] = '-';
+            }
 
             $i++;
         }
