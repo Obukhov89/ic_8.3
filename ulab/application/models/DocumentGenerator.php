@@ -1909,7 +1909,7 @@ class DocumentGenerator extends Model
         $determinedCharacteristicsStr = implode(', ', $determinedCharacteristics);
 
         if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
-            $protocol['DESCRIPTION'] = str_replace("\n", '<w:br/>', htmlspecialchars($protocol['DESCRIPTION']));
+            $protocol['DESCRIPTION'] = str_replace("\n", "\n", htmlspecialchars($protocol['DESCRIPTION']));
         }
 
         $protocolInformation = [
@@ -1956,7 +1956,7 @@ class DocumentGenerator extends Model
 //			'dopInfo' => trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>'. "\n", htmlspecialchars($protocol['DOP_INFO']))),
             'dopInfo' => trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>' . "\n", html_entity_decode($protocol['DOP_INFO']))),
 //			'dopInfo' => trim(html_entity_decode(str_replace(["\r\n", "\n", "\r"], "'&#182;'", $protocol['DOP_INFO']))),
-            'Description' => trim(html_entity_decode($protocol['DESCRIPTION'])),
+            'Description' => htmlspecialchars(trim(html_entity_decode($protocol['DESCRIPTION']))),
             'metodOtbor' => '',
             'ISP' => htmlspecialchars($verifyText),
             'Point' => '',
