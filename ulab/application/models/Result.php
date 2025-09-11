@@ -2520,6 +2520,10 @@ class Result extends Model
                 $result[$i]['short_name'] = '-';
             }
 
+            if (!$result[$i]['TITLE']) {
+                $result[$i]['TITLE'] = '-';
+            }
+
             $i++;
         }
 
