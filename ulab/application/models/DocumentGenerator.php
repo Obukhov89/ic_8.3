@@ -1915,7 +1915,7 @@ class DocumentGenerator extends Model
         $protocolDesc = htmlspecialchars(trim(html_entity_decode($protocol['DESCRIPTION'])));
 
         if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
-            $pdArray = explode("\n", $protocol['DESCRIPTION']);
+            $pdArray = explode("\n", $protocolDesc);
 
             $protocolDesc = '';
 
