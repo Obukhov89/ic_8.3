@@ -1912,6 +1912,12 @@ class DocumentGenerator extends Model
 //            $protocol['DESCRIPTION'] = str_replace("\n", '<w:br/>', htmlspecialchars($protocol['DESCRIPTION']));
 //        }
 
+        $protocolDesc = htmlspecialchars(trim(html_entity_decode($protocol['DESCRIPTION'])));
+
+        if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
+            $protocolDesc = trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], PHP_EOL, htmlspecialchars($protocol['DESCRIPTION'])));
+        }
+
         $protocolInformation = [
             'protocol_type' => htmlspecialchars($protocol['PROTOCOL_TYPE']),
             'tz_id' => htmlspecialchars($protocol['ID_TZ']),
