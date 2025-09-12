@@ -1918,6 +1918,8 @@ class DocumentGenerator extends Model
             $protocol['DESCRIPTION'] = str_replace("\n\n", "\n", $protocol['DESCRIPTION']);
 
             $protocolDesc = str_replace(["\r\n", "\n", "\r"], '<w:br/>' . "\n", $protocol['DESCRIPTION']);
+
+            $this->pre($protocolDesc);
         }
 
         $protocolInformation = [
