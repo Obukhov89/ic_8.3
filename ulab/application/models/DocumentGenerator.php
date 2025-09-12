@@ -1920,7 +1920,7 @@ class DocumentGenerator extends Model
             $protocolDesc = '';
 
             foreach ($pdArray as $value) {
-                $protocolDesc .= $value . "\n";
+                $protocolDesc .= $value . '<w:br/>' . "\n";
             }
         }
 
