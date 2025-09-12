@@ -1922,8 +1922,6 @@ class DocumentGenerator extends Model
             foreach ($pdArray as $value) {
                 $protocolDesc .= $value . '<w:br/>';
             }
-
-            $this->pre($protocolDesc);
         }
 
         $protocolInformation = [
