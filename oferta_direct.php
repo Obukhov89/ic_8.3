@@ -2914,8 +2914,7 @@ letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'> по
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
 -.2pt'>Заказчик в течение 5 (пяти) рабочих дней со дня получения УПД
 и результата оказания услуг (выполнения работ) обязан подписать УПД и направить Исполнителю либо
-предоставить мотивированный отказ от подписания акта об оказании услуг
-(выполнении работ) </span><span style='font-size:12.5pt;letter-spacing:-.1pt;
+предоставить мотивированный отказ от подписания </span><span style='font-size:12.5pt;letter-spacing:-.1pt;
 mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>на бумажном носителе (почта
 России, </span><span style='font-size:12.5pt;letter-spacing:-.1pt'>курьерская <span
                 style='mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>доставка и т.д.)
@@ -2956,7 +2955,7 @@ letter-spacing:-.2pt'> (сканированный документ)</span><span
     <p class=MsoListParagraph style='margin-left:35.45pt;text-align:justify'><span
             style='font-size:12.5pt'>- иному лицу, при наличии надлежаще оформленной
 доверенности, подтверждающей полномочия данного лица на право получения
-вышеуказанных документов.<o:p></o:p></span></p>
+вышеуказанных документов;<o:p></o:p></span></p>
 
     <p class=MsoListParagraph style='margin-left:35.45pt;text-align:justify'><span
                 style='font-size:12.5pt'>- почтой России заказным письмом, курьерской службой доставки корреспонденции.<o:p></o:p></span></p>
