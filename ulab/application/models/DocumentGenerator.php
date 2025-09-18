@@ -3597,7 +3597,7 @@ class DocumentGenerator extends Model
                 $table_sred->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan10 : $cellColSpan9)
 //				->addText(trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>'. "\n", htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
 //				->addText(trim(str_replace(["\r\n", "\n", "\r", '<w:br/><w:br/>'], '<w:br/>', htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
-                    ->addText("Примечание:\n<w:br/>" .
+                    ->addText("" .
                         trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
             }
         }
@@ -3672,7 +3672,7 @@ class DocumentGenerator extends Model
                 $table_sred->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan10 : $cellColSpan9)
 //				->addText(trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>'. "\n", htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
 //				->addText(trim(str_replace(["\r\n", "\n", "\r", '<w:br/><w:br/>'], '<w:br/>', htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
-                    ->addText("Примечание:\n<w:br/>" .
+                    ->addText("" .
                         trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
             }
         }
@@ -3772,12 +3772,12 @@ class DocumentGenerator extends Model
                 if (!empty($protocolInformation['dopInfo1'])) {
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                        ->addText("Примечание:\n<w:br/>" .
+                        ->addText("" .
                             trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, array('size' => 10));
                 }else if($indexesString){
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                        ->addText("Примечание:\n<w:br/>" . substr($indexesString, 8), array('size' => 10));
+                        ->addText("" . substr($indexesString, 8), array('size' => 10));
                 }
             }
             else if (!empty($tableData['sred'])) { // Сокращённый протокол с единичными значениями
@@ -3871,12 +3871,12 @@ class DocumentGenerator extends Model
                 if (!empty($protocolInformation['dopInfo1'])) {
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                        ->addText("Примечание:\n<w:br/>" .
+                        ->addText("" .
                             trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, array('size' => 10));
                 }else if($indexesString){
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                        ->addText("Примечание:\n<w:br/>" . substr($indexesString, 8), array('size' => 10));
+                        ->addText("" . substr($indexesString, 8), array('size' => 10));
                 }
 
             } else { // Сокращённый протокол без единичных значений
@@ -3984,12 +3984,12 @@ class DocumentGenerator extends Model
                 if (!empty($protocolInformation['dopInfo1'])) {
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                        ->addText("Примечание:\n<w:br/>" .
+                        ->addText("" .
                             trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, array('size' => 10));
                 }else if($indexesString){
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                        ->addText("Примечание:\n<w:br/>" . substr($indexesString, 8), array('size' => 10));
+                        ->addText("" . substr($indexesString, 8), array('size' => 10));
                 }
 //			}
             }
@@ -4064,7 +4064,7 @@ class DocumentGenerator extends Model
                 $table_result->addRow();
                 $gridSpan = $results['no_compliance'] != 1 ? $countMethods + 2 : $countMethods + 2;
                 $table_result->addCell(null, array('gridSpan' => $gridSpan))
-                    ->addText('Примечание:<w:br/>' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
+                    ->addText('' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
             }
 
         } else { // Не сокращённый и без единичных значений протокол
@@ -4194,12 +4194,12 @@ class DocumentGenerator extends Model
             if (!empty($protocolInformation['dopInfo1'])) {
                 $table_result->addRow();
                 $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                    ->addText("Примечание:\n<w:br/>" .
+                    ->addText("" .
                         trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, array('size' => 10));
             }else if($indexesString){
                 $table_result->addRow();
                 $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                    ->addText("Примечание:\n<w:br/>" .
+                    ->addText("" .
                         substr($indexesString, 8), array('size' => 10));
             }
 
