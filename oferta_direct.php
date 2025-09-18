@@ -2685,7 +2685,7 @@ mso-bidi-font-style:italic'>В случае если отбор проб (обр
             style='font-size:12.5pt;letter-spacing:-.2pt'>В случае, если Заказчик не предоставил
 пробы (образцы) для испытаний в течение 60 дней с даты подписания Техническим заданием, </span><span style='font-size:
 12.5pt;letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Техническое
-задание автоматически считается аннулированным.</span><span style='font-size:
+задание автоматически считается аннулированной.</span><span style='font-size:
 12.5pt;letter-spacing:-.2pt'><o:p></o:p></span></p>
 
     <p class=Standard style='margin-top:0cm;margin-right:-.5pt;margin-bottom:0cm;
