@@ -2834,11 +2834,10 @@ margin-bottom:.0001pt;text-indent:-18.0pt;mso-list:l19 level1 lfo22'><![if !supp
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
 -.2pt'>Оплата </span><span style='font-size:12.5pt;letter-spacing:-.1pt;
 mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>услуг (работ)</span><span
-            style='font-size:12.5pt;letter-spacing:-.2pt'> производится на основании выставленного
+            style='font-size:12.5pt;letter-spacing:-.2pt'> производится Заказчиком на основании выставленного
 счета, в течение 5 (пяти) банковских дней с момента выставления счета </span><span
             style='font-size:12.5pt;letter-spacing:-.1pt;mso-bidi-font-weight:bold;
-mso-bidi-font-style:italic'>Исполнителем, <b>в виде 100% предоплаты стоимости, указанной
-в счете.</b></span><span style='font-size:12.5pt;letter-spacing:-.2pt'><o:p></o:p></span></p>
+mso-bidi-font-style:italic'>Исполнителем, <b>в виде 100% предоплаты, в т.ч. НДС 5% согласно Федеральному закону от 12.07.2024 № 176-ФЗ.  Если у Исполнителя по законодательству Российской Федерации изменяется ставка НДС в течение действия Договора, стоимость услуг (работ) по соответствующей Техническим заданием, оплата по которой еще не была произведена Заказчиком, увеличивается на разницу между 5% НДС и законодательно принятой ставкой НДС.</b></span><span style='font-size:12.5pt;letter-spacing:-.2pt'><o:p></o:p></span></p>
 
     <p class=MsoListParagraph style='margin-left:0cm;text-align:justify;text-indent:
 35.45pt'><span style='font-size:12.5pt;letter-spacing:-.2pt'>НДС не предусмотрен
