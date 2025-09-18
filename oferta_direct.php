@@ -2555,7 +2555,7 @@ mso-list:l16 level2 lfo23'><![if !supportLists]><span style='font-size:12.5pt;
 letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
                 style='mso-list:Ignore'>1.3.<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
--.1pt'>1.3.	Техническое задание вступает в силу с момента подписания и
+-.1pt'>Техническое задание вступает в силу с момента подписания и
             действует до полного выполнения Исполнителем своих обязательств,
             указанных в соответствующей Техническим заданием.
             Техническое задание подписывают уполномоченные лица
@@ -2578,7 +2578,7 @@ mso-list:l16 level2 lfo23'><![if !supportLists]><span style='font-size:12.5pt;
 letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
                 style='mso-list:Ignore'>1.5.<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
--.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>1.5.	Результатом оказания услуг (выполнения работ) является протокол
+-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Результатом оказания услуг (выполнения работ) является протокол
             испытаний, оформленный в соответствии с требованиями действующего законодательства Российской Федерации.
             Допускаются иные формы результатов оказания услуг по согласованию с Заказчиком,
             что указывается Сторонами в Техническом задании<o:p></o:p></span></p>
@@ -2603,7 +2603,7 @@ mso-list:l19 level3 lfo22'><![if !supportLists]><span style='font-size:12.5pt;
 letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
                 style='mso-list:Ignore'>2.1.1<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
--.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>2.1.1	Провести лабораторные испытания, исследования материалов,
+-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Провести лабораторные испытания, исследования материалов,
             изделий и конструкций, в том числе проб (образцов) из них изготовленных, предоставленных Заказчиком
             или отобранных Исполнителем в соответствии с Техническим заданием, выдать Заказчику результат оказанных
             услуг (работ) в порядке, сроки и в соответствии с требованиями, согласованными Сторонами и указанными в
@@ -2615,7 +2615,7 @@ mso-list:l19 level3 lfo22'><![if !supportLists]><span style='font-size:12.5pt;
 letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
                 style='mso-list:Ignore'>2.1.2<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
--.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>2.1.2	Оказать услуги (работы) своими силами и средствами. В случае необходимости, по согласованию с Заказчиком, Исполнитель имеет право привлекать к работе специалистов сторонних организаций, а также использовать их техническую базу, обеспечивающую необходимую достоверность и требуемую точность результатов оказания услуг. В случае привлечения третьих лиц Исполнитель несет перед Заказчиком ответственность за последствия неисполнения или ненадлежащего исполнения обязательств третьими лицами.<o:p></o:p></span></p>
+-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Оказать услуги (работы) своими силами и средствами. В случае необходимости, по согласованию с Заказчиком, Исполнитель имеет право привлекать к работе специалистов сторонних организаций, а также использовать их техническую базу, обеспечивающую необходимую достоверность и требуемую точность результатов оказания услуг. В случае привлечения третьих лиц Исполнитель несет перед Заказчиком ответственность за последствия неисполнения или ненадлежащего исполнения обязательств третьими лицами.<o:p></o:p></span></p>
 
     <p class=Standard style='margin-top:0cm;margin-right:-.5pt;margin-bottom:0cm;
 margin-left:0cm;margin-bottom:.0001pt;text-align:justify;text-indent:35.45pt;
@@ -2623,7 +2623,7 @@ mso-list:l19 level3 lfo22'><![if !supportLists]><span style='font-size:12.5pt;
 letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
                 style='mso-list:Ignore'>2.1.3<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
--.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>2.1.3	Исполнитель вправе требовать от Заказчика предоставления необходимых сведений и документов в целях исполнения обязательств по настоящему Договору (Исполнитель вправе сдвигать сроки оказания услуг соразмерно задержкам предоставления запрошенной информации в случае, если срок оказания услуг в соответствующей Техническим заданием начинает исчисляться с даты предоставления Заказчиком такого рода документов и информации).<o:p></o:p></span></p>
+-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Исполнитель вправе требовать от Заказчика предоставления необходимых сведений и документов в целях исполнения обязательств по настоящему Договору (Исполнитель вправе сдвигать сроки оказания услуг соразмерно задержкам предоставления запрошенной информации в случае, если срок оказания услуг в соответствующей Техническим заданием начинает исчисляться с даты предоставления Заказчиком такого рода документов и информации).<o:p></o:p></span></p>
 
     <p class=Standard style='text-align:justify;text-indent:35.45pt'><span
             style='font-size:12.5pt;letter-spacing:-.1pt'>В случае обнаружения невозможности получить результаты оказания услуг (выполнения работ), согласованные Сторонами, или выявление нецелесообразности дальнейшего продолжения оказания услуг (выполнения работ), Исполнитель обязан приостановить испытания, исследования и поставить в известность Заказчика в 3-дневный срок после приостановления оказания услуг (выполнения работ). В этом случае Стороны обязаны в 5-дневный срок рассмотреть вопрос о целесообразности продолжения оказания услуг (выполнения работ).<o:p></o:p></span></p>
@@ -2634,7 +2634,7 @@ mso-list:l19 level3 lfo22'><![if !supportLists]><span style='font-size:12.5pt;
 letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
                 style='mso-list:Ignore'>2.1.4<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
--.1pt'>2.1.4	Обеспечивать конфиденциальность информации, касающихся проводимых испытаний, исследовании (предмета исследования, хода исполнения и полученных результатов).<span
+-.1pt'>Обеспечивать конфиденциальность информации, касающихся проводимых испытаний, исследовании (предмета исследования, хода исполнения и полученных результатов).<span
                 style='color:blue;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><o:p></o:p></span></span></p>
 
     <p class=Standard style='margin-left:0cm;text-indent:35.45pt;mso-list:l19 level2 lfo22'><![if !supportLists]><b
