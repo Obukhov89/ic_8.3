@@ -2533,7 +2533,7 @@ bold;mso-bidi-font-style:italic'>услуги на условиях и в пор
 услуг (выполнения работ): <b style='mso-bidi-font-weight:normal'>«Проведение лабораторных
 испытаний, исследований материалов, изделий и конструкций, в том числе проб (образцов)
 из них изготовленных»</b>. <span style='mso-bidi-font-weight:bold;mso-bidi-font-style:
-italic'>Перечень исследуемых показателей, объемы работ определяются Заказчиком исходя
+italic'>Перечень исследуемых показателей, объемы работ определяются Заказчиком, исходя
 из требований нормативно-технической документации.</span> Испытания, исследования
 проводятся в соответствии с Техническим заданием (по форме <span
                 style='mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Приложения № 1 к настоящему
@@ -2547,7 +2547,7 @@ letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
 -.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Техническое задание
 содержит конкретные виды услуг (работ) по проведению испытаний, исследований, в
 т.ч. существенные условия, такие как: наименование объекта испытаний, определяемые
-характеристики, перечень нормативных документов и стоимость оказания услуг (выполнения
+характеристики, перечень нормативных документов, стоимость оказания услуг (выполнения
 работ) и срок оказания услуг. <o:p></o:p></span></p>
 
     <p class=Standard style='margin-left:0cm;text-align:justify;text-indent:35.45pt;
@@ -2581,7 +2581,7 @@ letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
 -.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Результатом оказания услуг (выполнения работ) является протокол
             испытаний, оформленный в соответствии с требованиями действующего законодательства Российской Федерации.
             Допускаются иные формы результатов оказания услуг по согласованию с Заказчиком,
-            что указывается Сторонами в Техническом задании<o:p></o:p></span></p>
+            что указывается Сторонами в Техническом задании.<o:p></o:p></span></p>
 
     <p class=Standard style='margin-right:-.5pt;text-align:justify;text-indent:
 35.45pt'><span style='font-size:11.0pt;letter-spacing:-.1pt'><o:p>&nbsp;</o:p></span></p>
@@ -2660,7 +2660,7 @@ letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
 -.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Ознакомиться с правилом
 принятия решения о соответствии спецификации или стандарту. Правило принятия
-решения размещено в сети Интернет по адресу https://ulab.niistrom.pro/ppr.php. Оплата
+решения размещено в сети Интернет по адресу <u>https://ulab.niistrom.pro/ppr.php</u>. Оплата
 означает согласие с правилом принятия решения Исполнителя.<o:p></o:p></span></p>
 
     <p class=Standard style='margin-top:0cm;margin-right:-.5pt;margin-bottom:0cm;
@@ -2676,14 +2676,14 @@ letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
 
     <p class=Standard style='text-align:justify;text-indent:35.45pt'><span
             style='font-size:12.5pt;letter-spacing:-.1pt;mso-bidi-font-weight:bold;
-mso-bidi-font-style:italic'>В случае если отбор проб (образцов) по заявке
+mso-bidi-font-style:italic'>В случае если отбор проб (образцов) по заданию
 Заказчика осуществляет Исполнитель – предоставить представителю Исполнителя
 доступ на объект Заказчика для проведения отбора проб (образцов) с обеспечением
 для сотрудника Исполнителя мероприятий по охране труда на объекте Заказчика.<o:p></o:p></span></p>
 
     <p class=Standard style='text-align:justify;text-indent:35.45pt'><span
             style='font-size:12.5pt;letter-spacing:-.2pt'>В случае, если Заказчик не предоставил
-пробы (образцы) для испытаний в течение 60 дней </span><span style='font-size:
+пробы (образцы) для испытаний в течение 60 дней с даты подписания Техническим заданием, </span><span style='font-size:
 12.5pt;letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Техническое
 задание автоматически считается аннулированным.</span><span style='font-size:
 12.5pt;letter-spacing:-.2pt'><o:p></o:p></span></p>
@@ -2785,7 +2785,7 @@ mso-list:l19 level3 lfo22'><![if !supportLists]><span style='font-size:12.5pt;
 letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
                 style='mso-list:Ignore'>2.2.6<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
--.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Оплатить услуги (работы) Исполнителя на основании счета на оплату, выставленного Исполнителем согласно Технического задания<o:p></o:p></span></p>
+-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Оплатить услуги (работы) Исполнителя на основании счета на оплату, выставленного Исполнителем согласно Технического задания.<o:p></o:p></span></p>
 
     <p class=Standard style='margin-top:0cm;margin-right:-.5pt;margin-bottom:0cm;
 margin-left:0cm;margin-bottom:.0001pt;text-align:justify;text-indent:35.45pt;
@@ -2825,7 +2825,7 @@ margin-bottom:.0001pt;text-indent:-18.0pt;mso-list:l19 level1 lfo22'><![if !supp
                     style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
 -.2pt'>Стоимость услуг (работ) определяется в соответствии с Техническим заданием,
-являющимся неотъемлемой частью настоящего Договора.<o:p></o:p></span></p>
+являющейся неотъемлемой частью настоящего Договора.<o:p></o:p></span></p>
 
     <p class=MsoListParagraph style='margin-left:0cm;text-align:justify;text-indent:
 35.45pt;mso-list:l19 level2 lfo22'><![if !supportLists]><span style='font-size:
@@ -2877,9 +2877,9 @@ margin-bottom:.0001pt;text-indent:-18.0pt;mso-list:l19 level1 lfo22'><![if !supp
 12.5pt;letter-spacing:-.2pt'><span style='mso-list:Ignore'>4.2<span
                     style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
--.2pt'>Исполнитель в срок не более 15 (пятнадцати) рабочих дней после проведения
+-.2pt'>Исполнитель в срок не более 5 (пяти) рабочих дней после проведения
 испытаний направляет Заказчику протокол испытаний в соответствии с п.1.5
-настоящего Договора и акт об оказании услуг (выполнении работ).</span><span
+настоящего Договора и УПД (Приложение №1 к постановлению правительства РФ от 26.12.2011 №1137 (в редакции постановления Правительства РФ от 16.08.2024г №1096).</span><span
             style='font-size:12.5pt'> Результаты оказанных услуг (выполненных работ)
 выдаются Заказчику <u>только при условии полной оплаты</u> оказанных услуг
 (выполненных работ) Исполнителя.<span style='letter-spacing:-.2pt'><o:p></o:p></span></span></p>
@@ -2894,7 +2894,7 @@ margin-bottom:.0001pt;text-indent:-18.0pt;mso-list:l19 level1 lfo22'><![if !supp
 бумажном носителе </span><span style='font-size:12.5pt;letter-spacing:-.2pt'>представителю
 Заказчика, согласно п 4.6 Договора,</span><span style='font-size:12.5pt;
 letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'> посредством
-телекоммуникационных каналов связи (сканированный документ) или в электронном
+телекоммуникационных каналов связи (сканированный документ) или, если это согласовано Сторонами, в электронном
 виде с электронно-цифровой подписью с применением систем электронного
 документооборота, специализированного программного обеспечения.</span><span
             style='font-size:12.5pt;letter-spacing:-.2pt'><o:p></o:p></span></p>
@@ -2904,7 +2904,7 @@ letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'> по
 12.5pt;letter-spacing:-.2pt'><span style='mso-list:Ignore'>4.4<span
                     style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
--.2pt'>Направленный Исполнителем Заказчику акт об оказании услуг (выполнении работ)
+-.2pt'>Направленный Исполнителем Заказчику УПД
 имеет силу уведомления о завершении оказания услуг (выполнения работ) по Договору.
 <span style='color:blue'><o:p></o:p></span></span></p>
 
@@ -2913,8 +2913,8 @@ letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'> по
 12.5pt;letter-spacing:-.2pt'><span style='mso-list:Ignore'>4.5<span
                     style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
--.2pt'>Заказчик в течение 5 (пяти) рабочих дней со дня получения акта об оказании
-услуг (выполнении работ) обязан подписать его и направить Исполнителю либо
+-.2pt'>Заказчик в течение 5 (пяти) рабочих дней со дня получения УПД
+и результата оказания услуг (выполнении работ) обязан подписать УПД и направить Исполнителю либо
 предоставить мотивированный отказ от подписания акта об оказании услуг
 (выполнении работ) </span><span style='font-size:12.5pt;letter-spacing:-.1pt;
 mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>на бумажном носителе (почта
@@ -2932,12 +2932,12 @@ letter-spacing:-.2pt'> (сканированный документ)</span><span
 
     <p class=MsoListParagraph style='margin-left:0cm;text-align:justify;text-indent:
 35.45pt'><span style='font-size:12.5pt;letter-spacing:-.2pt'>После подписания
-Заказчиком акта об оказании услуг, оказанные Исполнителем услуги считаются
+Заказчиком УПД, оказанные Исполнителем услуги считаются
 принятыми Заказчиком в полном объеме.<o:p></o:p></span></p>
 
     <p class=MsoListParagraph style='margin-left:0cm;text-align:justify;text-indent:
 35.45pt'><span style='font-size:12.5pt;letter-spacing:-.2pt'>Подписанный
-Заказчиком акт об оказании услуг (выполнении работ) может быть направлен им в
+Заказчиком УПД может быть направлен им в
 виде отсканированного документа как уведомление на адрес электронной почты
 Исполнителя, указанный в настоящем договоре.<o:p></o:p></span></p>
 
@@ -2946,8 +2946,8 @@ letter-spacing:-.2pt'> (сканированный документ)</span><span
 12.5pt;letter-spacing:-.2pt'><span style='mso-list:Ignore'>4.6<span
                     style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt'>Исполнитель передаёт
-оригиналы протокола испытаний и акта об оказании услуг <span style='letter-spacing:
--.1pt'>(выполнении работ) </span>на бумажном носителе лично:<span
+оригиналы протокола испытаний и УПД <span style='letter-spacing:
+-.1pt'></span>на бумажном носителе лично:<span
                 style='letter-spacing:-.2pt'><o:p></o:p></span></span></p>
 
     <p class=MsoListParagraph style='margin-left:35.45pt;text-align:justify'><span
@@ -2959,16 +2959,15 @@ letter-spacing:-.2pt'> (сканированный документ)</span><span
 доверенности, подтверждающей полномочия данного лица на право получения
 вышеуказанных документов.<o:p></o:p></span></p>
 
+    <p class=MsoListParagraph style='margin-left:35.45pt;text-align:justify'><span
+                style='font-size:12.5pt'>- почтой России заказным письмом, курьерской службой доставки корреспонденции.<o:p></o:p></span></p>
+
     <p class=MsoListParagraph style='margin-left:0cm;text-align:justify;text-indent:
 35.45pt;mso-list:l19 level2 lfo22'><![if !supportLists]><span style='font-size:
 12.5pt;letter-spacing:-.2pt'><span style='mso-list:Ignore'>4.7<span
                     style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
--.1pt'>В случае если в срок, указанный в пункте 4.5 настоящего Договора, Заказчик
-не направит Исполнителю подписанный акт об оказании услуг (выполнении работ) или
-мотивированный отказ от подписания акта, услуги (работы) по такому акту считаются
-оказанными (выполненными) надлежащим образом, принятыми Заказчиком без замечаний,
-а акт – подписанным в одностороннем порядке.</span><span style='font-size:12.5pt;
+-.1pt'>В случае если в срок, указанный в пункте 4.5 настоящего Договора, Заказчик не направит Исполнителю подписанный УПД или мотивированный отказ от подписания УПД, услуги (работы) по такому УПД считаются оказанными (выполненными) надлежащим образом, принятыми Заказчиком без замечаний, а УПД – подписанным в одностороннем порядке.</span><span style='font-size:12.5pt;
 color:blue;letter-spacing:-.2pt'><o:p></o:p></span></p>
 
     <p class=MsoNormal style='text-align:justify;text-indent:35.45pt'><span
@@ -3062,15 +3061,13 @@ margin-bottom:.0001pt;text-indent:-18.0pt;mso-list:l19 level1 lfo22'><![if !supp
 </span></span></span><![endif]><span style='font-size:12.5pt'>При невозможности
 разрешения возникших споров и разногласий между сторонами в претензионном порядке,
 а также в случае неполучения в установленный срок ответа на претензию, спор подлежит
-рассмотрению в Арбитражном суде в порядке, установленном законодательством Российской
+рассмотрению в Арбитражном суде по месту нахождения Истца в порядке, установленном законодательством Российской
 Федерации.<o:p></o:p></span></p>
 
     <p class=MsoListParagraph style='margin-left:0cm;text-align:justify;text-indent:
 35.45pt;mso-list:l19 level2 lfo22'><![if !supportLists]><span style='font-size:
 12.5pt'><span style='mso-list:Ignore'>6.6<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-</span></span></span><![endif]><span style='font-size:12.5pt'>Заказчик, не исполнивший
-или ненадлежащим образом исполнивший обязательства по договору, обязан возместить
-Исполнителю причиненные такими нарушениями убытки.<o:p></o:p></span></p>
+</span></span></span><![endif]><span style='font-size:12.5pt'>Сторона, не исполнившая или ненадлежащим образом исполнившая свои обязательства по Договору, обязана возместить Исполнителю другой Стороне причиненные такими нарушениями убытки в полном объеме.<o:p></o:p></span></p>
 
     <p class=MsoNormal style='text-align:justify;text-indent:35.4pt'><span
             style='font-size:11.0pt'><o:p>&nbsp;</o:p></span></p>
@@ -3085,6 +3082,9 @@ margin-bottom:.0001pt;text-indent:-18.0pt;mso-list:l19 level1 lfo22'><![if !supp
 35.45pt;mso-list:l19 level2 lfo22'><![if !supportLists]><span style='font-size:
 12.5pt'><span style='mso-list:Ignore'>7.1<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt'>Договор вступает в силу с момента его подписания обеими Сторонами и действует до 31 декабря 2025 года.<o:p></o:p></span></p>
+    <p class=MsoListParagraph style='margin-left:0cm;text-align:justify;text-indent:
+35.45pt;mso-list:l19 level2 lfo22'><![if !supportLists]><span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span><![endif]><span style='font-size:12.5pt'>Если ни одна из Сторон за 14 (четырнадцать) календарных дней до наступления даты окончания настоящего Договора, письменно не заявит о своем намерении не продлевать Договор либо заключить новый Договор на существенно иных условиях, Договор пролонгируется на следующий календарный год. Количество пролонгаций не ограничено.<o:p></o:p></span></p>
 
     <p class=MsoListParagraph style='margin-left:0cm;text-align:justify;text-indent:
 35.45pt;mso-list:l19 level2 lfo22'><![if !supportLists]><span style='font-size:
