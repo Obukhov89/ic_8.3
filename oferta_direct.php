@@ -2913,7 +2913,7 @@ letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'> по
                     style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
 -.2pt'>Заказчик в течение 5 (пяти) рабочих дней со дня получения УПД
-и результата оказания услуг (выполнении работ) обязан подписать УПД и направить Исполнителю либо
+и результата оказания услуг (выполнения работ) обязан подписать УПД и направить Исполнителю либо
 предоставить мотивированный отказ от подписания акта об оказании услуг
 (выполнении работ) </span><span style='font-size:12.5pt;letter-spacing:-.1pt;
 mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>на бумажном носителе (почта
