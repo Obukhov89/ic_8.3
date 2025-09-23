@@ -1912,14 +1912,13 @@ class DocumentGenerator extends Model
 //        }
 
 
-        if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
+        //if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
             $text = html_entity_decode($protocol['DESCRIPTION']);
             $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $text));
 
-// Стили первой строки: курсив (w:i) и размер 10pt (w:sz w:val="20")
             $styles = '<w:i/><w:sz w:val="20"/>';
 
-            $protocolDesc = $lines[0]; // Первая строка как есть
+            $protocolDesc = $lines[0];
 
             for ($i = 1; $i < count($lines); $i++) {
                 if (trim($lines[$i]) !== '') {
@@ -1935,9 +1934,9 @@ class DocumentGenerator extends Model
 //            foreach ($pdArray as $value) {
 //                $protocolDesc .= $value . '<w:br/>' . "\n";
 //            }
-        } else {
-            $protocolDesc = trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>', html_entity_decode($protocol['DESCRIPTION'])));
-        }
+//        } else {
+//            $protocolDesc = trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>', html_entity_decode($protocol['DESCRIPTION'])));
+//        }
         //$this->pre($protocolDesc);
         $protocolInformation = [
             'protocol_type' => htmlspecialchars($protocol['PROTOCOL_TYPE']),
