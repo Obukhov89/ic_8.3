@@ -1915,13 +1915,19 @@ class DocumentGenerator extends Model
         if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
             $text = html_entity_decode($protocol['DESCRIPTION']);
             $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $text));
-            foreach ($lines as $i => &$line) {
+
+            $result = [];
+            foreach ($lines as $i => $line) {
                 if ($i > 0 && trim($line) !== '') {
-                    $line = "\t" . $line;  // обычный символ табуляции
+                    // Для строк с табуляцией: таб + текст
+                    $result[] = '<w:r><w:tab/></w:r><w:r><w:t>' . $line . '</w:t></w:r>';
+                } else {
+                    // Для первой строки: просто текст
+                    $result[] = '<w:r><w:t>' . $line . '</w:t></w:r>';
                 }
             }
 
-            $protocolDesc = implode('<w:br/>', $lines);
+            $protocolDesc = implode('<w:br/>', $result);
 //            $pdArray = explode("\n", $protocolDesc);
 //
 //            $protocolDesc = '';
