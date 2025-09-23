@@ -1735,7 +1735,7 @@ class DocumentGenerator extends Model
             $name = trim($header['NAME']);
             $lastName = trim($header['LAST_NAME']);
             $secondName = trim($header['SECOND_NAME']);
-            $header['short_name'] = StringHelper::getInitials($name).' '. StringHelper::getInitials($secondName).' '.$lastName;
+            $header['short_name'] = StringHelper::getInitials($name) . ' ' . StringHelper::getInitials($secondName) . ' ' . $lastName;
             $header['work_position'] = $header['WORK_POSITION'];
         } else {
             //Руководитель на подпись
@@ -1777,7 +1777,7 @@ class DocumentGenerator extends Model
 
             if ($item['quarry']) {
                 $quarryArray[$item['quarry']][] = $item['cipher'];
-            }else {
+            } else {
                 $needOneQuarry = false;
             }
 
@@ -1812,9 +1812,9 @@ class DocumentGenerator extends Model
 
         foreach ($quarryArray as $key => $value) {
             if (count($quarryArray) == 1 && $needOneQuarry) {
-                $resultQuarryArray[]= $key;
-            }else {
-                $resultQuarryArray[]= $key . " - " . implode(", ", $value);
+                $resultQuarryArray[] = $key;
+            } else {
+                $resultQuarryArray[] = $key . " - " . implode(", ", $value);
             }
 
 
@@ -1825,11 +1825,10 @@ class DocumentGenerator extends Model
 
                 $allProbeInProtocol .= $material_probe[$i] . ((count($value) - (int)$i) == 1 ? "" : ", ");
             }
-            $superProbe = implode(', ',$material_probe);
+            $superProbe = implode(', ', $material_probe);
 //            $number_probe = $count_probe_str . $allProbeInProtocol;
             $number_probe = $count_probe_str . $superProbe;
         }
-
 
 
         //Дата протокола
@@ -1865,16 +1864,16 @@ class DocumentGenerator extends Model
 
         $createProtocolUser = $userModel->getUserShortById($protocol['user_create_protocol']);
         $createProtocolUserArr = [
-                'WorkPos' => $createProtocolUser['work_position'],
-                'Ispolnitel' => $createProtocolUser['short_name'],
-                'IC' => ($createProtocolUser['department'] == 58 ? '' : ' ИЦ')
+            'WorkPos' => $createProtocolUser['work_position'],
+            'Ispolnitel' => $createProtocolUser['short_name'],
+            'IC' => ($createProtocolUser['department'] == 58 ? '' : ' ИЦ')
         ];
 
         $createProtocolUserStr = "";
 
-        if ($protocol['PROTOCOL_TYPE'] == 1  || $protocol['PROTOCOL_TYPE'] == 33) {
+        if ($protocol['PROTOCOL_TYPE'] == 1 || $protocol['PROTOCOL_TYPE'] == 33) {
             $createProtocolUserStr = "{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром» {$createProtocolUserArr['Ispolnitel']}";
-        }else {
+        } else {
             $createProtocolUserStr = "{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»__________{$createProtocolUserArr['Ispolnitel']}";
         }
 
@@ -1891,14 +1890,14 @@ class DocumentGenerator extends Model
         $order111 = array("\r\n", "\n", "\r");
         $replace111 = '<w:br/>';
         //Таблица информации в протокол
-        $comp = !$protocol['NO_COMPLIANCE'] ?  "– заключение о соответствии принято на основании документа «Правила принятия решений в ИЦ ООО «УралНИИстром»;" : '';
+        $comp = !$protocol['NO_COMPLIANCE'] ? "– заключение о соответствии принято на основании документа «Правила принятия решений в ИЦ ООО «УралНИИстром»;" : '';
 //		$this->pre($protocol['NO_COMPLIANCE']);
 
         $verifyText = '';
 
-        if(empty($verify)) {
+        if (empty($verify)) {
             $verifyText = '';
-        }else {
+        } else {
             $verifyText = count($verify) > 1 ? 'Исполнители' : 'Исполнитель';
         }
 
@@ -1912,9 +1911,17 @@ class DocumentGenerator extends Model
 //            $protocol['DESCRIPTION'] = str_replace("\n", '<w:br/>', htmlspecialchars($protocol['DESCRIPTION']));
 //        }
 
-        $protocolDesc = trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>', html_entity_decode($protocol['DESCRIPTION'])));
 
-//        if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
+        if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
+            $text = html_entity_decode($protocol['DESCRIPTION']);
+            $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $text));
+            foreach ($lines as $i => &$line) {
+                if ($i > 0 && trim($line) !== '') {
+                    $line = '<w:tab/>' . $line;
+                }
+            }
+
+            $protocolDesc = implode('<w:br/>', $lines);
 //            $pdArray = explode("\n", $protocolDesc);
 //
 //            $protocolDesc = '';
@@ -1922,7 +1929,9 @@ class DocumentGenerator extends Model
 //            foreach ($pdArray as $value) {
 //                $protocolDesc .= $value . '<w:br/>' . "\n";
 //            }
-//        }
+        } else {
+            $protocolDesc = trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>', html_entity_decode($protocol['DESCRIPTION'])));
+        }
         //$this->pre($protocolDesc);
         $protocolInformation = [
             'protocol_type' => htmlspecialchars($protocol['PROTOCOL_TYPE']),
