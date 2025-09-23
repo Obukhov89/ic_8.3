@@ -1532,7 +1532,7 @@ class RequestController extends Controller
             $this->data['probe_in_lab_payed'] = $request->probeInLabPayed($_SESSION['SESS_AUTH']['USER_ID']);
             $this->data['request_list_not_assigned'] = $request->getRequestListNoSetAssigned($_SESSION['SESS_AUTH']['USER_ID']);
         }
-        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [156]) ) {
+        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [10, 156]) ) {
             $this->data['tz_under_consideration'] = $request->tzUnderConsideration($_SESSION['SESS_AUTH']['USER_ID']);
         }
 
