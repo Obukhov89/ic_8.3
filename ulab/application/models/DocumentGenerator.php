@@ -1908,22 +1908,22 @@ class DocumentGenerator extends Model
         $determinedCharacteristics = $requestModel->getDeterminedCharacteristicsFromProtocolId($protocolID);
         $determinedCharacteristicsStr = implode(', ', $determinedCharacteristics);
 
-//        if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
-//            $protocol['DESCRIPTION'] = str_replace("\n", '<w:br/>', htmlspecialchars($protocol['DESCRIPTION']));
-//        }
+        if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
+            $protocol['DESCRIPTION'] = str_replace("\n", '<w:br/>', htmlspecialchars($protocol['DESCRIPTION']));
+        }
 
         $protocolDesc = htmlspecialchars(trim(html_entity_decode($protocol['DESCRIPTION'])));
 
-        if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
-            $pdArray = explode("\n", $protocolDesc);
-
-            $protocolDesc = '';
-
-            foreach ($pdArray as $value) {
-                $protocolDesc .= $value . '<w:br/>' . "\n";
-            }
-        }
-        //$this->pre($protocolDesc);
+//        if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
+//            $pdArray = explode("\n", $protocolDesc);
+//
+//            $protocolDesc = '';
+//
+//            foreach ($pdArray as $value) {
+//                $protocolDesc .= $value . '<w:br/>' . "\n";
+//            }
+//        }
+        $this->pre($protocolDesc);
         $protocolInformation = [
             'protocol_type' => htmlspecialchars($protocol['PROTOCOL_TYPE']),
             'tz_id' => htmlspecialchars($protocol['ID_TZ']),
