@@ -1923,7 +1923,7 @@ class DocumentGenerator extends Model
                 $protocolDesc .= $value . '<w:br/>' . "\n";
             }
         }
-        $this->pre($protocolDesc);
+        //$this->pre($protocolDesc);
         $protocolInformation = [
             'protocol_type' => htmlspecialchars($protocol['PROTOCOL_TYPE']),
             'tz_id' => htmlspecialchars($protocol['ID_TZ']),
