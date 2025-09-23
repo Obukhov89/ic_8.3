@@ -1916,23 +1916,18 @@ class DocumentGenerator extends Model
             $text = html_entity_decode($protocol['DESCRIPTION']);
             $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $text));
 
-            preg_match('/<w:rPr>(.*?)<\/w:rPr>/', $lines[0], $matches);
-            $styles = $matches[1] ?? '';
+// Стили первой строки: курсив (w:i) и размер 10pt (w:sz w:val="20")
+            $styles = '<w:i/><w:sz w:val="20"/>';
 
-            $result = [];
-            foreach ($lines as $i => $line) {
-                if ($i == 0) {
-                    $result[] = $line;
+            $protocolDesc = $lines[0]; // Первая строка как есть
+
+            for ($i = 1; $i < count($lines); $i++) {
+                if (trim($lines[$i]) !== '') {
+                    $protocolDesc .= '<w:br/><w:r><w:rPr>' . $styles . '</w:rPr><w:tab/></w:r><w:r><w:rPr>' . $styles . '</w:rPr><w:t>' . $lines[$i] . '</w:t></w:r>';
                 } else {
-                    if (trim($line) === '') {
-                        $result[] = '<w:br/>';
-                    } else {
-                        $result[] = '<w:br/><w:r><w:rPr>' . $styles . '</w:rPr><w:tab/></w:r><w:r><w:rPr>' . $styles . '</w:rPr><w:t>' . $line . '</w:t></w:r>';
-                    }
+                    $protocolDesc .= '<w:br/>';
                 }
             }
-
-            $protocolDesc = implode('<w:br/>', $result);
 //            $pdArray = explode("\n", $protocolDesc);
 //
 //            $protocolDesc = '';
