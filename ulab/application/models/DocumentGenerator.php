@@ -1916,14 +1916,19 @@ class DocumentGenerator extends Model
             $text = html_entity_decode($protocol['DESCRIPTION']);
             $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $text));
 
+            preg_match('/<w:rPr>(.*?)<\/w:rPr>/', $lines[0], $matches);
+            $styles = $matches[1] ?? '';
+
             $result = [];
             foreach ($lines as $i => $line) {
-                if ($i > 0 && trim($line) !== '') {
-                    // Для строк с табуляцией: таб + текст
-                    $result[] = '<w:r><w:tab/></w:r><w:r><w:t>' . $line . '</w:t></w:r>';
+                if ($i == 0) {
+                    $result[] = $line;
                 } else {
-                    // Для первой строки: просто текст
-                    $result[] = '<w:r><w:t>' . $line . '</w:t></w:r>';
+                    if (trim($line) === '') {
+                        $result[] = '<w:br/>';
+                    } else {
+                        $result[] = '<w:br/><w:r><w:rPr>' . $styles . '</w:rPr><w:tab/></w:r><w:r><w:rPr>' . $styles . '</w:rPr><w:t>' . $line . '</w:t></w:r>';
+                    }
                 }
             }
 
