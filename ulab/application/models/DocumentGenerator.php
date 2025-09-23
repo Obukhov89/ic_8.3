@@ -1908,11 +1908,11 @@ class DocumentGenerator extends Model
         $determinedCharacteristics = $requestModel->getDeterminedCharacteristicsFromProtocolId($protocolID);
         $determinedCharacteristicsStr = implode(', ', $determinedCharacteristics);
 
-        if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
-            $protocol['DESCRIPTION'] = str_replace("\n", '<w:br/>', htmlspecialchars($protocol['DESCRIPTION']));
-        }
+//        if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
+//            $protocol['DESCRIPTION'] = str_replace("\n", '<w:br/>', htmlspecialchars($protocol['DESCRIPTION']));
+//        }
 
-        $protocolDesc = htmlspecialchars(trim(html_entity_decode($protocol['DESCRIPTION'])));
+        $protocolDesc = trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>', html_entity_decode($protocol['DESCRIPTION'])));
 
 //        if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
 //            $pdArray = explode("\n", $protocolDesc);
