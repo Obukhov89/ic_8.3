@@ -2802,7 +2802,9 @@ class DocumentGenerator extends Model
         } elseif ($protocolInformation['protocol_type'] == 5) {
             // шаблон протокола НК схема "Г"
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolStandartNk5.docx';
-        } else { // стандартный (0), форма заказчика (43)
+        } elseif ($protocolInformation['protocol_type'] == 44) {
+            $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolStandartZak.docx';
+        } else {
             // стандартный шаблон
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolStandart1.docx';
         }

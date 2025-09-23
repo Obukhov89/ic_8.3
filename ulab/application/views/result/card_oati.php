@@ -818,6 +818,7 @@
                                 <option value="1">Стандартный с ЭЦП</option>
                                 <option value='33'>Упрощенный</option>
                                 <option value="43">Форма заказчика</option>
+                                <option value="44">Форма заказчика с ЭЦП</option>
                                 <option value="3">Стандартный НК схема "B"</option>
                                 <option value="4">Стандартный НК "B" без схемы участков</option>
                                 <option value="5">Стандартный НК схема "Г"</option
