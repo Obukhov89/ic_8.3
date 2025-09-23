@@ -1917,7 +1917,7 @@ class DocumentGenerator extends Model
             $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $text));
             foreach ($lines as $i => &$line) {
                 if ($i > 0 && trim($line) !== '') {
-                    $line = '<w:tab/>' . $line;
+                    $line = '<w:r><w:tab/></w:r>' . $line;
                 }
             }
 
