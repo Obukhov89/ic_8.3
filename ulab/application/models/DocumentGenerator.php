@@ -1923,7 +1923,6 @@ class DocumentGenerator extends Model
                 $protocolDesc .= $value . '<w:br/>' . "\n";
             }
         }
-
         $protocolInformation = [
             'protocol_type' => htmlspecialchars($protocol['PROTOCOL_TYPE']),
             'tz_id' => htmlspecialchars($protocol['ID_TZ']),
@@ -1988,7 +1987,7 @@ class DocumentGenerator extends Model
             'press' => $pressureProtocol,
             'create_protocol' => $createProtocolUserStr,
         ];
-
+        $this->pre($protocolInformation);
         //Таблица оборудования
         $oborudData = $oborudModel->getTzObConnectByProtocolId($protocolID);
 
