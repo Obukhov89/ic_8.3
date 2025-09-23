@@ -344,4 +344,9 @@ class TechCondition extends Model
     {
         $this->DB->Query("UPDATE ulab_tech_condition SET is_actual = 0 WHERE id = '{$id}'");
     }
+
+    public function actualMethod($id)
+    {
+        $this->DB->Query("UPDATE ulab_tech_condition SET is_actual = 1 WHERE id = '{$id}'");
+    }
 }

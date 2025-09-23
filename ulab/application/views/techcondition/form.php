@@ -295,7 +295,7 @@
         <?php if($this->data['form']['is_actual']): ?>
             <a class="btn btn-danger me-3" href="<?=URI?>/techCondition/nonActualMethod/<?=$this->data['form']['id']?>">Не актуально</a>
         <?php else: ?>
-            <a class="btn btn-success me-3 disabled" href="">Актуально</a>
+            <a class="btn btn-success me-3" href="<?=URI?>/techCondition/actualMethod/<?=$this->data['form']['id']?>">Актуально</a>
         <?php endif; ?>
     <?php endif; ?>
 </form>

@@ -210,4 +210,18 @@ class TechConditionController extends Controller
 
         $this->redirect("/ulab/techCondition/edit/{$id}");
     }
+
+    public function actualMethod($id)
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        /** @var TechCondition $tcModel */
+        $tcModel = $this->model('TechCondition');
+
+        $tcModel->actualMethod($id);
+
+        $this->redirect("/ulab/techCondition/edit/{$id}");
+    }
 }
