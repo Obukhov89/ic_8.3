@@ -77,12 +77,20 @@ class RequestController extends Controller
      */
     public function edit( $dealId )
     {
+        $startTime = microtime(true);
+        $logFile = $_SERVER["DOCUMENT_ROOT"] . 'performance.txt';
+
         if ( empty($dealId) || $dealId < 0 ) {
             $this->redirect('/request/new/');
         }
 
+        $logMessages = [];
+        $logMessages[] = "Начало выполнения edit(): $dealId";
+        $logContent = "[" . date('Y-m-d H:i:s') . "] " . implode(PHP_EOL . "[" . date('Y-m-d H:i:s') . "] ", $logMessages) . PHP_EOL;
+        file_put_contents($logFile, $logContent, FILE_APPEND | LOCK_EX);
         /** @var User $user */
         $user = $this->model('User');
+        $logMessages[] = "Модель User загружена: " . number_format(microtime(true) - $startTime, 3) . "s";
         /** @var Request $request */
         $request = $this->model('Request');
         /** @var Material $material */
