@@ -86,24 +86,30 @@ class RequestController extends Controller
 
         $logMessages = [];
         $logMessages[] = "Начало выполнения edit(): $dealId";
-        $logContent = "[" . date('Y-m-d H:i:s') . "] " . implode(PHP_EOL . "[" . date('Y-m-d H:i:s') . "] ", $logMessages) . PHP_EOL;
-        file_put_contents($logFile, $logContent, FILE_APPEND | LOCK_EX);
+
         /** @var User $user */
         $user = $this->model('User');
         $logMessages[] = "Модель User загружена: " . number_format(microtime(true) - $startTime, 3) . "s";
         /** @var Request $request */
         $request = $this->model('Request');
+        $logMessages[] = "Модель Request загружена: " . number_format(microtime(true) - $startTime, 3) . "s";
         /** @var Material $material */
         $material = $this->model('Material');
+        $logMessages[] = "Модель Material загружена: " . number_format(microtime(true) - $startTime, 3) . "s";
         /** @var Company $company */
         $company = $this->model('Company');
+        $logMessages[] = "Модель Company загружена: " . number_format(microtime(true) - $startTime, 3) . "s";
         /** @var Status $statusModel */
         $statusModel = $this->model('Status');
+        $logMessages[] = "Модель Status загружена: " . number_format(microtime(true) - $startTime, 3) . "s";
 
         $this->data['test'] = $_SESSION['request_post'];
 
         $deal = $request->getDealById($dealId);
+        $logMessages[] = "getDealById" . number_format(microtime(true) - $startTime, 3) . "s";
+
         $requestData = $request->getTzByDealId($dealId);
+        $logMessages[] = "getTzByDealId" . number_format(microtime(true) - $startTime, 3) . "s";
 
         if ( empty($deal) ) {
             $this->showErrorMessage("Заявки с ИД {$dealId} не существует");
@@ -113,7 +119,7 @@ class RequestController extends Controller
         $this->data['title'] = "Редактирование заявки на испытания {$deal['TITLE']}";
         $this->data['deal_title'] = $deal['TITLE'];
         $this->data['stage'] = $request->getStage($requestData);
-
+        $logMessages[] = "getStage" . number_format(microtime(true) - $startTime, 3) . "s";
         $this->data['is_edit'] = true;
 
         if ( isset($_SESSION['request_post']) ) {
@@ -171,23 +177,25 @@ class RequestController extends Controller
 
             //// конец блока заполения формы
         }
-
+        $logMessages[] = "pol" . number_format(microtime(true) - $startTime, 3) . "s";
         //// блок заполненя select и datalist
 
         $this->data['status_list'] = $statusModel->getStatusesForDeal($dealId);
-
+        $logMessages[] = "status_list" . number_format(microtime(true) - $startTime, 3) . "s";
         $this->data['contracts'] = $request->getContractsByCompanyId($deal['COMPANY_ID']);
-
+        $logMessages[] = "contracts" . number_format(microtime(true) - $startTime, 3) . "s";
         $this->data['clients'] = $user->getAssignedUserList();
-
+        $logMessages[] = "clients" . number_format(microtime(true) - $startTime, 3) . "s";
         $this->data['clients_main'] = $user->getAssignedUserList(true);
-
+        $logMessages[] = "clients_main" . number_format(microtime(true) - $startTime, 3) . "s";
         $this->data['materials'] = $material->getList(true);
-
+        $logMessages[] = "materials" . number_format(microtime(true) - $startTime, 3) . "s";
         $this->data['companies'] = $company->getList();
+        $logMessages[] = "companies" . number_format(microtime(true) - $startTime, 3) . "s";
 
         //// конец блока заполнения select и datalist
-
+        $logContent = "[" . date('Y-m-d H:i:s') . "] " . implode(PHP_EOL . "[" . date('Y-m-d H:i:s') . "] ", $logMessages) . PHP_EOL;
+        file_put_contents($logFile, $logContent, FILE_APPEND | LOCK_EX);
         $this->view('form');
     }
 
