@@ -135,10 +135,12 @@ class Request extends Model
         $ba_contr = $this->DB->Query
         (
             "
-                SELECT d.*
+                SELECT DISTINCT d.*
                 FROM `DOGOVOR` d
-                LEFT JOIN ba_tz bt ON bt.ID_Z = d.DEAL_ID OR bt.ID = d.TZ_ID
-                WHERE (bt.COMPANY_ID = {$companyId} OR d.CLIENT_ID = {$companyId}) and d.IS_ACTION > 0
+                LEFT JOIN ba_tz bt1 ON bt1.ID_Z = d.DEAL_ID AND bt1.COMPANY_ID = {$companyId}
+                LEFT JOIN ba_tz bt2 ON bt2.ID = d.TZ_ID AND bt2.COMPANY_ID = {$companyId}
+                WHERE d.IS_ACTION > 0 
+                  AND (d.CLIENT_ID = {$companyId} OR bt1.ID_Z IS NOT NULL OR bt2.ID IS NOT NULL)
             "
         );
 
