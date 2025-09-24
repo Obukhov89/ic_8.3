@@ -199,7 +199,7 @@ class Request extends Model
     public function getTzByDealId(int $dealId)
     {
         $result = [];
-
+        $this->pre(1);
         $ba_tz = $this->DB->Query(
             "SELECT tz.*, c.leader, c.confirm, count(c.id) c_count, count(c.date_return) с_date_return,   
                     (select min(date_start) from ulab_tz_lab_duration where deal_id = {$dealId}) as day_start 
