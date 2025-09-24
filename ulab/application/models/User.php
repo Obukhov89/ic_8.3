@@ -156,7 +156,7 @@ class User extends Model
     public function getAssignedUserList($isMain = false): array
     {
         $filter['ACTIVE'] = 'Y';
-        $this->pre(1);
+
         if ($isMain) {
             $filter['GROUPS_ID'] = [25, 23];
         }
