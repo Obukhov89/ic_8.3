@@ -83,7 +83,7 @@ class Status extends Model
     {
         $result = [];
         $titlesArray = [];
-        $this->pre(1);
+
         $response = $this->DB->Query("
                 SELECT ts.id, ts.group_id, ts.name, ts.header_status, 
                        tsg.color, tsg.name as title, tsg.id as group_id,

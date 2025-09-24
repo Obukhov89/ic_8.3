@@ -127,7 +127,7 @@ class Request extends Model
     public function getContractsByCompanyId($companyId): array
     {
         $result = [];
-
+        $this->pre(1);
         if ( empty($companyId) ) {
             return $result;
         }
