@@ -17,7 +17,7 @@ class Material extends Model
      */
     public function getList($isActive = false): array
     {
-        $this->pre(1);
+
         $str = '';
         if ( $isActive ) {
             $str = "and is_active = 1";

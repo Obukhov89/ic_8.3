@@ -13,7 +13,7 @@ class Company extends Model
     public function getList(): array
     {
         $result = [];
-
+        $this->pre(1);
         try {
             if ( Loader::IncludeModule('crm') ) {
                 $arOrder  = ['ID' => 'ASC'];
