@@ -78,7 +78,7 @@ class RequestController extends Controller
     public function edit( $dealId )
     {
         $startTime = microtime(true);
-        $logFile = $_SERVER["DOCUMENT_ROOT"] . 'performance.txt';
+        $logFile = $_SERVER["DOCUMENT_ROOT"] . '/performance.txt';
 
         if ( empty($dealId) || $dealId < 0 ) {
             $this->redirect('/request/new/');
