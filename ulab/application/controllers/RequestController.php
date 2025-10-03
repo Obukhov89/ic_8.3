@@ -1080,7 +1080,7 @@ class RequestController extends Controller
         }
 
         // Акт приемки проб
-        if($dealId != 15554 && $dealId != 16166) {
+        if($dealId != 15554 && $dealId != 16166 || $dealId != 17409) {
             $this->data['sample']['link'] = $dealId >= DEAL_START_NEW_AREA || $dealId == 9735 ? "/ulab/generator/actSampleDocument/{$dealId}" : "/protocol_generator/probe_all.php?ID={$dealId}";
             $this->data['sample']['check'] = !empty($requestData['ACT_NUM']);
             $this->data['sample']['number'] = $requestData['ACT_NUM'] . "/" . date("Y", strtotime($requestData['DATE_ACT']));
@@ -2203,21 +2203,30 @@ class RequestController extends Controller
         $filePath = UPLOAD_DIR . "/request/{$dealId}/{$file}";
         $bitrixRestUrl = 'https://ulab.niistrom.pro/rest/61/xg2s53ej268lr63r/disk.folder.uploadfile';
 
+        if (!file_exists($filePath)) {
+            echo json_encode(['response' => "Ошибка: Файл не найден"], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
         $fileContent = file_get_contents($filePath);
         $fileBase64 = base64_encode($fileContent);
 
-        $fileName = basename($file);
-        $fileName = preg_replace('/[^a-z0-9\._-]/i', '', $fileName);
+        $fileInfo = pathinfo($file);
 
-        $responseCheck = $this->checkFileExists(114, $fileName);
+        $safeName = $this->transliterate($fileInfo['filename']);
+        $safeName = preg_replace('/[^a-zA-Z0-9_-]/', '_', $safeName);
+
+        $uniqueFileName = $safeName . '_' . $dealId . '_' . time() . '.' . $fileInfo['extension'];
+
+        $responseCheck = $this->checkFileExists(114, $uniqueFileName);
 
         if (!$responseCheck['exists']) {
             $postData = [
                 'id' => 114,
                 'fileContent' => $fileBase64,
-                'data' => [
-                    "NAME" => $fileName
-                ]
+                'data' => array(
+                    'NAME' => $uniqueFileName
+                )
             ];
 
             $ch = curl_init();
@@ -2225,31 +2234,51 @@ class RequestController extends Controller
             curl_setopt($ch, CURLOPT_POST, true);
             curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postData));
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                'Content-Type: application/x-www-form-urlencoded'
-            ]);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
 
             $response = curl_exec($ch);
+
+            if (curl_error($ch)) {
+                echo json_encode(['response' => "Ошибка cURL: " . curl_error($ch)], JSON_UNESCAPED_UNICODE);
+                curl_close($ch);
+                return;
+            }
             curl_close($ch);
 
             $data = json_decode($response, true);
 
             if (isset($data['result'])) {
                 $fileId = $data['result']['ID'];
-
                 $googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($data['result']['DOWNLOAD_URL'])."&embedded=true";
-
                 echo json_encode(['response' => $googleViewerUrl], JSON_UNESCAPED_UNICODE);
-            }else {
-                echo json_encode(['response' => "Ошибка: " . print_r($data, true)], JSON_UNESCAPED_UNICODE);
+            } else {
+                echo json_encode(['response' => "Ошибка загрузки: " . print_r($data, true)], JSON_UNESCAPED_UNICODE);
             }
-        }else {
-            $fileId = $responseCheck['fileId'];
-
+        } else {
             $googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($responseCheck['downloadUrl'])."&embedded=true";
-
             echo json_encode(['response' => $googleViewerUrl], JSON_UNESCAPED_UNICODE);
         }
+    }
+
+// Функция транслитерации
+    function transliterate($text) {
+        $cyrillic = array(
+            'а','б','в','г','д','е','ё','ж','з','и','й','к','л','м','н','о','п',
+            'р','с','т','у','ф','х','ц','ч','ш','щ','ъ','ы','ь','э','ю','я',
+            'А','Б','В','Г','Д','Е','Ё','Ж','З','И','Й','К','Л','М','Н','О','П',
+            'Р','С','Т','У','Ф','Х','Ц','Ч','Ш','Щ','Ъ','Ы','Ь','Э','Ю','Я',
+            ' '
+        );
+
+        $latin = array(
+            'a','b','v','g','d','e','e','zh','z','i','y','k','l','m','n','o','p',
+            'r','s','t','u','f','h','ts','ch','sh','sch','','y','','e','yu','ya',
+            'A','B','V','G','D','E','E','Zh','Z','I','Y','K','L','M','N','O','P',
+            'R','S','T','U','F','H','Ts','Ch','Sh','Sch','','Y','','E','Yu','Ya',
+            '_'
+        );
+
+        return str_replace($cyrillic, $latin, $text);
     }
 
     function checkFileExists($folderId, $fileName) {
@@ -2258,8 +2287,8 @@ class RequestController extends Controller
         $queryData = [
             'id' => $folderId,
             'filter' => [
-                'TYPE' => 'file',       // Ищем только файлы
-                'NAME' => $fileName    // Конкретное имя файла
+                'TYPE' => 'file',
+                'NAME' => $fileName
             ]
         ];
 
@@ -2268,7 +2297,8 @@ class RequestController extends Controller
             CURLOPT_URL => $webhookUrl,
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => http_build_query($queryData),
-            CURLOPT_RETURNTRANSFER => true
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_SSL_VERIFYPEER => false
         ]);
 
         $response = curl_exec($ch);

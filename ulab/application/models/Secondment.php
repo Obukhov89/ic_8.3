@@ -173,7 +173,7 @@ class Secondment extends Model
 
         $userId = $_SESSION['SESS_AUTH']['USER_ID'];
 // s.planned_expenses - заменил на расчет
-        $sql = "SELECT s.id s_id, s.project_id, s.user_id, s.settlement_id, s.date_begin, s.date_end, s.stage, 
+        $sql = "SELECT s.id s_id, s.project_id, s.user_id, s.settlement_id, s.date_begin, s.date_end, s.stage, s.per_diem,
                 s.ticket_price + s.gasoline_consumption + s.gasoline_consumption_object + s.per_diem + s.accommodation + COALESCE(SUM(s_ot.sum), 0) AS planned_expenses,
       
                 s.total_spent, YEAR(s.created_at) created_year, s.overspending, 
@@ -231,12 +231,24 @@ class Secondment extends Model
             $row['overspending'] = $row['overspending'] ?: '';
 
             //Если отчет подтвердили более 1 пользователя то показывает "Фактические затраты"(Всего потрачено)
-          //  $row['confirmeds_report'] = json_decode($row['confirmeds_report'], true);
-         //   $row['total_spent'] = !empty($row['total_spent']) && !empty($row['confirmeds_report']) &&
-           // count($row['confirmeds_report']) > 1 ? $row['total_spent'] : '';
+            //  $row['confirmeds_report'] = json_decode($row['confirmeds_report'], true);
+            //   $row['total_spent'] = !empty($row['total_spent']) && !empty($row['confirmeds_report']) &&
+            // count($row['confirmeds_report']) > 1 ? $row['total_spent'] : '';
             $row['total_spent'] = $row['confirmeds_report'] > 1 ? $row['total_spent'] : '';
 
-            $row['planned_expenses'] = $row['planned_expenses'] ?: '';
+            $row['planned_expenses'] = $row['planned_expenses'] ?: 0;
+            $totalDays = date_diff(new DateTime($row['date_begin']), new DateTime($row['date_end']))->days + 1;
+
+           if (!intval($row['per_diem'])) {
+               if ($totalDays == 1) {
+                   $row['per_diem'] = 0;
+               } else {
+                   $row['per_diem'] = $totalDays * 700; // суточные
+               }
+
+               $row['planned_expenses'] +=  $row['per_diem'];
+           }
+
 
             $row['uri'] = URI;
 
@@ -305,7 +317,7 @@ class Secondment extends Model
     {
         $response = [];
 
-       // $settlements = $this->DB->Query("SELECT * FROM settlements");
+        // $settlements = $this->DB->Query("SELECT * FROM settlements");
         $settlements = $this->DB->Query("SELECT * FROM full_settlements");
 
         while ($row = $settlements->Fetch()) {
@@ -432,6 +444,7 @@ class Secondment extends Model
                     LEFT JOIN settlements AS s_s ON s.settlement_id = s_s.id
                     WHERE s.id={$this->DB->ForSql($id)}"
         )->Fetch();
+
 
         if (!empty($secondment) && is_array($secondment)) {
             $secondment['year_format'] = (int)$secondment['created_year'] % 10 ?

@@ -448,7 +448,7 @@
 
     <div class="line-dashed-small"></div>
 
-    <button type="submit" class="btn btn-primary">Отправить</button>
+    <button type="submit" class="btn btn-primary" id="save_button">Отправить</button>
 </form>
 
 <form id="project-modal" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative">

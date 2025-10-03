@@ -624,7 +624,7 @@ function generateImage() {
 
 function saveImg(src) {
     // аяксом отправить файл
-    if(dealId === 15554 || dealId === 16166) {
+    if(dealId === 15554 || dealId === 16166 || dealId === 17409) {
         $.ajax({
             url: "/ulab/request/saveSignAjaxNew/" + dealId,
             data: {"src": src, "actId": actId},

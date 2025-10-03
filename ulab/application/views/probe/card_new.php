@@ -202,6 +202,11 @@
     </div>
 
     <div class="mb-3">
+        <label class="form-label">Выводить только маркировку заказчика</label>
+        <input type="checkbox" name="" class="form-control" value="">
+    </div>
+
+    <div class="mb-3">
         <label class="form-label">Место отбора</label>
         <input type="text" name="form[place]" class="form-control probe_place" value="">
     </div>

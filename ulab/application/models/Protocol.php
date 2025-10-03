@@ -703,10 +703,16 @@ class Protocol extends Model
             $result[$row['id']]['gosts']['method'][] = $methodsModel->get($row['method_id']);
             $result[$row['id']]['gosts']['condition'][] = $conditionModel->get($row['condition_id']);
             $result[$row['id']]['gosts']['result'][] = $resultModel->getTrialResult($row['ugtp_id']);
-
-            if ( $row['is_only_name_for_protocol'] ) {
-                $result[$row['id']]['material_name'] = $row['name_for_protocol'];
-                $result[$row['id']]['name_for_protocol'] = '';
+            if($protocolId == 19180) {
+                if ($row['is_only_name_for_protocol']) {
+                    $result[$row['id']]['material_name'] = $row['name_for_protocol'];
+                    $result[$row['id']]['name_for_protocol'] = $row['name_for_protocol'];
+                }
+            } else {
+                if ($row['is_only_name_for_protocol']) {
+                    $result[$row['id']]['material_name'] = $row['name_for_protocol'];
+                    $result[$row['id']]['name_for_protocol'] = '';
+                }
             }
         }
 

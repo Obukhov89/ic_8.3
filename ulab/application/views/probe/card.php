@@ -16,7 +16,7 @@
                 </a>
             </li>
             <li class="nav-item me-2">
-                <a class="nav-link" href="/protocol_generator/label_probe_all.php?ID=<?=$this->data['deal_id']?>&TZ_ID=<?=$this->data['tz_id']?><?= ($this->data['deal_id'] == 15554 || $this->data['deal_id'] == 16166) ? '&ACT_ID=' . $this->data['act_id'] : ''?>"
+                <a class="nav-link" href="/protocol_generator/label_probe_all.php?ID=<?=$this->data['deal_id']?>&TZ_ID=<?=$this->data['tz_id']?><?= ($this->data['deal_id'] == 15554 || $this->data['deal_id'] == 16166 || $this->data['deal_id'] == 17409) ? '&ACT_ID=' . $this->data['act_id'] : ''?>"
                    title="Скачать этикетки на все пробы">
                     <svg class="icon" width="20" height="20">
                         <use xlink:href="<?=URI?>/assets/images/icons.svg#download"/>
@@ -195,6 +195,11 @@
     <div class="mb-3">
         <label class="form-label">Маркировка заказчика (информация об объекте испытания)</label>
         <input type="text" name="form[name_for_protocol]" class="form-control name_for_protocol" value="">
+    </div>
+
+    <div class="mb-3">
+        <input type="checkbox" name="" class="form-check-input" value="">
+        <label class="form-label">Выводить только маркировку заказчика</label>
     </div>
 
     <div class="mb-3">

@@ -1347,7 +1347,7 @@
 
                                 <div class="row mb-2 align-items-end overflow-hidden">
                                     <div class="form-group col-sm-3">
-                                        <lable for="perDiem">Суточные</lable>
+                                        <label for="perDiemFact">Суточные</label>
                                         <input type="number" class="form-control per-diem cost" id="perDiemFact"
                                                name="per_diem_fact"
                                                min="0" step="0.01"

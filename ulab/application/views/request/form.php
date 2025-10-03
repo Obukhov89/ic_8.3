@@ -28,7 +28,7 @@
     </h2>
 <?php endif; ?>
 
-<form class="form-horizontal" method="post" action="<?=URI?>/request/insertUpdate/">
+<form class="form-horizontal" method="post" id="create_request_form" action="<?=URI?>/request/insertUpdate/">
     <div class="panel panel-default">
         <header class="panel-heading">
             Реквизиты
@@ -452,7 +452,7 @@
         </div>
     </div>
 
-    <button class="btn btn-primary block-after-click" type="submit" name="save" value="<?=$this->data['request']['save'] ?? ''?>">Сохранить</button>
+    <button class="btn btn-primary block-after-click" type="submit" id="save_button" name="save" value="<?=$this->data['request']['save'] ?? ''?>">Сохранить</button>
 
 <!--    <div class="line-dashed"></div>-->
 
@@ -462,3 +462,9 @@
 <!--        <a href="/request_new.php">Вернуться на старый дизайн</a>-->
 <!--    --><?php //endif; ?>
 </form>
+
+<script>
+    document.getElementById("create_request_form").addEventListener("submit", function () {
+        document.getElementById("save_button").disabled = true;
+    });
+</script>

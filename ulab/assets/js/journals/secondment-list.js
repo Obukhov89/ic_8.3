@@ -114,7 +114,8 @@ $( document ).ready(function() {
             {
                 data: 'planned_expenses',
                 render: function (data, type, item) {
-                    return new Intl.NumberFormat('ru-RU').format(data.toString())
+                    // return new Intl.NumberFormat('ru-RU').format(data.toString())
+                    return data.toLocaleString()
                 }
             },
             {
@@ -275,6 +276,10 @@ $( document ).ready(function() {
             $('.arrowLeft').css('transform',`translateY(${positionScroll-250}px)`);
         }
     })
+
+    $(document).on("submit", "#add-entry-modal-form", function () {
+        $("#save_button").prop("disabled", true);
+    });
 
     /** modal */
     $("body").on("click", "[name='add_entry']", function (e) {

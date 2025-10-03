@@ -26,7 +26,7 @@ class ProbeController extends Controller
 
         $this->showSuccessMessage("Данные пробы изменены");
 
-        if($dealId == 15554 || $dealId == 16166) {
+        if($dealId == 15554 || $dealId == 16166 || $dealId == 17409) {
             $actId = $probeModel->getActIdByProbeAndDeal($_POST['id'], $dealId);
 
             $this->redirect("/probe/newCard/{$actId}");

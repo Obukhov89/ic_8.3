@@ -61,7 +61,7 @@ class Request extends Model
 
     public function saveSign($dealId, $base64, $actId = 0)
     {
-        if($dealId == 15554 || $dealId == 16166) {
+        if($dealId == 15554 || $dealId == 16166 || $dealId == 17409) {
             $path = "/home/bitrix/www/protocol_generator/archive_client/{$dealId}/{$actId}";
         }else {
             $path = "/home/bitrix/www/protocol_generator/archive_client/{$dealId}";

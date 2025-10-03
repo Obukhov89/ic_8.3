@@ -1026,7 +1026,7 @@ function getHtmlForSchemeV(result, ugtpId)
                             </td>
                             <td>
                                 <input type="number" class="form-control bg-white area-strength bg-light-secondary" 
-                                        name="form_data[${ugtpId}][single_values][]" tep="any" value="" readonly>
+                                        name="form_data[${ugtpId}][single_values][]" step="any" value="" readonly>
                             </td>
                             <td class="construction-strength-wrapper">
                                 <input type="number" class="form-control bg-white bg-light-secondary" 

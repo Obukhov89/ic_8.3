@@ -1066,7 +1066,7 @@ $(function ($) {
                     });
 
                     let userCreateProtocol = protocolInformation.find('.user-create-protocol')
-
+                    userCreateProtocol.append(`<option value=""></option>`);
                     $.each(data['create_users'], function(key, value) {
                         userCreateProtocol.append(`<option value="${value['ID']}">${value['user_name']}</option>`);
                     });
@@ -1186,6 +1186,8 @@ $(function ($) {
                 protocolInformation.find('.select2').select2({
                     theme: 'bootstrap-5',
                     width: 'resolve',
+                    placeholder: '',
+                    allowClear: true,
                 })
             },
             error: function (jqXHR, exception) {

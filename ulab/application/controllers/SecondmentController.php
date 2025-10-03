@@ -29,7 +29,7 @@ class SecondmentController extends Controller
     //private $usersSendApprove = [7, 1, 43]; //пользователи которые могут отправить на согласование + выбранный пользователь
 
     const USERS_ROOT = [84, 1, 8, 77, 98, 99, 76, 7, 80, 109, 219, 233, 61, 123, 83];
-    public $usersSaveSecondment = [84, 1, 8, 77, 98, 99, 76, 7, 26, 27, 29, 43, 45,32, 33, 73, 69, 18, 80, 109, 219, 233, 123, 83]; //пользователи + выбранный пользователь, которые могут сохранять общую информацию
+    public $usersSaveSecondment = [61, 212, 84, 1, 8, 77, 98, 99, 76, 7, 26, 27, 29, 43, 45,32, 33, 73, 69, 18, 80, 109, 219, 233, 123, 83]; //пользователи + выбранный пользователь, которые могут сохранять общую информацию
     const USERS_VERIFY_REPORT = [48, 8, 99, 219, 233]; //Пользователи проверяют отчёт(уведомление)
 
     // Структура управления (Начальник - подчиненный) устарело
@@ -319,11 +319,6 @@ class SecondmentController extends Controller
         $viewer = $this->model('Viewer');
         /** @var ObjectTest $object */
         $object = $this->model('ObjectTest');
-
-//        echo "<pre>";
-//        print_r($_POST);
-//        echo "</pre>";
-//        die();
 
         $secondmentId = (int)$_POST['secondment_id'] ?? null;
         $location = empty($secondmentId) ? '/secondment/list/' : "/secondment/card/{$secondmentId}";
@@ -1116,9 +1111,6 @@ class SecondmentController extends Controller
         $this->data['users'] = $user->getUsersForSecondment();
        // $this->data['settlements'] = $secondment->getSettlementsData();
         $this->data['objects'] = $secondment->getObjectDataByCompanyId($companyId);
-//        var_dump($this->data['secondment']);
-//        die();
-//        $secondment->pre($this->data['objects'], true);
         $this->data['object'] = isset($objectId) ? $secondment->getObjectDataById($objectId) : null;
         $this->data['company'] = $company->getCompanyDataByCompanyId($companyId);
         $arFilter = ["=ID" => $companyId];
@@ -1232,6 +1224,7 @@ class SecondmentController extends Controller
         }
 
         $userId = $user->getCurrentUser()["ID"];
+
 
 
         $this->data['is_confirm_secondment'] = in_array($userId, $this->usersSaveSecondment);
@@ -1407,22 +1400,6 @@ class SecondmentController extends Controller
         $this->addJs("/assets/js/secondment-card.js?v=" . rand());
         $this->addJs("/assets/js/journals/secondment-list.js?v=" . rand());
 
-
-        global $DB;
-        $temp = floatval(3/2);
-
-        echo "<pre>";
-//        if ($_GET["dev"] == 1) {
-//            var_dump($this->usersSaveSecondment);
-//        }
-
-        //var_dump($oborudArr);
-       // var_dump($this->data["archiveList"][count($this->data["archiveList"]) - 1]["planned_expenses"]);
-       // var_dump($this->data["planned_expenses"]);
-      //  var_dump($DB->ForSql(trim($temp)));
-       // var_dump($this->data["compensation"]);
-        echo "</pre>";
-
         $this->view('card');
     }
 
@@ -1464,28 +1441,24 @@ class SecondmentController extends Controller
     /**
      * @param $id
      */
-    public function deleteTicketPaymentFile($id)
+    public function deleteTicketPaymentFile()
     {
         global $APPLICATION;
-
         $APPLICATION->RestartBuffer();
+        $id = $_POST['id'];
+        $file = $_POST['file'];
 
-        if (empty($id) || empty($_GET['file'])) {
+        if (empty($id) || empty($file)) {
             $this->redirect("/secondment/card/{$id}");
         }
 
-        $file = $_GET['file'];
 
         /** @var Request $request */
         $request = $this->model('Request');
+        $file = str_replace('/ulab/', '', $file);
+        unlink($file);
 
-        $path = "secondment/ticket_payment/{$id}/{$file}";
-
-        $request->deleteUploadedFile($path);
-
-        $this->showSuccessMessage("Файл '{$file}' удален");
-
-        $this->redirect("/secondment/card/{$id}");
+        return json_decode('1');
     }
 
     /**

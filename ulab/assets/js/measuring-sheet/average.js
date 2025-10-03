@@ -22,11 +22,18 @@ $(function ($) {
     }
 
     /**
-     * Округление (исправленная версия, совместимая с Excel)
+     * Округление
      */
     function round(num, decimalPlaces = 0) {
-        // Используем точное округление через toFixed()
-        return parseFloat(num.toFixed(decimalPlaces));
+        if (num < 0) {
+            return -round(-num, decimalPlaces);
+        }
+        let p = Math.pow(10, decimalPlaces);
+        let n = num * p;
+        let f = n - Math.floor(n);
+        let e = Number.EPSILON * n;
+
+        return (f >= 0.5 - e) ? Math.ceil(n) / p : Math.floor(n) / p;
     }
 
     /**
@@ -58,6 +65,11 @@ $(function ($) {
      */
     function calculateAverage(actualValues, calculationType) {
         const values = [...actualValues].sort((a, b) => b - a); // Сортируем по убыванию
+        let sum = values.reduce(function (a, b) {
+            return a + b
+        }, 0).toFixed(8)
+
+        console.log(sum)
 
         switch (calculationType) {
             case 'top2':
@@ -71,7 +83,7 @@ $(function ($) {
                         values.length === 2 ? average(values) : values[0];
             case 'simple':
             default:
-                return average(values);
+                return sum / values.length;
         }
     }
 
@@ -107,14 +119,17 @@ $(function ($) {
 
         // Вычисляем среднее значение в зависимости от выбранного типа
         let averageValue = calculateAverage(actualValue, calculationType);
+        // let roundAverage = round(averageValue, decimalPlaces);
 
-        // Правильное округление, совместимое с Excel
-        let roundAverage = round(averageValue, decimalPlaces);
+        // let roundAverage = averageValue.toFixed(decimalPlaces);
 
-        console.log('Исходное среднее:', averageValue);
-        console.log('Округленное значение:', roundAverage);
-        console.log('Знаков после запятой:', decimalPlaces);
+        console.log(averageValue)
+
+        let rounded = Math.round(averageValue * (10 ** decimalPlaces)) / (10 ** decimalPlaces)
+        let roundAverage = rounded.toFixed(decimalPlaces)
 
         inputAverageValue.val(roundAverage);
     });
+
+
 });

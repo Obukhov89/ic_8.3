@@ -607,17 +607,33 @@ $("[data-js-download]").click(function (e) {
     })
 })
 
-$("[data-js-delete-payment-file]").click(function (e) {
-    let inputDelete = $(this).closest("form").find($("[name=\"file_payment_delete\"]"));
+    $("[data-js-delete-payment-file]").click(function (e) {
+        let inputDelete = $(this).closest("form").find($("[name=\"file_payment_delete\"]"));
 
-    $(inputDelete).val($(inputDelete).val() + "\n" + $(this).attr("data-js-delete-payment-file"))
+        $(inputDelete).val($(inputDelete).val() + "\n" + $(this).attr("data-js-delete-payment-file"))
 
-    let filesWrap = $(this).parent();
-    let fileButton = $(filesWrap).find("[data-js-file-wrap]");
-
-    $(filesWrap).hide(300)
-    //console.log(fileButton)
-})
+        let filesWrap = $(this).parent();
+        let fileButton = $(filesWrap).find("[data-js-file-wrap]");
+        let secondmentId = $('.form-info .secondment-id').val();
+        let file = $(this).attr("data-js-delete-payment-file");
+        $(filesWrap).hide(300)
+        $.ajax({
+            method: 'POST',
+            url: '/ulab/secondment/deleteTicketPaymentFile',
+            data: {
+                id: secondmentId,
+                file: file
+            },
+            dataType: 'json',
+            success: function (json) {
+                console.log(json);
+            },
+            error: function (e) {
+                console.log(e);
+            }
+        })
+        //console.log(fileButton)
+    })
 
 $("[data-js-delete-file]").click(function (e) {
     let inputDelete = $("[name=\"file_delete\"]");
@@ -628,9 +644,26 @@ $("[data-js-delete-file]").click(function (e) {
     let filesWrap = $(this).parent();
   //  let addButton = $(filesWrap).find("[data-js-upload-wrap]");
     let fileButton = $(filesWrap).find("[data-js-file-wrap]");
+    let secondmentId = $('.form-info .secondment-id').val();
+    let file = $(this).attr("data-js-delete-file");
     console.log(filesWrap)
     $(filesWrap).hide(300)
     $(fileButton).hide(300)
+    $.ajax({
+        method: 'POST',
+        url: '/ulab/secondment/deleteTicketPaymentFile',
+        data: {
+            id: secondmentId,
+            file: file
+        },
+        dataType: 'json',
+        success: function (json) {
+            console.log(json);
+        },
+        error: function (e) {
+            console.log(e);
+        }
+    })
   //  $(addButton).show(300)
    // console.log(fileButton)
 })
