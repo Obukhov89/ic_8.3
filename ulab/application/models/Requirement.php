@@ -1617,7 +1617,7 @@ class Requirement extends Model
         // Апаноич
         $sertificationResponse = $this->DB->Query("SELECT tests_for FROM ba_tz WHERE ID_Z = '{$dealId}'")->Fetch()['tests_for'];
 
-        $isSertification = $sertificationResponse == 'certification';
+        $isSertification = ($sertificationResponse == 'certification' || $sertificationResponse == 'declaration');
         if($isSertification) {
             $userData = $userModel->getUserData(10);
             $userData['user_id'] = 10;
@@ -2459,7 +2459,7 @@ class Requirement extends Model
 
 //        $this->pre($data, true);
 
-        if($data['tests_for'] == 'certification') {
+        if($data['tests_for'] == 'certification' || $data['tests_for'] == 'declaration') {
             $response = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$tzId}' AND leader = 10")->Fetch()['id'];
 
             if(!$response) {
