@@ -2186,17 +2186,23 @@ class RequestController extends Controller
         $fileContent = file_get_contents($filePath);
         $fileBase64 = base64_encode($fileContent);
 
-        $fileName = basename($file);
-        $fileName = preg_replace('/[^a-z0-9\._-]/i', '', $fileName);
+        $originalFileName = basename($file);
+        $fileExtension = pathinfo($originalFileName, PATHINFO_EXTENSION);
+        $fileNameWithoutExt = pathinfo($originalFileName, PATHINFO_FILENAME);
 
-        $responseCheck = $this->checkFileExists(114, $fileName);
+        $transliteratedName = $this->transliterate($fileNameWithoutExt);
+        $cleanName = preg_replace('/[^a-z0-9_-]/i', '', $transliteratedName);
+
+        $uniqueFileName = "deal{$dealId}_{$cleanName}.{$fileExtension}";
+
+        $responseCheck = $this->checkFileExists(114, $uniqueFileName);
 
         if (!$responseCheck['exists']) {
             $postData = [
                 'id' => 114,
                 'fileContent' => $fileBase64,
                 'data' => [
-                    "NAME" => $fileName
+                    "NAME" => $uniqueFileName
                 ]
             ];
 
@@ -2220,16 +2226,38 @@ class RequestController extends Controller
                 $googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($data['result']['DOWNLOAD_URL'])."&embedded=true";
 
                 echo json_encode(['response' => $googleViewerUrl], JSON_UNESCAPED_UNICODE);
-            }else {
+            } else {
                 echo json_encode(['response' => "Ошибка: " . print_r($data, true)], JSON_UNESCAPED_UNICODE);
             }
-        }else {
+        } else {
             $fileId = $responseCheck['fileId'];
 
             $googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($responseCheck['downloadUrl'])."&embedded=true";
 
             echo json_encode(['response' => $googleViewerUrl], JSON_UNESCAPED_UNICODE);
         }
+    }
+
+    function transliterate($string) {
+        $converter = array(
+            'а' => 'a', 'б' => 'b', 'в' => 'v', 'г' => 'g', 'д' => 'd',
+            'е' => 'e', 'ё' => 'e', 'ж' => 'zh', 'з' => 'z', 'и' => 'i',
+            'й' => 'y', 'к' => 'k', 'л' => 'l', 'м' => 'm', 'н' => 'n',
+            'о' => 'o', 'п' => 'p', 'р' => 'r', 'с' => 's', 'т' => 't',
+            'у' => 'u', 'ф' => 'f', 'х' => 'h', 'ц' => 'c', 'ч' => 'ch',
+            'ш' => 'sh', 'щ' => 'sch', 'ь' => '', 'ы' => 'y', 'ъ' => '',
+            'э' => 'e', 'ю' => 'yu', 'я' => 'ya',
+
+            'А' => 'A', 'Б' => 'B', 'В' => 'V', 'Г' => 'G', 'Д' => 'D',
+            'Е' => 'E', 'Ё' => 'E', 'Ж' => 'Zh', 'З' => 'Z', 'И' => 'I',
+            'Й' => 'Y', 'К' => 'K', 'Л' => 'L', 'М' => 'M', 'Н' => 'N',
+            'О' => 'O', 'П' => 'P', 'Р' => 'R', 'С' => 'S', 'Т' => 'T',
+            'У' => 'U', 'Ф' => 'F', 'Х' => 'H', 'Ц' => 'C', 'Ч' => 'Ch',
+            'Ш' => 'Sh', 'Щ' => 'Sch', 'Ь' => '', 'Ы' => 'Y', 'Ъ' => '',
+            'Э' => 'E', 'Ю' => 'Yu', 'Я' => 'Ya',
+        );
+
+        return strtr($string, $converter);
     }
 
     function checkFileExists($folderId, $fileName) {
