@@ -77,39 +77,26 @@ class RequestController extends Controller
      */
     public function edit( $dealId )
     {
-        $startTime = microtime(true);
-        $logFile = $_SERVER["DOCUMENT_ROOT"] . '/performance.txt';
-
         if ( empty($dealId) || $dealId < 0 ) {
             $this->redirect('/request/new/');
         }
 
-        $logMessages = [];
-        $logMessages[] = "Начало выполнения edit(): $dealId";
-
         /** @var User $user */
         $user = $this->model('User');
-        $logMessages[] = "Модель User загружена: " . number_format(microtime(true) - $startTime, 3) . "s";
         /** @var Request $request */
         $request = $this->model('Request');
-        $logMessages[] = "Модель Request загружена: " . number_format(microtime(true) - $startTime, 3) . "s";
         /** @var Material $material */
         $material = $this->model('Material');
-        $logMessages[] = "Модель Material загружена: " . number_format(microtime(true) - $startTime, 3) . "s";
         /** @var Company $company */
         $company = $this->model('Company');
-        $logMessages[] = "Модель Company загружена: " . number_format(microtime(true) - $startTime, 3) . "s";
         /** @var Status $statusModel */
         $statusModel = $this->model('Status');
-        $logMessages[] = "Модель Status загружена: " . number_format(microtime(true) - $startTime, 3) . "s";
 
         $this->data['test'] = $_SESSION['request_post'];
 
         $deal = $request->getDealById($dealId);
-        $logMessages[] = "getDealById" . number_format(microtime(true) - $startTime, 3) . "s";
 
         $requestData = $request->getTzByDealId($dealId);
-        $logMessages[] = "getTzByDealId" . number_format(microtime(true) - $startTime, 3) . "s";
 
         if ( empty($deal) ) {
             $this->showErrorMessage("Заявки с ИД {$dealId} не существует");
@@ -119,7 +106,6 @@ class RequestController extends Controller
         $this->data['title'] = "Редактирование заявки на испытания {$deal['TITLE']}";
         $this->data['deal_title'] = $deal['TITLE'];
         $this->data['stage'] = $request->getStage($requestData);
-        $logMessages[] = "getStage" . number_format(microtime(true) - $startTime, 3) . "s";
         $this->data['is_edit'] = true;
 
         if ( isset($_SESSION['request_post']) ) {
@@ -177,25 +163,16 @@ class RequestController extends Controller
 
             //// конец блока заполения формы
         }
-        $logMessages[] = "pol" . number_format(microtime(true) - $startTime, 3) . "s";
         //// блок заполненя select и datalist
 
         $this->data['status_list'] = $statusModel->getStatusesForDeal($dealId);
-        $logMessages[] = "status_list" . number_format(microtime(true) - $startTime, 3) . "s";
         $this->data['contracts'] = $request->getContractsByCompanyId($deal['COMPANY_ID']);
-        $logMessages[] = "contracts" . number_format(microtime(true) - $startTime, 3) . "s";
         $this->data['clients'] = $user->getAssignedUserList();
-        $logMessages[] = "clients" . number_format(microtime(true) - $startTime, 3) . "s";
         $this->data['clients_main'] = $user->getAssignedUserList(true);
-        $logMessages[] = "clients_main" . number_format(microtime(true) - $startTime, 3) . "s";
         $this->data['materials'] = $material->getList(true);
-        $logMessages[] = "materials" . number_format(microtime(true) - $startTime, 3) . "s";
         $this->data['companies'] = $company->getList();
-        $logMessages[] = "companies" . number_format(microtime(true) - $startTime, 3) . "s";
 
         //// конец блока заполнения select и datalist
-        $logContent = "[" . date('Y-m-d H:i:s') . "] " . implode(PHP_EOL . "[" . date('Y-m-d H:i:s') . "] ", $logMessages) . PHP_EOL;
-        file_put_contents($logFile, $logContent, FILE_APPEND | LOCK_EX);
         $this->view('form');
     }
 
@@ -2206,30 +2183,21 @@ class RequestController extends Controller
         $filePath = UPLOAD_DIR . "/request/{$dealId}/{$file}";
         $bitrixRestUrl = 'https://ulab.niistrom.pro/rest/61/xg2s53ej268lr63r/disk.folder.uploadfile';
 
-        if (!file_exists($filePath)) {
-            echo json_encode(['response' => "Ошибка: Файл не найден"], JSON_UNESCAPED_UNICODE);
-            return;
-        }
-
         $fileContent = file_get_contents($filePath);
         $fileBase64 = base64_encode($fileContent);
 
-        $fileInfo = pathinfo($file);
+        $fileName = basename($file);
+        $fileName = preg_replace('/[^a-z0-9\._-]/i', '', $fileName);
 
-        $safeName = $this->transliterate($fileInfo['filename']);
-        $safeName = preg_replace('/[^a-zA-Z0-9_-]/', '_', $safeName);
-
-        $uniqueFileName = $safeName . '_' . $dealId . '_' . time() . '.' . $fileInfo['extension'];
-
-        $responseCheck = $this->checkFileExists(114, $uniqueFileName);
+        $responseCheck = $this->checkFileExists(114, $fileName);
 
         if (!$responseCheck['exists']) {
             $postData = [
                 'id' => 114,
                 'fileContent' => $fileBase64,
-                'data' => array(
-                    'NAME' => $uniqueFileName
-                )
+                'data' => [
+                    "NAME" => $fileName
+                ]
             ];
 
             $ch = curl_init();
@@ -2237,51 +2205,31 @@ class RequestController extends Controller
             curl_setopt($ch, CURLOPT_POST, true);
             curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postData));
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                'Content-Type: application/x-www-form-urlencoded'
+            ]);
 
             $response = curl_exec($ch);
-
-            if (curl_error($ch)) {
-                echo json_encode(['response' => "Ошибка cURL: " . curl_error($ch)], JSON_UNESCAPED_UNICODE);
-                curl_close($ch);
-                return;
-            }
             curl_close($ch);
 
             $data = json_decode($response, true);
 
             if (isset($data['result'])) {
                 $fileId = $data['result']['ID'];
+
                 $googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($data['result']['DOWNLOAD_URL'])."&embedded=true";
+
                 echo json_encode(['response' => $googleViewerUrl], JSON_UNESCAPED_UNICODE);
-            } else {
-                echo json_encode(['response' => "Ошибка загрузки: " . print_r($data, true)], JSON_UNESCAPED_UNICODE);
+            }else {
+                echo json_encode(['response' => "Ошибка: " . print_r($data, true)], JSON_UNESCAPED_UNICODE);
             }
-        } else {
+        }else {
+            $fileId = $responseCheck['fileId'];
+
             $googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($responseCheck['downloadUrl'])."&embedded=true";
+
             echo json_encode(['response' => $googleViewerUrl], JSON_UNESCAPED_UNICODE);
         }
-    }
-
-// Функция транслитерации
-    function transliterate($text) {
-        $cyrillic = array(
-            'а','б','в','г','д','е','ё','ж','з','и','й','к','л','м','н','о','п',
-            'р','с','т','у','ф','х','ц','ч','ш','щ','ъ','ы','ь','э','ю','я',
-            'А','Б','В','Г','Д','Е','Ё','Ж','З','И','Й','К','Л','М','Н','О','П',
-            'Р','С','Т','У','Ф','Х','Ц','Ч','Ш','Щ','Ъ','Ы','Ь','Э','Ю','Я',
-            ' '
-        );
-
-        $latin = array(
-            'a','b','v','g','d','e','e','zh','z','i','y','k','l','m','n','o','p',
-            'r','s','t','u','f','h','ts','ch','sh','sch','','y','','e','yu','ya',
-            'A','B','V','G','D','E','E','Zh','Z','I','Y','K','L','M','N','O','P',
-            'R','S','T','U','F','H','Ts','Ch','Sh','Sch','','Y','','E','Yu','Ya',
-            '_'
-        );
-
-        return str_replace($cyrillic, $latin, $text);
     }
 
     function checkFileExists($folderId, $fileName) {
@@ -2290,8 +2238,8 @@ class RequestController extends Controller
         $queryData = [
             'id' => $folderId,
             'filter' => [
-                'TYPE' => 'file',
-                'NAME' => $fileName
+                'TYPE' => 'file',       // Ищем только файлы
+                'NAME' => $fileName    // Конкретное имя файла
             ]
         ];
 
@@ -2300,8 +2248,7 @@ class RequestController extends Controller
             CURLOPT_URL => $webhookUrl,
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => http_build_query($queryData),
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_SSL_VERIFYPEER => false
+            CURLOPT_RETURNTRANSFER => true
         ]);
 
         $response = curl_exec($ch);
