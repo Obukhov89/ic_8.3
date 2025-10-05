@@ -2223,18 +2223,20 @@ class RequestController extends Controller
             if (isset($data['result'])) {
                 $fileId = $data['result']['ID'];
 
-                $googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($data['result']['DOWNLOAD_URL'])."&embedded=true";
+                //$googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($data['result']['DOWNLOAD_URL'])."&embedded=true";
+                $officeViewerUrl = $this->getOfficeOnlineUrl($data['result']['DOWNLOAD_URL']);
 
-                echo json_encode(['response' => $googleViewerUrl], JSON_UNESCAPED_UNICODE);
+                echo json_encode(['response' => $officeViewerUrl], JSON_UNESCAPED_UNICODE);
             } else {
                 echo json_encode(['response' => "Ошибка: " . print_r($data, true)], JSON_UNESCAPED_UNICODE);
             }
         } else {
             $fileId = $responseCheck['fileId'];
 
-            $googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($responseCheck['downloadUrl'])."&embedded=true";
+            //$googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($responseCheck['downloadUrl'])."&embedded=true";
+            $officeViewerUrl = $this->getOfficeOnlineUrl($responseCheck['downloadUrl']);
 
-            echo json_encode(['response' => $googleViewerUrl], JSON_UNESCAPED_UNICODE);
+            echo json_encode(['response' => $officeViewerUrl], JSON_UNESCAPED_UNICODE);
         }
     }
 
@@ -2293,5 +2295,10 @@ class RequestController extends Controller
         }
 
         return ['exists' => false];
+    }
+
+    function getOfficeOnlineUrl($downloadUrl)
+    {
+        return "https://view.officeapps.live.com/op/view.aspx?src=" . urlencode($downloadUrl);
     }
 }
