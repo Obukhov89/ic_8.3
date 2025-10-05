@@ -42,6 +42,14 @@
             </select>
         </div>
 
+        <div class="col">
+            <select id="selectCertification" class="form-control filter filter-certification">
+                <option value='all' selected>Все заявки</option>
+                <option value='certification'>Только сертификационные (С)</option>
+                <option value='regular'>Только обычные</option>
+            </select>
+        </div>
+
         <div class="col-auto">
             <button type="button" class="btn btn-outline-secondary filter-btn-reset">Сбросить</button>
         </div>

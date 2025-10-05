@@ -1032,6 +1032,16 @@ class Request extends Model
                     }
                 }
             }
+            if ( isset($filter['search']['certification']) ) {
+                $certificationFilter = $filter['search']['certification'] ?? 'all';
+                if ($certificationFilter === 'certification') {
+                    // Фильтр для сертификационных заявок (с буквой "С")
+                    $where .= "b.TAKEN_SERT_ISP = 1 AND ";
+                } elseif ($certificationFilter === 'regular') {
+                    // Фильтр для обычных заявок (без буквы "С")
+                    $where .= "b.TAKEN_SERT_ISP = 0 AND ";
+                }
+            }
 
             // работа с сортировкой
             if ( !empty($filter['order']) ) {

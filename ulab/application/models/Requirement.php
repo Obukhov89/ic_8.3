@@ -2450,7 +2450,7 @@ class Requirement extends Model
      */
     public function updateTzByIdTz(int $tzId, array $data)
     {
-        $data['TAKEN_SERT_ISP'] = $data['tests_for'] == 'certification' ? 1 : 0;
+        $data['TAKEN_SERT_ISP'] = ($data['tests_for'] == 'certification' || $data['tests_for'] == 'declaration') ? 1 : 0;
         $data['add_info'] = json_encode($data['add_info']);
 
         $data['is_nds'] = isset($data['is_nds'])? 1 : 0;

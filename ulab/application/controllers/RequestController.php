@@ -1799,6 +1799,9 @@ class RequestController extends Controller
         if ( !empty($_POST['stageGroup']) ) {
             $filter['search']['stageGroup'] = $_POST['stageGroup'];
         }
+        if ( !empty($_POST['certification']) ) {
+            $filter['search']['certification'] = $_POST['certification'];
+        }
 
         $data = $request->getDataToJournalRequests($userId, $filter);
 

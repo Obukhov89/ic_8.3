@@ -21,6 +21,7 @@ $(function ($) {
                 d.lab = $('#selectLab option:selected').val()
                 d.everywhere = $('#filter_everywhere').val()
                 d.stageGroup = $('#selectStageGroup option:selected').val()
+                d.certification = $('#selectCertification option:selected').val()
             },
             url : '/ulab/request/getListProcessingAjax/',
             dataSrc: function (json) {
@@ -297,6 +298,11 @@ $(function ($) {
         scrollX:       true,
         fixedHeader:   true,
     });
+
+    $('#selectCertification').on('change', function () {
+        journalRequests.ajax.reload()
+        journalRequests.draw()
+    })
 
     journalRequests.columns().every( function () {
         $(this.header()).closest('thead').find('.search:eq('+ this.index() +')').on( 'keyup change clear', function () {
