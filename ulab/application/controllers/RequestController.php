@@ -2174,68 +2174,68 @@ class RequestController extends Controller
 
     public function docShow($dealId)
     {
-        global $APPLICATION;
-
-        $APPLICATION->RestartBuffer();
-
-        $file = $_POST['file'];
-
-        $filePath = UPLOAD_DIR . "/request/{$dealId}/{$file}";
-        $bitrixRestUrl = 'https://ulab.niistrom.pro/rest/61/xg2s53ej268lr63r/disk.folder.uploadfile';
-
-        $fileContent = file_get_contents($filePath);
-        $fileBase64 = base64_encode($fileContent);
-
-        $originalFileName = basename($file);
-        $fileExtension = pathinfo($originalFileName, PATHINFO_EXTENSION);
-        $fileNameWithoutExt = pathinfo($originalFileName, PATHINFO_FILENAME);
-
-        $transliteratedName = $this->transliterate($fileNameWithoutExt);
-        $cleanName = preg_replace('/[^a-z0-9_-]/i', '', $transliteratedName);
-
-        $uniqueFileName = "deal{$dealId}_{$cleanName}.{$fileExtension}";
-
-        $responseCheck = $this->checkFileExists(114, $uniqueFileName);
-
-        if (!$responseCheck['exists']) {
-            $postData = [
-                'id' => 114,
-                'fileContent' => $fileBase64,
-                'data' => [
-                    "NAME" => $uniqueFileName
-                ]
-            ];
-
-            $ch = curl_init();
-            curl_setopt($ch, CURLOPT_URL, $bitrixRestUrl);
-            curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postData));
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                'Content-Type: application/x-www-form-urlencoded'
-            ]);
-
-            $response = curl_exec($ch);
-            curl_close($ch);
-
-            $data = json_decode($response, true);
-
-            if (isset($data['result'])) {
-                $fileId = $data['result']['ID'];
-
-                $googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($data['result']['DOWNLOAD_URL'])."&embedded=true";
-
-                echo json_encode(['response' => $googleViewerUrl], JSON_UNESCAPED_UNICODE);
-            } else {
-                echo json_encode(['response' => "Ошибка: " . print_r($data, true)], JSON_UNESCAPED_UNICODE);
-            }
-        } else {
-            $fileId = $responseCheck['fileId'];
-
-            $googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($responseCheck['downloadUrl'])."&embedded=true";
-
-            echo json_encode(['response' => $googleViewerUrl], JSON_UNESCAPED_UNICODE);
-        }
+//        global $APPLICATION;
+//
+//        $APPLICATION->RestartBuffer();
+//
+//        $file = $_POST['file'];
+//
+//        $filePath = UPLOAD_DIR . "/request/{$dealId}/{$file}";
+//        $bitrixRestUrl = 'https://ulab.niistrom.pro/rest/61/xg2s53ej268lr63r/disk.folder.uploadfile';
+//
+//        $fileContent = file_get_contents($filePath);
+//        $fileBase64 = base64_encode($fileContent);
+//
+//        $originalFileName = basename($file);
+//        $fileExtension = pathinfo($originalFileName, PATHINFO_EXTENSION);
+//        $fileNameWithoutExt = pathinfo($originalFileName, PATHINFO_FILENAME);
+//
+//        $transliteratedName = $this->transliterate($fileNameWithoutExt);
+//        $cleanName = preg_replace('/[^a-z0-9_-]/i', '', $transliteratedName);
+//
+//        $uniqueFileName = "deal{$dealId}_{$cleanName}.{$fileExtension}";
+//
+//        $responseCheck = $this->checkFileExists(114, $uniqueFileName);
+//
+//        if (!$responseCheck['exists']) {
+//            $postData = [
+//                'id' => 114,
+//                'fileContent' => $fileBase64,
+//                'data' => [
+//                    "NAME" => $uniqueFileName
+//                ]
+//            ];
+//
+//            $ch = curl_init();
+//            curl_setopt($ch, CURLOPT_URL, $bitrixRestUrl);
+//            curl_setopt($ch, CURLOPT_POST, true);
+//            curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postData));
+//            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+//            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+//                'Content-Type: application/x-www-form-urlencoded'
+//            ]);
+//
+//            $response = curl_exec($ch);
+//            curl_close($ch);
+//
+//            $data = json_decode($response, true);
+//
+//            if (isset($data['result'])) {
+//                $fileId = $data['result']['ID'];
+//
+//                $googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($data['result']['DOWNLOAD_URL'])."&embedded=true";
+//
+//                echo json_encode(['response' => $googleViewerUrl], JSON_UNESCAPED_UNICODE);
+//            } else {
+//                echo json_encode(['response' => "Ошибка: " . print_r($data, true)], JSON_UNESCAPED_UNICODE);
+//            }
+//        } else {
+//            $fileId = $responseCheck['fileId'];
+//
+//            $googleViewerUrl = "https://docs.google.com/viewer?url=".urlencode($responseCheck['downloadUrl'])."&embedded=true";
+//
+//            echo json_encode(['response' => $googleViewerUrl], JSON_UNESCAPED_UNICODE);
+//        }
     }
 
     function transliterate($string) {
