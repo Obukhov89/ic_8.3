@@ -46,17 +46,17 @@ function mail_to ($addr, $name, $client_name, $msg, $attachment, $subj, $newAtta
 
     if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
         //Для аккаунта тех. поддержки перехватываем письмо ВСЕ письма отправляем только на тестовый адрес
-//        $testEmail = 'drabovich2015@yandex.ru';
-//        $mail->addAddress($testEmail, $client_name);
-        if ( !is_array($addr) ) {
-            $emails = explode(',', $addr);
-        } else {
-            $emails = $addr;
-        }
-
-        foreach ($emails as $email) {
-            $mail->addAddress($email, $client_name);
-        }
+        $testEmail = 'darkshine445@gmail.com';
+        $mail->addAddress($testEmail, $client_name);
+//        if ( !is_array($addr) ) {
+//            $emails = explode(',', $addr);
+//        } else {
+//            $emails = $addr;
+//        }
+//
+//        foreach ($emails as $email) {
+//            $mail->addAddress($email, $client_name);
+//        }
     } else {
         if ( !is_array($addr) ) {
             $emails = explode(',', $addr);
