@@ -758,7 +758,7 @@ class Request extends Model
 		$stmp = $this->DB->Query(
 			"SELECT DISTINCT 
                         ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, ba.`NUM_P`, 
-                        ba.`ACCOUNT`, ch.`tz_id`, ch.`date_reply`, ch.`date_return`, ch.`confirm`
+                        ba.`ACCOUNT`, ch.`tz_id`, ch.`date_reply`, ch.`date_return`, ch.`confirm`, ba.`STAGE_ID`
                     FROM 
                         `CHECK_TZ` ch, `ba_tz` ba 
                     WHERE 
@@ -770,6 +770,9 @@ class Request extends Model
         $result = [];
 
         while ($row = $stmp->Fetch()) {
+            if ($userId == 10 && $row['STAGE_ID'] == 'LOSE') {
+                continue;
+            }
             $result[] = $row;
         }
 
