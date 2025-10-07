@@ -1,7 +1,7 @@
 // Неразрушающий контроль (Прочность на сжатие ГОСТ 17624 п. 7)
 $(function ($) {
     const body = $('body');
-
+    $('#measurementModalForm').attr('enctype', 'multipart/form-data');
     function handleAjaxError(jqXHR, exception) {
         let msg = '';
         if (jqXHR.status === 0) {
