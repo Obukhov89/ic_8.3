@@ -1340,7 +1340,7 @@ class DocumentGenerator extends Model
         $table->addCell(self::centimeterSizeToTwips(1.25), $cellRowSpan)->addText('Ед. изм.', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(2.79), $cellRowSpan)->addText('Цена за пробу (образец), руб.', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(2.94), $cellRowSpan)->addText('Стоимость с НДС 5%, руб.', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
-        $table->addCell(self::centimeterSizeToTwips(2.00), $cellRowSpan)->addText('Стоимость за испытание с НДС 5%, руб.', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
+        $table->addCell(self::centimeterSizeToTwips(2.10), $cellRowSpan)->addText('Стоимость за испытание с НДС 5%, руб.', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
         foreach ($result as $itemMater) {
             //$this->pre($result);
             $table->addRow(600);
@@ -1355,7 +1355,7 @@ class DocumentGenerator extends Model
                 $table->addCell(self::centimeterSizeToTwips(1.25), $cellVerticalAlign)->addText('--', array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(2.79), $cellVerticalAlign)->addText($value['Price'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(2.94), $cellVerticalAlign)->addText($value['SumNds'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
-                $table->addCell(self::centimeterSizeToTwips(2.00), $cellVerticalAlign)->addText(number_format($value['Sum'] * 1.05, 2, ',', ' '), array('size' => 9, 'name' => 'Arial'), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(2.10), $cellVerticalAlign)->addText(number_format($value['Sum'] * 1.05, 2, ',', ' '), array('size' => 9, 'name' => 'Arial'), $cellHCentered);
             }
         }
         $template = new \PhpOffice\PhpWord\TemplateProcessor($template_doc);
