@@ -350,7 +350,7 @@ class SecondmentController extends Controller
         }
 
         if (isset($_POST['object_id'])) {
-            $valid = $this->validateNumber($_POST['object_id'], 'Объект', false);
+            $valid = $this->validateNumber($_POST['object_id'], 'Объект', true);
             if (!$valid['success']) {
                 $this->showErrorMessage($valid['error']);
                 $this->redirect($location);

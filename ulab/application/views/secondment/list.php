@@ -335,10 +335,10 @@
 
     <div class="row mb-3">
         <div class="col">
-            <label for="object">Объект</label>
+            <label for="object">Объект <span class="redStars">*</span></label>
             <div class="row" style="min-width: 100%">
                 <div class="col-sm-10">
-                    <select name="object_id" class="form-control h-auto object" id="object" aria-hidden="true" style="width: 100%">
+                    <select required name="object_id" class="form-control h-auto object" id="object" aria-hidden="true" style="width: 100%">
                         <option value="" selected disabled></option>
                         <?php foreach ($this->data['objects'] as $val): ?>
                             <option value="<?= $val['ID'] ?>" <?= $val['ID'] === $this->data['object_id'] ? 'selected' : '' ?>>
