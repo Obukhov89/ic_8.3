@@ -1664,7 +1664,7 @@ class Requirement extends Model
             SELECT ct.id as 'ct_id', ct.*
             FROM ba_tz bt
             INNER JOIN check_tz_return ctr ON ctr.tz_id = bt.ID
-            INNER JOIN CHECK_TZ ct ON ct.tz_id = ctr.tz_id AND ct.leader = ctr.user_return AND ct.date_return IS NOT NULL AND ct.date_return <> ''
+            INNER JOIN CHECK_TZ ct ON ct.tz_id = ctr.tz_id AND ct.leader = ctr.user_return AND ct.date_return IS NOT NULL AND IFNULL(ct.date_return, '') <> ''
             WHERE bt.ID_Z = '{$dealId}'
             GROUP BY ct.leader
             "

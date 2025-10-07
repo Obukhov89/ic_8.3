@@ -2203,7 +2203,7 @@ class Request extends Model
             INNER JOIN ba_tz bt ON bt.ID = ct.tz_id
             INNER JOIN ba_laba bl ON bl.HEAD_ID = ct.leader
             WHERE bt.ACCOUNT IS NULL AND (bt.REQUEST_TITLE LIKE '%/{$year}' or bt.REQUEST_TITLE LIKE '%/{$lastYear}')
-              AND ct.date_return IS NOT NULL AND ct.date_return <> ''
+              AND ct.date_return IS NOT NULL AND IFNULL(ct.date_return, '') <> ''
               AND bl.short_name <> '' AND bl.short_name IS NOT NULL
             GROUP BY ct.tz_id 
             ORDER BY bt.ID DESC
