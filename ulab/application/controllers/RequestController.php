@@ -1057,7 +1057,7 @@ class RequestController extends Controller
         }
 
         // Акт приемки проб
-        if($dealId != 15554 && $dealId != 16166 || $dealId != 17409) {
+        if($dealId != 15554 && $dealId != 16166 && $dealId != 17409) {
             $this->data['sample']['link'] = $dealId >= DEAL_START_NEW_AREA || $dealId == 9735 ? "/ulab/generator/actSampleDocument/{$dealId}" : "/protocol_generator/probe_all.php?ID={$dealId}";
             $this->data['sample']['check'] = !empty($requestData['ACT_NUM']);
             $this->data['sample']['number'] = $requestData['ACT_NUM'] . "/" . date("Y", strtotime($requestData['DATE_ACT']));
