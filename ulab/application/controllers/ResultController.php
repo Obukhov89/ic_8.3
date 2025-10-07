@@ -3575,12 +3575,34 @@ class ResultController extends Controller
         /** @var Status $statusModel */
         $statusModel = $this->model('Status');
 
-//        $resultModel->pre($_POST['direct']);
-
         foreach ($_POST['form_data'] as $ugtpId => $data) {
             $fileNames = $_FILES['form_data']['name'][$ugtpId] ?? [];
             $fileTmpNames = $_FILES['form_data']['tmp_name'][$ugtpId] ?? [];
-            
+            print_r($_FILES);die;
+            if (!empty($_FILES['form_data']['name'][$ugtpId]['drawing_file'])) {
+                $drawingFileName = $_FILES['form_data']['name'][$ugtpId]['drawing_file'];
+                $drawingTmpName = $_FILES['form_data']['tmp_name'][$ugtpId]['drawing_file'];
+                $resultModel->pre($newFileName);
+                if (!empty($drawingFileName)) {
+                    $fileExtension = pathinfo($drawingFileName, PATHINFO_EXTENSION);
+                    $newFileName = uniqid() . '.' . $fileExtension;
+
+                    if (!in_array($fileExtension, ['jpg', 'jpeg', 'png'])) {
+                        $this->showWarningMessage("Неверный формат файла {$drawingFileName}. Допустимы только jpg/jpeg/png.");
+                    } else {
+                        // Загружаем файл на сервер
+
+                        $result = $resultModel->saveMeasurementFile($ugtpId, $newFileName, $drawingTmpName);
+
+                        if (!$result['success']) {
+                            $this->showWarningMessage("Не сохранился файл. " . $result['error']);
+                        } else {
+                            // Сохраняем имя файла в данные
+                            $data['drawing_file'] = $newFileName;
+                        }
+                    }
+                }
+            }
             if (is_array($fileNames)) {
                 foreach ($fileNames as $key => $value) {
                     if (empty($value)) { continue; }

@@ -263,17 +263,56 @@ class Order extends Model {
                 }
                 if(isset($filter['search']['originals'])) {
                     if($filter['search']['originals'] == 1) {
-                        $where .= "((SELECT COUNT(id) FROM dogovor_documents WHERE dogovor_id = d.ID AND type_id = 1 AND is_scan = 0 HAVING COUNT(id) <> 0) >= (SELECT COUNT(id) FROM dogovor_document_send WHERE dogovor_id = d.ID AND type_id = 1 AND is_scan = 0) OR d.need_additional = 0)
-AND ((SELECT COUNT(id) FROM dogovor_documents WHERE dogovor_id = d.ID AND type_id = 2 AND is_scan = 0 HAVING COUNT(id) <> 0) >= (SELECT COUNT(id) FROM dogovor_document_send WHERE dogovor_id = d.ID AND type_id = 2 AND is_scan = 0) OR d.need_protocol= 0)
-AND (SELECT COUNT(id) FROM dogovor_documents WHERE dogovor_id = d.ID AND type_id = 3 AND is_scan = 0 HAVING COUNT(id) <> 0) >= (SELECT COUNT(id) FROM dogovor_document_send WHERE dogovor_id = d.ID AND type_id = 3 AND is_scan = 0) AND ";
-                    }else if($filter['search']['originals'] == 2) {
-                        $where .= "((SELECT COUNT(id) FROM dogovor_documents WHERE dogovor_id = d.ID AND type_id = 1 AND is_scan = 0) < (SELECT COUNT(id) FROM dogovor_document_send WHERE dogovor_id = d.ID AND type_id = 1 AND is_scan = 0 HAVING COUNT(id) <> 0) OR d.need_additional = 0)
-AND ((SELECT COUNT(id) FROM dogovor_documents WHERE dogovor_id = d.ID AND type_id = 2 AND is_scan = 0 ) < (SELECT COUNT(id) FROM dogovor_document_send WHERE dogovor_id = d.ID AND type_id = 2 AND is_scan = 0 HAVING COUNT(id) <> 0) OR d.need_protocol= 0)
-AND (SELECT COUNT(id) FROM dogovor_documents WHERE dogovor_id = d.ID AND type_id = 3 AND is_scan = 0) < (SELECT COUNT(id) FROM dogovor_document_send WHERE dogovor_id = d.ID AND type_id = 3 AND is_scan = 0 HAVING COUNT(id) <> 0) AND ";
-                    }else {
-                        $where .= "((SELECT COUNT(id) FROM dogovor_document_send WHERE dogovor_id = d.ID AND type_id = 1 AND is_scan = 0) = 0 OR d.need_additional = 0)
-AND ((SELECT COUNT(id) FROM dogovor_document_send WHERE dogovor_id = d.ID AND type_id = 2 AND is_scan = 0) = 0 OR d.need_protocol= 0)
-AND (SELECT COUNT(id) FROM dogovor_document_send WHERE dogovor_id = d.ID AND type_id = 3 AND is_scan = 0) = 0 AND ";
+                        $where .= "(
+                                    (d.need_additional = 0 OR EXISTS (
+                                        SELECT 1 FROM dogovor_documents 
+                                        WHERE dogovor_id = d.ID AND type_id = 1 AND is_scan = 0
+                                    ))
+                                    AND
+                                    (d.need_protocol = 0 OR EXISTS (
+                                        SELECT 1 FROM dogovor_documents 
+                                        WHERE dogovor_id = d.ID AND type_id = 2 AND is_scan = 0
+                                    ))
+                                    AND
+                                    EXISTS (
+                                        SELECT 1 FROM dogovor_documents 
+                                        WHERE dogovor_id = d.ID AND type_id = 3 AND is_scan = 0
+                                    )
+                                ) AND ";
+                    } else if($filter['search']['originals'] == 2) {
+                        $where .= "(
+                                    (d.need_additional = 1 AND NOT EXISTS (
+                                        SELECT 1 FROM dogovor_documents 
+                                        WHERE dogovor_id = d.ID AND type_id = 1 AND is_scan = 0
+                                    ))
+                                    OR
+                                    (d.need_protocol = 1 AND NOT EXISTS (
+                                        SELECT 1 FROM dogovor_documents 
+                                        WHERE dogovor_id = d.ID AND type_id = 2 AND is_scan = 0
+                                    ))
+                                    OR
+                                    NOT EXISTS (
+                                        SELECT 1 FROM dogovor_documents 
+                                        WHERE dogovor_id = d.ID AND type_id = 3 AND is_scan = 0
+                                    )
+                                ) AND ";
+                    } else if($filter['search']['originals'] == 3) {
+                        $where .= "(
+                                    (d.need_additional = 0 OR NOT EXISTS (
+                                        SELECT 1 FROM dogovor_document_send 
+                                        WHERE dogovor_id = d.ID AND type_id = 1 AND is_scan = 0
+                                    ))
+                                    AND
+                                    (d.need_protocol = 0 OR NOT EXISTS (
+                                        SELECT 1 FROM dogovor_document_send 
+                                        WHERE dogovor_id = d.ID AND type_id = 2 AND is_scan = 0
+                                    ))
+                                    AND
+                                    NOT EXISTS (
+                                        SELECT 1 FROM dogovor_document_send 
+                                        WHERE dogovor_id = d.ID AND type_id = 3 AND is_scan = 0
+                                    )
+                                ) AND ";
                     }
                 }
                 // везде
