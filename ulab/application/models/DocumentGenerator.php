@@ -4037,7 +4037,7 @@ class DocumentGenerator extends Model
                 }
 //			}
             }
-        } elseif ($protocolInformation['protocol_type'] == 43) { // форма заказчика
+        } elseif ($protocolInformation['protocol_type'] == 43 || $protocolInformation['protocol_type'] == 44) { // форма заказчика
             $gosts = [];
             foreach ($results as $key => $tableRes) {
                 if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
