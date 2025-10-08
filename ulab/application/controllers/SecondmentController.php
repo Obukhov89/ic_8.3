@@ -1426,6 +1426,14 @@ class SecondmentController extends Controller
             }
         }
 
+        // если ни к какому отделу выше сотрудник не пренадлежит, даем возможность
+        // всем руководителям подтвердить заявку сотрудника
+        foreach ($departments as $department) {
+            if ($currentUserId == $department['head_id']) {
+                return true;
+            }
+        }
+
         // иначе нихуя не даем
         return false;
     }
