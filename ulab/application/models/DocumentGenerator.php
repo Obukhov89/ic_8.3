@@ -2639,11 +2639,13 @@ class DocumentGenerator extends Model
 
                     if ($actualValue || strval($actualValue) == "0") {
                         $count_val++;
-
+                        if(!empty($val['name_for_protocol'])) {
+                            $val['material_name'] = $val['name_for_protocol'];
+                        }
                         $results[] = [
                             'Object' => $object,
                             'cipher' => $val['cipher'],
-                            'custom_cipher' => $val['name_for_protocol'],
+                            'custom_cipher' => $val['material_name'],
                             'Specification' => $method['name'],
                             'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
                             'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
