@@ -280,7 +280,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -385,7 +385,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
 																		</td>
 																		
 																	</tr>
@@ -498,7 +498,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -606,7 +606,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -706,7 +706,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -837,7 +837,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -982,7 +982,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -1097,7 +1097,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -1184,7 +1184,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
 																		</td>																		
 																	</tr>
 																	<tr>
@@ -1290,7 +1290,7 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303, 305 Отдел по работе с клиентами</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
 																		</td>																		
 																	</tr>
 																	<tr>
