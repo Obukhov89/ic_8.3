@@ -3045,6 +3045,9 @@ class DocumentGenerator extends Model
                     $table_zern->addRow(['exactHeight' => 500]);
 
                     if ($tableZern['recept_in_protocol'] == 1) {
+                        if ($tableZern['method']['view'] === 'ГОСТ 33029-2014') {
+                            $tableZern['method']['view'] = 'ГОСТ 32703-2014';
+                        }
                         if(str_contains($tableZern['name'], 'марка')) {
                             $currentMark = explode(' марка ', $tableZern['name'])[1];
 
