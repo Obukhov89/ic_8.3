@@ -29,7 +29,9 @@ class SecondmentController extends Controller
     //private $usersSendApprove = [7, 1, 43]; //пользователи которые могут отправить на согласование + выбранный пользователь
 
     const USERS_ROOT = [84, 1, 8, 77, 98, 99, 76, 7, 80, 109, 219, 233, 61, 123, 83, 269];
-    public $usersSaveSecondment = [61, 212, 84, 1, 8, 77, 98, 99, 76, 7, 26, 27, 29, 43, 45,32, 33, 73, 69, 18, 80, 109, 219, 233, 123, 83]; //пользователи + выбранный пользователь, которые могут сохранять общую информацию
+    public $usersSaveSecondment = [61, 212, 84, 1, 8, 77, 98, 99, 76, 7,
+        26, 27, 29, 43, 45,32, 33, 73, 69, 18, 80, 109,
+        219, 233, 123, 83]; //пользователи + выбранный пользователь, которые могут сохранять общую информацию
     const USERS_VERIFY_REPORT = [48, 8, 99, 219, 233]; //Пользователи проверяют отчёт(уведомление)
 
     // Структура управления (Начальник - подчиненный) устарело
@@ -429,14 +431,6 @@ class SecondmentController extends Controller
             }
         }
 
-//        if (isset($_POST['other'])) {
-//            $valid = $this->validateNumber($_POST['other'], 'Прочее', false);
-//            if (!$valid['success']) {
-//                $this->showErrorMessage($valid['error']);
-//                $this->redirect($location);
-//            }
-//        }
-
         if (isset($_POST['planned_expenses'])) {
             $valid = $this->validateNumber($_POST['planned_expenses'], 'Запланированные затраты(Итого)', false);
             if (!$valid['success']) {
@@ -495,19 +489,10 @@ class SecondmentController extends Controller
                 'comment_per_diem' => $_POST['comment_per_diem'],
                 'accommodation' => $_POST['accommodation'],
                 'comment_accommodation' => $_POST['comment_accommodation'],
-//                'other' => $_POST['other'],
-//                'comment_other' => $_POST['comment_other'],
                 'planned_expenses' => $_POST['planned_expenses'],
                 'comment_planned_expenses' => $_POST['comment_planned_expenses']
 
             ];
-
-
-            echo "<pre>";
-            var_dump($_POST);
-            var_dump($data);
-            echo "</pre>";
-
 
             $objectId = intval($_POST['object_id']);
 
@@ -1225,11 +1210,9 @@ class SecondmentController extends Controller
 
         $userId = $user->getCurrentUser()["ID"];
 
-
-
-        $this->data['is_confirm_secondment'] = in_array($userId, $this->usersSaveSecondment);
+        $employeeId = $this->data['user_id'];
+        $this->data['is_confirm_secondment'] = $this->canHeadApprove($employeeId, $currentUserId);//in_array($userId, $this->usersSaveSecondment);
         $this->data['is_confirm_report'] = in_array($userId, $this->usersSaveSecondment);
-        //$this->data['is_may_send'] = in_array($_SESSION['SESS_AUTH']['USER_ID'], $this->usersSendApprove);
 
         if (!empty($this->data['user_id'])) {
             $this->usersSaveSecondment[] = $this->data['user_id'];
@@ -1247,7 +1230,6 @@ class SecondmentController extends Controller
             $dirEdict = $_SERVER["DOCUMENT_ROOT"] . "/ulab/upload/secondment/{$category}/{$id}/";
             $pathEdict = "/ulab/upload/secondment/{$category}/{$id}/";
             $filesEdict = $request->getFilesFromDir($dirEdict);
-          //  $fileEdict = end($filesEdict);
 
             if (!empty($filesEdict)) {
                 foreach ($filesEdict as $index => $fileEdict) {
@@ -1261,8 +1243,6 @@ class SecondmentController extends Controller
 
                 }
             }
-//            $this->data[$category]['dir'] = $pathEdict;
-//            $this->data[$category]['file'] = $fileEdict;
         }
 
 
@@ -1362,17 +1342,8 @@ class SecondmentController extends Controller
         $this->data["is_manager"] = in_array($userId, $this->data["manager_id_list"]);
         $this->data["is_root"] = in_array($userId, self::USERS_ROOT) || in_array($userId, [123]);
 
-        if ($_GET["admin"]) {
-            echo "<pre>";
-            var_dump($this->data["is_manager"]);
-            var_dump($this->data["is_root"]);
-            var_dump($this->data["is_root"] || $this->data["is_manager"]);
-            echo "</pre>";
-        }
-
-
         // Добавляет запись "просмотрено"
-        $viewer->insertUpdateView($currentUserId, $id, "secondmentCard");
+//        $viewer->insertUpdateView($currentUserId, $id, "secondmentCard");
 
         $this->addJs('/assets/plugins/select2/dist/js/select2.min.js');
         $this->addCSS("/assets/plugins/select2/dist/css/select2.min.css");
@@ -1401,6 +1372,62 @@ class SecondmentController extends Controller
         $this->addJs("/assets/js/journals/secondment-list.js?v=" . rand());
 
         $this->view('card');
+    }
+
+    /**
+     * Проверяет, может ли руководитель подтвердить заявку сотрудника.
+     *
+     *  Логика:
+     *  - У каждого отдела есть список ID подразделений и ID руководителя.
+     *  - Если департамент сотрудника входит в список департаментов отдела,
+     *    и ID текущего пользователя совпадает с ID руководителя этого отдела —
+     *    возвращается true.
+     *  - В остальных случаях возвращается false.
+     *
+     * @param $employeeId
+     * @param $currentUserId
+     * @return bool
+     */
+    public function canHeadApprove($employeeId, $currentUserId): bool
+    {
+        // карта соответствий отделов и руководителей
+        $departments = [
+            'ОСК' => [
+                'departments' => [58, 66, 67], // оск имеет 3 отдела в битре
+                'head_id' => 43, // Лаврентьева
+            ],
+            'ИЦ' => [
+                'departments' => [79, 72, 74], // ИЦ, ОК, ОПС
+                'head_id' => 33, // Молчанова
+            ],
+            'НИЦ' => [
+                'departments' => [68], // НИЦ
+                'head_id' => 53, // Ахмедьянов
+            ],
+        ];
+
+        // Получаем данные сотрудника
+        $employee = CUser::GetByID($employeeId)->Fetch();
+        if (!$employee || empty($employee['UF_DEPARTMENT'])) {
+            return false;
+        }
+
+        // получаем департамент выбранного юзера
+        $employeeDepartment = is_array($employee['UF_DEPARTMENT'])
+            ? $employee['UF_DEPARTMENT'][0]
+            : $employee['UF_DEPARTMENT'];
+
+        // проверяем, если департамент пользователя есть в списке и авторизованный пользователь - руководитель отдела -
+        // даем возможность подтверждать заявку
+        foreach ($departments as $department) {
+            if (in_array($employeeDepartment, $department['departments'])
+                && $currentUserId == $department['head_id']) {
+                return true;
+            }
+        }
+
+        // иначе нихуя не даем
+        return false;
     }
 
     /**
@@ -1538,7 +1565,7 @@ class SecondmentController extends Controller
 
         /** @var Secondment $secondment */
         $secondment = $this->model('Secondment');
-        /** @var Urer $user */
+        /** @var User $user */
         $user = $this->model('User');
         /** @var Viewer $viewer */
         $viewer = $this->model('Viewer');
@@ -1733,7 +1760,8 @@ class SecondmentController extends Controller
 
             echo json_encode($response, JSON_UNESCAPED_UNICODE);
             return;
-        } else {
+        }
+        else {
             $this->showErrorMessage('Не указан, или указан неверно ИД заявки или стадии');
 
             $response = [
