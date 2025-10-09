@@ -2198,7 +2198,7 @@ class Request extends Model
 
         $smtp = $this->DB->Query(
             "
-            SELECT bt.ID_Z, bt.ID, bt.REQUEST_TITLE, bt.COMPANY_TITLE, ba.`STAGE_ID`
+            SELECT bt.ID_Z, bt.ID, bt.REQUEST_TITLE, bt.COMPANY_TITLE, bt.`STAGE_ID`
             FROM CHECK_TZ ct  
             INNER JOIN ba_tz bt ON bt.ID = ct.tz_id
             INNER JOIN ba_laba bl ON bl.HEAD_ID = ct.leader
