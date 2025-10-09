@@ -228,6 +228,9 @@ $(function ($) {
         let controlStrength = getElementsDataArrayNumeric(`#frostWrapper .control_strength${num}`);
 
         let mainStrength = getElementsDataArrayNumeric(`#frostWrapper .main_strength${num}`);
+        if (num === 2 && $('.main_damage2').val() !== 'Отсутствуют') {
+            frostWrapper.find(`.main_strength${num}`).val('-');
+        }
 
         let controlMedium = average(controlStrength);
         let mainMedium = average(mainStrength);
@@ -237,7 +240,7 @@ $(function ($) {
         let mainMediumRound = round(mainMedium, 1);
 
         frostWrapper.find(`.control_medium${num}`).val(controlMediumRound.toFixed(1));
-        if (isNaN(mainMediumRound)) {
+        if (isNaN(mainMediumRound) || !isFinite(mainMediumRound) || $('.main_damage2').val() !== 'Отсутствуют') {
             frostWrapper.find(`.main_medium${num}`).val('-');
         } else {
             frostWrapper.find(`.main_medium${num}`).val(mainMediumRound.toFixed(1));
@@ -252,7 +255,7 @@ $(function ($) {
         let mainDifferenceRound = round(mainDifference, 1);
 
         frostWrapper.find(`.control_difference${num}`).val(controlDifferenceRound.toFixed(1));
-        if (isNaN(mainDifferenceRound)) {
+        if (isNaN(mainDifferenceRound) || !isFinite(mainDifferenceRound)) {
             frostWrapper.find(`.main_difference${num}`).val('-');
         } else {
             frostWrapper.find(`.main_difference${num}`).val(mainDifferenceRound.toFixed(1));
@@ -270,7 +273,7 @@ $(function ($) {
         let mainRmsDeviationRound = round(mainRmsDeviation, 2);
 
         frostWrapper.find(`.control_rms${num}`).val(controlRmsDeviationRound.toFixed(2));
-        if (isNaN(mainRmsDeviationRound)) {
+        if (isNaN(mainRmsDeviationRound) || !isFinite(mainRmsDeviationRound)) {
             frostWrapper.find(`.main_rms${num}`).val('-');
         } else {
             frostWrapper.find(`.main_rms${num}`).val(mainRmsDeviationRound.toFixed(2));
@@ -283,7 +286,7 @@ $(function ($) {
         // let controlVariation = controlRmsDeviation / controlMedium;
         // let mainVariation = mainRmsDeviation / mainMedium;
         frostWrapper.find(`.control_variation${num}`).val(round(controlVariation, 3).toFixed(3));
-        if (isNaN(mainVariation)) {
+        if (isNaN(mainVariation) || !isFinite(mainVariation)) {
             frostWrapper.find(`.main_variation${num}`).val('-');
         } else {
             frostWrapper.find(`.main_variation${num}`).val(round(mainVariation, 3).toFixed(3));
@@ -300,7 +303,7 @@ $(function ($) {
         let mainBottomLineRound = round(mainBottomLine, 2);
 
         frostWrapper.find(`.control_bottom_line${num}`).val(controlBottomLineRound.toFixed(2));
-        if (isNaN(mainBottomLineRound)) {
+        if (isNaN(mainBottomLineRound) || !isFinite(mainBottomLineRound)) {
             frostWrapper.find(`.main_bottom_line${num}`).val('-');
         } else {
             frostWrapper.find(`.main_bottom_line${num}`).val(mainBottomLineRound.toFixed(2));
