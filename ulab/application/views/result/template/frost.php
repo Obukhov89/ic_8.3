@@ -1006,10 +1006,21 @@
                         -
                     </td>
                     <td>
-                        <input type="text"
-                               class="form-control bg-white w-100 main_damage2"
-                               name="form_data[<?=$this->data['ugtp_id']?>][main_damage2]"
-                               value="<?= $this->data['measuring']['main_damage2'] ?>">
+<!--                        <input type="text"-->
+<!--                               class="form-control bg-white w-100 main_damage2"-->
+<!--                               name="form_data[--><?php //=$this->data['ugtp_id']?><!--][main_damage2]"-->
+<!--                               value="--><?php //= $this->data['measuring']['main_damage2'] ?><!--">-->
+                        <select class="form-control bg-white w-100 main_damage2"
+                                name="form_data[<?=$this->data['ugtp_id']?>][main_damage2]">
+                            <option value="Отсутствуют" <?= $this->data['measuring']['main_damage2'] == 'Отсутствуют' ? 'selected' : '' ?>>Отсутствуют</option>
+                            <option value="Наличие трещин" <?= $this->data['measuring']['main_damage2'] == 'Наличие трещин' ? 'selected' : '' ?>>Наличие трещин</option>
+                            <option value="Наличие сколов" <?= $this->data['measuring']['main_damage2'] == 'Наличие сколов' ? 'selected' : '' ?>>Наличие сколов</option>
+                            <option value="Наличие шелушения" <?= $this->data['measuring']['main_damage2'] == 'Наличие шелушения' ? 'selected' : '' ?>>Наличие шелушения</option>
+                            <option value="Наличие трещин и сколов" <?= $this->data['measuring']['main_damage2'] == 'Наличие трещин и сколов' ? 'selected' : '' ?>>Наличие трещин и сколов</option>
+                            <option value="Наличие трещин и шелушения" <?= $this->data['measuring']['main_damage2'] == 'Наличие трещин и шелушения' ? 'selected' : '' ?>>Наличие трещин и шелушения</option>
+                            <option value="Наличие сколов и шелушения" <?= $this->data['measuring']['main_damage2'] == 'Наличие сколов и шелушения' ? 'selected' : '' ?>>Наличие сколов и шелушения</option>
+                            <option value="Наличие трещин, сколов и шелушения" <?= $this->data['measuring']['main_damage2'] == 'Наличие трещин, сколов и шелушения' ? 'selected' : '' ?>>Наличие трещин, сколов и шелушения</option>
+                        </select>
                     </td>
                 </tr>
                 <tr>
@@ -1031,8 +1042,8 @@
                         %
                     </td>
                     <td>
-                        <input type="number" class="form-control w-100 main-mass2" name="form_data[<?=$this->data['ugtp_id']?>][main_mass2]"
-                               value="<?= $this->data['measuring']['main_mass2'] ?>" step="0.01" readonly>
+                        <input type="text" class="form-control w-100 main-mass2" name="form_data[<?=$this->data['ugtp_id']?>][main_mass2]"
+                               value="<?= $this->data['measuring']['main_mass2'] ?>" readonly>
                     </td>
                 </tr>
                 <tr>
@@ -1071,29 +1082,29 @@
                         МПа
                     </td>
                     <td>
-                        <input type="number"
+                        <input type="text"
                                class="form-control bg-white w-100 mb-1 main_strength2"
-                               name="form_data[<?=$this->data['ugtp_id']?>][main_strength2][0]" step="any"
+                               name="form_data[<?=$this->data['ugtp_id']?>][main_strength2][0]"
                                value="<?= $this->data['measuring']['main_strength2']['0'] ?>">
-                        <input type="number"
+                        <input type="text"
                                class="form-control bg-white w-100 mb-1 main_strength2"
-                               name="form_data[<?=$this->data['ugtp_id']?>][main_strength2][1]" step="any"
+                               name="form_data[<?=$this->data['ugtp_id']?>][main_strength2][1]"
                                value="<?= $this->data['measuring']['main_strength2']['1'] ?>">
-                        <input type="number"
+                        <input type="text"
                                class="form-control bg-white w-100 mb-1 main_strength2"
-                               name="form_data[<?=$this->data['ugtp_id']?>][main_strength2][2]" step="any"
+                               name="form_data[<?=$this->data['ugtp_id']?>][main_strength2][2]"
                                value="<?= $this->data['measuring']['main_strength2']['2'] ?>">
-                        <input type="number"
+                        <input type="text"
                                class="form-control bg-white w-100 mb-1 main_strength2"
-                               name="form_data[<?=$this->data['ugtp_id']?>][main_strength2][3]" step="any"
+                               name="form_data[<?=$this->data['ugtp_id']?>][main_strength2][3]"
                                value="<?= $this->data['measuring']['main_strength2']['3'] ?>">
-                        <input type="number"
+                        <input type="text"
                                class="form-control bg-white w-100 mb-1 main_strength2"
-                               name="form_data[<?=$this->data['ugtp_id']?>][main_strength2][4]" step="any"
+                               name="form_data[<?=$this->data['ugtp_id']?>][main_strength2][4]"
                                value="<?= $this->data['measuring']['main_strength2']['4'] ?>">
-                        <input type="number"
+                        <input type="text"
                                class="form-control bg-white w-100 mb-1 main_strength2"
-                               name="form_data[<?=$this->data['ugtp_id']?>][main_strength2][5]" step="any"
+                               name="form_data[<?=$this->data['ugtp_id']?>][main_strength2][5]"
                                value="<?= $this->data['measuring']['main_strength2']['5'] ?>">
                     </td>
                 </tr>
@@ -1111,7 +1122,7 @@
                         МПа
                     </td>
                     <td>
-                        <input type="number" class="form-control w-100 main_medium2" name="form_data[<?=$this->data['ugtp_id']?>][main_medium2]" step="any"
+                        <input type="text" class="form-control w-100 main_medium2" name="form_data[<?=$this->data['ugtp_id']?>][main_medium2]"
                                value="<?= $this->data['measuring']['main_medium2'] ?>" readonly>
                     </td>
                 </tr>
@@ -1125,7 +1136,7 @@
                     <td>Наиб. разность (Разность max-min), Wm, МПа</td>
                     <td>МПа</td>
                     <td>
-                        <input type="number" class="form-control w-100 main_difference2" name="form_data[<?=$this->data['ugtp_id']?>][main_difference2]" step="any"
+                        <input type="text" class="form-control w-100 main_difference2" name="form_data[<?=$this->data['ugtp_id']?>][main_difference2]"
                                value="<?= $this->data['measuring']['main_difference2'] ?>" readonly>
                     </td>
                 </tr>
@@ -1139,7 +1150,7 @@
                     <td>Среднеквадр откл. σ=наиб.разн/Коэффиц</td>
                     <td>-</td>
                     <td>
-                        <input type="number" class="form-control w-100 main_rms2" name="form_data[<?=$this->data['ugtp_id']?>][main_rms2]" step="any"
+                        <input type="text" class="form-control w-100 main_rms2" name="form_data[<?=$this->data['ugtp_id']?>][main_rms2]"
                                value="<?= $this->data['measuring']['main_rms2'] ?>" readonly>
                     </td>
                 </tr>
@@ -1153,7 +1164,7 @@
                     <td>Коэффициент вариации</td>
                     <td>-</td>
                     <td>
-                        <input type="number" class="form-control w-100 main_variation2" name="form_data[<?=$this->data['ugtp_id']?>][main_variation2]" step="any"
+                        <input type="text" class="form-control w-100 main_variation2" name="form_data[<?=$this->data['ugtp_id']?>][main_variation2]"
                                value="<?= $this->data['measuring']['main_variation2'] ?>" readonly>
                     </td>
                 </tr>
@@ -1171,7 +1182,7 @@
                     </td>
                     <td>МПа</td>
                     <td>
-                        <input type="number" class="form-control w-100 main_bottom_line2" name="form_data[<?=$this->data['ugtp_id']?>][main_bottom_line2]" step="any"
+                        <input type="text" class="form-control w-100 main_bottom_line2" name="form_data[<?=$this->data['ugtp_id']?>][main_bottom_line2]"
                                value="<?= $this->data['measuring']['main_bottom_line2'] ?>" readonly>
                     </td>
                 </tr>
@@ -1192,6 +1203,8 @@
                             <label for="ratio2" class="mb-2">Примечания: Соотношение
                                 X<sub>min</sub><sup>II</sup> ≥ 0,9
                                 X<sub>min</sub><sup>I</sup></label>
+                            <textarea class="form-control com" name="form_data[<?=$this->data['ugtp_id']?>][com]"><?= $this->data['measuring']['com'] ?></textarea>
+                            <br>
                             <select class="form-select ratio2 ratio disabled bg-light-gray <?= $this->data['measuring']['ratio2'] === '1' ? 'border-secondary' : 'border-danger'?>" name="form_data[<?=$this->data['ugtp_id']?>][ratio2]">
                                 <option value="2"
                                     <?= $this->data['measuring']['ratio2'] === '0' ? 'selected' : '' ?>>

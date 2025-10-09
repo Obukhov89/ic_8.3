@@ -2415,6 +2415,7 @@ class DocumentGenerator extends Model
                         $controlBottomLine = $isIntermediate ? $measuringSheet['control_bottom_line1'] : $measuringSheet['control_bottom_line2'];
                         $mainBottomLine = $isIntermediate ? $measuringSheet['main_bottom_line1'] : $measuringSheet['main_bottom_line2'];
                         $ratio = $isIntermediate ? $measuringSheet['ratio1'] : $measuringSheet['ratio2'];
+                        $com = $measuringSheet['com'];
 
                         $markName = $sheet['initial_data'][$measuringSheet['mark']]['mark'] ?? '';
 
@@ -2446,6 +2447,7 @@ class DocumentGenerator extends Model
                         $frost['Match'] = $match;
                         $frost['Mark'] = $markName;
                         $frost['umtr_id'] = $k;
+                        $frost['com'] = $com;
                     } elseif ($measuringSheet['type'] == 'asphalt') {
 //						$this->pre($measuringSheet);
                         $tableZern = [];
@@ -3195,7 +3197,11 @@ class DocumentGenerator extends Model
             $table_frost->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['MainBottomLine']), array('size' => 10), $cellAllCentered);
 
             $table_frost->addRow();
-            $table_frost->addCell(null, array('gridSpan' => 8, 'valign' => 'center'))->addText("Примечания: Соотношение XminII ≥ 0,9 XminI {$frost['Ratio']} <w:br/> Образцы {$frost['Tested']} испытание на морозостойкость и {$frost['Match']} марке по морозостойкости {$frost['Mark']}", array('size' => 10), $cellAllCentered);
+            if($frost['com']) {
+                $table_frost->addCell(null, array('gridSpan' => 8, 'valign' => 'center'))->addText("Примечания: {$frost['com']} <w:br/> Образцы {$frost['Tested']} испытание на морозостойкость и {$frost['Match']} марке по морозостойкости {$frost['Mark']}", array('size' => 10), $cellAllCentered);
+            } else {
+                $table_frost->addCell(null, array('gridSpan' => 8, 'valign' => 'center'))->addText("Примечания: Соотношение XminII ≥ 0,9 XminI {$frost['Ratio']} <w:br/> Образцы {$frost['Tested']} испытание на морозостойкость и {$frost['Match']} марке по морозостойкости {$frost['Mark']}", array('size' => 10), $cellAllCentered);
+            }
 
             $tableAllResult[] = $frost;
         }

@@ -217,7 +217,11 @@ $(function ($) {
         let averageMassLoss = average(arrMassLoss);
 
         frostWrapper.find(`#averageMassLoss${num}`).val(round(averageMassLoss, 2).toFixed(2));
-        frostWrapper.find(`.main-mass${num}`).val(round(averageMassLoss, 2).toFixed(2));
+        if (num === 2 && $('.main_damage2').val() !== 'Отсутствуют') {
+            frostWrapper.find(`.main-mass${num}`).val('-');
+        } else {
+            frostWrapper.find(`.main-mass${num}`).val(round(averageMassLoss, 2).toFixed(2));
+        }
 
 
         // Средняя прочность при сжатии
@@ -233,7 +237,11 @@ $(function ($) {
         let mainMediumRound = round(mainMedium, 1);
 
         frostWrapper.find(`.control_medium${num}`).val(controlMediumRound.toFixed(1));
-        frostWrapper.find(`.main_medium${num}`).val(mainMediumRound.toFixed(1));
+        if (isNaN(mainMediumRound)) {
+            frostWrapper.find(`.main_medium${num}`).val('-');
+        } else {
+            frostWrapper.find(`.main_medium${num}`).val(mainMediumRound.toFixed(1));
+        }
 
 
         // Наиб. разность (Разность max-min), Wm, МПа
@@ -244,7 +252,11 @@ $(function ($) {
         let mainDifferenceRound = round(mainDifference, 1);
 
         frostWrapper.find(`.control_difference${num}`).val(controlDifferenceRound.toFixed(1));
-        frostWrapper.find(`.main_difference${num}`).val(mainDifferenceRound.toFixed(1));
+        if (isNaN(mainDifferenceRound)) {
+            frostWrapper.find(`.main_difference${num}`).val('-');
+        } else {
+            frostWrapper.find(`.main_difference${num}`).val(mainDifferenceRound.toFixed(1));
+        }
 
 
         // Среднеквадр откл. σ=наиб.разн/Коэффиц
@@ -258,7 +270,11 @@ $(function ($) {
         let mainRmsDeviationRound = round(mainRmsDeviation, 2);
 
         frostWrapper.find(`.control_rms${num}`).val(controlRmsDeviationRound.toFixed(2));
-        frostWrapper.find(`.main_rms${num}`).val(mainRmsDeviationRound.toFixed(2));
+        if (isNaN(mainRmsDeviationRound)) {
+            frostWrapper.find(`.main_rms${num}`).val('-');
+        } else {
+            frostWrapper.find(`.main_rms${num}`).val(mainRmsDeviationRound.toFixed(2));
+        }
 
 
         // КОЭФ.ВАР. V= σ /Rср
@@ -266,9 +282,12 @@ $(function ($) {
         let mainVariation = mainRmsDeviationRound / mainMediumRound;
         // let controlVariation = controlRmsDeviation / controlMedium;
         // let mainVariation = mainRmsDeviation / mainMedium;
-
         frostWrapper.find(`.control_variation${num}`).val(round(controlVariation, 3).toFixed(3));
-        frostWrapper.find(`.main_variation${num}`).val(round(mainVariation, 3).toFixed(3));
+        if (isNaN(mainVariation)) {
+            frostWrapper.find(`.main_variation${num}`).val('-');
+        } else {
+            frostWrapper.find(`.main_variation${num}`).val(round(mainVariation, 3).toFixed(3));
+        }
 
         // Нижняя граница доверительного интервала Xmin1=Хср-2,57*σ, МПа
         let coefficientCriterion = COEFFICIENT_CRITERION[arrMassBefore.length];
@@ -281,7 +300,11 @@ $(function ($) {
         let mainBottomLineRound = round(mainBottomLine, 2);
 
         frostWrapper.find(`.control_bottom_line${num}`).val(controlBottomLineRound.toFixed(2));
-        frostWrapper.find(`.main_bottom_line${num}`).val(mainBottomLineRound.toFixed(2));
+        if (isNaN(mainBottomLineRound)) {
+            frostWrapper.find(`.main_bottom_line${num}`).val('-');
+        } else {
+            frostWrapper.find(`.main_bottom_line${num}`).val(mainBottomLineRound.toFixed(2));
+        }
 
 
         // 0,9Xmin1, МПа
@@ -446,6 +469,41 @@ $(function ($) {
             $('.ratio2').addClass('border-danger');
         }
     });
-
-
+    if ($('.main_damage2').val() === 'Отсутствуют') {
+        $('.main_strength2').attr('readonly', false);
+        $('.com').val('');
+        $('.com').hide();
+        $('[for="ratio2"]').show();
+    } else {
+        $('.main-mass2').val('-');
+        $('.main_strength2').val('-');
+        $('.main_medium2').val('-');
+        $('.main_difference2').val('-');
+        $('.main_rms2').val('-');
+        $('.main_variation2').val('-');
+        $('.main_bottom_line2').val('-');
+        $('.main_strength2').attr('readonly', true);
+        $('.com').show();
+        $('[for="ratio2"]').hide();
+    }
+    $('.main_damage2').on('change', function() {
+        var selectedValue = $(this).val();
+        if (selectedValue === 'Отсутствуют') {
+            $('.main_strength2').attr('readonly', false);
+            $('.com').val('');
+            $('.com').hide();
+            $('[for="ratio2"]').show();
+        } else {
+            $('.main-mass2').val('-');
+            $('.main_strength2').val('-');
+            $('.main_medium2').val('-');
+            $('.main_difference2').val('-');
+            $('.main_rms2').val('-');
+            $('.main_variation2').val('-');
+            $('.main_bottom_line2').val('-');
+            $('.main_strength2').attr('readonly', true);
+            $('.com').show();
+            $('[for="ratio2"]').hide();
+        }
+    });
 });
