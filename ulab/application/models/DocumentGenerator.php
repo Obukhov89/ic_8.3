@@ -6325,6 +6325,9 @@ class DocumentGenerator extends Model
 
         //Получение договора
         $order = $actVrModel->getDogovor($dealId);
+        if (!empty($order['number_client'])) {
+            $order['NUMBER'] = $order['number_client'];
+        }
         $orderDate = date('d.m.Y', strtotime($order['DATE']));
         $orderStr = "{$order['CONTRACT_TYPE']} {$order['NUMBER']} {$orderDate}";
 
