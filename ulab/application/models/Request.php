@@ -2190,7 +2190,7 @@ class Request extends Model
     /**
      * @return array
      */
-    public function getReturnedTz()
+    public function getReturnedTz($userId)
     {
         $year = date("Y", time())%10 ? substr(date("Y", time()), -2) : date("Y", time());
 
@@ -2218,6 +2218,9 @@ class Request extends Model
         $result = [];
 
         while ($row = $smtp->Fetch()) {
+            if ($userId == 10 && $row['STAGE_ID'] == 'LOSE') {
+                continue;
+            }
             $result[$row['ID_Z']] = $row;
 
             $result[$row['ID_Z']]['comments'] = $this->getReturnComments($row['ID']);

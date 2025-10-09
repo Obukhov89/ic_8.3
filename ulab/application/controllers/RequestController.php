@@ -1534,7 +1534,7 @@ class RequestController extends Controller
         }
 
         if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [216, 83, 17, 220, 212, 234]) ) {
-            $this->data['returned_tz'] = $request->getReturnedTz();
+            $this->data['returned_tz'] = $request->getReturnedTz($_SESSION['SESS_AUTH']['USER_ID']);
         }
 
         if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [216, 83, 17, 220, 212, 234]) ) {
