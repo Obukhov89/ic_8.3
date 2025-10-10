@@ -1113,7 +1113,14 @@ class Requirement extends Model
                 'error' => "Нечего удалять"
             ];
         }
+        $ID_Z = $this->DB->Query("SELECT ID_Z FROM ba_tz WHERE ID = '{$tzId}'")->Fetch()['ID_Z'];
 
+        $methodId = $this->DB->Query("SELECT method_id FROM ulab_gost_to_probe WHERE id = '{$ugtpId}'")->Fetch()['method_id'];
+        $labs = $methodModel->getLab($methodId);
+        foreach ($labs as $lab) {
+            $l = $lab['lab_id'];
+            $this->DB->Query("delete from ulab_tz_lab_duration where deal_id = {$ID_Z} and lab_id = {$l}");
+        }
         $this->DB->Query("delete from ulab_gost_to_probe where id = {$ugtpId}");
 
         $sql = $this->DB->Query(
@@ -1914,9 +1921,14 @@ class Requirement extends Model
 
         if ($dataForLabDuration) {
             $labId = $this->DB->Query("SELECT ID FROM ba_laba WHERE HEAD_ID = '{$dataForLabDuration['leaderId']}'")->Fetch()['ID'];
+            $info = $this->DB->Query("select id from ulab_tz_lab_duration where deal_id = {$dataForLabDuration['dealId']} and lab_id = {$labId}")->Fetch();
             $dateStart = date('Y-m-d', strtotime($dataForLabDuration['dateLeader']));
-
-            $this->DB->Query("INSERT INTO ulab_tz_lab_duration(deal_id, lab_id, date_start, days) VALUES('{$dataForLabDuration['dealId']}', '{$labId}', '{$dateStart}', '{$dataForLabDuration['daysLeader']}')");
+            if ( !empty($info) ) {
+                $this->DB->Query("delete from ulab_tz_lab_duration where id = {$info['id']}");
+                $this->DB->Query("INSERT INTO ulab_tz_lab_duration(deal_id, lab_id, date_start, days) VALUES('{$dataForLabDuration['dealId']}', '{$labId}', '{$dateStart}', '{$dataForLabDuration['daysLeader']}')");
+            } else {
+                $this->DB->Query("INSERT INTO ulab_tz_lab_duration(deal_id, lab_id, date_start, days) VALUES('{$dataForLabDuration['dealId']}', '{$labId}', '{$dateStart}', '{$dataForLabDuration['daysLeader']}')");
+            }
         }
     }
 
@@ -2076,7 +2088,6 @@ class Requirement extends Model
         if ( empty($labInfo) ) {
             return;
         }
-
         $info = $this->DB->Query("select id from ulab_tz_lab_duration where deal_id = {$dealId} and lab_id = {$labInfo['ID']}")->Fetch();
 
         $data['lab_id'] = $labInfo['ID'];
@@ -2139,21 +2150,325 @@ class Requirement extends Model
      */
     public function getTzDuration($dealId)
     {
-        if ( empty($dealId) ) {
+        if (empty($dealId)) {
             return 0;
         }
 
         $sql = $this->DB->Query(
-            "select 
-                max(DATEDIFF(t1.date_start + interval t1.days day, 
-                    (select min(date_start) from ulab_tz_lab_duration where deal_id = {$dealId})))  + 3 as max_diff_day
-            from ulab_tz_lab_duration as t1
-            where t1.deal_id = {$dealId}"
-        )->Fetch();
+            "SELECT date_start, days 
+         FROM ulab_tz_lab_duration 
+         WHERE deal_id = {$dealId}
+         ORDER BY date_start"
+        );
 
-        return $sql['max_diff_day']?? 0;
+        $intervals = [];
+        while ($row = $sql->Fetch()) {
+            $intervals[] = [
+                'date_start' => $row['date_start'],
+                'days' => $row['days']
+            ];
+        }
+
+        if (empty($intervals)) {
+            return 0;
+        }
+
+        $minStartDate = $intervals[0]['date_start'];
+        foreach ($intervals as $interval) {
+            if ($interval['date_start'] < $minStartDate) {
+                $minStartDate = $interval['date_start'];
+            }
+        }
+
+        $maxEndDate = null;
+        foreach ($intervals as $interval) {
+            $endDate = $this->addWorkingDays($interval['date_start'], $interval['days']);
+            if ($maxEndDate === null || $endDate > $maxEndDate) {
+                $maxEndDate = $endDate;
+            }
+        }
+
+        $workingDays = $this->calculateWorkingDaysBetween($minStartDate, $maxEndDate);
+
+        return $workingDays + 3;
     }
 
+    private function addWorkingDays($startDate, $workingDaysToAdd)
+    {
+        $holidays = [
+            "2025-01-01",
+            "2025-01-02",
+            "2025-01-03",
+            "2025-01-04",
+            "2025-01-05",
+            "2025-01-06",
+            "2025-01-07",
+            "2025-01-08",
+            "2025-01-11",
+            "2025-01-12",
+            "2025-01-18",
+            "2025-01-19",
+            "2025-01-25",
+            "2025-01-26",
+            "2025-02-01",
+            "2025-02-02",
+            "2025-02-08",
+            "2025-02-09",
+            "2025-02-15",
+            "2025-02-16",
+            "2025-02-22",
+            "2025-02-23",
+            "2025-03-01",
+            "2025-03-02",
+            "2025-03-08",
+            "2025-03-09",
+            "2025-03-15",
+            "2025-03-16",
+            "2025-03-22",
+            "2025-03-23",
+            "2025-03-29",
+            "2025-03-30",
+            "2025-04-05",
+            "2025-04-06",
+            "2025-04-12",
+            "2025-04-13",
+            "2025-04-19",
+            "2025-04-20",
+            "2025-04-26",
+            "2025-04-27",
+            "2025-05-01",
+            "2025-05-02",
+            "2025-05-03",
+            "2025-05-04",
+            "2025-05-08",
+            "2025-05-09",
+            "2025-05-10",
+            "2025-05-11",
+            "2025-05-17",
+            "2025-05-18",
+            "2025-05-24",
+            "2025-05-25",
+            "2025-05-31",
+            "2025-06-01",
+            "2025-06-07",
+            "2025-06-08",
+            "2025-06-12",
+            "2025-06-13",
+            "2025-06-14",
+            "2025-06-15",
+            "2025-06-21",
+            "2025-06-22",
+            "2025-06-28",
+            "2025-06-29",
+            "2025-07-05",
+            "2025-07-06",
+            "2025-07-12",
+            "2025-07-13",
+            "2025-07-19",
+            "2025-07-20",
+            "2025-07-26",
+            "2025-07-27",
+            "2025-08-02",
+            "2025-08-03",
+            "2025-08-09",
+            "2025-08-10",
+            "2025-08-16",
+            "2025-08-17",
+            "2025-08-23",
+            "2025-08-24",
+            "2025-08-30",
+            "2025-08-31",
+            "2025-09-06",
+            "2025-09-07",
+            "2025-09-13",
+            "2025-09-14",
+            "2025-09-20",
+            "2025-09-21",
+            "2025-09-27",
+            "2025-09-28",
+            "2025-10-04",
+            "2025-10-05",
+            "2025-10-11",
+            "2025-10-12",
+            "2025-10-18",
+            "2025-10-19",
+            "2025-10-25",
+            "2025-10-26",
+            "2025-11-02",
+            "2025-11-03",
+            "2025-11-04",
+            "2025-11-08",
+            "2025-11-09",
+            "2025-11-15",
+            "2025-11-16",
+            "2025-11-22",
+            "2025-11-23",
+            "2025-11-29",
+            "2025-11-30",
+            "2025-12-06",
+            "2025-12-07",
+            "2025-12-13",
+            "2025-12-14",
+            "2025-12-20",
+            "2025-12-21",
+            "2025-12-27",
+            "2025-12-28",
+            "2025-12-31"
+        ];
+
+        $currentDate = strtotime($startDate);
+        $daysAdded = 0;
+
+        while ($daysAdded < $workingDaysToAdd) {
+            $currentDate = strtotime('+1 day', $currentDate);
+            $currentDateStr = date('Y-m-d', $currentDate);
+
+            if (!in_array($currentDateStr, $holidays)) {
+                $daysAdded++;
+            }
+        }
+
+        return date('Y-m-d', $currentDate);
+    }
+    private function calculateWorkingDaysBetween($startDate, $endDate)
+    {
+        $holidays = [
+            "2025-01-01",
+            "2025-01-02",
+            "2025-01-03",
+            "2025-01-04",
+            "2025-01-05",
+            "2025-01-06",
+            "2025-01-07",
+            "2025-01-08",
+            "2025-01-11",
+            "2025-01-12",
+            "2025-01-18",
+            "2025-01-19",
+            "2025-01-25",
+            "2025-01-26",
+            "2025-02-01",
+            "2025-02-02",
+            "2025-02-08",
+            "2025-02-09",
+            "2025-02-15",
+            "2025-02-16",
+            "2025-02-22",
+            "2025-02-23",
+            "2025-03-01",
+            "2025-03-02",
+            "2025-03-08",
+            "2025-03-09",
+            "2025-03-15",
+            "2025-03-16",
+            "2025-03-22",
+            "2025-03-23",
+            "2025-03-29",
+            "2025-03-30",
+            "2025-04-05",
+            "2025-04-06",
+            "2025-04-12",
+            "2025-04-13",
+            "2025-04-19",
+            "2025-04-20",
+            "2025-04-26",
+            "2025-04-27",
+            "2025-05-01",
+            "2025-05-02",
+            "2025-05-03",
+            "2025-05-04",
+            "2025-05-08",
+            "2025-05-09",
+            "2025-05-10",
+            "2025-05-11",
+            "2025-05-17",
+            "2025-05-18",
+            "2025-05-24",
+            "2025-05-25",
+            "2025-05-31",
+            "2025-06-01",
+            "2025-06-07",
+            "2025-06-08",
+            "2025-06-12",
+            "2025-06-13",
+            "2025-06-14",
+            "2025-06-15",
+            "2025-06-21",
+            "2025-06-22",
+            "2025-06-28",
+            "2025-06-29",
+            "2025-07-05",
+            "2025-07-06",
+            "2025-07-12",
+            "2025-07-13",
+            "2025-07-19",
+            "2025-07-20",
+            "2025-07-26",
+            "2025-07-27",
+            "2025-08-02",
+            "2025-08-03",
+            "2025-08-09",
+            "2025-08-10",
+            "2025-08-16",
+            "2025-08-17",
+            "2025-08-23",
+            "2025-08-24",
+            "2025-08-30",
+            "2025-08-31",
+            "2025-09-06",
+            "2025-09-07",
+            "2025-09-13",
+            "2025-09-14",
+            "2025-09-20",
+            "2025-09-21",
+            "2025-09-27",
+            "2025-09-28",
+            "2025-10-04",
+            "2025-10-05",
+            "2025-10-11",
+            "2025-10-12",
+            "2025-10-18",
+            "2025-10-19",
+            "2025-10-25",
+            "2025-10-26",
+            "2025-11-02",
+            "2025-11-03",
+            "2025-11-04",
+            "2025-11-08",
+            "2025-11-09",
+            "2025-11-15",
+            "2025-11-16",
+            "2025-11-22",
+            "2025-11-23",
+            "2025-11-29",
+            "2025-11-30",
+            "2025-12-06",
+            "2025-12-07",
+            "2025-12-13",
+            "2025-12-14",
+            "2025-12-20",
+            "2025-12-21",
+            "2025-12-27",
+            "2025-12-28",
+            "2025-12-31"
+        ];
+
+        $workingDays = 0;
+        $currentDate = strtotime($startDate);
+        $endTimestamp = strtotime($endDate);
+
+        while ($currentDate < $endTimestamp) {
+            $currentDateStr = date('Y-m-d', $currentDate);
+
+            if (!in_array($currentDateStr, $holidays)) {
+                $workingDays++;
+            }
+
+            $currentDate = strtotime('+1 day', $currentDate);
+        }
+
+        return $workingDays;
+    }
 
     /**
      * @deprecated
