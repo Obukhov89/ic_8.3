@@ -3198,7 +3198,7 @@ class DocumentGenerator extends Model
 
             $table_frost->addRow();
             if($frost['com']) {
-                $table_frost->addCell(null, array('gridSpan' => 8, 'valign' => 'center'))->addText("Примечания: {$frost['com']} <w:br/> Образцы {$frost['Tested']} испытание на морозостойкость и {$frost['Match']} марке по морозостойкости {$frost['Mark']}", array('size' => 10), $cellAllCentered);
+                $table_frost->addCell(null, array('gridSpan' => 8, 'valign' => 'center'))->addText("Примечания: {$frost['com']} <w:br/> Образцы не выдержали испытание на морозостойкость и не соответствуют марке по морозостойкости {$frost['Mark']}", array('size' => 10), $cellAllCentered);
             } else {
                 $table_frost->addCell(null, array('gridSpan' => 8, 'valign' => 'center'))->addText("Примечания: Соотношение XminII ≥ 0,9 XminI {$frost['Ratio']} <w:br/> Образцы {$frost['Tested']} испытание на морозостойкость и {$frost['Match']} марке по морозостойкости {$frost['Mark']}", array('size' => 10), $cellAllCentered);
             }
