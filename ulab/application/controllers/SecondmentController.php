@@ -1211,7 +1211,7 @@ class SecondmentController extends Controller
         $userId = $user->getCurrentUser()["ID"];
 
         $employeeId = $this->data['user_id'];
-        $this->data['is_confirm_secondment'] = $this->canHeadApprove($employeeId, $currentUserId);//in_array($userId, $this->usersSaveSecondment);
+        $this->data['is_confirm_secondment'] = in_array($userId, $this->usersSaveSecondment); // $this->canHeadApprove($employeeId, $currentUserId);
         $this->data['is_confirm_report'] = in_array($userId, $this->usersSaveSecondment);
 
         if (!empty($this->data['user_id'])) {
