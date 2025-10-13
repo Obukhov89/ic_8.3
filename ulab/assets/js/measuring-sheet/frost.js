@@ -73,8 +73,11 @@ $(function ($) {
     /** Получить числовой массив данных элементов */
     function getElementsDataArrayNumeric(fieldsSelector) {
         return $(fieldsSelector).map(function (index, value) {
-            if ($(value).val() !== null && $(value).val() !== '') {
-                return +$(value).val()
+            const val = $(value).val();
+            if (val !== null && val !== '') {
+                // Заменяем запятую на точку и преобразуем в число
+                const numericValue = parseFloat(val.replace(',', '.'));
+                return isNaN(numericValue) ? 0 : numericValue;
             }
         }).get()
     }
