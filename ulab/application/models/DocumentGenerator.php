@@ -2331,6 +2331,7 @@ class DocumentGenerator extends Model
                                 'Values' => $actualValue,
                                 'Result' => $matchValue,
                                 'id' => $k,
+                                'ugtp_desc' => $ugtpDesc
                             ];
 
                             // Данные для упрощённого протокола с единичными и без единичных значений
@@ -3680,8 +3681,28 @@ class DocumentGenerator extends Model
             }
 
             foreach ($tableData['sred'] as $key => $tableRes) {
+                $ugtp_desc_array = [];
+                $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+
+                $topIndexNumber = 0;
+
                 if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
                     continue;
+                }
+                $additionalTopIndex = "";
+
+                if($tableRes['ugtp_desc']) {
+                    $topIndexNumber++;
+
+                    $keyString = mb_str_split(strval($topIndexNumber));
+
+                    foreach ($keyString as $keyStringValue) {
+                        $additionalTopIndex .= $topIndexesArray[intval($keyStringValue)];
+                    }
+
+                    $additionalTopIndex .= '⁾';
+
+                    $ugtp_desc_array[$topIndexNumber] = $tableRes['ugtp_desc'];
                 }
                 $curId = 0;
                 $table_sred->addRow();
@@ -3704,6 +3725,13 @@ class DocumentGenerator extends Model
                     $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Result'], array('size' => 10), $cellAllCentered);
                 }
             }
+            $indexesString = "";
+
+            foreach($ugtp_desc_array as $key => $value) {
+                if(!$value) continue;
+
+                $indexesString .= "\n<w:br/>$key. $value";
+            }
             if (!empty($protocolInformation['dopInfo1'])) {
                 if (substr($protocolInformation['dopInfo1'], -1) === "\n") {
                     $protocolInformation['dopInfo1'] = substr($protocolInformation['dopInfo1'], 0, -1);
@@ -3714,7 +3742,7 @@ class DocumentGenerator extends Model
 //				->addText(trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>'. "\n", htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
 //				->addText(trim(str_replace(["\r\n", "\n", "\r", '<w:br/><w:br/>'], '<w:br/>', htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
                     ->addText("" .
-                        trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
+                        trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1'])) . $indexesString), array('size' => 10));
             }
         }
 
