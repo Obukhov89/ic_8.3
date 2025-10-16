@@ -3746,6 +3746,10 @@ class DocumentGenerator extends Model
 //				->addText(trim(str_replace(["\r\n", "\n", "\r", '<w:br/><w:br/>'], '<w:br/>', htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
                     ->addText("" .
                         trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1'])) . $indexesString), array('size' => 10));
+            }else if($indexesString){
+                $table_sred->addRow();
+                $table_sred->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan10 : $cellColSpan9)
+                    ->addText("" . substr($indexesString, 8), array('size' => 10), $paragraphStyleTableInfo);
             }
         }
 
