@@ -127,7 +127,7 @@ if (!empty($_GET['ID'])) {
 $idDogovor = (!empty($resDogovor["ID"]) ? $resDogovor["ID"] : '');
 $nDogovor = (!empty($resDogovor["NUMBER"]) ? $resDogovor["NUMBER"] : '');
 if(!empty($resDogovor["number_client"])) {
-    $resDogovor["NUMBER"] = $resDogovor["number_client"];
+    $nDogovor = $resDogovor["number_client"];
 }
 $dDogovor = (!empty($resDogovor["DATE"]) ? date("d.m.Y", strtotime($resDogovor["DATE"])) : '');
 $flAkt=0;
