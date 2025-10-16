@@ -124,7 +124,11 @@ if (!empty($_GET['ID'])) {
     $resDogovor = $DB->Query("SELECT * FROM `DOGOVOR` WHERE `ID`=" . (int)$_GET['ID'])->Fetch();
 }
 
+$idDogovor = (!empty($resDogovor["ID"]) ? $resDogovor["ID"] : '');
 $nDogovor = (!empty($resDogovor["NUMBER"]) ? $resDogovor["NUMBER"] : '');
+if(!empty($resDogovor["CLIENT_NUMBER"])) {
+    $resDogovor["NUMBER"] = $resDogovor["CLIENT_NUMBER"];
+}
 $dDogovor = (!empty($resDogovor["DATE"]) ? date("d.m.Y", strtotime($resDogovor["DATE"])) : '');
 $flAkt=0;
 
@@ -533,7 +537,7 @@ switch ($_GET['TYPE']) {
 
 
         $subj1= "Заявка ".$nRequestDogovor." от ".$dRequestDogovor." - Договор";
-        $request1 = "UPDATE `DOGOVOR` SET `SEND_DATE`='".date('Y-m-d')."' WHERE `TZ_ID`=".$_GET['TZ_ID'];
+        $request1 = "UPDATE `DOGOVOR` SET `SEND_DATE`='".date('Y-m-d')."' WHERE `TZ_ID`=".$_GET['TZ_ID']." OR ID = ".$idDogovor;
         break;
     case '4':
 
@@ -881,7 +885,7 @@ switch ($_GET['TYPE']) {
 
         if (!empty($check_dogovor)) {
             $attach[] = "protocol_generator/archive_dog/".$_GET['ID']."/".$_GET['ATTACH1'].".pdf";
-            $request1 = "UPDATE `DOGOVOR` SET `SEND_DATE`='".date('Y-m-d')."' WHERE `TZ_ID`=".$_GET['TZ_ID'];
+            $request1 = "UPDATE `DOGOVOR` SET `SEND_DATE`='".date('Y-m-d')."' WHERE `TZ_ID`=".$_GET['TZ_ID']." OR ID = ".$idDogovor;
         }
 
         if (!empty($check_tz)) {
@@ -1332,7 +1336,7 @@ switch ($_GET['TYPE']) {
         }
 
         $subj1= "Заявка ".$nRequestDogovor." от ".$dRequestDogovor." - Счет-оферта";
-        $request1 = "UPDATE `DOGOVOR` SET `SEND_DATE`='".date('Y-m-d')."' WHERE `TZ_ID`=".$_GET['TZ_ID'];
+        $request1 = "UPDATE `DOGOVOR` SET `SEND_DATE`='".date('Y-m-d')."' WHERE `TZ_ID`=".$_GET['TZ_ID']." OR ID = ".$idDogovor;
         break;
     case '12':
 
