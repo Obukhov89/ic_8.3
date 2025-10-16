@@ -42,7 +42,7 @@ class GostController extends Controller
         $this->addJS("/assets/plugins/DataTables/dataRender/intl.js");
         $this->addJS("/assets/plugins/DataTables/FixedHeader-3.2.0/js/dataTables.fixedHeader.min.js");
 
-        $this->addJS("/assets/js/gost-matrix.js");
+        $this->addJS("/assets/js/gost-matrix.js?v=" . rand());
 
         $this->view('matrix');
     }
