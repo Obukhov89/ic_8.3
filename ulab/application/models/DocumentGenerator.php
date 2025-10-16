@@ -3166,16 +3166,19 @@ class DocumentGenerator extends Model
             $table_frost->addCell(null, $cellAllCentered)->addText('Среднее уменьшение массы образцов', array('size' => 10), $cellAllCentered);
             $table_frost->addCell(null, $cellAllCentered)->addText('%', array('size' => 10), $cellAllCentered);
             $table_frost->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['MainMass']), array('size' => 10), $cellAllCentered);
-
+            $frost['ControlStrength'] = str_replace('.', ',', $frost['ControlStrength']);
+            $frost['MainStrength'] = str_replace('.', ',', $frost['MainStrength']);
             $table_frost->addRow();
             $table_frost->addCell(null, $cellRowContinue);
             $table_frost->addCell(null, $cellRowContinue);
             $table_frost->addCell(null, $cellAllCentered)->addText('Прочность при сжатии насыщенных образцов', array('size' => 10), $cellAllCentered);
             $table_frost->addCell(null, $cellAllCentered)->addText('МПа', array('size' => 10), $cellAllCentered);
-            $table_frost->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['ControlStrength']), array('size' => 10), $cellAllCentered);
+            //$table_frost->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['ControlStrength']), array('size' => 10), $cellAllCentered);
+            $table_frost->addCell(null, $cellAllCentered)->addText(trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>", "<w:br/>"], "\n<w:br/>", $frost['ControlStrength'])), array('size' => 10), $cellAllCentered);
             $table_frost->addCell(null, $cellAllCentered)->addText('Прочность при сжатии образцов после испытания', array('size' => 10), $cellAllCentered);
             $table_frost->addCell(null, $cellAllCentered)->addText('МПа', array('size' => 10), $cellAllCentered);
-            $table_frost->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['MainStrength']), array('size' => 10), $cellAllCentered);
+            //$table_frost->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['MainStrength']), array('size' => 10), $cellAllCentered);
+            $table_frost->addCell(null, $cellAllCentered)->addText(trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>", "<w:br/>"], "\n<w:br/>", $frost['MainStrength'])), array('size' => 10), $cellAllCentered);
 
             $table_frost->addRow();
             $table_frost->addCell(null, $cellRowContinue);
