@@ -415,7 +415,7 @@
                     <?php if($this->data['deal_id'] == 15844 || $this->data['deal_id'] == 15572 || $this->data['deal_id'] == 16777
                         || $this->data['deal_id'] == 16821 || $this->data['deal_id'] == 17003 || $this->data['deal_id'] == 17056
                         || $this->data['deal_id'] == 16641 || $this->data['deal_id'] == 16633 || $this->data['deal_id'] == 16738
-                        || $this->data['deal_id'] == 17237 || $this->data['deal_id'] == 16682 || $this->data['deal_id'] == 17393 || $this->data['deal_id'] == 17460): ?>
+                        || $this->data['deal_id'] == 17237 || $this->data['deal_id'] == 16682 || $this->data['deal_id'] == 17393 || $this->data['deal_id'] == 17460 || $this->data['deal_id'] == 17484): ?>
                         <a class="no-decoration me-1 reload" data-href="<?=$this->data['attach']['link']?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
