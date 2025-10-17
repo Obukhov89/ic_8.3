@@ -2218,7 +2218,7 @@ class Request extends Model
         $result = [];
 
         while ($row = $smtp->Fetch()) {
-            if ($userId == 234 && $row['STAGE_ID'] == 'LOSE') {
+            if ($row['STAGE_ID'] == 'LOSE') {
                 continue;
             }
             $result[$row['ID_Z']] = $row;
