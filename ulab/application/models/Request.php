@@ -770,7 +770,7 @@ class Request extends Model
         $result = [];
 
         while ($row = $stmp->Fetch()) {
-            if ($userId == 10 && $row['STAGE_ID'] == 'LOSE') {
+            if ($row['STAGE_ID'] == 'LOSE') {
                 continue;
             }
             $result[] = $row;
