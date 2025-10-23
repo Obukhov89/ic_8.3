@@ -3645,7 +3645,7 @@ class DocumentGenerator extends Model
                     $ugtpDescNotes = explode("\n<w:br/>", $tableRes['ugtp_desc2']);
 
                     // Берем только ПЕРВОЕ примечание для этой строки
-                    $firstNote = trim($ugtpDescNotes[0]);
+                    $firstNote = trim($ugtpDescNotes[$topIndexNumber]);
                     if ($firstNote) {
                         $topIndexNumber++;
 
@@ -3758,7 +3758,7 @@ class DocumentGenerator extends Model
                     $ugtpDescNotes = explode("\n<w:br/>", $tableRes['ugtp_desc2']);
 
                     // Берем только ПЕРВОЕ примечание для этой строки
-                    $firstNote = trim($ugtpDescNotes[0]);
+                    $firstNote = trim($ugtpDescNotes[$topIndexNumber]);
                     if ($firstNote) {
                         $topIndexNumber++;
 
