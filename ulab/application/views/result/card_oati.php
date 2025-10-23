@@ -999,6 +999,15 @@
                                       id="additionalInformation" name="protocol[DOP_INFO]"></textarea>
                         </div>
                     </div>
+                    <?php if ($this->data['dopinfo2']): ?>
+                        <div class="row">
+                            <div class="form-group col">
+                                <lable for="additionalInformation">Дополнительная информация 2</lable>
+                                <textarea class="form-control mw-100 additional-information2"
+                                          id="additionalInformation2" name="protocol[DOP_INFO2]"></textarea>
+                            </div>
+                        </div>
+                    <?php endif; ?>
 
                     <strong class="d-block mb-3">Дополнительная информация</strong>
 

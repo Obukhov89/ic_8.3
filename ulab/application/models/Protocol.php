@@ -683,6 +683,22 @@ class Protocol extends Model
                 $row['material_name'] .= " {$row['material_group_name']}";
             }
 
+            $isSingleValues = 0;
+            if (!empty($row['measuring_sheet'])) {
+                $measuringSheet = json_decode($row['measuring_sheet'], true);
+                if (isset($measuringSheet['is_single_values'])) {
+                    $isSingleValues = (int)$measuringSheet['is_single_values'];
+                }
+            }
+
+            $isOnlySingleValues = 0;
+            if (!empty($row['measuring_sheet'])) {
+                $measuringSheet = json_decode($row['measuring_sheet'], true);
+                if (isset($measuringSheet['is_only_single_values'])) {
+                    $isOnlySingleValues = (int)$measuringSheet['is_only_single_values'];
+                }
+            }
+
             $result[$row['id']]['id'] = $row['id'];
             $result[$row['id']]['mtr_id'] = $row['mtr_id'];
             $result[$row['id']]['deal_id'] = $row['deal_id'];
@@ -700,6 +716,8 @@ class Protocol extends Model
             $result[$row['id']]['ugtp_desc'][] = $row['ugtp_desc'];
             $result[$row['id']]['match'][] = $row['match'];
             $result[$row['id']]['measuring_sheet'][] = $row['measuring_sheet'];
+            $result[$row['id']]['is_single_values'][] = $isSingleValues;
+            $result[$row['id']]['is_only_single_values'][] = $isOnlySingleValues;
             $result[$row['id']]['gosts']['method'][] = $methodsModel->get($row['method_id']);
             $result[$row['id']]['gosts']['condition'][] = $conditionModel->get($row['condition_id']);
             $result[$row['id']]['gosts']['result'][] = $resultModel->getTrialResult($row['ugtp_id']);
@@ -908,6 +926,36 @@ class Protocol extends Model
         }
 
         return $response;
+    }
+
+    public function getSingleValuesByDealId($dealId)
+    {
+        $response = [];
+
+        if (empty($dealId) || $dealId < 0) {
+            return $response;
+        }
+
+        $result = $this->DB->Query(
+            "SELECT p.*, ugtp.measuring_sheet
+                 FROM PROTOCOLS p
+                 LEFT JOIN ulab_gost_to_probe ugtp ON p.ID = ugtp.protocol_id
+                 WHERE p.DEAL_ID = {$dealId}"
+        );
+
+        while ($row = $result->Fetch()) {
+            if (!empty($row['measuring_sheet'])) {
+                $measuringSheet = json_decode($row['measuring_sheet'], true);
+                if (isset($measuringSheet['is_single_values']) && $measuringSheet['is_single_values'] == 1) {
+                    return true;
+                }
+                if (isset($measuringSheet['is_only_single_values']) && $measuringSheet['is_only_single_values'] == 1) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     public function getProtocolPrice($id)

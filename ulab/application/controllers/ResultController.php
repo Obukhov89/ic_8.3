@@ -245,6 +245,7 @@ class ResultController extends Controller
         $this->data['contract'] = $requirementModel->getContractByDealId($dealId);
 //        $this->data['material_gost'] = $resultModel->materialGostOatiList($dealId, !$isDealNk, $checkedProtocol, $selectedProtocol);
         $this->data['protocols'] = $protocolModel->getProtocolsByDealId($dealId);
+        $this->data['dopinfo2'] = $protocolModel->getSingleValuesByDealId($dealId);
         $this->data['template_list'] = $docTemplateModel->getList(3);
 
 //

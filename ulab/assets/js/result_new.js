@@ -1164,6 +1164,7 @@ $(function ($) {
                     protocolInformation.find('.place-probe').val(data['object_data']['PLACE_PROBE']);
                     protocolInformation.find('.date-probe').val(data['object_data']['DATE_PROBE']);
                     protocolInformation.find('.additional-information').val(data['protocol']['DOP_INFO']);
+                    protocolInformation.find('.additional-information2').val(data['protocol']['DOP_INFO2']);
                     protocolInformation.find('.protocol-outside-lis').prop('checked', +data['protocol']['PROTOCOL_OUTSIDE_LIS']);
                     protocolInformation.find('.automatic-comments').prop('checked', +data['protocol']['automatic_comments']);
                     protocolInformation.find('.determined-characteristics').prop('checked', +data['protocol']['determined_characteristics']);

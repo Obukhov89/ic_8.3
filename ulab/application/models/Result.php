@@ -3189,9 +3189,11 @@ class Result extends Model
 //        $this->pre($data, true);
 
         $dopInfoArray = explode("\n", $data['DOP_INFO']);
+        $dopInfoArray2 = explode("\n", $data['DOP_INFO2']);
 //        $data['DOP_INFO'] = str_replace(":marker", "");
 
         $data['DOP_INFO'] = "";
+        $data['DOP_INFO2'] = "";
 
 //        $this->pre($dopInfoArray, true);
 
@@ -3206,6 +3208,20 @@ class Result extends Model
                 $data['DOP_INFO'] .= "- {$value}";
             }else {
                 $data["DOP_INFO"] .= $value;
+            }
+        }
+
+        foreach ($dopInfoArray2 as $key => $value) {
+            if(!$value || empty($value)) continue;
+
+//            if($key != 0) {
+//                $data['DOP_INFO'] .= "\n";
+//            }
+
+            if($value[0] != '-' && $value[1] != '-') {
+                $data['DOP_INFO2'] .= "- {$value}";
+            }else {
+                $data["DOP_INFO2"] .= $value;
             }
         }
 

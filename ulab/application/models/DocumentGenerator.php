@@ -1990,6 +1990,7 @@ class DocumentGenerator extends Model
 //			'dopInfo' => trim(html_entity_decode($protocol['DOP_INFO'])),
 //			'dopInfo' => trim(html_entity_decode(str_replace(["\r\n", "\n", "\r"], '<w:br/>', $protocol['DOP_INFO']))),
             'dopInfo1' => html_entity_decode(trim($protocol['DOP_INFO'])),
+            'dopInfo2' => html_entity_decode(trim($protocol['DOP_INFO2'])),
 //			'dopInfo' => trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>'. "\n", htmlspecialchars($protocol['DOP_INFO']))),
             'dopInfo' => trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>' . "\n", html_entity_decode($protocol['DOP_INFO']))),
 //			'dopInfo' => trim(html_entity_decode(str_replace(["\r\n", "\n", "\r"], "'&#182;'", $protocol['DOP_INFO']))),
@@ -2090,6 +2091,18 @@ class DocumentGenerator extends Model
                     $val['actual_value'][$key] : json_decode($resultValue['actual_value'], true)[0];
 
                 $ugtpDesc = $val['ugtp_desc'][$key];
+                $ugtpDesc2 = [];
+                foreach ($val['is_single_values'] as $descKey => $isSingle) {
+                    if ($isSingle == 1 && !empty($val['ugtp_desc'][$descKey])) {
+                        $ugtpDesc2[] = $val['ugtp_desc'][$descKey];
+                    }
+                }
+                foreach ($val['is_only_single_values'] as $descKey => $isOnlySingle) {
+                    if ($isOnlySingle == 1 && !empty($val['ugtp_desc'][$descKey])) {
+                        $ugtpDesc2[] = $val['ugtp_desc'][$descKey];
+                    }
+                }
+                $ugtpDesc2 = !empty($ugtpDesc2) ? implode("\n<w:br/>", $ugtpDesc2) : '';
 
                 if (
                     empty($method['is_text_fact']) &&
@@ -2145,7 +2158,8 @@ class DocumentGenerator extends Model
                                 'Value' => ($condition['type'] == "TU_sred" || $condition['type'] == "TU_sred3" || $condition['type'] == "TU_sred2" || $condition['type'] == "TU_sred4" || $condition['type'] == "TU_sred5") ? $resultValue['average_value'] : "-",
                                 'Result' => !empty($measuringSheet['match_fineness_module']) ? (($measuringSheet['match_fineness_module'] == 1) ? 'Соответствует' : (($measuringSheet['match_fineness_module'] == 2) ? 'Не соответствует' : '-')) : '-',
                                 'id' => $k,
-                                'ugtp_desc' => $ugtpDesc
+                                'ugtp_desc' => $ugtpDesc,
+                                'ugtp_desc2' => $ugtpDesc2
                             ];
                         }
 
@@ -2164,7 +2178,8 @@ class DocumentGenerator extends Model
                                 'Value' => ($condition['type'] == "TU_sred" || $condition['type'] == "TU_sred3" || $condition['type'] == "TU_sred2" || $condition['type'] == "TU_sred4" || $condition['type'] == "TU_sred5") ? $resultValue['average_value'] : "-",
                                 'Result' => !empty($measuringSheet['match_p063']) ? (($measuringSheet['match_p063'] == 1) ? 'Соответствует' : (($measuringSheet['match_p063'] == 2) ? 'Не соответствует' : '-')) : '-',
                                 'id' => $k,
-                                'ugtp_desc' => $ugtpDesc
+                                'ugtp_desc' => $ugtpDesc,
+                                'ugtp_desc2' => $ugtpDesc2
                             ];
                         }
 
@@ -2183,7 +2198,8 @@ class DocumentGenerator extends Model
                                 'Value' => ($condition['type'] == "TU_sred" || $condition['type'] == "TU_sred3" || $condition['type'] == "TU_sred2" || $condition['type'] == "TU_sred4" || $condition['type'] == "TU_sred5") ? $resultValue['average_value'] : "-",
                                 'Result' => !empty($measuringSheet['match_z10']) ? (($measuringSheet['match_z10'] == 1) ? 'Соответствует' : (($measuringSheet['match_z10'] == 2) ? 'Не соответствует' : '-')) : '-',
                                 'id' => $k,
-                                'ugtp_desc' => $ugtpDesc
+                                'ugtp_desc' => $ugtpDesc,
+                                'ugtp_desc2' => $ugtpDesc2
                             ];
                         }
 
@@ -2202,7 +2218,8 @@ class DocumentGenerator extends Model
                                 'Value' => ($condition['type'] == "TU_sred" || $condition['type'] == "TU_sred3" || $condition['type'] == "TU_sred2" || $condition['type'] == "TU_sred4" || $condition['type'] == "TU_sred5") ? $resultValue['average_value'] : "-",
                                 'Result' => !empty($measuringSheet['match_z5']) ? (($measuringSheet['match_z5'] == 1) ? 'Соответствует' : (($measuringSheet['match_z5'] == 2) ? 'Не соответствует' : '-')) : '-',
                                 'id' => $k,
-                                'ugtp_desc' => $ugtpDesc
+                                'ugtp_desc' => $ugtpDesc,
+                                'ugtp_desc2' => $ugtpDesc2
                             ];
                         }
 
@@ -2221,7 +2238,8 @@ class DocumentGenerator extends Model
                                 'Value' => ($condition['type'] == "TU_sred" || $condition['type'] == "TU_sred3" || $condition['type'] == "TU_sred2" || $condition['type'] == "TU_sred4" || $condition['type'] == "TU_sred5") ? $resultValue['average_value'] : "-",
                                 'Result' => !empty($measuringSheet['match_z016']) ? (($measuringSheet['match_z016'] == 1) ? 'Соответствует' : (($measuringSheet['match_z016'] == 2) ? 'Не соответствует' : '-')) : '-',
                                 'id' => $k,
-                                'ugtp_desc' => $ugtpDesc
+                                'ugtp_desc' => $ugtpDesc,
+                                'ugtp_desc2' => $ugtpDesc2
                             ];
                         }
 
@@ -2282,6 +2300,8 @@ class DocumentGenerator extends Model
                                 'Values' => "-",
                                 'Result' => $matchValue,
                                 'id' => $k,
+                                'ugtp_desc' => $ugtpDesc,
+                                'ugtp_desc2' => $ugtpDesc2
                             ];
 
                             // Данные для упрощённого протокола с единичными и без единичных значений
@@ -2302,7 +2322,8 @@ class DocumentGenerator extends Model
                                     'Values' => "-",
                                     'Result' => $matchValue,
                                     'id' => $k,
-                                    'ugtp_desc' => $ugtpDesc
+                                    'ugtp_desc' => $ugtpDesc,
+                                    'ugtp_desc2' => $ugtpDesc2
                                 ];
 
                             }
@@ -2331,7 +2352,8 @@ class DocumentGenerator extends Model
                                 'Values' => $actualValue,
                                 'Result' => $matchValue,
                                 'id' => $k,
-                                'ugtp_desc' => $ugtpDesc
+                                'ugtp_desc' => $ugtpDesc,
+                                'ugtp_desc2' => $ugtpDesc2
                             ];
 
                             // Данные для упрощённого протокола с единичными и без единичных значений
@@ -2358,7 +2380,8 @@ class DocumentGenerator extends Model
                                     'Values' => $actualValue,
                                     'Result' => $matchValue,
                                     'id' => $k,
-                                    'ugtp_desc' => $ugtpDesc
+                                    'ugtp_desc' => $ugtpDesc,
+                                    'ugtp_desc2' => $ugtpDesc2
                                 ];
 
                             }
@@ -2379,7 +2402,8 @@ class DocumentGenerator extends Model
                                 'Value' => ($condition['type'] == "TU_sred" || $condition['type'] == "TU_sred3" || $condition['type'] == "TU_sred2" || $condition['type'] == "TU_sred4" || $condition['type'] == "TU_sred5") ? $resultValue['average_value'] : "-",
                                 'Result' => $matchValue,
                                 'id' => $k,
-                                'ugtp_desc' => $ugtpDesc
+                                'ugtp_desc' => $ugtpDesc,
+                                'ugtp_desc2' => $ugtpDesc2
                             ];
                         }
 
@@ -2635,7 +2659,8 @@ class DocumentGenerator extends Model
                             'Value' => ($condition['type'] == "TU_sred" || $condition['type'] == "TU_sred3" || $condition['type'] == "TU_sred2" || $condition['type'] == "TU_sred4" || $condition['type'] == "TU_sred5") ? $resultValue['average_value'] : "-",
                             'Result' => $matchValue,
                             'id' => $k,
-                            'ugtp_desc' => $ugtpDesc
+                            'ugtp_desc' => $ugtpDesc,
+                            'ugtp_desc2' => $ugtpDesc2
                         ];
                     }
                 } else {
@@ -2666,7 +2691,8 @@ class DocumentGenerator extends Model
                                 $resultValue['average_value'] : "-",
                             'Result' => $matchValue,
                             'id' => $k,
-                            'ugtp_desc' => $ugtpDesc
+                            'ugtp_desc' => $ugtpDesc,
+                            'ugtp_desc2' => $ugtpDesc2
                         ];
                     }
                 }
@@ -3604,10 +3630,34 @@ class DocumentGenerator extends Model
             if ($results['no_compliance'] == 0) {
                 $table_sred->addCell()->addText(9, array('size' => 10), $cellAllCentered);
             }
+            $ugtp_desc_array = [];
+            $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
 
+            $topIndexNumber = 0;
             foreach ($tableData['sred_only'] as $key => $tableRes) {
+
                 if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
                     continue;
+                }
+                $additionalTopIndex = "";
+
+                if ($tableRes['ugtp_desc2']) {
+                    $ugtpDescNotes = explode("\n<w:br/>", $tableRes['ugtp_desc2']);
+
+                    // Берем только ПЕРВОЕ примечание для этой строки
+                    $firstNote = trim($ugtpDescNotes[0]);
+                    if ($firstNote) {
+                        $topIndexNumber++;
+
+                        $additionalTopIndex = '';
+                        $keyString = mb_str_split(strval($topIndexNumber));
+                        foreach ($keyString as $keyStringValue) {
+                            $additionalTopIndex .= $topIndexesArray[intval($keyStringValue)];
+                        }
+                        $additionalTopIndex .= '⁾';
+
+                        $ugtp_desc_array[$topIndexNumber] = $firstNote;
+                    }
                 }
                 $curId = 0;
                 $table_sred->addRow();
@@ -3624,15 +3674,22 @@ class DocumentGenerator extends Model
                 $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['SpecificationTU'], array('size' => 10), $cellAllCentered);
                 $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Normval'], array('size' => 10), $cellAllCentered);
                 $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Normdocmet'], array('size' => 10), $cellAllCentered);
-                $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['SingleValues'], array('size' => 10), $cellAllCentered);
+                $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['SingleValues'] . $additionalTopIndex, array('size' => 10), $cellAllCentered);
 //                $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Values'], array('size' => 10), $cellAllCentered);
                 if ($results['no_compliance'] == 0) {
                     $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Result'], array('size' => 10), $cellAllCentered);
                 }
             }
-            if (!empty($protocolInformation['dopInfo1'])) {
-                if (substr($protocolInformation['dopInfo1'], -1) === "\n") {
-                    $protocolInformation['dopInfo1'] = substr($protocolInformation['dopInfo1'], 0, -1);
+            $indexesString = "";
+
+            foreach($ugtp_desc_array as $key => $value) {
+                if(!$value) continue;
+
+                $indexesString .= "\n<w:br/>$key. $value";
+            }
+            if (!empty($protocolInformation['dopInfo2'])) {
+                if (substr($protocolInformation['dopInfo2'], -1) === "\n") {
+                    $protocolInformation['dopInfo2'] = substr($protocolInformation['dopInfo2'], 0, -1);
                 }
                 $table_sred->addRow();
 //			$table_result->addCell($results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
@@ -3640,7 +3697,11 @@ class DocumentGenerator extends Model
 //				->addText(trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>'. "\n", htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
 //				->addText(trim(str_replace(["\r\n", "\n", "\r", '<w:br/><w:br/>'], '<w:br/>', htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
                     ->addText("" .
-                        trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
+                        trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo2'])) . $indexesString), array('size' => 10));
+            }else if($indexesString){
+                $table_sred->addRow();
+                $table_sred->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan10 : $cellColSpan9)
+                    ->addText("" . substr($indexesString, 8), array('size' => 10), $paragraphStyleTableInfo);
             }
         }
         else if (!empty($tableData['sred']) && !$protocolShort) {
@@ -3682,30 +3743,34 @@ class DocumentGenerator extends Model
             if ($results['no_compliance'] == 0) {
                 $table_sred->addCell()->addText(10, array('size' => 10), $cellAllCentered);
             }
+            $ugtp_desc_array = [];
+            $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
 
+            $topIndexNumber = 0;
             foreach ($tableData['sred'] as $key => $tableRes) {
-                $ugtp_desc_array = [];
-                $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
-
-                $topIndexNumber = 0;
 
                 if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
                     continue;
                 }
                 $additionalTopIndex = "";
 
-                if($tableRes['ugtp_desc']) {
-                    $topIndexNumber++;
+                if ($tableRes['ugtp_desc2']) {
+                    $ugtpDescNotes = explode("\n<w:br/>", $tableRes['ugtp_desc2']);
 
-                    $keyString = mb_str_split(strval($topIndexNumber));
+                    // Берем только ПЕРВОЕ примечание для этой строки
+                    $firstNote = trim($ugtpDescNotes[0]);
+                    if ($firstNote) {
+                        $topIndexNumber++;
 
-                    foreach ($keyString as $keyStringValue) {
-                        $additionalTopIndex .= $topIndexesArray[intval($keyStringValue)];
+                        $additionalTopIndex = '';
+                        $keyString = mb_str_split(strval($topIndexNumber));
+                        foreach ($keyString as $keyStringValue) {
+                            $additionalTopIndex .= $topIndexesArray[intval($keyStringValue)];
+                        }
+                        $additionalTopIndex .= '⁾';
+
+                        $ugtp_desc_array[$topIndexNumber] = $firstNote;
                     }
-
-                    $additionalTopIndex .= '⁾';
-
-                    $ugtp_desc_array[$topIndexNumber] = $tableRes['ugtp_desc'];
                 }
                 $curId = 0;
                 $table_sred->addRow();
@@ -3723,7 +3788,7 @@ class DocumentGenerator extends Model
                 $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Normval'], array('size' => 10), $cellAllCentered);
                 $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Normdocmet'], array('size' => 10), $cellAllCentered);
                 $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['SingleValues'], array('size' => 10), $cellAllCentered);
-                $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Values'], array('size' => 10), $cellAllCentered);
+                $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Values']  . $additionalTopIndex, array('size' => 10), $cellAllCentered);
                 if ($results['no_compliance'] == 0) {
                     $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Result'], array('size' => 10), $cellAllCentered);
                 }
@@ -3735,9 +3800,9 @@ class DocumentGenerator extends Model
 
                 $indexesString .= "\n<w:br/>$key. $value";
             }
-            if (!empty($protocolInformation['dopInfo1'])) {
-                if (substr($protocolInformation['dopInfo1'], -1) === "\n") {
-                    $protocolInformation['dopInfo1'] = substr($protocolInformation['dopInfo1'], 0, -1);
+            if (!empty($protocolInformation['dopInfo2'])) {
+                if (substr($protocolInformation['dopInfo2'], -1) === "\n") {
+                    $protocolInformation['dopInfo2'] = substr($protocolInformation['dopInfo2'], 0, -1);
                 }
                 $table_sred->addRow();
 //			$table_result->addCell($results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
@@ -3745,7 +3810,7 @@ class DocumentGenerator extends Model
 //				->addText(trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>'. "\n", htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
 //				->addText(trim(str_replace(["\r\n", "\n", "\r", '<w:br/><w:br/>'], '<w:br/>', htmlspecialchars('Примечание: ' . $protocolInformation['dopInfo']))), array('size' => 10));
                     ->addText("" .
-                        trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1'])) . $indexesString), array('size' => 10));
+                        trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo2'])) . $indexesString), array('size' => 10));
             }else if($indexesString){
                 $table_sred->addRow();
                 $table_sred->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan10 : $cellColSpan9)
