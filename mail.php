@@ -754,7 +754,7 @@ switch ($_GET['TYPE']) {
                 $attach[] = $_SERVER['DOCUMENT_ROOT'] . $filePdf . '.sig';
             } else {
                 $attach[] = "/home/bitrix/www/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $idP . "/" . $filePdf;
-//                $attach[] = "/home/bitrix/www/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $idP . "/" . $fileSig;
+                $attach[] = "/home/bitrix/www/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $idP . "/" . $filePdf  . '.sig';
             }
 
             $subj1= "Протокол испытаний от Испытательного центра ООО УралНИИстром. Заявка ".$_GET['TITLE'];
