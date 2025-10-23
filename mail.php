@@ -751,7 +751,7 @@ switch ($_GET['TYPE']) {
 //			}
             if ($_GET['OL'] == 1) {
                 $attach[] = $_SERVER['DOCUMENT_ROOT'] . $filePdf;
-                $attach[] = $_SERVER['DOCUMENT_ROOT'] . '/pdf/'. $idP . '/' . $fileSig;
+                $attach[] = $_SERVER['DOCUMENT_ROOT'] . $filePdf . '.sig';
             } else {
                 $attach[] = "/home/bitrix/www/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $idP . "/" . $filePdf;
 //                $attach[] = "/home/bitrix/www/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $idP . "/" . $fileSig;
