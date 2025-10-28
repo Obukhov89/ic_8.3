@@ -560,18 +560,31 @@ class Secondment extends Model
 
 
     //TODO: Переделать, изменять имя файла
-    public function saveAnyFile(string $path, array $file, ?string $nameFile)
+    public function saveAnyFile(string $path, array $file, ?string $nameFile = null)
     {
-        if ($nameFile) {
-            //$ext = mb_strtolower(mb_substr(mb_strrchr('path/file.png', '.'), 1));
-            $ext = pathinfo($file['name'], PATHINFO_EXTENSION);
-
-            $file['name'] = $nameFile . '.' . $ext;
+        if ($file['error'] !== 0 || empty($file['tmp_name'])) {
+            return ['error' => 'Файл пустой или ошибка загрузки'];
         }
 
         $uploaddir = UPLOAD_DIR . "/{$path}";
+        if (!is_dir($uploaddir)) {
+            mkdir($uploaddir, 0755, true);
+        }
 
-        return $this->saveFile($uploaddir, $file['name'], $file['tmp_name']);
+        if ($nameFile) {
+            $ext = pathinfo($file['name'], PATHINFO_EXTENSION);
+            $newFileName = pathinfo($nameFile, PATHINFO_FILENAME) . '.' . $ext;
+        } else {
+            $newFileName = $file['name'];
+        }
+
+        $saveResult = $this->saveFile($uploaddir, $newFileName, $file['tmp_name']);
+
+        if ($saveResult) {
+            return ['success' => true, 'filename' => $newFileName];
+        }
+
+        return ['error' => 'Ошибка сохранения файла'];
     }
 
     /**

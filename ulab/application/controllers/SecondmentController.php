@@ -711,15 +711,42 @@ class SecondmentController extends Controller
             }
 
             foreach ($_FILES as $key => $file) {
-                if (!empty($file['tmp_name'])) {
-                    $edict = $secondment->saveAnyFile("secondment/{$key}/{$secondmentId}", $file, $file["name"]);
+                if (isset($file['name']) && is_array($file['name'])) {
+                    foreach ($file['name'] as $index => $fileName) {
+                        if ($file['error'][$index] === 4 || empty($file['tmp_name'][$index])) {
+                            continue;
+                        }
+                        $normalizedFile = [
+                            'name' => $file['name'][$index],
+                            'type' => $file['type'][$index],
+                            'tmp_name' => $file['tmp_name'][$index],
+                            'error' => $file['error'][$index],
+                            'size' => $file['size'][$index]
+                        ];
 
-                    if (!empty($edict['success'])) {
-                        $successMsg .= 'Приказ успешно загружен.';
+                        $result = $secondment->saveAnyFile("secondment/{$key}/{$secondmentId}", $normalizedFile, $fileName);
+
+                        if (!empty($result['success'])) {
+                            $successMsg .= "Файл {$fileName} успешно загружен. ";
+                        }
+
+                        if (!empty($result['error'])) {
+                            $errorMsg .= $result['error'] . ' ';
+                        }
+                    }
+                } else {
+                    if ($file['error'] === 4 || empty($file['tmp_name'])) {
+                        continue;
                     }
 
-                    if (!empty($edict['error'])) {
-                        $errorMsg .= $edict['error'];
+                    $result = $secondment->saveAnyFile("secondment/{$key}/{$secondmentId}", $file, $file['name']);
+
+                    if (!empty($result['success'])) {
+                        $successMsg .= "Файл {$file['name']} успешно загружен. ";
+                    }
+
+                    if (!empty($result['error'])) {
+                        $errorMsg .= $result['error'] . ' ';
                     }
                 }
             }

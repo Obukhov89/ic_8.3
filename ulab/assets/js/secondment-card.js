@@ -994,10 +994,31 @@ $("[data-js-save-report]").click(function (e) {
 
 // Отправить форму приказа
 $("[data-js-save-files]").click(function (e) {
+    e.preventDefault();
+    const form = $('#uploadFiles');
     if ($(this).attr("name") == "stage_ready") {
         $("#uploadFiles").append("<input name='stage_ready' value='true' style='display: none'>")
     }
+    let fileInput = $("[name=\"ticket_payment_fact[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"fuel_payment_fact[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"fuel_payment_object_fact[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"per_diem_fact[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"accommodation_fact[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"signed_service_assignment[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"signed_edict[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"memo_doc[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"waybill[]\"]").clone();
+    form.append(fileInput);
 
+    form.submit();
     $("#uploadFiles").submit()
 })
 
