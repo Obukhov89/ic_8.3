@@ -1748,7 +1748,12 @@ class DocumentGenerator extends Model
             $header['work_position'] = $header['WORK_POSITION'];
         } else {
             //Руководитель на подпись
-            $header = $userModel->checkHeader(53);
+            $header = $userModel->getUserData(10); //  А. В. Лапков
+            $name = trim($header['NAME']);
+            $lastName = trim($header['LAST_NAME']);
+            $secondName = trim($header['SECOND_NAME']);
+            $header['short_name'] = StringHelper::getInitials($name) . ' ' . StringHelper::getInitials($secondName) . ' ' . $lastName;
+            $header['work_position'] = $header['WORK_POSITION'];
         }
 
 

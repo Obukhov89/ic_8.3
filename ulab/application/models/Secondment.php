@@ -234,7 +234,7 @@ class Secondment extends Model
             //  $row['confirmeds_report'] = json_decode($row['confirmeds_report'], true);
             //   $row['total_spent'] = !empty($row['total_spent']) && !empty($row['confirmeds_report']) &&
             // count($row['confirmeds_report']) > 1 ? $row['total_spent'] : '';
-            $row['total_spent'] = $row['confirmeds_report'] > 1 ? $row['total_spent'] : '';
+            //$row['total_spent'] = $row['confirmeds_report'] > 1 ? $row['total_spent'] : '';
 
             $row['planned_expenses'] = $row['planned_expenses'] ?: 0;
             $totalDays = date_diff(new DateTime($row['date_begin']), new DateTime($row['date_end']))->days + 1;

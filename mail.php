@@ -1366,8 +1366,10 @@ switch ($_GET['TYPE']) {
             if (!empty($resTz['ID_Z']) && (in_array((int)$resTz['ID_Z'], $newResult->arrIdDeal) || (int)$resTz['ID_Z'] > $newResult->idDealВefore)) {
                 if ($_GET['OL'] == 1) {
                     $attach[] = $_SERVER['DOCUMENT_ROOT'] . $filePdf;
+                    $attach[] = $_SERVER['DOCUMENT_ROOT'] . $filePdf . '.sig';
                 } else {
                     $attach[] = "/home/bitrix/www/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $idP . "/" . $filePdf;
+                    $attach[] = "/home/bitrix/www/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $idP . "/" . $filePdf  . '.sig';
                 }
 
                 $subj1= "Протокол испытаний от Испытательного центра ООО УралНИИстром. Заявка ".$_GET['TITLE'];

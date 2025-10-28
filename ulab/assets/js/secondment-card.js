@@ -961,8 +961,29 @@ $("[data-js-add-additional]").click(function (e) {
 
 // Отправить форму сохранить инфо
 $("[data-js-save-info]").click(function (e) {
-    $('body').find("#formInfo").submit()
-  // $("#formInfo").submit()
+    e.preventDefault();
+    const form = $('#formInfo');
+
+    let fileInput = $("[name=\"ticket_payment_fact[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"fuel_payment_fact[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"fuel_payment_object_fact[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"per_diem_fact[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"accommodation_fact[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"signed_service_assignment[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"signed_edict[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"memo_doc[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"waybill[]\"]").clone();
+    form.append(fileInput);
+
+    form.submit();
 })
 
 // Отправить форму сохранить отчет
