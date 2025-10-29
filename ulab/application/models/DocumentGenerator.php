@@ -1134,7 +1134,11 @@ class DocumentGenerator extends Model
 
         foreach ($arrGost as $key => $val) {
             if($dealInfo['group_type'] == 1 || !$dealInfo['group_type']) {
-                $result[$val['material_id']]['material_name'] = $val['original_material_name'];
+                if (strpos($val['material_name'], 'Песок') !== false || strpos($val['material_name'], 'Щебень') !== false) {
+                    $result[$val['material_id']]['material_name'] = $val['original_material_name'];
+                } else {
+                    $result[$val['material_id']]['material_name'] = $val['material_name'];
+                }
                 $result[$val['material_id']]['material_id'] = $val['material_id'];
                 $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
 
