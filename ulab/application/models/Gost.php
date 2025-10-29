@@ -537,6 +537,7 @@ class Gost extends Model
 
 
 		while ($row = $res->Fetch()) {
+            $originalMaterialName = $row['NAME'];
 			if (!empty($row['group_name'])) {
 				$row['NAME'] .= " {$row['group_name']}";
 			}
@@ -545,6 +546,7 @@ class Gost extends Model
                 'material_id' => $row['material_id'],
                 'amount' => $row['amount'],
                 'material_name' => $row['NAME'],
+                'original_material_name' => $originalMaterialName,
                 'method_name' => $row['method_name'],
                 'method_id' => $row['m_id'],
                 'group_id' => $row['group_id'],
