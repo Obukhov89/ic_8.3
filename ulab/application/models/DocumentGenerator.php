@@ -162,7 +162,11 @@ class DocumentGenerator extends Model
         $stringSum = '';
 
         if($dealInformation['is_nds']) {
-            $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * 1.05));
+            if($dealInformation['is_nds_7']) {
+                $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * 1.07));
+            } else {
+                $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * 1.05));
+            }
         }else {
             $stringSum = StringHelper::num2str($dealInformation['price_discount']);
         }
@@ -191,14 +195,24 @@ class DocumentGenerator extends Model
 
         $strStart = substr($strStart, 1);
 
+        if ($dealInformation['is_nds']) {
+            $sumValue = number_format($dealInformation['price_discount'] * 1.05, 2, ',', ' ');
+            if ($dealInformation['is_nds_7']) {
+                $sumValue = number_format($dealInformation['price_discount'] * 1.07, 2, ',', ' ');
+            }
+        } else {
+            $sumValue = number_format($dealInformation['price_discount'], 2, ',', ' ');
+        }
+
         $CommInformation = [
             'id' => $dealID,
             'num_request' => $str_num_request,
             'date' => $res_kp['DATE'],
             'curDate' => $curdate,
             'curDateEn' => $curdateEng,
-            'SUM' => $dealInformation['is_nds'] ? number_format($dealInformation['price_discount'] * 1.05, 2, ',', ' ') : number_format($dealInformation['price_discount'], 2, ',', ' '),
+            'SUM' => $sumValue,
             'nds' => $dealInformation['is_nds'],
+            'nds_7' => $dealInformation['is_nds_7'],
             'NUM_KP' => $res_kp['ID'],
             'NUM_DATE' => date('d.m.Y', strtotime($res_kp['DATE'])),
             'NUM_REQUEST' => !empty($str_num_request) ? $str_num_request : '',
@@ -325,10 +339,17 @@ class DocumentGenerator extends Model
 
         $placeDateStr = "{$placeProbe} {$dateProbe}";
         if($dealInformation['is_nds']) {
-            $sumFull = $dealInformation['price_discount'] * 1.05;
+            if($dealInformation['is_nds_7']) {
+                $sumFull = $dealInformation['price_discount'] * 1.07;
 
-            $sum_nds = $dealInformation['price_discount'] * 0.05 . ' руб.';
-            $nds_text = "(НДС 5% " . $sum_nds . ")";
+                $sum_nds = $dealInformation['price_discount'] * 0.07 . ' руб.';
+                $nds_text = "(НДС 7% " . $sum_nds . ")";
+            } else {
+                $sumFull = $dealInformation['price_discount'] * 1.05;
+
+                $sum_nds = $dealInformation['price_discount'] * 0.05 . ' руб.';
+                $nds_text = "(НДС 5% " . $sum_nds . ")";
+            }
         }else {
             $sumFull = $dealInformation['price_discount'];
         }
@@ -536,6 +557,7 @@ class DocumentGenerator extends Model
             'curDateEn' => $curdateEng,
             'SUM' => $sumPrice,
             'nds' => $dealInformation['is_nds'],
+            'nds_7' => $dealInformation['is_nds_7'],
             'NDS_TEXT' => $nds_text,
             'NUM_REQUEST' => !empty($str_num_request) ? 'ПО ЗАЯВКЕ ' . $str_num_request : '-',
             'CLIENT_NAME' => $companyInformation['NAME'],
@@ -715,7 +737,10 @@ class DocumentGenerator extends Model
         $kpp_1c = !empty($companyInformation['RQ_KPP']) ? $companyInformation['RQ_KPP'] : '';
 
         $price_account_1c = $dealInformation['price_discount'];
-        $nds_1c = !empty($dealInformation['is_nds']) ? '5' : '';
+        $nds_1c = '';
+        if (!empty($dealInformation['is_nds'])) {
+            $nds_1c = !empty($dealInformation['is_nds_7']) ? '7' : '5';
+        }
 
         $arr_data_1c = [
             "fl" => 0,
@@ -823,10 +848,12 @@ class DocumentGenerator extends Model
             $day_to_test_note = '';
         }
 
-        $price_nds = $dealInformation['price_discount'] * 1.05;
+        $price_nds = $dealInformation['price_discount'];
+        if (!empty($dealInformation['is_nds'])) {
+            $price_nds *= !empty($dealInformation['is_nds_7']) ? 1.07 : 1.05;
+        }
 
-        //??
-        $str = $dealInformation['is_nds'] ? StringHelper::num2str($price_nds) : StringHelper::num2str($dealInformation['price_discount']);
+        $str = StringHelper::num2str($price_nds);
 
         $first = mb_substr($str, 0, 1, 'UTF-8');//первая буква
         $last = mb_substr($str, 1);//все кроме первой буквы
@@ -836,9 +863,13 @@ class DocumentGenerator extends Model
 
         $stringSum = '';
 
-        if($dealInformation['is_nds']) {
-            $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * 1.05));
-        }else {
+        if (!empty($dealInformation['is_nds'])) {
+            if (!empty($dealInformation['is_nds_7'])) {
+                $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * 1.07));
+            } else {
+                $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * 1.05));
+            }
+        } else {
             $stringSum = StringHelper::num2str($dealInformation['price_discount']);
         }
 
@@ -871,6 +902,18 @@ class DocumentGenerator extends Model
         $this->DB->Query("UPDATE DOGOVOR SET DATE = '{$currentDate}' WHERE ID = '{$dealInformation['DOGOVOR_NUM']}'");
 
         //
+        if (!empty($dealInformation['is_nds'])) {
+            if (!empty($dealInformation['is_nds_7'])) {
+                $end_sum = number_format($dealInformation['price_discount'] * 1.07, 2, ',', ' ');
+                $nds_t = '7%';
+            } else {
+                $end_sum = number_format($dealInformation['price_discount'] * 1.05, 2, ',', ' ');
+                $nds_t = '5%';
+            }
+        } else {
+            $end_sum = number_format($dealInformation['price_discount'], 2, ',', ' ');
+            $nds_t = '5%';
+        }
         $TZInformation = [
             'id' => $id,
             'tz_id' => $TZ_ID,
@@ -895,18 +938,41 @@ class DocumentGenerator extends Model
             'SUM' => number_format($dealInformation['price_discount'], 2, ',', ' '),
             'SUMr' => $dealInformation['price_ru'],
             'nds' => $dealInformation['is_nds'],
+            'nds_7' => $dealInformation['is_nds_7'],
+            'NDS_TYPE' => $nds_t,
             'NUM_REQUEST' => !empty($str_num_request) ? 'ПО ЗАЯВКЕ ' . $str_num_request : '',
             'CLIENT_NAME' => $companyInformation['NAME'],
             'COMMENT_TZ' => !empty($dealInformation['COMMENT_TZ']) ? $dealInformation['COMMENT_TZ'] : '',
             'mestoSboraProbe' => $placeDateStr,
             'SumAllWord' => $name1,
-            'end_sum' => $dealInformation['is_nds'] ? number_format($dealInformation['price_discount'] * 1.05, 2, ',', ' ') : number_format($dealInformation['price_discount'], 2, ',', ' '),
+            'end_sum' => $end_sum,
             'str_sum_start' => StringHelper::mb_strtoupper_first($strStart),
             'str_sum_end' => $strEnd
         ];
 
-        $TZInformation['NDS'] = number_format($dealInformation['price_discount'] * .05, 2, ',', ' ');
-        $TZInformation['SUM_NDS'] = number_format(($dealInformation['is_nds'] ? $price_nds : $dealInformation['price_discount']), 2, ',', ' ');
+        if (!empty($dealInformation['is_nds'])) {
+            if (!empty($dealInformation['is_nds_7'])) {
+                $nds_amount = $dealInformation['price_discount'] * 0.07;
+            } else {
+                $nds_amount = $dealInformation['price_discount'] * 0.05;
+            }
+        } else {
+            $nds_amount = 0;
+        }
+
+        $TZInformation['NDS'] = number_format($nds_amount, 2, ',', ' ');
+
+        if (!empty($dealInformation['is_nds'])) {
+            if (!empty($dealInformation['is_nds_7'])) {
+                $sum_with_nds = $dealInformation['price_discount'] * 1.07;
+            } else {
+                $sum_with_nds = $dealInformation['price_discount'] * 1.05;
+            }
+        } else {
+            $sum_with_nds = $dealInformation['price_discount'];
+        }
+
+        $TZInformation['SUM_NDS'] = number_format($sum_with_nds, 2, ',', ' ');
         $TZInformation['RES_SUM'] = $TZInformation['SUM_NDS'];
 
         //
@@ -1006,7 +1072,15 @@ class DocumentGenerator extends Model
 
         $price_account_1c = $dealInformation['price_discount'];
 
-        $nds_1c = !empty($dealInformation['is_nds']) ?  '5' : '';
+        if (!empty($dealInformation['is_nds'])) {
+            if (!empty($dealInformation['is_nds_7'])) {
+                $nds_1c = '7';
+            } else {
+                $nds_1c = '5';
+            }
+        } else {
+            $nds_1c = '';
+        }
 
         $resInv = $this->DB->Query("SELECT * FROM `INVOICE` WHERE `TZ_ID`=" . $TZ_ID)->Fetch();
 
@@ -1085,11 +1159,27 @@ class DocumentGenerator extends Model
         $price_discount = $dealInformation['price_discount'];
 
         $resCount = count($arrGost);
-        $resSum = number_format($dealInformation['is_nds'] ? $price_discount * 1.05 : $price_discount, 2, ',', ' ');
+        if (!empty($dealInformation['is_nds'])) {
+            if (!empty($dealInformation['is_nds_7'])) {
+                $sum_for_format = $price_discount * 1.07;
+            } else {
+                $sum_for_format = $price_discount * 1.05;
+            }
+        } else {
+            $sum_for_format = $price_discount;
+        }
 
-        if($dealInformation['is_nds']) {
-            $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * 1.05));
-        }else {
+        $resSum = number_format($sum_for_format, 2, ',', ' ');
+
+// Расчет суммы для преобразования в строку
+        if (!empty($dealInformation['is_nds'])) {
+            if (!empty($dealInformation['is_nds_7'])) {
+                $sum_for_string = $dealInformation['price_discount'] * 1.07;
+            } else {
+                $sum_for_string = $dealInformation['price_discount'] * 1.05;
+            }
+            $stringSum = ucfirst(StringHelper::num2str($sum_for_string));
+        } else {
             $stringSum = StringHelper::num2str($dealInformation['price_discount']);
         }
 
@@ -1103,6 +1193,19 @@ class DocumentGenerator extends Model
             }
         }
 
+        if (!empty($dealInformation['is_nds'])) {
+            if (!empty($dealInformation['is_nds_7'])) {
+                $nds_amount = $price_discount * 0.07;
+                $sum_with_nds = $price_discount * 1.07;
+            } else {
+                $nds_amount = $price_discount * 0.05;
+                $sum_with_nds = $price_discount * 1.05;
+            }
+        } else {
+            $nds_amount = 0;
+            $sum_with_nds = $price_discount;
+        }
+
         $TZInformation = [
             'NUM_ACC' => $invNum,
             'DATE_ACC' => date("d.m.Y", strtotime($resInv['DATE'])),
@@ -1112,10 +1215,10 @@ class DocumentGenerator extends Model
             'aZakazchik' => $companyInformation['RQ_ACCOUNTANT'],
             'nRequest' => (!empty($deal['TITLE']) ? ' Заявка ' . $deal['TITLE'] : ''),
             'Sum' => number_format($price_discount, 2, ',', ' '),
-            'Nds' => $dealInformation['is_nds'] ? number_format($price_discount * 0.05, 2, ',', ' ') : '--',
-            'Sum_nds' => number_format($dealInformation['is_nds'] ? $price_discount * 1.05 : $price_discount, 2, ',', ' '),
+            'Nds' => !empty($dealInformation['is_nds']) ? number_format($nds_amount, 2, ',', ' ') : '--',
+            'Sum_nds' => number_format($sum_with_nds, 2, ',', ' '),
             'countName' => "Всего наименований {$resCount}, на сумму {$resSum} {$strEnd}",
-            'SumAllWord' => StringHelper::mb_strtoupper_first(StringHelper::num2str($dealInformation['is_nds'] ? $price_discount * 1.05 : $price_discount))
+            'SumAllWord' => StringHelper::mb_strtoupper_first(StringHelper::num2str($sum_with_nds))
         ];
 
         $TZInformation['curdate'] = $curdate;
@@ -1132,6 +1235,10 @@ class DocumentGenerator extends Model
 
         $t = 1;
 
+        $nds_t = '5%';
+        if (!empty($dealInfo['is_nds_7'])) {
+            $nds_t = '7%';
+        }
         foreach ($arrGost as $key => $val) {
             if($dealInfo['group_type'] == 1 || !$dealInfo['group_type']) {
                 if (strpos($val['material_name'], 'Песок') !== false || strpos($val['material_name'], 'Щебень') !== false) {
@@ -1147,6 +1254,21 @@ class DocumentGenerator extends Model
                     $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum'];
                     $t -= $val['amount'];
                 }else {
+                    if ($val['nds']) {
+                        if (!empty($val['nds_7'])) {
+                            $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
+                            $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
+                            $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
+                        } else {
+                            $nds_value = number_format($val['price'] * 0.05, 2, ',', ' ');
+                            $sum_nds = number_format($val['price'] * 1.05, 2, ',', ' ');
+                            $end_sum = number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ');
+                        }
+                    } else {
+                        $nds_value = '--';
+                        $sum_nds = '--';
+                        $end_sum = number_format($val['price'] * $val['amount'], 2, ',', '');
+                    }
                     $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                         'Specification' => $val['method_name'] . " " . $val['gost_name'],
                         'Price' => $val['price'],
@@ -1154,9 +1276,9 @@ class DocumentGenerator extends Model
                         'Sum' => $val['sum'],
                         'Obiem' => $val['amount'],
                         'NUM' => $t,
-                        'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
-                        'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
-                        'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                        'Nds' => $nds_value,
+                        'SumNds' => $sum_nds,
+                        'EndSum' => $end_sum
                     ];
                 }
 
@@ -1172,6 +1294,21 @@ class DocumentGenerator extends Model
                     $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum'];
                     $t -= $val['amount'];
                 }else {
+                    if ($val['nds']) {
+                        if (!empty($val['nds_7'])) {
+                            $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
+                            $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
+                            $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
+                        } else {
+                            $nds_value = number_format($val['price'] * 0.05, 2, ',', ' ');
+                            $sum_nds = number_format($val['price'] * 1.05, 2, ',', ' ');
+                            $end_sum = number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ');
+                        }
+                    } else {
+                        $nds_value = '--';
+                        $sum_nds = '--';
+                        $end_sum = number_format($val['price'] * $val['amount'], 2, ',', '');
+                    }
                     $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                         'Specification' => $val['method_name'] . " " . $val['gost_name'],
                         'Price' => $val['price'],
@@ -1179,9 +1316,9 @@ class DocumentGenerator extends Model
                         'Sum' => $val['sum'],
                         'Obiem' => $val['amount'],
                         'NUM' => $t,
-                        'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
-                        'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
-                        'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                        'Nds' => $nds_value,
+                        'SumNds' => $sum_nds,
+                        'EndSum' => $end_sum
                     ];
                 }
 
@@ -1197,6 +1334,21 @@ class DocumentGenerator extends Model
                     $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum'];
                     $t -= $val['amount'];
                 }else {
+                    if ($val['nds']) {
+                        if (!empty($val['nds_7'])) {
+                            $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
+                            $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
+                            $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
+                        } else {
+                            $nds_value = number_format($val['price'] * 0.05, 2, ',', ' ');
+                            $sum_nds = number_format($val['price'] * 1.05, 2, ',', ' ');
+                            $end_sum = number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ');
+                        }
+                    } else {
+                        $nds_value = '--';
+                        $sum_nds = '--';
+                        $end_sum = number_format($val['price'] * $val['amount'], 2, ',', '');
+                    }
                     $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                         'Specification' => $val['method_name'] . " " . $val['gost_name'],
                         'Price' => $val['price'],
@@ -1204,9 +1356,9 @@ class DocumentGenerator extends Model
                         'Sum' => $val['sum'],
                         'Obiem' => $val['amount'],
                         'NUM' => $t,
-                        'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
-                        'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
-                        'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                        'Nds' => $nds_value,
+                        'SumNds' => $sum_nds,
+                        'EndSum' => $end_sum
                     ];
                 }
 
@@ -1222,6 +1374,21 @@ class DocumentGenerator extends Model
                         $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum'];
                         $t -= $val['amount'];
                     }else {
+                        if ($val['nds']) {
+                            if (!empty($val['nds_7'])) {
+                                $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
+                                $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
+                                $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
+                            } else {
+                                $nds_value = number_format($val['price'] * 0.05, 2, ',', ' ');
+                                $sum_nds = number_format($val['price'] * 1.05, 2, ',', ' ');
+                                $end_sum = number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ');
+                            }
+                        } else {
+                            $nds_value = '--';
+                            $sum_nds = '--';
+                            $end_sum = number_format($val['price'] * $val['amount'], 2, ',', '');
+                        }
                         $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                             'Specification' => $val['method_name'] . " " . $val['gost_name'],
                             'Price' => $val['price'],
@@ -1229,9 +1396,9 @@ class DocumentGenerator extends Model
                             'Sum' => $val['sum'],
                             'Obiem' => $val['amount'],
                             'NUM' => $t,
-                            'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
-                            'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
-                            'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                            'Nds' => $nds_value,
+                            'SumNds' => $sum_nds,
+                            'EndSum' => $end_sum
                         ];
                     }
 
@@ -1248,6 +1415,21 @@ class DocumentGenerator extends Model
                         $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum'];
                         $t -= $val['amount'];
                     }else {
+                        if ($val['nds']) {
+                            if (!empty($val['nds_7'])) {
+                                $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
+                                $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
+                                $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
+                            } else {
+                                $nds_value = number_format($val['price'] * 0.05, 2, ',', ' ');
+                                $sum_nds = number_format($val['price'] * 1.05, 2, ',', ' ');
+                                $end_sum = number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ');
+                            }
+                        } else {
+                            $nds_value = '--';
+                            $sum_nds = '--';
+                            $end_sum = number_format($val['price'] * $val['amount'], 2, ',', '');
+                        }
                         $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                             'Specification' => $val['method_name'] . " " . $val['gost_name'],
                             'Price' => $val['price'],
@@ -1255,9 +1437,9 @@ class DocumentGenerator extends Model
                             'Sum' => $val['sum'],
                             'Obiem' => $val['amount'],
                             'NUM' => $t,
-                            'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
-                            'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
-                            'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                            'Nds' => $nds_value,
+                            'SumNds' => $sum_nds,
+                            'EndSum' => $end_sum
                         ];
                     }
 
@@ -1277,6 +1459,21 @@ class DocumentGenerator extends Model
                         $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum'];
                         $t -= $val['amount'];
                     }else {
+                        if ($val['nds']) {
+                            if (!empty($val['nds_7'])) {
+                                $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
+                                $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
+                                $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
+                            } else {
+                                $nds_value = number_format($val['price'] * 0.05, 2, ',', ' ');
+                                $sum_nds = number_format($val['price'] * 1.05, 2, ',', ' ');
+                                $end_sum = number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ');
+                            }
+                        } else {
+                            $nds_value = '--';
+                            $sum_nds = '--';
+                            $end_sum = number_format($val['price'] * $val['amount'], 2, ',', '');
+                        }
                         $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                             'Specification' => $val['method_name'] . " " . $val['gost_name'],
                             'Price' => $val['price'],
@@ -1284,9 +1481,9 @@ class DocumentGenerator extends Model
                             'Sum' => $val['sum'],
                             'Obiem' => $val['amount'],
                             'NUM' => $t,
-                            'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
-                            'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
-                            'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                            'Nds' => $nds_value,
+                            'SumNds' => $sum_nds,
+                            'EndSum' => $end_sum
                         ];
                     }
 
@@ -1303,6 +1500,21 @@ class DocumentGenerator extends Model
                         $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum'];
                         $t -= $val['amount'];
                     }else {
+                        if ($val['nds']) {
+                            if (!empty($val['nds_7'])) {
+                                $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
+                                $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
+                                $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
+                            } else {
+                                $nds_value = number_format($val['price'] * 0.05, 2, ',', ' ');
+                                $sum_nds = number_format($val['price'] * 1.05, 2, ',', ' ');
+                                $end_sum = number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ');
+                            }
+                        } else {
+                            $nds_value = '--';
+                            $sum_nds = '--';
+                            $end_sum = number_format($val['price'] * $val['amount'], 2, ',', '');
+                        }
                         $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                             'Specification' => $val['method_name'] . " " . $val['gost_name'],
                             'Price' => $val['price'],
@@ -1310,9 +1522,9 @@ class DocumentGenerator extends Model
                             'Sum' => $val['sum'],
                             'Obiem' => $val['amount'],
                             'NUM' => $t,
-                            'Nds' => $val['nds'] ? number_format($val['price'] * 0.05, 2, ',', ' ') : '--',
-                            'SumNds' => $val['nds'] ? number_format($val['price'] * 1.05, 2, ',', ' ') : '--',
-                            'EndSum' => $val['nds'] ? number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ') : number_format($val['price'], 2, ',', '')
+                            'Nds' => $nds_value,
+                            'SumNds' => $sum_nds,
+                            'EndSum' => $end_sum
                         ];
                     }
 
@@ -1343,8 +1555,8 @@ class DocumentGenerator extends Model
         $table->addCell(self::percentToTwips(10, false), $cellRowSpan)->addText('Кол-во', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
         $table->addCell(self::percentToTwips(7, false), $cellRowSpan)->addText('Ед. изм.', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
         $table->addCell(self::percentToTwips(15, false), $cellRowSpan)->addText('Цена за пробу (образец), руб.', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
-        $table->addCell(self::percentToTwips(18, false), $cellRowSpan)->addText('Стоимость с НДС 5%, руб.', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
-        $table->addCell(self::percentToTwips(20, false), $cellRowSpan)->addText('Стоимость за испытание с НДС 5%, руб.', array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
+        $table->addCell(self::percentToTwips(18, false), $cellRowSpan)->addText("Стоимость с НДС {$nds_t}, руб.", array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
+        $table->addCell(self::percentToTwips(20, false), $cellRowSpan)->addText("Стоимость за испытание с НДС {$nds_t}, руб.", array('size' => 9, 'bold' => true, 'name' => 'Arial'), $cellHCentered);
         foreach ($result as $itemMater) {
             //$this->pre($result);
             $table->addRow(600);
@@ -1623,10 +1835,26 @@ class DocumentGenerator extends Model
         $table->addCell(self::centimeterSizeToTwips(2), $cellRowSpan)->addText('НД на требования к объекту испытаний', array('size' => 10, 5, 'bold' => true, 'name' => 'Times New Roman'), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(2), $cellRowSpan)->addText('Цена за пробу (образец), руб.', array('size' => 10, 5, 'bold' => true, 'name' => 'Times New Roman'), $cellHCentered);
         if($info['nds']) {
-            $table->addCell(self::centimeterSizeToTwips(2.27), $cellRowSpan)->addText('Цена за пробу (образец) с НДС (5%), руб.', array('size' => 10, 5, 'bold' => true, 'name' => 'Times New Roman'), $cellHCentered);
+            if($info['nds_7']) {
+                $table->addCell(self::centimeterSizeToTwips(2.27), $cellRowSpan)->addText('Цена за пробу (образец) с НДС (7%), руб.', array('size' => 10, 5, 'bold' => true, 'name' => 'Times New Roman'), $cellHCentered);
+            } else {
+                $table->addCell(self::centimeterSizeToTwips(2.27), $cellRowSpan)->addText('Цена за пробу (образец) с НДС (5%), руб.', array('size' => 10, 5, 'bold' => true, 'name' => 'Times New Roman'), $cellHCentered);
+            }
         }
+
         $table->addCell(self::centimeterSizeToTwips(2), $cellRowSpan)->addText('Количество проб (образцов), шт.', array('size' => 10, 5, 'bold' => true, 'name' => 'Times New Roman'), $cellHCentered);
-        $table->addCell(self::centimeterSizeToTwips(1.74), $cellRowSpan)->addText('Стоимость за испытание' . ($info['nds'] ? ' с учетом НДС (5%)' : '') . ', руб.', array('size' => 10, 5, 'bold' => true, 'name' => 'Times New Roman'), $cellHCentered);
+
+        $lastCellText = 'Стоимость за испытание';
+        if($info['nds']) {
+            if($info['nds_7']) {
+                $lastCellText .= ' с учетом НДС (7%)';
+            } else {
+                $lastCellText .= ' с учетом НДС (5%)';
+            }
+        }
+        $lastCellText .= ', руб.';
+
+        $table->addCell(self::centimeterSizeToTwips(1.74), $cellRowSpan)->addText($lastCellText, array('size' => 10, 5, 'bold' => true, 'name' => 'Times New Roman'), $cellHCentered);
         $i = 1;
         $sumTotal = 0;
         $mat_id = '';
@@ -1669,24 +1897,39 @@ class DocumentGenerator extends Model
                 }
             }
             foreach ($itemMater['gosts'] as $k => $value) {
-                $priceNds = $value['price'] * .05;
+                // Расчет НДС в зависимости от типа
+                if ($info['nds']) {
+                    if ($info['nds_7']) {
+                        $priceNds = $value['price'] * 0.07;
+                        $ndsMultiplier = 1.07;
+                    } else {
+                        $priceNds = $value['price'] * 0.05;
+                        $ndsMultiplier = 1.05;
+                    }
+                } else {
+                    $priceNds = 0;
+                    $ndsMultiplier = 1;
+                }
+
                 $table->addRow();
-//                if ($k == 0) {
-//                    $obj = $itemMater['material_name'] . (!empty($itemMater['nfp']) ? '<w:br/>(' . $itemMater['nfp'] . ')' : '');
-//
-//                    $table->addCell(null, $cellRowSpan)->addText($obj, array('size' => 9), $cellHCentered);
-//                } else {
-//                    $table->addCell(null, $cellRowContinue);
-//                }
+                //    if ($k == 0) {
+                //        $obj = $itemMater['material_name'] . (!empty($itemMater['nfp']) ? '<w:br/>(' . $itemMater['nfp'] . ')' : '');
+                //
+                //        $table->addCell(null, $cellRowSpan)->addText($obj, array('size' => 9), $cellHCentered);
+                //    } else {
+                //        $table->addCell(null, $cellRowContinue);
+                //    }
                 $table->addCell(self::centimeterSizeToTwips(5.24))->addText($value['method_name'], array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
                 $table->addCell(self::centimeterSizeToTwips(2.5))->addText($value['gost_name'], array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
                 $table->addCell(self::centimeterSizeToTwips(2))->addText($value['tech_condition'], array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
                 $table->addCell(self::centimeterSizeToTwips(2))->addText(number_format($value['price'], 2, ',', ' '), array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
+
                 if ($info['nds']) {
-                    $table->addCell(self::centimeterSizeToTwips(2.27))->addText(number_format($priceNds + $value['price'],2, ',', ' '), array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
+                    $table->addCell(self::centimeterSizeToTwips(2.27))->addText(number_format($value['price'] + $priceNds, 2, ',', ' '), array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
                 }
+
                 $table->addCell(self::centimeterSizeToTwips(2))->addText($value['amount'], array('size' => 10, 'name' => 'Times New Roman'), $cellHCentered);
-                $table->addCell(self::centimeterSizeToTwips(1.74))->addText(number_format($info['nds'] ? $value['sum'] * 1.05 : $value['sum'],2, ',', ' '), array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
+                $table->addCell(self::centimeterSizeToTwips(1.74))->addText(number_format($value['sum'] * $ndsMultiplier, 2, ',', ' '), array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
             }
         }
 //		$this->pre(1);
@@ -5036,10 +5279,24 @@ class DocumentGenerator extends Model
         $table->addCell(self::centimeterSizeToTwips(1.61), $cellRowSpan)->addText('НД на требования к объекту испытаний', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(1.89), $cellRowSpan)->addText('Цена за пробу (образец), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         if($info['nds']) {
-            $table->addCell(self::centimeterSizeToTwips(2), $cellRowSpan)->addText('Цена за пробу (образец) с НДС (5%), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+            if($info['nds_7']) {
+                $table->addCell(self::centimeterSizeToTwips(2), $cellRowSpan)->addText('Цена за пробу (образец) с НДС (7%), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+            } else {
+                $table->addCell(self::centimeterSizeToTwips(2), $cellRowSpan)->addText('Цена за пробу (образец) с НДС (5%), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+            }
         }
         $table->addCell(self::centimeterSizeToTwips(1.55), $cellRowSpan)->addText('Количество проб (образцов), шт.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
-        $table->addCell(self::centimeterSizeToTwips(3.45), $cellRowSpan)->addText('Стоимость за испытание'. ($info['nds'] ? ' с учетом НДС (5%)' : '') . ', руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+        $lastCellText = 'Стоимость за испытание';
+        if($info['nds']) {
+            if($info['nds_7']) {
+                $lastCellText .= ' с учетом НДС (7%)';
+            } else {
+                $lastCellText .= ' с учетом НДС (5%)';
+            }
+        }
+        $lastCellText .= ', руб.';
+
+        $table->addCell(self::centimeterSizeToTwips(3.45), $cellRowSpan)->addText($lastCellText, array('size' => 9, 5, 'bold' => true), $cellHCentered);
         $i = 1;
         $sumTotal = 0;
         $mat_id = '';
@@ -5060,10 +5317,22 @@ class DocumentGenerator extends Model
                 $table->addCell(self::centimeterSizeToTwips(1.61))->addText($value['tech_condition'], array('size' => 10), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(1.89))->addText(number_format($value['price'],2, ',', ' '), array('size' => 10), $cellHCentered);
                 if($info['nds']) {
-                    $table->addCell(self::centimeterSizeToTwips(2))->addText(number_format($value['price'] * 1.05,2, ',', ' '), array('size' => 10), $cellHCentered);
+                    if($info['nds_7']) {
+                        $table->addCell(self::centimeterSizeToTwips(2))->addText(number_format($value['price'] * 1.07, 2, ',', ' '), array('size' => 10), $cellHCentered);
+                    } else {
+                        $table->addCell(self::centimeterSizeToTwips(2))->addText(number_format($value['price'] * 1.05, 2, ',', ' '), array('size' => 10), $cellHCentered);
+                    }
                 }
                 $table->addCell(self::centimeterSizeToTwips(1.55))->addText($value['amount'], array('size' => 10), $cellHCentered);
-                $table->addCell(self::centimeterSizeToTwips(3.45))->addText(number_format($info['nds'] ? $value['sum'] * 1.05 : $value['sum'],2, ',', ' '), array('size' => 10), $cellHCentered);
+                if($info['nds']) {
+                    if($info['nds_7']) {
+                        $table->addCell(self::centimeterSizeToTwips(3.45))->addText(number_format($value['sum'] * 1.07, 2, ',', ' '), array('size' => 10), $cellHCentered);
+                    } else {
+                        $table->addCell(self::centimeterSizeToTwips(3.45))->addText(number_format($value['sum'] * 1.05, 2, ',', ' '), array('size' => 10), $cellHCentered);
+                    }
+                } else {
+                    $table->addCell(self::centimeterSizeToTwips(3.45))->addText(number_format($value['sum'], 2, ',', ' '), array('size' => 10), $cellHCentered);
+                }
             }
         }
 
@@ -5082,12 +5351,40 @@ class DocumentGenerator extends Model
         }
         if ($info['nds']) {
             $table->addRow();
-            $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText('Сумма НДС (5%)', array('size' => 10), $cellHRight);
-            $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText(number_format($dealInfo['price_discount'] * .05,2, ',', ' '), array('size' => 10), $cellHRight);
+
+            if ($info['nds_7']) {
+                $ndsPercent = '7%';
+                $ndsValue = $dealInfo['price_discount'] * 0.07;
+            } else {
+                $ndsPercent = '5%';
+                $ndsValue = $dealInfo['price_discount'] * 0.05;
+            }
+
+            $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText('Сумма НДС (' . $ndsPercent . ')', array('size' => 10), $cellHRight);
+            $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText(number_format($ndsValue, 2, ',', ' '), array('size' => 10), $cellHRight);
         }
         $table->addRow();
-        $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText('Итоговая стоимость услуг(работ)' . ($info['nds'] ?' с учетом НДС (5%)' : ''), array('size' => 10, 'bold' => true), $cellHRight);
-        $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText($info['nds'] ? number_format($dealInfo['price_discount'] * 1.05,2, ',', ' ') : $dealInfo['price_discount'] . ' руб.', array('size' => 10, 'bold' => true), $cellHRight);
+        $totalText = 'Итоговая стоимость услуг(работ)';
+        if ($info['nds']) {
+            if ($info['nds_7']) {
+                $totalText .= ' с учетом НДС (7%)';
+            } else {
+                $totalText .= ' с учетом НДС (5%)';
+            }
+        }
+
+        if ($info['nds']) {
+            if ($info['nds_7']) {
+                $totalAmount = number_format($dealInfo['price_discount'] * 1.07, 2, ',', ' ');
+            } else {
+                $totalAmount = number_format($dealInfo['price_discount'] * 1.05, 2, ',', ' ');
+            }
+        } else {
+            $totalAmount = $dealInfo['price_discount'] . ' руб.';
+        }
+
+        $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText($totalText, array('size' => 10, 'bold' => true), $cellHRight);
+        $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText($totalAmount, array('size' => 10, 'bold' => true), $cellHRight);
 
         $this->generateDocumentWithTable($table, $info, $template_doc, $type);
 
@@ -5398,10 +5695,24 @@ class DocumentGenerator extends Model
         $table->addCell(self::centimeterSizeToTwips(1.25), $cellRowSpan)->addText('Количество проб (образцов), шт.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText('Цена за пробу (образец, партию), руб.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         if($info['nds']) {
-            $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText('Стоимость за пробу (образец, партию) с НДС (5%), руб.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+            if($info['nds_7']) {
+                $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText('Стоимость за пробу (образец, партию) с НДС (7%), руб.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+            } else {
+                $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText('Стоимость за пробу (образец, партию) с НДС (5%), руб.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+            }
         }
 
-        $table->addCell(self::centimeterSizeToTwips(3.5), $cellRowSpan)->addText('Стоимость за испытание '. ($info['nds'] ? ' с учетом НДС (5%)' : '') . ', руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+        $costText = 'Стоимость за испытание';
+        if($info['nds']) {
+            if($info['nds_7']) {
+                $costText .= ' с учетом НДС (7%)';
+            } else {
+                $costText .= ' с учетом НДС (5%)';
+            }
+        }
+        $costText .= ', руб.';
+
+        $table->addCell(self::centimeterSizeToTwips(3.5), $cellRowSpan)->addText($costText, array('size' => 9, 5, 'bold' => true), $cellHCentered);
         $i = 1;
         $sumTotal = 0;
 //		$this->pre($result);
@@ -5500,10 +5811,25 @@ class DocumentGenerator extends Model
                 $table->addCell(self::centimeterSizeToTwips(1.25))->addText($value['amount'], array('size' => 10), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(2.25))->addText(number_format($value['price'], 2, ',', ' '), array('size' => 10), $cellHCentered);
                 if($info['nds']) {
-                    $table->addCell(self::centimeterSizeToTwips(2.25))->addText(number_format($value['price'] * 0.05 + $value['price'], 2, ',', ' '), array('size' => 10), $cellHCentered);
+                    if($info['nds_7']) {
+                        $priceWithNds = $value['price'] * 1.07;
+                    } else {
+                        $priceWithNds = $value['price'] * 1.05;
+                    }
+                    $table->addCell(self::centimeterSizeToTwips(2.25))->addText(number_format($priceWithNds, 2, ',', ' '), array('size' => 10), $cellHCentered);
                 }
 
-                $table->addCell(self::centimeterSizeToTwips(3.5))->addText(number_format($info['nds'] ? ($value['sum'] * 1.05) : $value['sum'], 2, ',', ' '), array('size' => 10), $cellHCentered);
+                if($info['nds']) {
+                    if($info['nds_7']) {
+                        $sumWithNds = $value['sum'] * 1.07;
+                    } else {
+                        $sumWithNds = $value['sum'] * 1.05;
+                    }
+                } else {
+                    $sumWithNds = $value['sum'];
+                }
+
+                $table->addCell(self::centimeterSizeToTwips(3.5))->addText(number_format($sumWithNds, 2, ',', ' '), array('size' => 10), $cellHCentered);
             }
         }
 
@@ -5519,12 +5845,36 @@ class DocumentGenerator extends Model
         }
         if ($info['nds']) {
             $table->addRow();
-            $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center'))->addText('Сумма НДС (5%)', array('size' => 10), $cellHRight);
-            $table->addCell('auto', array('valign' => 'center'))->addText(number_format($dealInfo['price_discount'] * .05,2, ',', ' '), array('size' => 10), $cellHRight);
+
+            if ($info['nds_7']) {
+                $ndsPercent = '7%';
+                $ndsAmount = $dealInfo['price_discount'] * 0.07;
+            } else {
+                $ndsPercent = '5%';
+                $ndsAmount = $dealInfo['price_discount'] * 0.05;
+            }
+
+            $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center'))->addText('Сумма НДС (' . $ndsPercent . ')', array('size' => 10), $cellHRight);
+            $table->addCell('auto', array('valign' => 'center'))->addText(number_format($ndsAmount, 2, ',', ' '), array('size' => 10), $cellHRight);
         }
+
         $table->addRow();
-        $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center'))->addText('Итоговая стоимость услуг(работ)' . ($info['nds'] ?' с учетом НДС (5%)' : ''), array('size' => 10, 'bold' => true), $cellHRight);
-        $table->addCell('auto', array('valign' => 'center'))->addText($info['nds'] ? number_format($dealInfo['price_discount'] * 1.05,2, ',', ' ') : $dealInfo['price_discount'] . ' руб.', array('size' => 10, 'bold' => true), $cellHRight);
+
+        $totalText = 'Итоговая стоимость услуг(работ)';
+        if ($info['nds']) {
+            if ($info['nds_7']) {
+                $totalText .= ' с учетом НДС (7%)';
+                $totalAmount = number_format($dealInfo['price_discount'] * 1.07, 2, ',', ' ');
+            } else {
+                $totalText .= ' с учетом НДС (5%)';
+                $totalAmount = number_format($dealInfo['price_discount'] * 1.05, 2, ',', ' ');
+            }
+        } else {
+            $totalAmount = $dealInfo['price_discount'] . ' руб.';
+        }
+
+        $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center'))->addText($totalText, array('size' => 10, 'bold' => true), $cellHRight);
+        $table->addCell('auto', array('valign' => 'center'))->addText($totalAmount, array('size' => 10, 'bold' => true), $cellHRight);
 
         $table->addRow();
         $table->addCell('auto', array('gridSpan' => $spanCount + 1, 'valign' => 'center'))->addText('* - для заполнения Заказчиком', array('size' => 10), $cellHLeft);

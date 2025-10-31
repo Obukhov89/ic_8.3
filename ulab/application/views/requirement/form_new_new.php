@@ -498,19 +498,21 @@
 
                 <div class="wrapper-discount bg-light-secondary p-2">
                     <div class="row justify-content-end">
-
-
                         <div class="col-auto d-flex flex-column">
                             <div>
                                 <label class="form-label">Итого</label>
                             </div>
                             <div>
-                                <span id="str_total" class="total">
-                                    <?=$this->data['tz']['price_discount']?> руб.
-                                </span>
+                <span id="str_total" class="total">
+                    <?=$this->data['tz']['price_discount']?> руб.
+                </span>
                             </div>
                             <input id="price-total" type="hidden" name="tz[PRICE]" value="<?= $this->data['tz']['PRICE'] ?>">
                             <input id="price_discount" type="hidden" name="tz[price_discount]" value="<?= $this->data['tz']['price_discount'] ?? $this->data['tz']['PRICE'] ?>">
+                            <!-- Новое поле для хранения базовой цены БЕЗ НДС -->
+                            <input id="base-price-without-nds" type="hidden" value="<?= $this->data['tz']['PRICE'] ?>">
+                            <input type="hidden" name="tz[is_nds]" value="<?= $this->data['tz']['is_nds'] ?? '0' ?>">
+                            <input type="hidden" name="tz[is_nds_7]" value="<?= $this->data['tz']['is_nds_7'] ?? '0' ?>">
                         </div>
 
                         <div class="col-auto flex-column is_nds_block <?=($this->data['tz']['is_nds'] || $this->data['tz']['is_nds'] == '')? 'd-flex' : 'd-none'?>">
@@ -518,13 +520,39 @@
                                 <label class="form-label">НДС</label>
                             </div>
                             <div class="is_nds_block">
-                                <span id="str_total_nds" class="total" data-nds-multi="<?=NDS_MULTIPLIER?>"><?= number_format((float)$this->data['tz']['price_discount'] * NDS_MULTIPLIER, 2, ',', '') ?></span>
+                <span id="str_total_nds" class="total">
+                    <?php
+                    $ndsMultiplier = 0;
+                    if (($this->data['tz']['is_nds'] ?? 0) && !($this->data['tz']['is_nds_7'] ?? 0)) {
+                        $ndsMultiplier = 0.05;
+                    } elseif (($this->data['tz']['is_nds'] ?? 0) && ($this->data['tz']['is_nds_7'] ?? 0)) {
+                        $ndsMultiplier = 0.07;
+                    }
+                    echo number_format((float)$this->data['tz']['price_discount'] * $ndsMultiplier, 2, ',', '');
+                    ?> руб.
+                </span>
+                            </div>
+                        </div>
+
+                        <div class="col-auto d-flex flex-column is_nds_block">
+                            <div>
+                                <label class="form-label mb-1">%</label>
+                            </div>
+                            <div>
+                                <div class="d-flex align-items-center taken-request-wrapper">
+                                    <div>
+                                        <select class="form-control nds-percent-select w100" name="">
+                                            <option value="5" <?= (($this->data['tz']['is_nds'] ?? 0) && !($this->data['tz']['is_nds_7'] ?? 0)) ? 'selected' : '' ?>>5%</option>
+                                            <option value="7" <?= (($this->data['tz']['is_nds'] ?? 0) && ($this->data['tz']['is_nds_7'] ?? 0)) ? 'selected' : '' ?>>7%</option>
+                                        </select>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
                         <div class="col-auto d-flex flex-column">
                             <div>
-                                <label class="form-label mb-1">НДС 5%</label>
+                                <label class="form-label mb-1">НДС</label>
                             </div>
                             <div>
                                 <div class="d-flex align-items-center taken-request-wrapper">
@@ -535,7 +563,6 @@
                                             <span class="slider"></span>
                                         </label>
                                     </div>
-                                    <input type="hidden" class="hidden-taken">
                                 </div>
                             </div>
                         </div>

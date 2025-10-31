@@ -360,6 +360,66 @@ $(function ($) {
         }
     })
 
+    // Добавляем обработчик события для select НДС
+    $body.on('change', '.nds-select', function () {
+        const ndsValue = $(this).val();
+        updateTotalWithNds(ndsValue);
+    });
+
+    $body.on('change', '.nds-percent-select, .nds', function () {
+        updateTotalWithNds();
+    });
+
+// Функция для обновления суммы с НДС
+    function updateTotalWithNds() {
+        const isNdsChecked = $('.nds').prop('checked');
+        const ndsPercent = $('.nds-percent-select').val();
+
+        // Берем базовую цену БЕЗ НДС
+        const basePriceWithoutNds = parseFloat($('#base-price-without-nds').val());
+
+        let ndsMultiplier = 0;
+        let isNds = '0';
+        let isNds7 = '0';
+        let displayPrice = basePriceWithoutNds;
+        let ndsAmount = 0;
+        console.log(isNdsChecked);
+        if (isNdsChecked) {
+            switch(ndsPercent) {
+                case '5':
+                    ndsMultiplier = 0.05;
+                    isNds = '1';
+                    isNds7 = '0';
+                    break;
+                case '7':
+                    ndsMultiplier = 0.07;
+                    isNds = '1';
+                    isNds7 = '1';
+                    break;
+            }
+            ndsAmount = basePriceWithoutNds * ndsMultiplier;
+            displayPrice = basePriceWithoutNds + ndsAmount;
+            $('.is_nds_block').removeClass('d-none').addClass('d-flex');
+        } else {
+            // При выключении НДС показываем цену без НДС
+            displayPrice = basePriceWithoutNds;
+            ndsAmount = 0;
+            $('.is_nds_block').removeClass('d-flex').addClass('d-none');
+        }
+
+        // Обновляем отображение итоговой цены
+        $strTotal.text(displayPrice.toFixed(2) + ' руб.');
+        $strTotalDns.text(round(ndsAmount, 2));
+
+        // Сохраняем итоговую цену (с НДС или без) в основное поле для сохранения в БД
+        //$('#price-total').val(displayPrice.toFixed(2));
+        $('#price_discount').val(displayPrice.toFixed(2));
+
+        // Обновляем скрытые поля
+        $('input[name="tz[is_nds]"]').val(isNds);
+        $('input[name="tz[is_nds_7]"]').val(isNds7);
+    }
+
     $body.on('change', '.probe-check', function () {
         let materialId = $(this).data('material_id')
 
@@ -648,32 +708,33 @@ $(function ($) {
 
     // применить скидку
     $body.on('click', '.discount-apply', function () {
-        let totalPrice = parseFloat($('#price-total').val())
-        let discountVal = parseFloat($('.discount-input').val())
-        let discountType = $('.discount-type').val()
+        let totalPrice = parseFloat($('#price-total').val());
+        let discountVal = parseFloat($('.discount-input').val());
+        let discountType = $('.discount-type').val();
 
-        let discountPrice = 0
+        let discountPrice = 0;
 
-        if ( discountType == 'percent' ) {
-            if ( discountVal < 0 ) {
-                discountVal = 0
-            } else if ( discountVal > 100 ) {
-                discountVal = 100
+        if (discountType == 'percent') {
+            if (discountVal < 0) {
+                discountVal = 0;
+            } else if (discountVal > 100) {
+                discountVal = 100;
             }
-
-            discountPrice = totalPrice - totalPrice * discountVal / 100
-        } else if ( discountType == 'rub' && discountVal >= 0 ) {
-            discountPrice = totalPrice - discountVal
+            discountPrice = totalPrice - totalPrice * discountVal / 100;
+        } else if (discountType == 'rub' && discountVal >= 0) {
+            discountPrice = totalPrice - discountVal;
         }
 
         if (discountPrice < 0) {
-            discountPrice = 0
+            discountPrice = 0;
         }
 
-        $('#price_discount').val(discountPrice.toFixed(2))
-        $strTotalDns.text(round(parseFloat(discountPrice) * dnsMulti, 2))
-        $strTotal.text(discountPrice.toFixed(2) + ' руб.')
-    })
+        // Сохраняем базовую цену БЕЗ НДС в скрытое поле
+        $('#base-price-without-nds').val(discountPrice.toFixed(2));
+
+        // Пересчитываем с учетом НДС
+        updateTotalWithNds();
+    });
 
     $body.on('click', '.check_fix', function () {
         console.log('ok')
