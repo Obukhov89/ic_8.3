@@ -1197,17 +1197,21 @@ class DocumentGenerator extends Model
             if (!empty($dealInformation['is_nds_7'])) {
                 $nds_amount = $price_discount * 0.07;
                 $sum_with_nds = $price_discount * 1.07;
+                $nds_t = '7%';
             } else {
                 $nds_amount = $price_discount * 0.05;
                 $sum_with_nds = $price_discount * 1.05;
+                $nds_t = '5%';
             }
         } else {
             $nds_amount = 0;
             $sum_with_nds = $price_discount;
+            $nds_t = '5%';
         }
 
         $TZInformation = [
             'NUM_ACC' => $invNum,
+            'NDS_TYPE' => $nds_t,
             'DATE_ACC' => date("d.m.Y", strtotime($resInv['DATE'])),
             'nZakazchik' => preg_replace('/"([^"]*)"/', '«$1»', str_replace('&quot;', '"', $dealInformation['COMPANY_TITLE'])),
             'innZakazchik' => $companyInformation['RQ_INN'],
