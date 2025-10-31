@@ -939,7 +939,7 @@ class DocumentGenerator extends Model
             'SUMr' => $dealInformation['price_ru'],
             'nds' => $dealInformation['is_nds'],
             'nds_7' => $dealInformation['is_nds_7'],
-            'NDS_TYPE' => $nds_t,
+            'NDS_TYPE' => $nds_t ?? '10%',
             'NUM_REQUEST' => !empty($str_num_request) ? 'ПО ЗАЯВКЕ ' . $str_num_request : '',
             'CLIENT_NAME' => $companyInformation['NAME'],
             'COMMENT_TZ' => !empty($dealInformation['COMMENT_TZ']) ? $dealInformation['COMMENT_TZ'] : '',
@@ -1211,7 +1211,7 @@ class DocumentGenerator extends Model
 
         $TZInformation = [
             'NUM_ACC' => $invNum,
-            'NDS_TYPE' => $nds_t,
+            'NDS_TYPE' => $nds_t ?? '10%',
             'DATE_ACC' => date("d.m.Y", strtotime($resInv['DATE'])),
             'nZakazchik' => preg_replace('/"([^"]*)"/', '«$1»', str_replace('&quot;', '"', $dealInformation['COMPANY_TITLE'])),
             'innZakazchik' => $companyInformation['RQ_INN'],
