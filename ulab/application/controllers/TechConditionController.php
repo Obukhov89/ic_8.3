@@ -15,7 +15,7 @@ class TechConditionController extends Controller
             227, // Усова
             250, // Заводчикова
             33, // Молчанова
-//            61 // техподдержка
+            61 // техподдержка
         ];
 
         /** @var User $user */
