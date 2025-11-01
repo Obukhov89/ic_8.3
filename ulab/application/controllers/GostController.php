@@ -12,6 +12,36 @@ class GostController extends Controller
         $this->redirect('/gost/list/');
     }
 
+    // закрытие доступа на создание оборудования неугодным пользователям по задаче dv-4839
+    public function checkPermission($urlBack=null)
+    {
+        $allowedUsers = [
+            222, // Алексеева
+            10, // Апанович
+            227, // Усова
+            250, // Заводчикова
+            33, // Молчанова
+            61 // техподдержка
+        ];
+
+        /** @var User $user */
+        $user = $this->model('User');
+        $userId = $user->getCurrentUserId();
+
+        if (!in_array($userId, $allowedUsers)) {
+            $this->showErrorMessage("Недостаточно прав для совершения действия. (В рамках задачи https://ulab.niistrom.pro/workgroups/group/55/tasks/task/view/4839/)");
+            if (is_null($urlBack)) {
+                $url = $_SERVER['HTTP_REFERER'];
+                $path = parse_url($url, PHP_URL_PATH);
+                $path = str_replace("/ulab",  "", $path);
+                $this->redirect($path);
+                return;
+            }
+
+            $this->redirect($urlBack);
+        }
+    }
+
 
     /**
      * @desc страница матрицы компетентности
@@ -122,6 +152,7 @@ class GostController extends Controller
      */
     public function new()
     {
+        $this->checkPermission("/gost/list/");
         $this->data['title'] = 'Создание ГОСТа';
 
         $this->form();
@@ -269,6 +300,7 @@ class GostController extends Controller
      */
     public function updateMethod()
     {
+        $this->checkPermission();
         /** @var Methods $methodsModel */
         $methodsModel = $this->model('Methods');
 
@@ -317,6 +349,7 @@ class GostController extends Controller
 
     public function copyGost($gostId)
     {
+        $this->checkPermission();
         /** @var Gost $gostModel */
         $gostModel = $this->model('Gost');
 
@@ -360,6 +393,7 @@ class GostController extends Controller
      */
     public function deletePermanentlyMethod($id)
     {
+        $this->checkPermission();
         /** @var Methods $methodsModel */
         $methodsModel = $this->model('Methods');
 
@@ -396,6 +430,7 @@ class GostController extends Controller
      */
     public function confirmMethod($id)
     {
+        $this->checkPermission();
         /** @var Methods $methodsModel */
         $methodsModel = $this->model('Methods');
 
@@ -421,6 +456,7 @@ class GostController extends Controller
      */
     public function nonActualMethod($id)
     {
+        $this->checkPermission();
         /** @var Methods $methodsModel */
         $methodsModel = $this->model('Methods');
 
@@ -439,6 +475,7 @@ class GostController extends Controller
      */
     public function insertUpdate()
     {
+        $this->checkPermission();
         /** @var Gost $gostModel */
         $gostModel = $this->model('Gost');
 

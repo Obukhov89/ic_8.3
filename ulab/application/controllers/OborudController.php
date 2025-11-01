@@ -42,10 +42,41 @@ class OborudController extends Controller
         $this->view('list');
     }
 
+    // закрытие доступа на создание оборудования неугодным пользователям по задаче dv-4839
+    public function checkPermission($urlBack=null)
+    {
+        $allowedUsers = [
+            222, // Алексеева
+            10, // Апанович
+            227, // Усова
+            250, // Заводчикова
+            33, // Молчанова
+            61 // техподдержка
+        ];
+
+        /** @var User $user */
+        $user = $this->model('User');
+        $userId = $user->getCurrentUserId();
+
+        if (!in_array($userId, $allowedUsers)) {
+            $this->showErrorMessage("Недостаточно прав для совершения действия. (В рамках задачи https://ulab.niistrom.pro/workgroups/group/55/tasks/task/view/4839/)");
+            if (is_null($urlBack)) {
+                $url = $_SERVER['HTTP_REFERER'];
+                $path = parse_url($url, PHP_URL_PATH);
+                $path = str_replace("/ulab",  "", $path);
+                $this->redirect($path);
+                return;
+            }
+
+            $this->redirect($urlBack);
+        }
+    }
 
     public function new()
     {
         $this->data['title'] = 'Новое оборудование';
+
+        $this->checkPermission('/oborud/list');
 
         $this->form();
     }
@@ -270,6 +301,7 @@ class OborudController extends Controller
 
     public function insertUpdate()
     {
+        $this->checkPermission();
         $isEdit = isset($_POST['id']);
         $oborudId = $_POST['id']?? '';
 
