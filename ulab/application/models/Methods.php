@@ -1414,8 +1414,9 @@ class Methods extends Model
 
 //            $this->pre($result);
 
-            return $result;
         }
+
+        return $result;
     }
 
     /**

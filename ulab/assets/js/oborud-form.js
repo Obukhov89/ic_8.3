@@ -44,10 +44,10 @@ $(function ($) {
     })
 
     $('.add-inter-oborud').click(function () {
-        const $block = $(this).closest('.head-inter-oborud')
-        const id = $block.find('select').val()
-        const name = $block.find('select option:selected').text()
-        const count = $body.find(`#inter-oborud${id}`).length
+        const $block = $(this).closest('.head-inter-oborud');
+        const id = $block.find('select').val();
+        const name = $block.find('select option:selected').text();
+        const count = $body.find(`#inter-oborud${id}`).length;
 
         if ( id !== '' && count === 0) {
             $block.after(`
@@ -68,9 +68,9 @@ $(function ($) {
                         </button>
                     </div>
                 </div>
-            `)
+            `);
         }
-    })
+    });
 
     $body.on('click', '.delete-inter-oborud', function () {
         $(this).closest('.block-inter-oborud').remove()

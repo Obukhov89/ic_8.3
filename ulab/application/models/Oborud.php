@@ -737,7 +737,7 @@ class Oborud extends Model {
 
 
     /**
-     * удаляет взаимозаменяемое оборудование
+     * Удаляет взаимозаменяемое оборудование
      * @param $oborudId
      */
     public function deleteInterchangeableOborud($oborudId)
