@@ -939,7 +939,6 @@ class DocumentGenerator extends Model
             'SUMr' => $dealInformation['price_ru'],
             'nds' => $dealInformation['is_nds'],
             'nds_7' => $dealInformation['is_nds_7'],
-            'NDS_TYPE' => $nds_t ?? '10%',
             'NUM_REQUEST' => !empty($str_num_request) ? 'ПО ЗАЯВКЕ ' . $str_num_request : '',
             'CLIENT_NAME' => $companyInformation['NAME'],
             'COMMENT_TZ' => !empty($dealInformation['COMMENT_TZ']) ? $dealInformation['COMMENT_TZ'] : '',
@@ -974,6 +973,7 @@ class DocumentGenerator extends Model
 
         $TZInformation['SUM_NDS'] = number_format($sum_with_nds, 2, ',', ' ');
         $TZInformation['RES_SUM'] = $TZInformation['SUM_NDS'];
+        $TZInformation['NDS_TYPE'] = $nds_t;
 
         //
 
@@ -1999,12 +1999,7 @@ class DocumentGenerator extends Model
             $header['work_position'] = $header['WORK_POSITION'];
         } else {
             //Руководитель на подпись
-            $header = $userModel->getUserData(10); //  А. В. Лапков
-            $name = trim($header['NAME']);
-            $lastName = trim($header['LAST_NAME']);
-            $secondName = trim($header['SECOND_NAME']);
-            $header['short_name'] = StringHelper::getInitials($name) . ' ' . StringHelper::getInitials($secondName) . ' ' . $lastName;
-            $header['work_position'] = $header['WORK_POSITION'];
+            $header = $userModel->checkHeader(53);
         }
 
 
