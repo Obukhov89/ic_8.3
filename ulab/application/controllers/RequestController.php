@@ -1030,8 +1030,13 @@ class RequestController extends Controller
         // Оплата
 
         if ($requestData['is_nds']) {
-            $this->data['payment']['price'] = $requestData['price_discount'] * (1 + NDS_MULTIPLIER);
-            $this->data['payment']['surcharge'] = (float)$requestData['price_discount'] * (1 + NDS_MULTIPLIER) - (float)$requestData['OPLATA'];
+            if ($requestData['is_nds_7']) {
+                $this->data['payment']['price'] = $requestData['price_discount'] * (1 + 0.07);
+                $this->data['payment']['surcharge'] = (float)$requestData['price_discount'] * (1 + 0.07) - (float)$requestData['OPLATA'];
+            } else {
+                $this->data['payment']['price'] = $requestData['price_discount'] * (1 + NDS_MULTIPLIER);
+                $this->data['payment']['surcharge'] = (float)$requestData['price_discount'] * (1 + NDS_MULTIPLIER) - (float)$requestData['OPLATA'];
+            }
         } else {
             $this->data['payment']['price'] = $requestData['price_discount'];
             $this->data['payment']['surcharge'] = (float)$requestData['price_discount'] - (float)$requestData['OPLATA'];
