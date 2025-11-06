@@ -366,6 +366,10 @@ $(function ($) {
         updateTotalWithNds(ndsValue);
     });
 
+    $( document ).ready(()=> {
+        updateTotalWithNds();
+    });
+
     $body.on('change', '.nds-percent-select, .nds', function () {
         updateTotalWithNds();
     });
