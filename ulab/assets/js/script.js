@@ -472,7 +472,7 @@ $(function ($) {
 
         let length = inn.length
 
-        if ( length === 10 || length === 12 ) {
+        if ( length === 9 || length === 10 || length === 12 ) {
             $innHelp.html(
                 `Идет поиск по ИНН. Подождите...
                 <div class="spinner-border spinner-border-sm" role="status">
