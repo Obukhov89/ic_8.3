@@ -2768,8 +2768,6 @@ class Requirement extends Model
         $data['TAKEN_SERT_ISP'] = ($data['tests_for'] == 'certification' || $data['tests_for'] == 'declaration') ? 1 : 0;
         $data['add_info'] = json_encode($data['add_info']);
 
-        $data['is_nds'] = isset($data['is_nds'])? 1 : 0;
-
         $sqlData = $this->prepearTableData('ba_tz', $data);
 
 //        $this->pre($data, true);

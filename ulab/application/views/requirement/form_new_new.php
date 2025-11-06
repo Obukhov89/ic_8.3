@@ -559,7 +559,7 @@
                                     <div>
                                         <label class="switch">
                                             <input class="form-check-input nds" name="tz[is_nds]"
-                                                   type="checkbox" value="1" <?=($this->data['tz']['is_nds'] || $this->data['tz']['is_nds'] == '')? 'checked' : ''?>>
+                                                   type="checkbox" <?=($this->data['tz']['is_nds'] || $this->data['tz']['is_nds'] == '')? 'checked' : ''?> />
                                             <span class="slider"></span>
                                         </label>
                                     </div>
