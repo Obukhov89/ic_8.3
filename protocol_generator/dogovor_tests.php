@@ -273,6 +273,7 @@ $assigned_lastname = !empty($assigned['LAST_NAME']) ? $assigned['LAST_NAME'] : '
 $assigned_user = $assigned_name.' '.$assigned_lastname;
 //Номер протокола
 $ID_P = $ba_tz['NUM_P'] ? $ba_tz['NUM_P'] : 'номер не присвоен';
+$NDS_TYPE = $ba_tz['is_nds_7'] ? '7' : '5';
 //Номер заявки
 $num_request = !empty($deal["TITLE"]) ? $deal["TITLE"] : '';
 
@@ -542,6 +543,7 @@ $document->setValues([
 	'Position' => $positionGenitive, 
 	'Position2' => $req['RQ_COMPANY_REG_DATE'],
 	'FIOCompany' => $fioDerectorGenitive,
+    'NDS_TYPE' => $NDS_TYPE,
     //'FIOCompany' => $req['RQ_DIRECTOR'],
     'CompanyFullName' => $req['RQ_COMPANY_FULL_NAME'],
 	'DirectorFIO' => $directorFIO,
