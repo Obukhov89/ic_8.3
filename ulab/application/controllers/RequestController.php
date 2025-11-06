@@ -225,9 +225,9 @@ class RequestController extends Controller
         }
 
         // ИНН
-        if ( strlen($_POST['INN']) !== 0 && strlen($_POST['INN']) !== 10 && strlen($_POST['INN']) !== 12 ) {
+        if ( strlen($_POST['INN']) !== 0 && strlen($_POST['INN']) !== 9 && strlen($_POST['INN']) !== 10 && strlen($_POST['INN']) !== 12 ) {
             $l = strlen($_POST['INN']);
-            $this->showErrorMessage("В поле ИНН введено {$l} символов. Должно быть 10 или 12");
+            $this->showErrorMessage("В поле ИНН введено {$l} символов. Должно быть 9, 10 или 12");
             $this->redirect($location);
         }
         $valid = $this->validateNumber($_POST['INN'], "ИНН", false, 12);

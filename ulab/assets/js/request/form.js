@@ -303,7 +303,7 @@ $(function ($) {
             })
         } else {
             $innHelp.html(
-                `Необходимо 10 или 12 цифр. Введено: ${length}`
+                `Необходимо 9, 10 или 12 цифр. Введено: ${length}`
             ).removeClass('text-green').removeClass('text-red')
         }
     })

@@ -725,9 +725,9 @@ class ImportController extends Controller
         }
 
         // ИНН
-        if (strlen($_POST['form']['inn']) !== 0 && strlen($_POST['form']['inn']) !== 10 && strlen($_POST['form']['inn']) !== 12) {
+        if (strlen($_POST['form']['inn']) !== 0 && strlen($_POST['form']['inn']) !== 9 && strlen($_POST['form']['inn']) !== 10 && strlen($_POST['form']['inn']) !== 12) {
             $l = strlen($_POST['form']['inn']);
-            $this->showErrorMessage("В поле ИНН введено {$l} символов. Должно быть 10 или 12");
+            $this->showErrorMessage("В поле ИНН введено {$l} символов. Должно быть 9, 10 или 12");
             $this->redirect($location);
         }
         $valid = $this->validateNumber($_POST['form']['inn'], "ИНН", false, 12);
