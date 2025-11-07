@@ -412,7 +412,7 @@ $(function ($) {
         }
 
         // Обновляем отображение итоговой цены
-        $strTotal.text(displayPrice.toFixed(2) + ' руб.');
+        //$strTotal.text(displayPrice.toFixed(2) + ' руб.');
         $strTotalDns.text(round(ndsAmount, 2));
 
         // Сохраняем итоговую цену (с НДС или без) в основное поле для сохранения в БД

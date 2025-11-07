@@ -542,8 +542,8 @@
                                 <div class="d-flex align-items-center taken-request-wrapper">
                                     <div>
                                         <select class="form-control nds-percent-select w100" name="">
-                                            <option value="5" <?= (($this->data['tz']['is_nds'] ?? 0) && !($this->data['tz']['is_nds_7'] ?? 0)) ? 'selected' : '' ?>>5%</option>
                                             <option value="7" <?= (($this->data['tz']['is_nds'] ?? 0) && ($this->data['tz']['is_nds_7'] ?? 0)) ? 'selected' : '' ?>>7%</option>
+                                            <option value="5" <?= (($this->data['tz']['is_nds'] ?? 0) && !($this->data['tz']['is_nds_7'] ?? 0)) ? 'selected' : '' ?>>5%</option>
                                         </select>
                                     </div>
                                 </div>
