@@ -1258,7 +1258,11 @@ class Request extends Model
             }
 
             if ($row['is_nds']) {
-                $row['price_discount'] *= (1 + NDS_MULTIPLIER);
+                if ($row['is_nds_7']) {
+                    $row['price_discount'] *= (1 + 0.07);
+                } else {
+                    $row['price_discount'] *= (1 + 0.05);
+                }
             }
 
             $row['price_ru'] = StringHelper::priceFormatRus($row['price_discount']);

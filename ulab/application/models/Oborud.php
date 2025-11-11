@@ -1044,6 +1044,7 @@ class Oborud extends Model {
 
         if ( !empty($newOborudId) ) {
             $this->DB->Update('ulab_methods_oborud', ['id_oborud' => $newOborudId], "where id_oborud = {$oborudId}");
+            $this->DB->Update('TZ_OB_CONNECT', ['ID_OB' => $newOborudId], "where ID_OB = {$oborudId}");
         }else {
             $this->DB->Query("DELETE FROM ulab_methods_oborud WHERE id_oborud = {$oborudId}");
         }
@@ -1060,6 +1061,7 @@ class Oborud extends Model {
 
         if ( !empty($newOborudId) ) {
             $this->DB->Update('ulab_methods_oborud', ['id_oborud' => $newOborudId], "where id_oborud = {$oborudId}");
+            $this->DB->Update('TZ_OB_CONNECT', ['ID_OB' => $newOborudId], "where ID_OB = {$oborudId}");
         }else {
             $this->DB->Query("DELETE FROM ulab_methods_oborud WHERE id_oborud = {$oborudId}");
         }
