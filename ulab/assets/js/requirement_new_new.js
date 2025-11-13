@@ -417,7 +417,7 @@ $(function ($) {
 
         // Сохраняем итоговую цену (с НДС или без) в основное поле для сохранения в БД
         //$('#price-total').val(displayPrice.toFixed(2));
-        $('#price_discount').val(displayPrice.toFixed(2));
+        //$('#price_discount').val(displayPrice.toFixed(2));
 
         // Обновляем скрытые поля
         $('input[name="tz[is_nds]"]').val(isNds);

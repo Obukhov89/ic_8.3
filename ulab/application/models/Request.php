@@ -1115,7 +1115,7 @@ class Request extends Model
         $baTzIds = [];
 
         $data = $this->DB->Query(
-            "SELECT DISTINCT b.ID b_id, b.TZ, b.STAGE_ID, b.ID_Z, b.ACT_NUM, b.REQUEST_TITLE, b.TAKEN_SERT_ISP, b.RESULTS, b.TAKEN_ID_DEAL, b.TYPE_ID, b.is_nds, 
+            "SELECT DISTINCT b.ID b_id, b.TZ, b.STAGE_ID, b.ID_Z, b.ACT_NUM, b.REQUEST_TITLE, b.TAKEN_SERT_ISP, b.RESULTS, b.TAKEN_ID_DEAL, b.TYPE_ID, b.is_nds, b.is_nds_7,
                         CONVERT(substring_index(substring_index(b.REQUEST_TITLE, '№', -1), '/', 1 ),UNSIGNED INTEGER) request,
                         b.DATE_CREATE_TIMESTAMP, b.COMPANY_TITLE, b.DEADLINE,  b.DEADLINE_TABLE, b.ACCOUNT, b.COMPANY_ID,
                         b.ASSIGNED, b.NUM_ACT_TABLE, b.PRICE, b.price_discount, b.OPLATA, b.DATE_OPLATA, b.PDF,
@@ -1259,7 +1259,7 @@ class Request extends Model
 
             if ($row['is_nds']) {
                 if ($row['is_nds_7']) {
-                    $row['price_discount'] *= (1 + 0.07);
+                    $row['price_discount'] = $row['PRICE'] * (1 + 0.07);
                 } else {
                     $row['price_discount'] *= (1 + 0.05);
                 }
