@@ -1186,11 +1186,13 @@ class RequestController extends Controller
 
         $hasEndChecks = $statusModel->checkHasStatus($dealId, 5);
 
+        $hasNotNew = $statusModel->checkHasStatusNew($dealId, 1);
+
         // Проверка на доступ к ручному завершению испытаний (может завершить Руководитель ИЦ и Админ)
         $this->data['complete']['may_return'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) && !$hasEndChecks && $_SESSION['SESS_AUTH']['USER_ID'] != 88;
         $this->data['complete']['may_complete'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) &&
             ($deal['STAGE_ID'] == 'PREPARATION' || $deal['STAGE_ID'] == 'PREPAYMENT_INVOICE' ||
-                $deal['STAGE_ID'] == 'EXECUTING'|| $deal['STAGE_ID'] == 'FINAL_INVOICE' || $deal['STAGE_ID'] == 1 || $deal['STAGE_ID'] == 'WON-NO-ACT' && !$hasEndChecks);
+                $deal['STAGE_ID'] == 'EXECUTING'|| $deal['STAGE_ID'] == 'FINAL_INVOICE' || $deal['STAGE_ID'] == 1 || $deal['STAGE_ID'] == 'WON-NO-ACT' || $hasNotNew && !$hasEndChecks);
         if (!empty($this->data['is_deal_pr'])) {
             $this->data['complete']['may_complete'] = 1;
         }

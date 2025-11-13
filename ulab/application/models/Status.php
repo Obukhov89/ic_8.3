@@ -228,4 +228,11 @@ class Status extends Model
 
         return $result;
     }
+
+    public function checkHasStatusNew($dealId, $statusId)
+    {
+        $result = $this->DB->Query("SELECT id FROM tz_status_history WHERE deal_id = '{$dealId}' AND status_id != '{$statusId}' LIMIT 1")->Fetch()['id'];
+
+        return $result;
+    }
 }
