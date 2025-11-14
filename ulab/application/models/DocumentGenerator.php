@@ -4684,7 +4684,7 @@ class DocumentGenerator extends Model
         if ($protocolInformation['OtborProb'] != '') {
             $tab4 .= "– пробы отобраны и доставлены в ИЦ заказчиком;\n<w:br/>";
         }
-        $tab4 .= "*– информация предоставлена Заказчиком.\n<w:br/>";
+        $tab4 .= "*– информация предоставлена Заказчиком.";
         $template->setValue('tab4', $tab4);
 
 
