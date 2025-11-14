@@ -341,7 +341,12 @@ $assigned_lastname = !empty($assigned['LAST_NAME']) ? $assigned['LAST_NAME'] : '
 $assigned_user = $assigned_name.' '.$assigned_lastname;
 
 $ID_P = $ba_tz['NUM_P'] ? $ba_tz['NUM_P'] : 'номер не присвоен';
-$NDS_TYPE = $ba_tz['is_nds_7'] ? '7' : '5';
+if (!empty($_GET['TZ_ID'])) {
+    $ba_tz = $DB->Query("SELECT * FROM `ba_tz` WHERE `ID`=" . (int)$_GET['TZ_ID'])->Fetch();
+    $NDS_TYPE = $ba_tz['is_nds_7'] ? '7' : '5';
+} else {
+    $NDS_TYPE = '7';
+}
 
 $num_request = !empty($deal["TITLE"]) ? $deal["TITLE"] : '';
 
