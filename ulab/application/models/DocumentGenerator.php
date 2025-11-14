@@ -4168,11 +4168,11 @@ class DocumentGenerator extends Model
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
                         ->addText("" .
-                            trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, array('size' => 10), $paragraphStyleTableInfo);
+                            trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, $FontStyle, $paragraphStyleTableInfo);
                 }else if($indexesString){
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                        ->addText("" . substr($indexesString, 8), array('size' => 10), $paragraphStyleTableInfo);
+                        ->addText("" . substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
                 }
             }
             else if (!empty($tableData['sred'])) { // Сокращённый протокол с единичными значениями
@@ -4270,11 +4270,11 @@ class DocumentGenerator extends Model
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
                         ->addText("" .
-                            trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, array('size' => 10), $paragraphStyleTableInfo);
+                            trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, $FontStyle, $paragraphStyleTableInfo);
                 }else if($indexesString){
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                        ->addText("" . substr($indexesString, 8), array('size' => 10), $paragraphStyleTableInfo);
+                        ->addText("" . substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
                 }
 
             } else { // Сокращённый протокол без единичных значений
@@ -4386,11 +4386,11 @@ class DocumentGenerator extends Model
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
                         ->addText("" .
-                            trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, array('size' => 10), $paragraphStyleTableInfo);
+                            trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, $FontStyle, $paragraphStyleTableInfo);
                 }else if($indexesString){
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                        ->addText("" . substr($indexesString, 8), array('size' => 10), $paragraphStyleTableInfo);
+                        ->addText("" . substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
                 }
 //			}
             }
@@ -4468,7 +4468,7 @@ class DocumentGenerator extends Model
                 $table_result->addRow();
                 $gridSpan = $results['no_compliance'] != 1 ? $countMethods + 2 : $countMethods + 2;
                 $table_result->addCell(null, array('gridSpan' => $gridSpan))
-                    ->addText('' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), array('size' => 10));
+                    ->addText('' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), $FontStyle);
             }
 
         } else { // Не сокращённый и без единичных значений протокол
@@ -4601,12 +4601,12 @@ class DocumentGenerator extends Model
                 $table_result->addRow();
                 $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
                     ->addText("" .
-                        trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, array('size' => 10), $paragraphStyleTableInfo);
+                        trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, $FontStyle, $paragraphStyleTableInfo);
             }else if($indexesString){
                 $table_result->addRow();
                 $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
                     ->addText("" .
-                        substr($indexesString, 8), array('size' => 10), $paragraphStyleTableInfo);
+                        substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
             }
 
         }
@@ -4671,26 +4671,21 @@ class DocumentGenerator extends Model
                 $addTableName++;
             }
         }
-
+        $tab4 = '';
         if (in_array($protocolInformation['protocol_type'], [3, 4, 5])) {
-            $tab4 = [
-                ['tab4' => '– результаты испытаний относятся только к испытанной конструкции;'],
-            ];
+            $tab4 .= "– результаты испытаний относятся только к испытанной конструкции.\n<w:br/>";
         } else {
-            $tab4 = [
-                ['tab4' => '– результаты испытаний относятся только к испытанной(ным) пробе(ам)/образцу(цам);'],
-//                ['tab4' => '– дата выдачи протокола испытаний соответствует дате утверждения протокола/отчета;'],
-            ];
+            $tab4 .= "– результаты испытаний относятся только к испытанной(ным) пробе(ам)/образцу(цам);\n<w:br/>";
         }
 
         if (!$results['no_compliance']) {
-            $tab4[] = ['tab4' => '– заключение о соответствии принято на основании документа «Правила принятия решений в ИЦ ООО «УралНИИстром»;'];
+            $tab4 .= "– заключение о соответствии принято на основании документа «Правила принятия решений в ИЦ ООО «УралНИИстром»;\n<w:br/>";
         }
         if ($protocolInformation['OtborProb'] != '') {
-            $tab4[] = ['tab4' => '– пробы отобраны и доставлены в ИЦ заказчиком;'];
+            $tab4 .= "– пробы отобраны и доставлены в ИЦ заказчиком;\n<w:br/>";
         }
-        $tab4[] = ['tab4' => '*– информация предоставлена Заказчиком.'];
-        $template->cloneRowAndSetValues('tab4', $tab4);
+        $tab4 .= "*– информация предоставлена Заказчиком.\n<w:br/>";
+        $template->setValue('tab4', $tab4);
 
 
         $protocolInformation['numTabStr'] = implode(', ', $numTablePre);
@@ -4977,7 +4972,10 @@ class DocumentGenerator extends Model
         $template->setComplexBlock('table_info_short', $table_information_short);
         $template->setValues($protocolInformation);
 //		$template->setComplexBlock('tableVeryfy', $table_verify);
-        if (in_array($protocolInformation['protocol_type'], [1,33])) {
+        if (in_array($protocolInformation['protocol_type'], [33])) {
+            $verifyStr = rtrim($verifyStr, '<w:br/>');
+            $template->setValue('WorkPosNew', $verifyStr);
+        } elseif($protocolInformation['protocol_type'] == 1) {
             $template->cloneRowAndSetValues('WorkPos', $varify);
         }
         $protocolInformation['resTables'] = "приведены в таблице(ах) {$protocolInformation['numTabStr']}";
