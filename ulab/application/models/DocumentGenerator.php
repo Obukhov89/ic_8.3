@@ -4799,11 +4799,15 @@ class DocumentGenerator extends Model
         $verifyStr = '';
 
         foreach ($varify as $var) {
-            $verifyStr .= "{$var['WorkPos']} ООО «УралНИИстром»__________{$var['Ispolnitel']}<w:br/>";
+            if($protocolInformation['protocol_type'] == 33) {
+                $verifyStr .= " {$var['WorkPos']} ООО «УралНИИстром» {$var['Ispolnitel']}\n<w:br/>";
+            } else {
+                $verifyStr .= "{$var['WorkPos']} ООО «УралНИИстром»__________{$var['Ispolnitel']}\n<w:br/>";
+            }
         }
 
         if ($protocolInformation['protocol_type'] === '3') {
-            $verifyStr = rtrim($verifyStr, '<w:br/>');
+            $verifyStr = rtrim($verifyStr, "\n<w:br/>");
         }
 
         $protocolInformation['verify_protocol'] = $verifyStr;
@@ -4973,7 +4977,7 @@ class DocumentGenerator extends Model
         $template->setValues($protocolInformation);
 //		$template->setComplexBlock('tableVeryfy', $table_verify);
         if (in_array($protocolInformation['protocol_type'], [33])) {
-            $verifyStr = rtrim($verifyStr, '<w:br/>');
+            $verifyStr = rtrim($verifyStr, "\n<w:br/>");
             $template->setValue('WorkPosNew', $verifyStr);
         } elseif($protocolInformation['protocol_type'] == 1) {
             $template->cloneRowAndSetValues('WorkPos', $varify);
