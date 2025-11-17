@@ -2134,6 +2134,8 @@ class DocumentGenerator extends Model
         if(!empty($createProtocolUserArr['Ispolnitel']) ) {
             if ($protocol['PROTOCOL_TYPE'] == 1 || $protocol['PROTOCOL_TYPE'] == 33) {
                 $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром» {$createProtocolUserArr['Ispolnitel']}";
+            } elseif($protocol['PROTOCOL_TYPE'] == 0) {
+                $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»____________________{$createProtocolUserArr['Ispolnitel']}";
             } else {
                 $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»__________{$createProtocolUserArr['Ispolnitel']}";
             }
@@ -4801,6 +4803,8 @@ class DocumentGenerator extends Model
         foreach ($varify as $var) {
             if($protocolInformation['protocol_type'] == 33) {
                 $verifyStr .= " {$var['WorkPos']} ООО «УралНИИстром» {$var['Ispolnitel']}\n<w:br/>";
+            } elseif($protocolInformation['protocol_type'] == 0) {
+                $verifyStr .= "{$var['WorkPos']} ООО «УралНИИстром»____________________{$var['Ispolnitel']}\n<w:br/>";
             } else {
                 $verifyStr .= "{$var['WorkPos']} ООО «УралНИИстром»__________{$var['Ispolnitel']}\n<w:br/>";
             }
