@@ -4074,7 +4074,77 @@ class DocumentGenerator extends Model
         //Таблица результатов
         if ($protocolShort) {
             //$this->pre($results);
-            if(!empty($tableData['sred_only'])) {
+            if (!empty($frost)) {
+                //$this->pre($frost);
+                $section = $phpWord->addSection();
+                $table_result = $section->addTable($styleTable);
+                $table_result->addRow(null, array('tblHeader' => true));
+                $table_result->addCell(self::percentToTwips(15, true), $cellRowSpan)->addText('Метод испытаний, число циклов замораживания и оттаивания', $FontStyle, $cellAllCentered);
+                $table_result->addCell(self::percentToTwips(25, true), $cellRowSpan)->addText('Определяемые характеристики контрольных образцов', $FontStyle, $cellAllCentered);
+                $table_result->addCell(self::percentToTwips(5, true), $cellRowSpan)->addText('Ед. изм.', $FontStyle, $cellAllCentered);
+                $table_result->addCell(self::percentToTwips(10, true), $cellRowSpan)->addText('Результаты испытаний контрольных образцов', $FontStyle, $cellAllCentered);
+                $table_result->addCell(self::percentToTwips(25, true), $cellRowSpan)->addText('Определяемые характеристики основных образцов', $FontStyle, $cellAllCentered);
+                $table_result->addCell(self::percentToTwips(5, true), $cellRowSpan)->addText('Ед. изм.', $FontStyle, $cellAllCentered);
+                $table_result->addCell(self::percentToTwips(15, true), $cellRowSpan)->addText('Результаты испытаний основных образцов', $FontStyle, $cellAllCentered);
+
+                $table_result->addRow();
+                $table_result->addCell(null, $cellRowSpan)->addText($frost['Normdocmet'], $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('Наличие трещин, сколов, шелушения', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('-', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['ControlDamage']), $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('Наличие трещин, сколов, шелушения', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('-', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['MainDamage']), $FontStyle, $cellAllCentered);
+
+                $table_result->addRow();
+                $table_result->addCell(null, $cellRowContinue);
+                $table_result->addCell(null, $cellAllCentered)->addText('Среднее уменьшение массы образцов', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('%', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['ControlMass']), $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('Среднее уменьшение массы образцов', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('%', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['MainMass']), $FontStyle, $cellAllCentered);
+                $frost['ControlStrength'] = str_replace('.', ',', $frost['ControlStrength']);
+                $frost['MainStrength'] = str_replace('.', ',', $frost['MainStrength']);
+                $table_result->addRow();
+                $table_result->addCell(null, $cellRowContinue);
+                $table_result->addCell(null, $cellAllCentered)->addText('Прочность при сжатии насыщенных образцов', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('МПа', $FontStyle, $cellAllCentered);
+                //$table_frost->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['ControlStrength']), array('size' => 10), $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText(trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>", "<w:br/>"], "\n<w:br/>", $frost['ControlStrength'])), $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('Прочность при сжатии образцов после испытания', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('МПа', $FontStyle, $cellAllCentered);
+                //$table_frost->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['MainStrength']), array('size' => 10), $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText(trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>", "<w:br/>"], "\n<w:br/>", $frost['MainStrength'])), $FontStyle, $cellAllCentered);
+
+                $table_result->addRow();
+                $table_result->addCell(null, $cellRowContinue);
+                $table_result->addCell(null, $cellAllCentered)->addText('Средняя прочность при сжатии насыщенных образцов', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('МПа', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['ControlMedium']), $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('Средняя прочность при сжатии образцов после испытания', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('МПа', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['MainMedium']), $FontStyle, $cellAllCentered);
+
+                $table_result->addRow();
+                $table_result->addCell(null, $cellRowContinue);
+                $table_result->addCell(null, $cellAllCentered)->addText('Нижняя граница доверительного интервала XminI', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('МПа', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['ControlBottomLine']), $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('Нижняя граница доверительного интервала XminII', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText('МПа', $FontStyle, $cellAllCentered);
+                $table_result->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['MainBottomLine']), $FontStyle, $cellAllCentered);
+
+                $table_result->addRow();
+                if($frost['com']) {
+                    $table_result->addCell(null, array('gridSpan' => 8, 'valign' => 'center'))->addText("Примечания: {$frost['com']} <w:br/> Образцы не выдержали испытание на морозостойкость и не соответствуют марке по морозостойкости {$frost['Mark']}", $FontStyle, $cellAllCentered);
+                } else {
+                    $table_result->addCell(null, array('gridSpan' => 8, 'valign' => 'center'))->addText("Примечания: Соотношение XminII ≥ 0,9 XminI {$frost['Ratio']} <w:br/> Образцы {$frost['Tested']} испытание на морозостойкость и {$frost['Match']} марке по морозостойкости {$frost['Mark']}", $FontStyle, $cellAllCentered);
+                }
+
+
+                //$tableAllResult[] = $frost;
+            } elseif(!empty($tableData['sred_only'])) {
                 $section = $phpWord->addSection();
                 $table_result = $section->addTable($styleTable);
                 $table_result->addRow(null, array('tblHeader' => true));
@@ -4700,7 +4770,7 @@ class DocumentGenerator extends Model
             $template->setComplexBlock('table_sred', $table_sred);
         }
 
-        if (!empty($table_frost)) {
+        if (!empty($table_frost) && !$protocolShort) {
             $template->setComplexBlock('table_frost', $table_frost);
         }  elseif (!empty($table_nk)) {
             $template->cloneBlock('block_plot', $countTable, true, false, $replacementPlot);
