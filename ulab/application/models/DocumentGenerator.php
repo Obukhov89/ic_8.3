@@ -3999,6 +3999,10 @@ class DocumentGenerator extends Model
             $ugtp_desc_array = [];
             $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
 
+            $curIdObj = '';
+            $curIdSpec = '';
+            $curIdEd = '';
+            $curIdNorm = '';
             $topIndexNumber = 0;
             foreach ($tableData['sred'] as $key => $tableRes) {
 
@@ -4025,21 +4029,38 @@ class DocumentGenerator extends Model
                         $ugtp_desc_array[$topIndexNumber] = $firstNote;
                     }
                 }
-                $curId = 0;
                 $table_sred->addRow();
 //                $this->pre($tableRes['Object']);
-                if ($tableRes['id'] != $curId) {
-                    $curId = $tableRes['id'];
+                if ($tableRes['Object'] != $curIdObj) {
                     $table_sred->addCell(null, $cellRowSpan)->addText($tableRes['Object'], array('size' => 10), $cellAllCentered);
+                    $curIdObj = $tableRes['Object'];
                 } else {
                     $table_sred->addCell(null, $cellRowContinue);
                 }
-                $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], array('size' => 10), $cellAllCentered);
-                $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], array('size' => 10), $cellAllCentered);
+                if ($tableRes['Specification'] != $curIdSpec) {
+                    $table_sred->addCell(null, $cellRowSpan)->addText($tableRes['Specification'], array('size' => 10), $cellAllCentered);
+                    $curIdSpec = $tableRes['Specification'];
+                } else {
+                    $table_sred->addCell(null, $cellRowContinue);
+                }
+                if ($tableRes['Ed'] != $curIdEd) {
+                    $table_sred->addCell(null, $cellRowSpan)->addText($tableRes['Ed'], array('size' => 10), $cellAllCentered);
+                    $curIdEd = $tableRes['Ed'];
+                } else {
+                    $table_sred->addCell(null, $cellRowContinue);
+                }
+                //$table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], array('size' => 10), $cellAllCentered);
+                //$table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], array('size' => 10), $cellAllCentered);
                 $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Normdoc'], array('size' => 10), $cellAllCentered);
                 $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['SpecificationTU'], array('size' => 10), $cellAllCentered);
                 $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Normval'], array('size' => 10), $cellAllCentered);
-                $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Normdocmet'], array('size' => 10), $cellAllCentered);
+                if ($tableRes['Normdocmet'] != $curIdNorm) {
+                    $table_sred->addCell(null, $cellRowSpan)->addText($tableRes['Normdocmet'], array('size' => 10), $cellAllCentered);
+                    $curIdNorm = $tableRes['Normdocmet'];
+                } else {
+                    $table_sred->addCell(null, $cellRowContinue);
+                }
+                //$table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Normdocmet'], array('size' => 10), $cellAllCentered);
                 $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['SingleValues'], array('size' => 10), $cellAllCentered);
                 $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Values']  . $additionalTopIndex, array('size' => 10), $cellAllCentered);
                 if ($results['no_compliance'] == 0) {
