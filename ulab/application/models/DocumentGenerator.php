@@ -2132,7 +2132,7 @@ class DocumentGenerator extends Model
         $createProtocolUserStr = "";
 
         if(!empty($createProtocolUserArr['Ispolnitel']) ) {
-            if ($protocol['PROTOCOL_TYPE'] == 1 || $protocol['PROTOCOL_TYPE'] == 33) {
+            if ($protocol['PROTOCOL_TYPE'] == 1 || $protocol['PROTOCOL_TYPE'] == 33 || $protocol['PROTOCOL_TYPE'] == 44) {
                 $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром» {$createProtocolUserArr['Ispolnitel']}";
             } elseif($protocol['PROTOCOL_TYPE'] == 0) {
                 $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»____________________{$createProtocolUserArr['Ispolnitel']}";
@@ -2390,7 +2390,6 @@ class DocumentGenerator extends Model
 
                 // если есть лист измерений
                 if (isset($measuringSheet)) {
-//					$this->pre($measuringSheet);
                     if ($measuringSheet['type'] == 'grain' && $measuringSheet['checkbox'] != 1) {
 //                        $this->pre(111);
                         $tableZern = [];
@@ -2400,6 +2399,8 @@ class DocumentGenerator extends Model
                         if ($measuringSheet['fineness_module'] != '') {
                             $results[] = [
                                 'Object' => $object,
+                                'cipher' => $val['cipher'],
+                                'custom_cipher' => $val['name_for_protocol'],
                                 'Specification' => $method['name'],
                                 'SpecificationTU' => !empty($measuringSheet['spec_fineness_module']) ? $measuringSheet['spec_fineness_module'] : '-',
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
@@ -2420,6 +2421,8 @@ class DocumentGenerator extends Model
                             $condition_sand = $gostModel->getCondition(1356);
                             $results[] = [
                                 'Object' => $object,
+                                'cipher' => $val['cipher'],
+                                'custom_cipher' => $val['name_for_protocol'],
                                 'Specification' => $method['name'],
                                 'SpecificationTU' => !empty($measuringSheet['spec_p063']) ? $measuringSheet['spec_p063'] : '-',
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
@@ -2440,6 +2443,8 @@ class DocumentGenerator extends Model
                             $condition_sand = $gostModel->getCondition(1357);
                             $results[] = [
                                 'Object' => $object,
+                                'cipher' => $val['cipher'],
+                                'custom_cipher' => $val['name_for_protocol'],
                                 'Specification' => $method['name'],
                                 'SpecificationTU' => !empty($measuringSheet['spec_z10']) ? $measuringSheet['spec_z10'] : '-',
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
@@ -2460,6 +2465,8 @@ class DocumentGenerator extends Model
                             $condition_sand = $gostModel->getCondition(1437);
                             $results[] = [
                                 'Object' => $object,
+                                'cipher' => $val['cipher'],
+                                'custom_cipher' => $val['name_for_protocol'],
                                 'Specification' => $method['name'],
                                 'SpecificationTU' => !empty($measuringSheet['spec_z5']) ? $measuringSheet['spec_z5'] : '-',
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
@@ -2480,6 +2487,8 @@ class DocumentGenerator extends Model
                             $condition_sand = $gostModel->getCondition(1438);
                             $results[] = [
                                 'Object' => $object,
+                                'cipher' => $val['cipher'],
+                                'custom_cipher' => $val['name_for_protocol'],
                                 'Specification' => $method['name'],
                                 'SpecificationTU' => !empty($measuringSheet['spec_z016']) ? $measuringSheet['spec_z016'] : '-',
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
@@ -2541,6 +2550,8 @@ class DocumentGenerator extends Model
 
                             $tableData['sred_only'][] = [
                                 'Object' => $object,
+                                'cipher' => $val['cipher'],
+                                'custom_cipher' => $val['name_for_protocol'],
                                 'Specification' => $method['name'],
                                 'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
@@ -2562,6 +2573,8 @@ class DocumentGenerator extends Model
                             if ($protocolShort) {
                                 $results[] = [
                                     'Object' => $object,
+                                    'cipher' => $val['cipher'],
+                                    'custom_cipher' => $val['name_for_protocol'],
                                     'Specification' => $method['name'],
                                     'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
                                     'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
@@ -2587,6 +2600,8 @@ class DocumentGenerator extends Model
 
                             $tableData['sred'][] = [
                                 'Object' => $object,
+                                'cipher' => $val['cipher'],
+                                'custom_cipher' => $val['name_for_protocol'],
                                 'Specification' => $method['name'],
                                 'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
@@ -2614,6 +2629,8 @@ class DocumentGenerator extends Model
                             if ($protocolShort) {
                                 $results[] = [
                                     'Object' => $object,
+                                    'cipher' => $val['cipher'],
+                                    'custom_cipher' => $val['name_for_protocol'],
                                     'Specification' => $method['name'],
                                     'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
                                     'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
@@ -2643,6 +2660,8 @@ class DocumentGenerator extends Model
 
                             $results[] = [
                                 'Object' => $object,
+                                'cipher' => $val['cipher'],
+                                'custom_cipher' => $val['name_for_protocol'],
                                 'Specification' => $method['name'],
                                 'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
@@ -2901,6 +2920,8 @@ class DocumentGenerator extends Model
 
                         $results[] = [
                             'Object' => $object,
+                            'cipher' => $val['cipher'],
+                            'custom_cipher' => $val['material_name'],
                             'Specification' => $method['name'],
                             'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
                             'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
@@ -4487,7 +4508,7 @@ class DocumentGenerator extends Model
                 }
 //			}
             }
-        } elseif ($protocolInformation['protocol_type'] == 43 || $protocolInformation['protocol_type'] == 44) { // форма заказчика
+        } elseif ($protocolInformation['protocol_type'] == 43) { // форма заказчика
             $gosts = [];
             foreach ($results as $key => $tableRes) {
                 if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
@@ -4563,8 +4584,84 @@ class DocumentGenerator extends Model
                 $table_result->addCell(null, array('gridSpan' => $gridSpan))
                     ->addText('' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), $FontStyle);
             }
+        } elseif ($protocolInformation['protocol_type'] == 44) { // форма заказчика
+                $gosts = [];
+                foreach ($results as $key => $tableRes) {
+                    if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
+                        continue;
+                    }
+                    $tmp['Specification'] = $tableRes['Specification'];
+                    $tmp['Normdocmet'] = $tableRes['Normdocmet'];
+                    $tmp['Ed'] = $tableRes['Ed'];
+                    $gosts[$tableRes['Normdocmet']] = $tmp;
+                }
 
-        } else { // Не сокращённый и без единичных значений протокол
+                $probeValues = [];
+                foreach ($results as $key => $tableRes) {
+                    if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
+                        continue;
+                    }
+                    $probeValues[$tableRes['id']][$tableRes['Normdocmet']] = $tableRes['Values'];
+                }
+
+                $probes = [];
+                foreach ($results as $key => $tableRes) {
+                    if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
+                        continue;
+                    }
+                    $probes[$tableRes['id']]['cipher'] = $tableRes['cipher'];
+                    $probes[$tableRes['id']]['custom_cipher'] = $tableRes['custom_cipher'];
+                }
+
+                $countMethods = count($gosts);
+
+                $section = $phpWord->addSection();
+                $table_result = $section->addTable($styleTable);
+                $table_result->addRow(null, array('tblHeader' => true));
+                $table_result->addCell(self::centimeterSizeToTwips(2), $cellRowSpan)->addText('№ пробы в ИЦ', array('size' => 10), $cellAllCentered);
+                $table_result->addCell(self::centimeterSizeToTwips(2), $cellRowSpan)->addText('№ пробы Заказчика*', array('size' => 10), $cellAllCentered);
+                $table_result->addCell(self::WIDTH_DOC_ALBUM_TWIP - self::centimeterSizeToTwips(4), array('gridSpan' => $countMethods, 'valign' => 'center'))->addText('Результаты исследований (испытаний) и измерений: определяемая характеристика (показатель), ед. изм., документ, устанавливающий правила и методы исследований (испытаний) и измерений (раздел, пункт)', array('size' => 10), $cellAllCentered);
+
+                $table_result->addRow(null, array('tblHeader' => true));
+                $table_result->addCell(self::centimeterSizeToTwips(2), $cellRowContinue);
+                $table_result->addCell(self::centimeterSizeToTwips(2), $cellRowContinue);
+                foreach ($gosts as $key => $tableRes) {
+                    $table_result->addCell((self::WIDTH_DOC_ALBUM_TWIP - self::centimeterSizeToTwips(4)) / $countMethods, $cellRowSpan)->addText($tableRes['Specification'] . ', ' . $tableRes['Ed'], array('size' => 10), $cellAllCentered);
+                }
+
+                $table_result->addRow(null, array('tblHeader' => true));
+                $table_result->addCell(self::centimeterSizeToTwips(2), $cellRowContinue);
+                $table_result->addCell(self::centimeterSizeToTwips(2), $cellRowContinue);
+                foreach ($gosts as $key => $tableRes) {
+                    $table_result->addCell((self::WIDTH_DOC_ALBUM_TWIP - self::centimeterSizeToTwips(4)) / $countMethods, $cellRowSpan)->addText($tableRes['Normdocmet'], array('size' => 10), $cellAllCentered);
+                }
+
+                $table_result->addRow(null, array('tblHeader' => true));
+                for ($i = 1; $i <= $countMethods + 2; $i++) {
+                    $table_result->addCell(null, $cellRowSpan)->addText($i, array('size' => 10), $cellAllCentered);
+                }
+
+                foreach ($probes as $id => $tableRes) {
+                    $table_result->addRow();
+
+                    $table_result->addCell(null, $cellRowSpan)->addText($tableRes['cipher'], array('size' => 10), $cellAllCentered);
+                    $table_result->addCell(null, $cellRowSpan)->addText($tableRes['custom_cipher'], array('size' => 10), $cellAllCentered);
+
+                    foreach ($gosts as $methodId => $gost) {
+                        $table_result->addCell(null, $cellRowSpan)->addText($probeValues[$id][$methodId], array('size' => 10), $cellAllCentered);
+                    }
+                }
+                if (!empty($protocolInformation['dopInfo1'])) {
+                    if (substr($protocolInformation['dopInfo1'], -1) === "\n") {
+                        $protocolInformation['dopInfo1'] = substr($protocolInformation['dopInfo1'], 0, -1);
+                    }
+                    $table_result->addRow();
+                    $gridSpan = $results['no_compliance'] != 1 ? $countMethods + 2 : $countMethods + 2;
+                    $table_result->addCell(null, array('gridSpan' => $gridSpan))
+                        ->addText('' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), $FontStyle);
+                }
+
+            } else { // Не сокращённый и без единичных значений протокол
             $section = $phpWord->addSection();
             $table_result = $section->addTable($styleTable);
             $table_result->addRow(1417, array('tblHeader' => true));
@@ -4892,7 +4989,7 @@ class DocumentGenerator extends Model
         $verifyStr = '';
 
         foreach ($varify as $var) {
-            if($protocolInformation['protocol_type'] == 33) {
+            if($protocolInformation['protocol_type'] == 33 || $protocolInformation['protocol_type'] == 44) {
                 $verifyStr .= " {$var['WorkPos']} ООО «УралНИИстром» {$var['Ispolnitel']}\n<w:br/>";
             } elseif($protocolInformation['protocol_type'] == 0) {
                 $verifyStr .= "{$var['WorkPos']} ООО «УралНИИстром»____________________{$var['Ispolnitel']}\n<w:br/>";
@@ -5074,7 +5171,7 @@ class DocumentGenerator extends Model
         if (in_array($protocolInformation['protocol_type'], [33])) {
             $verifyStr = rtrim($verifyStr, "\n<w:br/>");
             $template->setValue('WorkPosNew', $verifyStr);
-        } elseif($protocolInformation['protocol_type'] == 1) {
+        } elseif($protocolInformation['protocol_type'] == 1 || $protocolInformation['protocol_type'] == 44) {
             $template->cloneRowAndSetValues('WorkPos', $varify);
         }
         $protocolInformation['resTables'] = "приведены в таблице(ах) {$protocolInformation['numTabStr']}";
