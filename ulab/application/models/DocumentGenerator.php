@@ -1240,8 +1240,10 @@ class DocumentGenerator extends Model
         $t = 1;
 
         $nds_t = '5%';
+        $nds_p = 1.05;
         if (!empty($dealInfo['is_nds_7'])) {
             $nds_t = '7%';
+            $nds_p = 1.07;
         }
         foreach ($arrGost as $key => $val) {
             if($dealInfo['group_type'] == 1 || !$dealInfo['group_type']) {
@@ -1575,7 +1577,7 @@ class DocumentGenerator extends Model
                 $table->addCell(null, $cellVerticalAlign)->addText('--', array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(null, $cellVerticalAlign)->addText($value['Price'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(null, $cellVerticalAlign)->addText($value['SumNds'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
-                $table->addCell(null, $cellVerticalAlign)->addText(number_format($value['Sum'] * 1.05, 2, ',', ' '), array('size' => 9, 'name' => 'Arial'), $cellHCentered);
+                $table->addCell(null, $cellVerticalAlign)->addText(number_format($value['Sum'] * $nds_p, 2, ',', ' '), array('size' => 9, 'name' => 'Arial'), $cellHCentered);
             }
         }
         $template = new \PhpOffice\PhpWord\TemplateProcessor($template_doc);
@@ -4121,13 +4123,13 @@ class DocumentGenerator extends Model
                 $section = $phpWord->addSection();
                 $table_result = $section->addTable($styleTable);
                 $table_result->addRow(null, array('tblHeader' => true));
-                $table_result->addCell(self::percentToTwips(15, true), $cellRowSpan)->addText('Метод испытаний, число циклов замораживания и оттаивания', $FontStyle, $cellAllCentered);
-                $table_result->addCell(self::percentToTwips(25, true), $cellRowSpan)->addText('Определяемые характеристики контрольных образцов', $FontStyle, $cellAllCentered);
-                $table_result->addCell(self::percentToTwips(5, true), $cellRowSpan)->addText('Ед. изм.', $FontStyle, $cellAllCentered);
-                $table_result->addCell(self::percentToTwips(10, true), $cellRowSpan)->addText('Результаты испытаний контрольных образцов', $FontStyle, $cellAllCentered);
-                $table_result->addCell(self::percentToTwips(25, true), $cellRowSpan)->addText('Определяемые характеристики основных образцов', $FontStyle, $cellAllCentered);
-                $table_result->addCell(self::percentToTwips(5, true), $cellRowSpan)->addText('Ед. изм.', $FontStyle, $cellAllCentered);
-                $table_result->addCell(self::percentToTwips(15, true), $cellRowSpan)->addText('Результаты испытаний основных образцов', $FontStyle, $cellAllCentered);
+                $table_result->addCell(self::percentToTwips(15), $cellRowSpan)->addText('Метод испытаний, число циклов замораживания и оттаивания', $FontStyle, $cellAllCentered);
+                $table_result->addCell(self::percentToTwips(25), $cellRowSpan)->addText('Определяемые характеристики контрольных образцов', $FontStyle, $cellAllCentered);
+                $table_result->addCell(self::percentToTwips(5), $cellRowSpan)->addText('Ед. изм.', $FontStyle, $cellAllCentered);
+                $table_result->addCell(self::percentToTwips(10), $cellRowSpan)->addText('Результаты испытаний контрольных образцов', $FontStyle, $cellAllCentered);
+                $table_result->addCell(self::percentToTwips(25), $cellRowSpan)->addText('Определяемые характеристики основных образцов', $FontStyle, $cellAllCentered);
+                $table_result->addCell(self::percentToTwips(5), $cellRowSpan)->addText('Ед. изм.', $FontStyle, $cellAllCentered);
+                $table_result->addCell(self::percentToTwips(22), $cellRowSpan)->addText('Результаты испытаний основных образцов', $FontStyle, $cellAllCentered);
 
                 $table_result->addRow();
                 $table_result->addCell(null, $cellRowSpan)->addText($frost['Normdocmet'], $FontStyle, $cellAllCentered);

@@ -520,7 +520,7 @@ class Gost extends Model
 		$res = $this->DB->Query("select mtr.id as mtr_id, mtr.name_for_protocol as mtr_nfp, mtr.material_id,
        		m.id as m_id, mtr.ID, m.name as method_name, mat.NAME, g.reg_doc, m.clause, count(mtr.material_id) as amount,
 			gtp.price as price, tc.reg_doc as tcName, tc.measured_properties_name, mg.id as group_id, mg.name as group_name,
-       		mtr.is_only_name_for_protocol, gtp.sequence, bt.is_nds, bt.DISCOUNT
+       		mtr.is_only_name_for_protocol, gtp.sequence, bt.is_nds, bt.is_nds_7, bt.DISCOUNT
 		from ulab_material_to_request mtr
 		left join ba_tz as bt on mtr.deal_id = bt.ID_Z
 		inner join ulab_gost_to_probe gtp ON mtr.id = gtp.material_to_request_id
@@ -559,6 +559,7 @@ class Gost extends Model
                 'is_only_name_for_protocol' => $row['is_only_name_for_protocol'],
                 'sequence' => $row['sequence'],
                 'nds' => $row['is_nds'],
+                'nds_7' => $row['is_nds_7'],
                 'discount' => $row['DISCOUNT'],
 			];
 		}

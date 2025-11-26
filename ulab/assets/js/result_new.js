@@ -1066,6 +1066,7 @@ $(function ($) {
                     });
                     verify.append(`<option value="263">Алена Ширлянова</option>`);
                     verify.append(`<option value="266">Евгений Панарин</option>`);
+                    verify.append(`<option value="272">Сергей Трусов</option>`);
 
                     let userCreateProtocol = protocolInformation.find('.user-create-protocol')
                     userCreateProtocol.append(`<option value=""></option>`);

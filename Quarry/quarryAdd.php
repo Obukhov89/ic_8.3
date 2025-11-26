@@ -83,7 +83,7 @@ if ($quarryEdit != ''){
     $id_quarry = $sel_id[0]['Auto_increment'];
 
     // вставка в карьеры
-
+    $car_accessPost = str_replace("'", "\\'", $car_accessPost);
 	$DB->Query("INSERT INTO Quarry SET NAME = '{$quarryPost}',
 	          	CAR_ACCESS = '{$car_accessPost}',
                 LAT = '{$LATPost}',

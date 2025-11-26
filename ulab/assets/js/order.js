@@ -406,20 +406,18 @@ $(function ($) {
 		let date_end = $(this).val()
 		let id = $('#input_order_id').val()
 
-		if(date_end) {
-			$.ajax({
-				url: '/ulab/order/setDogovorEnd/',
-				data: {
-					id: id,
-					date_end: date_end
-				},
-				method: 'POST',
-				success: function (json) {
-				},
-				error: function () {
-				}
-			})
-		}
+		$.ajax({
+			url: '/ulab/order/setDogovorEnd/',
+			data: {
+				id: id,
+				date_end: date_end
+			},
+			method: 'POST',
+			success: function (json) {
+			},
+			error: function () {
+			}
+		})
 	})
 
 	$('#special-notes').on('change', function () {

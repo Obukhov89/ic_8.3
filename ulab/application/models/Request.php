@@ -1259,7 +1259,7 @@ class Request extends Model
 
             if ($row['is_nds']) {
                 if ($row['is_nds_7']) {
-                    $row['price_discount'] = $row['PRICE'] * (1 + 0.07);
+                    $row['price_discount'] = $row['price_discount'] * (1 + 0.07);
                 } else {
                     $row['price_discount'] *= (1 + 0.05);
                 }

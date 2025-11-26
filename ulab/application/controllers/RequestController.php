@@ -1604,7 +1604,7 @@ class RequestController extends Controller
             $this->redirect("/request/card/{$idDeal}");
         }
 
-        $file = $_GET['file'];
+        $file = urldecode($_GET['file']);
 
         /** @var Request $request */
         $request = $this->model('Request');

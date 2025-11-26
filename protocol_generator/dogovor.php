@@ -587,7 +587,7 @@ if($res_dogovor['FLOW_DATE'])
 //
 
 // Приводим всю строку к нижнему регистру
-$lowercaseString = mb_strtolower($positionGenitive, 'UTF-8');
+$lowercaseString = $positionGenitive;
 
 // Делаем первую букву строки заглавной
 $positionGenitive = mb_convert_case(mb_substr($lowercaseString, 0, 1, 'UTF-8'), MB_CASE_TITLE, 'UTF-8') .

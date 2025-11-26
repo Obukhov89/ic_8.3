@@ -2082,22 +2082,25 @@ class Requirement extends Model
         }
 
         $labModel = new Lab();
+        $requestModel = new Request();
 
         $labInfo = $labModel->getLabByUserId($data['user_id']);
 
+        $tzId = $requestModel->getTzIdByDealId($dealId)['ID'];
         if ( empty($labInfo) ) {
             return;
         }
         $info = $this->DB->Query("select id from ulab_tz_lab_duration where deal_id = {$dealId} and lab_id = {$labInfo['ID']}")->Fetch();
+        $info2 = $this->DB->Query("select confirm from CHECK_TZ where tz_id = {$tzId} and leader = {$data['user_id']}")->Fetch();
 
         $data['lab_id'] = $labInfo['ID'];
         $data['deal_id'] = $dealId;
 
         $dataSql = $this->prepearTableData('ulab_tz_lab_duration', $data);
 
-        if ( !empty($info) ) {
+        if ( !empty($info) && $info2['confirm'] == 1 ) {
             $this->DB->Update('ulab_tz_lab_duration', $dataSql, "where id = {$info['id']}");
-        } else {
+        } elseif($info2['confirm'] == 1) {
             $this->DB->Insert('ulab_tz_lab_duration', $dataSql);
         }
 

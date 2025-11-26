@@ -1407,7 +1407,11 @@ class Order extends Model {
 
     public function setDogovorDate($data)
     {
-        $this->DB->Query("UPDATE DOGOVOR SET date_end = '{$data['date_end']}' WHERE ID = '{$data['dogovor_id']}'");
+        if ($data['date_end'] == null) {
+            $this->DB->Query("UPDATE DOGOVOR SET date_end = NULL WHERE ID = '{$data['dogovor_id']}'");
+        } else {
+            $this->DB->Query("UPDATE DOGOVOR SET date_end = '{$data['date_end']}' WHERE ID = '{$data['dogovor_id']}'");
+        }
     }
 
     public function setSpecialNotes($data)
