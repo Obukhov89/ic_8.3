@@ -907,12 +907,12 @@ class DocumentGenerator extends Model
                 $end_sum = number_format($dealInformation['price_discount'] * 1.07, 2, ',', ' ');
                 $nds_t = '7%';
             } else {
-                $end_sum = number_format($dealInformation['price_discount'] * 1.05, 2, ',', ' ');
-                $nds_t = '5%';
+                $end_sum = number_format($dealInformation['price_discount'] * 1.07, 2, ',', ' ');
+                $nds_t = '7%';
             }
         } else {
             $end_sum = number_format($dealInformation['price_discount'], 2, ',', ' ');
-            $nds_t = '5%';
+            $nds_t = '7%';
         }
         $TZInformation = [
             'id' => $id,
@@ -1199,19 +1199,19 @@ class DocumentGenerator extends Model
                 $sum_with_nds = $price_discount * 1.07;
                 $nds_t = '7%';
             } else {
-                $nds_amount = $price_discount * 0.05;
-                $sum_with_nds = $price_discount * 1.05;
-                $nds_t = '5%';
+                $nds_amount = $price_discount * 0.07;
+                $sum_with_nds = $price_discount * 1.07;
+                $nds_t = '7%';
             }
         } else {
             $nds_amount = 0;
             $sum_with_nds = $price_discount;
-            $nds_t = '5%';
+            $nds_t = '7%';
         }
 
         $TZInformation = [
             'NUM_ACC' => $invNum,
-            'NDS_TYPE' => $nds_t ?? '10%',
+            'NDS_TYPE' => $nds_t,
             'DATE_ACC' => date("d.m.Y", strtotime($resInv['DATE'])),
             'nZakazchik' => preg_replace('/"([^"]*)"/', '«$1»', str_replace('&quot;', '"', $dealInformation['COMPANY_TITLE'])),
             'innZakazchik' => $companyInformation['RQ_INN'],
@@ -2998,7 +2998,7 @@ class DocumentGenerator extends Model
 
 //        $this->pre($protocolInformation['dopInfo1']);
 
-        $this->createProtocolDocument($protocolInformation, $verifyArr, $oborudData, $results, $tableData, $tableZern, $frost);
+        $this->createProtocolDocument($protocolInformation, $verifyArr, $oborudData, $results, $tableData, $tableZern, $frost, $createProtocolUserStr);
 
         //Добавляем историю
         $date = date('Y-m-d H:i:s');
@@ -3027,7 +3027,7 @@ class DocumentGenerator extends Model
      * @param $tableZern
      * @param $frost
      */
-    public function createProtocolDocument($protocolInformation, $varify, $oborud, $results, $tableData = [], $tableZern = [], $frost = [])
+    public function createProtocolDocument($protocolInformation, $varify, $oborud, $results, $tableData = [], $tableZern = [], $frost = [], $createProtocolUserStr)
     {
 //        $this->pre($results, false);
 //        $this->pre($protocolInformation);
@@ -3661,7 +3661,7 @@ class DocumentGenerator extends Model
                         $plotTable[$k]->addRow();
                         $plotTable[$k]->addCell()->addText("Рисунок A.{$plotCounter} – Графическое изображение градуировочной зависимости <w:br/>", ['size' => 10], $cellHCentered);
                         $plotTable[$k]->addRow();
-                        $plotTable[$k]->addCell()->addText($val['Description'], ['size' => 10], ['spaceBefore' => 5, 'align' => 'both', 'valign' => 'center']);
+                        $plotTable[$k]->addCell()->addText($val['Description'], ['size' => 10], ['spaceBefore' => 5, 'align' => 'left', 'valign' => 'center']);
                         $plotImages[$k] = $val['PlotPath']; // путь до рисунка графика
                         $plotCounter++;
 
@@ -4356,7 +4356,9 @@ class DocumentGenerator extends Model
 
                         $ugtp_desc_array[$topIndexNumber] = $tableRes['ugtp_desc'];
                     }
-
+                    $tableRes['SingleValues'] = preg_replace('/\s+/', ' ', $tableRes['SingleValues']);
+                    $tableRes['SingleValues'] = str_replace(' ', "\n<w:br/>", $tableRes['SingleValues']);
+                    $tableRes['SingleValues'] = preg_replace('/\s*<w:br\/>\s*/', "\n<w:br/>", $tableRes['SingleValues']);
                     $table_result->addRow('auto');
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], $FontStyle, $paragraphStyle);
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);
@@ -5105,7 +5107,7 @@ class DocumentGenerator extends Model
             $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText("Приведена в Приложении А", array('size' => 10), array('align' => 'both'));
             $table_information->addRow($rowHeight);
             $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText('Схема расположения контролируемых участков*', array('size' => 10), array('align' => 'both'));
-            $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText("Приведена в приложение Б", array('size' => 10), array('align' => 'both'));
+            $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText("Приведена в Приложении Б", array('size' => 10), array('align' => 'both'));
         }
 
         $section = $phpWord->addSection();
@@ -5172,6 +5174,9 @@ class DocumentGenerator extends Model
 //		$template->setComplexBlock('tableVeryfy', $table_verify);
         if (in_array($protocolInformation['protocol_type'], [33])) {
             $verifyStr = rtrim($verifyStr, "\n<w:br/>");
+            if(!empty($createProtocolUserStr)) {
+                $verifyStr .= "\n<w:br/>" . $createProtocolUserStr;
+            }
             $template->setValue('WorkPosNew', $verifyStr);
         } elseif($protocolInformation['protocol_type'] == 1 || $protocolInformation['protocol_type'] == 44) {
             $template->cloneRowAndSetValues('WorkPos', $varify);

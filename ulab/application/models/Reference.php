@@ -234,7 +234,7 @@ class Reference extends Model
             'pageSize'   => 100000,
         );
 
-        $ch = curl_init('http://5.143.238.143:8080/rpi/measuredProperties?' . http_build_query($array));
+        $ch = curl_init('https://mal-dev.fsa.gov.ru/rpi/measuredProperties?' . http_build_query($array));
 
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
@@ -291,7 +291,7 @@ class Reference extends Model
             'pageSize'   => 100000,
         );
 
-        $ch = curl_init('http://5.143.238.143:8080/rpi/measuringUnits?' . http_build_query($array));
+        $ch = curl_init('https://mal-dev.fsa.gov.ru/rpi/measuringUnits?' . http_build_query($array));
 
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
@@ -354,7 +354,7 @@ class Reference extends Model
                     FROM ulab_dimension
                     WHERE is_actual = 0"
         )->Fetch();
-        $this->pre($result);
+
         return ['success' => true, 'msg' => "Синхронизация прошла успешно. Обновлено: {$countUpdate}. Добавлено: {$countInsert}. Неактуально: {$nonActualTotal['val']}"];
     }
 }

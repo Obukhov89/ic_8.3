@@ -3253,7 +3253,7 @@ class Result extends Model
         }
         // Изменить условия испытаний
         // Проверка на доступ редактирования данных условий окружающей среды(помещения)
-        if (!in_array($permissionInfo['id'], [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) && !in_array($_SESSION['SESS_AUTH']['USER_ID'], [86])) {            unset($data['CHANGE_TRIALS_DATE']);
+        if (!in_array($permissionInfo['id'], [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) && !in_array($_SESSION['SESS_AUTH']['USER_ID'], [86, 277])) {            unset($data['CHANGE_TRIALS_DATE']);
             unset($data['CHANGE_TRIALS_CONDITIONS']);
         }
 

@@ -484,7 +484,7 @@
                 <td><?=$this->data['invoice']['date_send']?></td>
                 <td>
                     <?php if($this->data['deal_id'] == 15554 || $this->data['deal_id'] == 16166 || $this->data['deal_id'] == 17003
-                        || $this->data['deal_id'] == 17056 || $this->data['deal_id'] == 16633 || $this->data['deal_id'] == 12866 || $this->data['deal_id'] == 17252 || $this->data['deal_id'] == 16946 || $this->data['deal_id'] == 17393 || $this->data['deal_id'] == 17409 || $this->data['deal_id'] == 14389 || $this->data['deal_id'] == 17460  ||$this->data['deal_id'] == 17670): ?>
+                        || $this->data['deal_id'] == 17056 || $this->data['deal_id'] == 16633 || $this->data['deal_id'] == 12866 || $this->data['deal_id'] == 17252 || $this->data['deal_id'] == 16946 || $this->data['deal_id'] == 17393 || $this->data['deal_id'] == 17409 || $this->data['deal_id'] == 14389 || $this->data['deal_id'] == 17460 || $this->data['deal_id'] == 17670 || $this->data['deal_id'] == 17613 || $this->data['deal_id'] == 17391 || $this->data['deal_id'] == 17707 || $this->data['deal_id'] == 17158 || $this->data['deal_id'] == 17144): ?>
                         <a class="no-decoration me-1 reloadS" data-href="/ulab/generator/invoiceDoc/<?= $this->data['deal_id'] ?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
