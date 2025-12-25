@@ -7017,11 +7017,7 @@ class DocumentGenerator extends Model
         $sheet->getCell('AN16')->setValue(number_format($requestData['price_discount'], 2, ',', ' '));
 
         //Сумма налога, предъявляемая покупателю
-        if($requestData['is_nds_7']) {
-            $nds_mult = 0.07;
-        } else {
-            $nds_mult = 0.05;
-        }
+        $nds_mult = 0.07;
         $NDS = $requestData['price_discount'] * $nds_mult;
         $sheet->getCell('BB15')->setValue(number_format($NDS, 2, ',', ''));
         $sheet->getCell('BB16')->setValue(number_format($NDS, 2, ',', ''));
