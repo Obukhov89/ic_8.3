@@ -1,5 +1,19 @@
 <?php
 
+use PhpOffice\PhpWord\SimpleType\TblWidth;
+use PhpOffice\PhpWord\Element\Table;
+use PhpOffice\PhpWord\Element\TextRun;
+use PhpOffice\PhpWord\Element\Section;
+use PhpOffice\PhpWord\IOFactory;
+use PhpOffice\PhpWord\Element\Field;
+use NcJoes\OfficeConverter\OfficeConverter;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Writer\Pdf\Mpdf;
+use PhpOffice\PhpSpreadsheet\Writer\Pdf\Tcpdf;
+use PhpOffice\PhpSpreadsheet\Writer\Html;
+use Mpdf\Mpdf as MpdfLib;
+use \Bitrix\Main\Loader;
 
 class Secondment extends Model
 {
@@ -828,6 +842,77 @@ class Secondment extends Model
         $sqlData = $this->prepearTableData('secondment', $data);
         $where = "WHERE id = {$id}";
         return $this->DB->Update('secondment', $sqlData, $where);
+    }
+
+    public function addOrder($data)
+    {
+        $user = new User();
+        $userId = $data['userId'];
+        $res = $this->DB->Query("SELECT `UF_DEPARTMENT` as depId FROM `b_uts_user` WHERE `VALUE_ID` = {$userId}")->Fetch();
+        $tmp = unserialize($res['depId']);
+        $userDep = $tmp[0];
+        $res = $this->DB->Query("SELECT `NAME` as name FROM `ba_laba` WHERE `id_dep` = {$userDep}")->Fetch();
+        $res2 = $this->DB->Query("SELECT CONCAT(LAST_NAME, ' ', NAME, ' ', SECOND_NAME) AS FULL_NAME, WORK_POSITION FROM `b_user` WHERE `ID` = {$userId}")->Fetch();
+        $info = [
+            'number' => trim($data['edict_number']),
+            'date' => date('d.m.Y'),
+            'name' => trim($res2['FULL_NAME']),
+            'position' => trim($res2['WORK_POSITION']),
+            'object' => trim($res['name']),
+            'city' => trim($data['city']),
+            'org' => trim($data['org']),
+            'start' => trim($data['start']),
+            'end' => trim($data['end']),
+            'days' => trim($data['totalDays']),
+            'days-to' => trim($data['totalDays']),
+            'goal' => trim($data['contract']),
+        ];
+
+        $templateDoc = $_SERVER["DOCUMENT_ROOT"] . '/SecondmentOrder.docx';
+        $phpWord = new \PhpOffice\PhpWord\PhpWord();
+        $template = new \PhpOffice\PhpWord\TemplateProcessor($templateDoc);
+
+        $interimPath = "upload/secondment/service_assignment/" . $data['secondment_id'] . "/СЗ " . $data['edict_number'] . ".docx";
+        $interimPathPDF = "upload/secondment/service_assignment/" . $data['secondment_id'] . "/СЗ  " . $data['edict_number'] . ".pdf";
+        $outputFile = "СЗ " . $data['edict_number'] . ".pdf";
+        $outputPath = "upload/secondment/service_assignment/" . $data['secondment_id'] . "/";
+
+        $file = $_SERVER['DOCUMENT_ROOT'] .'/ulab/'.$interimPath;
+        $filePDF = $_SERVER['DOCUMENT_ROOT'] .'/ulab/'.$interimPathPDF;
+
+        $newDirectory = $_SERVER['DOCUMENT_ROOT'] . "/ulab/upload/secondment/service_assignment/" . $data['secondment_id'];
+
+        if (!is_dir($newDirectory)) {
+            mkdir($newDirectory, 0777, true);
+        }
+
+        $template->setValues($info);
+
+        $template->saveAs($file);
+
+// --- ДОБАВЛЕНО: временные латинские имена для конвертации ---
+        $tmpBase = "tmp_" . $data['secondment_id'] . "_" . $data['edict_number'];
+        $tmpDocx = $newDirectory . "/" . $tmpBase . ".docx";
+        $tmpPdf  = $newDirectory . "/" . $tmpBase . ".pdf";
+// -----------------------------------------------------------
+
+        $fullPathDocx = $_SERVER['DOCUMENT_ROOT'] .'/ulab/'.$interimPath;
+        $fullPathPDF = $_SERVER['DOCUMENT_ROOT'] .'/ulab/'.$outputPath;
+
+        if (!is_dir($fullPathPDF)) {
+            mkdir($fullPathPDF, 0777, true);
+        }
+
+// --- ДОБАВЛЕНО: копируем DOCX в латиницу, конвертим, переименовываем ---
+        copy($fullPathDocx, $tmpDocx);
+
+        $converter = new OfficeConverter($tmpDocx, $fullPathPDF);
+        $converter->convertTo($tmpBase . ".pdf");
+
+        rename($tmpPdf, $filePDF);
+        unlink($tmpDocx);
+        unlink($fullPathDocx);
+// ---------------------------------------------------------------------
     }
 
 

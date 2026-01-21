@@ -867,7 +867,65 @@ $("[data-js-add-vehicle]").click(function (e) {
 
 
 })
+    $("[data-js-add-order]").click(function (e) {
+        let secondmentId = $(this).closest('form').find("[name='secondment_id']").val();
+        let workPosition = $(this).closest('form').find("#workPosition").val();
+        let edictNumber = $(this).closest('form').find("[name='edict_number']").val();
+        let userId = $('#user').val();
+        let city = $('#city option:selected').text();
+        let org = $('#company').val();
+        let start = $('#dateBeginning').val();
+        let end = $('#dateEnding').val();
+        let totalDays = $('#totalDays').val();
+        let contract = $('#contract-select option:selected').text();
 
+        let postData = {};
+        postData.secondment_id = secondmentId;
+        postData.work_position = workPosition;
+        postData.edict_number = edictNumber;
+        postData.userId = userId;
+        postData.city = city;
+        postData.org = org;
+        postData.start = start;
+        postData.end = end;
+        postData.totalDays = totalDays;
+        postData.contract = contract;
+            $.ajax({
+                url: '/ulab/secondment/addOrderAjax/',
+                data: postData,
+                method: 'POST',
+                dataType: 'json',
+                success: function (postData) {
+                    window.location.reload();
+                },
+                error: function (jqXHR, exception) {
+                    let msg = '';
+                    if (jqXHR.status === 0) {
+                        msg = 'Not connect.\n Verify Network.';
+                    } else if (jqXHR.status === 404) {
+                        msg = 'Requested page not found. [404]';
+                    } else if (jqXHR.status === 500) {
+                        msg = 'Internal Server Error [500].';
+                    } else if (exception === 'parsererror') {
+                        msg = 'Requested JSON parse failed.';
+                    } else if (exception === 'timeout') {
+                        msg = 'Time out error.';
+                    } else if (exception === 'abort') {
+                        msg = 'Ajax request aborted.';
+                    } else {
+                        msg = 'Uncaught Error.\n' + jqXHR.responseText;
+                    }
+                    console.error(msg)
+                }
+            })
+
+
+
+        console.log(postData)
+        //  console.log($(this).parent().find("table input"))
+
+
+    })
 // Добавить поле прочее
 $("[data-js-add-other]").click(function (e) {
     let currentNum = 0;
@@ -1016,6 +1074,8 @@ $("[data-js-save-files]").click(function (e) {
     fileInput = $("[name=\"memo_doc[]\"]").clone();
     form.append(fileInput);
     fileInput = $("[name=\"waybill[]\"]").clone();
+    form.append(fileInput);
+    fileInput = $("[name=\"no_edict2[]\"]").clone();
     form.append(fileInput);
 
     form.submit();

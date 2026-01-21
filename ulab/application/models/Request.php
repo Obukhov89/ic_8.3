@@ -451,8 +451,9 @@ class Request extends Model
 //        return $count;
 
         $curYear = date("Y");
+        $nameType = $type['type'];
 
-        $sql = $this->DB->Query("select max(request_number) as `count` from ba_tz where year(DATE_CREATE_TIMESTAMP) = {$curYear}")->Fetch();
+        $sql = $this->DB->Query("select max(request_number) as `count` from ba_tz where year(DATE_CREATE_TIMESTAMP) = {$curYear} AND TYPE_ID = '{$nameType}'")->Fetch();
 
         return $sql['count']?? 0;
     }

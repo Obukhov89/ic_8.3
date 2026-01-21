@@ -198,7 +198,8 @@ if (!empty($res_dogovor['NUMBER'])) {
     $str_type = 'Обновление договора';
 
 } else {
-    $maxNumber = $DB->Query("SELECT SUBSTRING_INDEX(NUMBER, '/', 1) as num FROM `DOGOVOR` WHERE (`CLIENT_NUMBER`='0' OR `CLIENT_NUMBER` IS NULL) AND CONTRACT_TYPE = 'Договор'  ORDER BY `ID` DESC LIMIT 1")->Fetch()['num'];
+    $curYear = date('Y');
+    $maxNumber = $DB->Query("SELECT SUBSTRING_INDEX(NUMBER, '/', 1) as num FROM `DOGOVOR` WHERE (`CLIENT_NUMBER`='0' OR `CLIENT_NUMBER` IS NULL) AND CONTRACT_TYPE = 'Договор' AND year(DATE) = {$curYear} ORDER BY `ID` DESC LIMIT 1")->Fetch()['num'];
     $curYear = substr(date("Y"), -2);
 //    $arrNumberDogovor = !empty($maxDogovor['NUMBER']) ? explode('/',$maxDogovor['NUMBER']) : '';
 //    $maxNumberDogovor = !empty($arrNumberDogovor[0])&&$arrNumberDogovor[1]==$curYear ? (int)$arrNumberDogovor[0] : '';

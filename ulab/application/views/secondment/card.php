@@ -1042,7 +1042,9 @@
                                             <?php endforeach; ?>
 
                                         </div>
-
+                                        <div>
+                                            <button type="button" class="btn btn-primary rounded fa-solid fa-file-medical" data-js-add-order style="margin-left: 15px; font-size: 16px"></button>
+                                        </div>
                                         <div data-js-upload-wrap class="position-relative <?= !$this->data['service_assignment'] ? "d-none" : "" ?>">
                                             <button type="button"
                                                     class="btn btn-primary position-relative rounded fa-solid fa-signature"
@@ -1090,6 +1092,10 @@
                                         </div>
                                     </div>
                                 </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <label>Без приказа</label>
+                                <input type="checkbox" name="no_edict2">
                             </div>
                             <?php if ($this->data['is_may_save_files']): ?>
                                 <?php if ($this->data['stage_name'] === 'Подготовка приказа и СЗ'): ?>

@@ -323,6 +323,7 @@ class DocumentGenerator extends Model
         }
 
         $monthStart = date('m', strtotime($dateStart));
+        $yearStart = date('Y', strtotime($dateStart));
         $dayStart = date('d', strtotime($dateStart));
 
 
@@ -593,6 +594,7 @@ class DocumentGenerator extends Model
             'icAddServices' => $dealInformation['additional_services'] ? $dealInformation['additional_services'] : '-',
             'dayStart' => $dayStart ? $dayStart : '__',
             'monthStart' => $monthStart ? $monthStart : '__',
+            'yearStart' => $yearStart ? $yearStart : '__',
             'daysCount' => $current_day ? $current_day : '__'
         ];
 
@@ -668,6 +670,7 @@ class DocumentGenerator extends Model
 //		    $this->pre($this->quoteStr($curdateEng));
             $curYear = date('y');
             $number = $orderModel->getCurrentNumberInvoiceOffer(date("Y")) . '/' . $curYear;
+            $this->pre($this->quoteStr($number));
             $numberAcc = $orderModel->getCurrentAccountNumber();
             $curdate = "СО_{$number}_{$dateTZ}";
             $data = [
@@ -997,7 +1000,7 @@ class DocumentGenerator extends Model
         $gostModel = new Gost();
         $orderModel = new Order();
 
-        $invNum = $this->DB->Query("SELECT MAX(NUMBER) as num FROM INVOICE WHERE `DATE` >= '2025-01-01' LIMIT 1")->Fetch()['num'] + 1;
+        $invNum = $this->DB->Query("SELECT MAX(NUMBER) as num FROM INVOICE WHERE `DATE` >= '2026-01-01' LIMIT 1")->Fetch()['num'] + 1;
 
         $companyInformation = $companyModel->getRequisiteByDealId($dealID);
 
@@ -4356,9 +4359,8 @@ class DocumentGenerator extends Model
 
                         $ugtp_desc_array[$topIndexNumber] = $tableRes['ugtp_desc'];
                     }
-                    $tableRes['SingleValues'] = preg_replace('/\s+/', ' ', $tableRes['SingleValues']);
-                    $tableRes['SingleValues'] = str_replace(' ', "\n<w:br/>", $tableRes['SingleValues']);
-                    $tableRes['SingleValues'] = preg_replace('/\s*<w:br\/>\s*/', "\n<w:br/>", $tableRes['SingleValues']);
+                    $tableRes['SingleValues'] = preg_replace('/\s+/u', '', $tableRes['SingleValues']);
+                    $tableRes['SingleValues'] = trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>", "<w:br/>"], "\n<w:br/>",$tableRes['SingleValues']));
                     $table_result->addRow('auto');
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], $FontStyle, $paragraphStyle);
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);

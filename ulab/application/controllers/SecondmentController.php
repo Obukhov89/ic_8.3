@@ -778,9 +778,8 @@ class SecondmentController extends Controller
 
             $filesEdict = $request->getFilesFromDir($dirEdict);
             $filesServiceAssignment = $request->getFilesFromDir($dirServiceAssignment);
-
-            if (isset($_POST['stage_ready']) && !empty($secondmentId) && !empty($filesEdict)
-                && !empty($filesServiceAssignment)) {
+            if ((isset($_POST['stage_ready']) && !empty($secondmentId) && !empty($filesEdict)
+                && !empty($filesServiceAssignment)) || isset($_POST["no_edict2"])) {
                 $data = [
                     'stage' => 'Согласована'
                 ];
@@ -2436,6 +2435,17 @@ class SecondmentController extends Controller
 
         // echo json_encode($id, JSON_UNESCAPED_UNICODE);
         echo json_encode($_POST, JSON_UNESCAPED_UNICODE);
+    }
+
+    public function addOrderAjax()
+    {
+        global $APPLICATION;
+        $APPLICATION->RestartBuffer();
+
+        $secondment = $this->model('Secondment');
+
+        $secondment->addOrder($_POST);
+        echo json_encode(true);
     }
 
 }
