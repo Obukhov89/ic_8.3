@@ -1189,8 +1189,14 @@ class RequestController extends Controller
         $hasNotNew = $statusModel->checkHasStatusNew($dealId, 1);
 
         // Проверка на доступ к ручному завершению испытаний (может завершить Руководитель ИЦ и Админ)
-        $this->data['complete']['may_return'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) && !$hasEndChecks && $_SESSION['SESS_AUTH']['USER_ID'] != 88;
-        $this->data['complete']['may_complete'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) &&
+        /**
+        define("ADMIN_PERMISSION", (int)env('ADMIN_PERMISSION', 2)); // id роли "Админ"
+        define("HEAD_LAB_PERMISSION", (int)env('HEAD_LAB_PERMISSION', 4)); // id роли "Руководитель лаборатории"
+        define("HEAD_IC_PERMISSION", (int)env('HEAD_IC_PERMISSION', 3)); // id роли "Руководитель ИЦ"
+        todo: в конфиге эти определения не работают
+         */
+        $this->data['complete']['may_return'] = in_array($permissionInfo['id'],  [2, 3, 4]) && !$hasEndChecks && $_SESSION['SESS_AUTH']['USER_ID'] != 88;
+        $this->data['complete']['may_complete'] = in_array($permissionInfo['id'],  [2, 3, 4]) &&
             ($deal['STAGE_ID'] == 'PREPARATION' || $deal['STAGE_ID'] == 'PREPAYMENT_INVOICE' ||
                 $deal['STAGE_ID'] == 'EXECUTING'|| $deal['STAGE_ID'] == 'FINAL_INVOICE' || $deal['STAGE_ID'] == 1 || $deal['STAGE_ID'] == 'WON-NO-ACT' || $hasNotNew && !$hasEndChecks);
         if (!empty($this->data['is_deal_pr'])) {
