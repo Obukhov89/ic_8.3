@@ -135,7 +135,7 @@
     </div>
 <?php endif; ?>
 
-<form class="form-horizontal" method="post" action="<?=URI?>/oborud/insertUpdate/" enctype="multipart/form-data">
+<form class="form-horizontal" id="create_oborud_form" method="post" action="<?=URI?>/oborud/insertUpdate/" enctype="multipart/form-data">
     <?php if ( isset($this->data['id']) ): ?>
         <input type="hidden" value="<?=$this->data['id']?>" name="id">
     <?php endif; ?>
@@ -1469,8 +1469,14 @@
     </div>
     <?php endif; ?>
 
-    <button class="btn btn-primary" type="submit" name="save">Сохранить</button>
+    <button class="btn btn-primary" id="save_button" type="submit" name="save">Сохранить</button>
 </form>
+<script>
+    document.getElementById("create_oborud_form").addEventListener("submit", function () {
+        document.getElementById("save_button").disabled = true;
+    });
+</script>
+
 
 
 <form id="decommissioned-modal-form" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative" action="/ulab/oborud/decommissioned/" method="post">
