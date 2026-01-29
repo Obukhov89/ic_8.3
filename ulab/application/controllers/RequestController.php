@@ -1593,6 +1593,11 @@ class RequestController extends Controller
         $this->addCSS("/assets/plugins/dropzone/dropzone3.css");
         $this->addJS("/assets/plugins/dropzone/dropzone3.js");
 
+        $this->addCSS("/assets/plugins/select2/dist/css/select2.min.css?v={$r}");
+        $this->addCSS("/assets/plugins/select2/dist/css/select2-bootstrap-5-theme.min.css?v={$r}");
+
+        $this->addJs('/assets/plugins/select2/dist/js/select2.min.js?v={$r}');
+
         $this->view('list');
     }
 

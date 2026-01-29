@@ -21,7 +21,7 @@
         </div>
 
         <div class="col">
-            <select id="selectStageGroup" class="form-control filter filter-stage-group">
+            <select id="selectStageGroup" class="form-control select2 filter filter-stage-group" multiple>
                 <option value='0' style="font-weight: bold" selected>Все статусы</option>
                 <?php foreach ($this->data['statuses'] as $key => $value): ?>
                     <?php foreach ($value['statuses_list'] as $k => $v): ?>
