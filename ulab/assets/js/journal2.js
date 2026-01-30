@@ -1,5 +1,9 @@
 $(function ($) {
 
+    $('.select2').select2({
+        theme: 'bootstrap-5'
+    })
+
     if ($('#notify_leader').length) {
         $.magnificPopup.open({
             items: {
@@ -16,11 +20,20 @@ $(function ($) {
         ajax: {
             type : 'POST',
             data: function ( d ) {
+                // получение значений для селекта со статусом заявки
+                const selectElement = document.querySelector('#selectStageGroup');
+                // Получаем массив выбранных значений
+                const selectedValues = Array.from(selectElement.options)
+                    .filter(option => option.selected)
+                    .map(option => option.value);
+
+                // console.log(selectedValues); // ["value1", "value2"]
+
                 d.dateStart = $('#inputDateStart').val()
                 d.dateEnd = $('#inputDateEnd').val()
                 d.lab = $('#selectLab option:selected').val()
                 d.everywhere = $('#filter_everywhere').val()
-                d.stageGroup = $('#selectStageGroup option:selected').val()
+                d.stageGroup = selectedValues;//$('#selectStageGroup option:selected').val()
                 d.certification = $('#selectCertification option:selected').val()
             },
             url : '/ulab/request/getListProcessingAjax/',

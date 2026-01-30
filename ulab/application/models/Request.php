@@ -996,43 +996,69 @@ class Request extends Model
                     $where .= "p.NUMBER_AND_YEAR LIKE '%{$filter['search']['PROTOCOLS']}%' AND ";
                 }
 
-                if ( isset($filter['search']['stageGroup']) ) {
-                    if($filter['search']['stageGroup'] == 'custom_1') {
-                        $statusWhere = "LEFT JOIN tz_status_history tsh ON tsh.deal_id = b.ID_Z AND tsh.status_id = 18 LEFT JOIN ulab_material_to_request umtr2 ON umtr2.deal_id = b.ID_Z INNER JOIN PROTOCOLS p1 ON p1.ID = umtr2.protocol_id AND p1.NUMBER IS NULL ";
+                if (isset($filter['search']['stageGroup']) && is_array($filter['search']['stageGroup'])) {
+                    $groupConditions = []; // Собираем условия для OR внутри этой группы фильтров
 
-                        $where .= '(tsh.id IS NOT NULL AND p1.id IS NOT NULL) AND ';
-                    }else {
-                        if(explode(' ', $filter['search']['stageGroup'])[0] == 'g') {
-                            $groupId = explode(' ', $filter['search']['stageGroup'])[1];
+                    foreach ($filter['search']['stageGroup'] as $index => $stageValue) {
+                        if ($stageValue === '0' || $stageValue === 0) continue; // Пропускаем "Все"
+
+                        // 1. Обработка кастомного фильтра
+                        if ($stageValue == 'custom_1') {
+                            $aliasTsh = "tsh_c1";
+                            $aliasUmtr = "umtr_c1";
+                            $aliasP = "p_c1";
+
+                            $statusWhere .= " LEFT JOIN tz_status_history {$aliasTsh} ON {$aliasTsh}.deal_id = b.ID_Z AND {$aliasTsh}.status_id = 18 ";
+                            $statusWhere .= " LEFT JOIN ulab_material_to_request {$aliasUmtr} ON {$aliasUmtr}.deal_id = b.ID_Z ";
+                            $statusWhere .= " INNER JOIN PROTOCOLS {$aliasP} ON {$aliasP}.ID = {$aliasUmtr}.protocol_id AND {$aliasP}.NUMBER IS NULL ";
+
+                            $groupConditions[] = "({$aliasTsh}.id IS NOT NULL AND {$aliasP}.id IS NOT NULL)";
+                        }
+                        // 2. Обработка групп (например, "g 1")
+                        else if (strpos((string)$stageValue, 'g') === 0) {
+                            $groupId = explode(' ', $stageValue)[1];
                             $statuses = $statusModel->getStatusesForGroup($groupId);
 
-                            foreach ($statuses as $key => $value) {
-                                $statusWhere .= "LEFT JOIN tz_status_history tsh{$key} ON tsh{$key}.deal_id = b.ID_Z AND tsh{$key}.status_id = {$value} ";
-                                $where .= "(tsh{$key}.id IS NOT NULL) AND ";
+                            $subGroupConditions = [];
+                            foreach ($statuses as $key => $statusId) {
+                                $alias = "tsh_g{$groupId}_{$key}";
+                                $statusWhere .= " LEFT JOIN tz_status_history {$alias} ON {$alias}.deal_id = b.ID_Z AND {$alias}.status_id = {$statusId} ";
+                                $subGroupConditions[] = "({$alias}.id IS NOT NULL)";
                             }
 
-                            if($groupId == 1) {
-                                $statusWhere .= "LEFT JOIN tz_status_history tsh_none ON tsh_none.deal_id = b.ID_Z ";
-                                $where .= "(tsh_none.id IS NULL) AND ";
+                            // Если это группа 1, добавляем проверку на отсутствие истории
+                            if ($groupId == 1) {
+                                $aliasNone = "tsh_none_{$groupId}";
+                                $statusWhere .= " LEFT JOIN tz_status_history {$aliasNone} ON {$aliasNone}.deal_id = b.ID_Z ";
+                                $subGroupConditions[] = "({$aliasNone}.id IS NULL)";
                             }
 
-                        }else if($filter['search']['stageGroup'] != 0) {
+                            if (!empty($subGroupConditions)) {
+                                $groupConditions[] = "(" . implode(' AND ', $subGroupConditions) . ")";
+                            }
+                        }
+                        // 3. Обработка конкретных ID статусов
+                        else {
                             $prStatus = "";
                             $prWhere = "";
+                            $alias = "tsh_st_" . $index;
 
-                            if($filter['search']['stageGroup'] == 1 || $filter['search']['stageGroup'] == 2) {
-                                $prStatus = "LEFT JOIN tz_status_history tsh1 ON tsh1.deal_id = b.ID_Z ";
-                                $prWhere = " OR tsh1.id IS NULL";
+                            if ($stageValue == 1 || $stageValue == 2) {
+                                $aliasPr = "tsh_pr_" . $index;
+                                $prStatus = " LEFT JOIN tz_status_history {$aliasPr} ON {$aliasPr}.deal_id = b.ID_Z ";
+                                $prWhere = " OR {$aliasPr}.id IS NULL";
                             }
 
-                            $statusWhere =
-                                "LEFT JOIN tz_status_history tsh ON tsh.deal_id = b.ID_Z AND {$filter['search']['stageGroup']} = 
-                                (SELECT max(status_id) 
-                                FROM tz_status_history
-                                WHERE deal_id = b.ID_Z)
-                                {$prStatus}";
-                            $where .= "(tsh.id IS NOT NULL{$prWhere}) AND ";
+                            $statusWhere .= " LEFT JOIN tz_status_history {$alias} ON {$alias}.deal_id = b.ID_Z AND {$stageValue} = 
+                (SELECT max(status_id) FROM tz_status_history WHERE deal_id = b.ID_Z) {$prStatus}";
+
+                            $groupConditions[] = "({$alias}.id IS NOT NULL{$prWhere})";
                         }
+                    }
+
+                    // Если набрались условия, добавляем их в основной WHERE через OR
+                    if (!empty($groupConditions)) {
+                        $where .= "(" . implode(' OR ', $groupConditions) . ") AND ";
                     }
                 }
             }
