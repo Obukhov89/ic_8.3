@@ -1202,9 +1202,9 @@ class DocumentGenerator extends Model
                 $sum_with_nds = $price_discount * 1.07;
                 $nds_t = '7%';
             } else {
-                $nds_amount = $price_discount * 0.07;
-                $sum_with_nds = $price_discount * 1.07;
-                $nds_t = '7%';
+                $nds_amount = $price_discount * 0.05;
+                $sum_with_nds = $price_discount * 1.05;
+                $nds_t = '5%';
             }
         } else {
             $nds_amount = 0;

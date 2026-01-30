@@ -480,7 +480,7 @@ class Probe extends Model
 		$curYear = date("Y");
 		$curYearCipher = date("y");
 
-		$number = $this->getNewActNumber();
+        $data['ACT_NUM'] = $this->getNewActNumber();
 		$actData =  [
 			'ACT_DATE' => $data['ACT_DATE'],
 			'ACT_NUM' => $data['ACT_NUM'],
