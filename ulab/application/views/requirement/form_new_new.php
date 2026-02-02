@@ -674,7 +674,7 @@
                             <div class="mb-3">
                                 <label class="form-label">Ориентировочная дата начала <span class="redStars">*</span></label>
 
-                                <input type="date" id="date-start-leader" name="form_leader[date_start]" class="form-control" value="<?=$this->data['form_leader']['date_start']?? ''?>" onkeydown="return false" required>
+                                <input type="date" id="date-start-leader" name="form_leader[date_start]" class="form-control" value="<?=$this->data['form_leader']['date_start']?? ''?>" onkeydown="return false" required min="<?=date('Y-m-d')?>">
                             </div>
 
                             <div class="">
