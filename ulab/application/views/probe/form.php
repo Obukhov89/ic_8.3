@@ -42,10 +42,10 @@
         <div class="panel-body">
             <div class="wrapper-add-info mt-2 flex-column">
                 <div class="row">
-<!--                    <div class="form-group col-sm-6">-->
-<!--                        <label class="form-label mb-1" for="infoObject">Номер акта</label>-->
-<!--                        <input type="text" class="form-control object" name="act[ACT_NUM]" list="objects" value="--><?php //= $this->data['new_act_number'] ?><!--" >-->
-<!--                    </div>-->
+                    <div class="form-group col-sm-6">
+                        <label class="form-label mb-1" for="infoObject">Номер акта</label>
+                        <input type="text" class="form-control object" name="act[ACT_NUM]" list="objects" value="<?= $this->data['new_act_number'] ?>" >
+                    </div>
 
                     <div class="form-group col-sm-6">
                         <div class="col">
