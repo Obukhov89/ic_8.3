@@ -670,7 +670,7 @@ class DocumentGenerator extends Model
 //		    $this->pre($this->quoteStr($curdateEng));
             $curYear = date('y');
             $number = $orderModel->getCurrentNumberInvoiceOffer(date("Y")) . '/' . $curYear;
-            $this->pre($this->quoteStr($number));
+            //$this->pre($this->quoteStr($number));
             $numberAcc = $orderModel->getCurrentAccountNumber();
             $curdate = "СО_{$number}_{$dateTZ}";
             $data = [

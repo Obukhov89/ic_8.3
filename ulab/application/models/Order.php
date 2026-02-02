@@ -1313,10 +1313,20 @@ class Order extends Model {
         return $invoice['num']+1;
     }
 
-    public function getCurrentNumberInvoiceOffer($curYear)
+    public function getCurrentNumberInvoiceOffer()
     {
-        $order = $this->DB->Query("SELECT SUBSTRING_INDEX(NUMBER, '/', 1) as num FROM `DOGOVOR` WHERE (`CLIENT_NUMBER`='0' OR `CLIENT_NUMBER` IS NULL) AND type_id = 2 AND YEAR(DATE) = '{$curYear}' ORDER BY `ID` DESC LIMIT 1")->Fetch();
-
+        $curYear = date('Y');
+        if ($curYear == '2026') {
+            $order = $this->DB->Query("SELECT SUBSTRING_INDEX(NUMBER, '/', 1) as num 
+                                        FROM `DOGOVOR` 
+                                        WHERE (`CLIENT_NUMBER`='0' OR `CLIENT_NUMBER` IS NULL) 
+                                        AND type_id = 2
+                                        AND DATE > '2026-02-02'
+                                        ORDER BY `ID` DESC 
+                                        LIMIT 1")->Fetch();
+        } else {
+            $order = $this->DB->Query("SELECT SUBSTRING_INDEX(NUMBER, '/', 1) as num FROM `DOGOVOR` WHERE (`CLIENT_NUMBER`='0' OR `CLIENT_NUMBER` IS NULL) AND type_id = 2 AND YEAR(DATE) = '{$curYear}' ORDER BY `ID` DESC LIMIT 1")->Fetch();
+        }
         if(!$order['num']) {
             return '01';
         }
