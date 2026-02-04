@@ -5340,6 +5340,7 @@ class ResultController extends Controller
             $response['protocol'] = $resultModel->getProtocolById($protocolId);
             $response['assigned'] = !empty($dealId) ? $userModel->getAssignedByDealId($dealId) : [];
             $response['create_users'] = $userModel->getUsersForProtocol();
+            $response['norm_users'] = [];
             $response['dates_trials'] = $resultModel->getStartTrialsByProtocol($protocolId);
             $response['oboruds'] = $oborudModel->getOboruds();
             $oborudsToGosts = $oborudModel->oborudsByProtocolId($protocolId);

@@ -1029,6 +1029,7 @@ $(function ($) {
         // Сбрасываем значения формы
         protocolInformation.find('.verify').html('');
         protocolInformation.find('.user-create-protocol').html('');
+        protocolInformation.find('.user-norm-protocol').html('');
         protocolInformation.find('.equipment-used').html('');
         protocolInformation.find('.equipment').html('');
         protocolInformation.find('#equipmentIds').val('');
@@ -1074,6 +1075,15 @@ $(function ($) {
                         userCreateProtocol.append(`<option value="${value['ID']}">${value['user_name']}</option>`);
                     });
 
+                    let userNormProtocol = protocolInformation.find('.user-norm-protocol')
+                    userNormProtocol.append(`<option value=""></option>`);
+                    $.each(data['norm_users'], function(key, value) {
+                        userNormProtocol.append(`<option value="${value['ID']}">${value['user_name']}</option>`);
+                    });
+                    userNormProtocol.append(`<option value="9">Алия Габдрахманова</option>`);
+                    userNormProtocol.append(`<option value="10">Елена Апанович</option>`);
+                    userNormProtocol.append(`<option value="222">Ирина Алексеева</option>`);
+
                     $.each(data['protocol_equipment'], function(key, value) {
                         equipmentUsed.append(
                             `<option value="${value['b_o_id']}" class="${value['bg_color']}">
@@ -1102,7 +1112,11 @@ $(function ($) {
                     let protocolTemplate = data['protocol']['id_template'] ? data['protocol']['id_template'] : 0;
                     protocolInformation.find('.protocol-template').val(protocolTemplate);
                     protocolInformation.find('.verify').val(data['protocol']['verify']);
+                    if(protocolType == 0 || protocolType == 43) {
+                        protocolInformation.find('.norm-control').show()
+                    }
                     protocolInformation.find('.user-create-protocol').val(data['protocol']['user_create_protocol']);
+                    protocolInformation.find('.user-norm-protocol').val(data['protocol']['user_norm_protocol']);
                     protocolInformation.find('.no-evaluate').prop('checked', +data['protocol']['NO_COMPLIANCE']);
 
                     //Информация об испытаниях
@@ -1214,6 +1228,15 @@ $(function ($) {
                 console.log(msg)
             }
         })
+    })
+
+    $body.on('change', '.protocol-type', function () {
+        let selectedValue = $(this).val();
+        if (selectedValue == '0' || selectedValue == '43') {
+            $('.norm-control').show()
+        } else {
+            $('.norm-control').hide()
+        }
     })
 })
 

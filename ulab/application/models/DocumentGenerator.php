@@ -2146,6 +2146,22 @@ class DocumentGenerator extends Model
             }
         }
 
+        if ($protocol['PROTOCOL_TYPE'] == 0 || $protocol['PROTOCOL_TYPE'] == 43) {
+            $createNormProtocolUser = $userModel->getUserShortById($protocol['user_norm_protocol']);
+            if (empty($createNormProtocolUser)) {
+                $createNormProtocolUserStr = '';
+            } else {
+                $createNormProtocolUserArr = [
+                    'WorkPos' => $createNormProtocolUser['work_position'],
+                    'Ispolnitel' => $createNormProtocolUser['short_name'],
+                    'IC' => ($createNormProtocolUser['department'] == 58 ? '' : ' ИЦ')
+                ];
+                $createNormProtocolUserStr = "Нормоконтроль:<w:br/>{$createNormProtocolUserArr['WorkPos']} ООО «УралНИИстром»__________{$createNormProtocolUserArr['Ispolnitel']}";
+            }
+        } else {
+            $createNormProtocolUserStr = '';
+        }
+
         $pressureStart = $labModel->getPressureByDate(date('Y-m-d', strtotime($dateBegin)))[0]['pressure'];
         $pressureEnd = $labModel->getPressureByDate(date('Y-m-d', strtotime($dateEnd)))[0]['pressure'];
 
@@ -2271,6 +2287,7 @@ class DocumentGenerator extends Model
             'hum' => $humidityProtocol,
             'press' => $pressureProtocol,
             'create_protocol' => $createProtocolUserStr,
+            'norm_protocol' => $createNormProtocolUserStr,
         ];
         //$this->pre($protocolInformation);
         //Таблица оборудования
@@ -3001,7 +3018,7 @@ class DocumentGenerator extends Model
 
 //        $this->pre($protocolInformation['dopInfo1']);
 
-        $this->createProtocolDocument($protocolInformation, $verifyArr, $oborudData, $results, $tableData, $tableZern, $frost, $createProtocolUserStr);
+        $this->createProtocolDocument($protocolInformation, $verifyArr, $oborudData, $results, $tableData, $tableZern, $frost, $createProtocolUserStr, $createNormProtocolUserStr);
 
         //Добавляем историю
         $date = date('Y-m-d H:i:s');
@@ -3030,7 +3047,7 @@ class DocumentGenerator extends Model
      * @param $tableZern
      * @param $frost
      */
-    public function createProtocolDocument($protocolInformation, $varify, $oborud, $results, $tableData = [], $tableZern = [], $frost = [], $createProtocolUserStr)
+    public function createProtocolDocument($protocolInformation, $varify, $oborud, $results, $tableData = [], $tableZern = [], $frost = [], $createProtocolUserStr, $createNormProtocolUserStr)
     {
 //        $this->pre($results, false);
 //        $this->pre($protocolInformation);
@@ -5182,6 +5199,10 @@ class DocumentGenerator extends Model
             $template->setValue('WorkPosNew', $verifyStr);
         } elseif($protocolInformation['protocol_type'] == 1 || $protocolInformation['protocol_type'] == 44) {
             $template->cloneRowAndSetValues('WorkPos', $varify);
+        }
+        if (in_array($protocolInformation['protocol_type'], [0, 43])) {
+            //$createNormProtocolUser = 'Нормоконтроль:' .  "\n<w:br/>". 'Специалист по качеству ООО «УралНИИстром»_____________________ Е.Э. Апанович';
+            $template->setValue('norm_protocol', $createNormProtocolUserStr);
         }
         $protocolInformation['resTables'] = "приведены в таблице(ах) {$protocolInformation['numTabStr']}";
         $template->setValues($protocolInformation);

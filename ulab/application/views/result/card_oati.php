@@ -833,9 +833,13 @@
                         </div>
                     </div>
                     <div class="form-group row">
-                        <div class="col">
+                        <div class="col-6">
                             <label for="user-create-protocol">Протокол оформил</label>
-                            <select class="form-select user-create-protocol w-100 select2" name="protocol[user_create_protocol]"></select>
+                            <select class="form-select user-create-protocol select2" name="protocol[user_create_protocol]"></select>
+                        </div>
+                        <div class="col-6 norm-control" style="display: none">
+                            <label for="user-norm-protocol">Нормоконтроль</label>
+                            <select class="form-select user-norm-protocol select2" name="protocol[user_norm_protocol]"></select>
                         </div>
                     </div>
                     <div class="form-group row mb-0">
