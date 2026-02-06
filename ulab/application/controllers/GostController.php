@@ -310,7 +310,7 @@ class GostController extends Controller
 
         $data['is_confirm'] = 0;
 
-        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 10, 11, 58, 15, 13, 33, 222]) ) {
+        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 10, 11, 58, 15, 13, 32, 33, 222]) ) {
             $data['is_confirm'] = 1;
         }
 

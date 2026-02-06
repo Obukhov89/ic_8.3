@@ -8,9 +8,9 @@ class RequirementController extends Controller
 {
     const ALLOWED_MATERIAL_ID = [1, 2, 6, 7, 8, 11, 15, 94, 95, 101];
     const SAMPLES_ACCEPTANCE_ACT = 0;
-    const ALLOWED_EDIT_BY_USERS = [1, 86, 7, 234, 9, 17, 100, 11, 35, 33, 13, 15, 43, 69, 53, 115, 36, 56, 58, 62, 16, 61, 83, 68, 59, 45, 60, 82, 92, 28, 12, 67, 101, 105, 229, 220]; //TODO: Исправиль костыль прав
+    const ALLOWED_EDIT_BY_USERS = [1, 86, 7, 234, 9, 17, 100, 11, 35, 33, 13, 32, 15, 43, 69, 53, 115, 36, 56, 58, 62, 16, 61, 83, 68, 59, 45, 60, 82, 92, 28, 12, 67, 101, 105, 229, 220]; //TODO: Исправиль костыль прав
     const FORBIDDEN_CREATE_NEW_GOST = [56];
-    const LABORATORY_HEAD = [11, 13, 15, 58, 43];
+    const LABORATORY_HEAD = [11, 13, 32, 15, 58, 43];
 
 
     public function index()

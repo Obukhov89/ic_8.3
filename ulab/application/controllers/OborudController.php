@@ -140,6 +140,10 @@ class OborudController extends Controller
                 'short_name' => 'Т. Велютич',
             ],
             [
+                'id' => 32,
+                'short_name' => 'М. Живцов',
+            ],
+            [
                 'id' => 11,
                 'short_name' => 'Т. Овчинникова',
             ],

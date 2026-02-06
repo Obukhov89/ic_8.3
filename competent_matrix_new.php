@@ -139,7 +139,7 @@ $arrayDep = ['54','55','56','57','58'];
 //ID выбранной лаборатории
 $selectedLaboratoryId = !empty($_GET['ID']) ? (int)$_GET['ID'] : 0;
 //ID пользователей разрешенных для сохранения данных
-$arrayIdUser = ['9', '1', '61', '13'];
+$arrayIdUser = ['9', '1', '61', '13', '32'];
 ?>
 
 	<form method='post'>

@@ -870,7 +870,7 @@ if (!empty($_GET['ID'])) {
 	Работы в лаборатории завершены <input type="checkbox" name="FIN" <?= ($deal['STAGE_ID'] != '2' && $deal['STAGE_ID'] != '3' && $deal['STAGE_ID'] != '4' && $deal['STAGE_ID'] != 'WON') ? '' : 'checked' ?> <?= ($USER->GetID() == '1') || ($USER->GetID() == '10') || ($USER->GetID() == '35') || ($USER->GetID() == '62') || ($USER->GetID() == '11') || ($USER->GetID() == '58') || ($USER->GetID() == '34') || ($USER->GetID() == '43')? '' : 'disabled' ?> onclick="window.location.assign ('/request_card.php?ID=<?= $deal['ID'] ?><?= $get_name_act_num ?><?= $get_act_num ?>&STAGE=<?= ($deal['STAGE_ID'] != '2' && $deal['STAGE_ID'] != '3' && $deal['STAGE_ID'] != '4' && $deal['STAGE_ID'] != 'WON') ? '0' : '1' ?>')">
 	<br/><br/>
 	<!--'Не соответствие стадий в таблице заявок' начало--> 
-	<button class="finish-deal" <?= ($USER->GetID() == '1') || ($USER->GetID() == '43')  || ($USER->GetID() == '10') || ($USER->GetID() == '35') || ($USER->GetID() == '62')  || ($USER->GetID() == '11') || ($USER->GetID() == '13')|| ($USER->GetID() == '58') || ($USER->GetID() == '25') ? '' : 'disabled' ?>>Завершить заявку</button>
+	<button class="finish-deal" <?= ($USER->GetID() == '1') || ($USER->GetID() == '43')  || ($USER->GetID() == '10') || ($USER->GetID() == '35') || ($USER->GetID() == '62')  || ($USER->GetID() == '11') || ($USER->GetID() == '13')||($USER->GetID() == '32')|| ($USER->GetID() == '58') || ($USER->GetID() == '25') ? '' : 'disabled' ?>>Завершить заявку</button>
 	<input type="text" class="text-finish-deal" style="<?= !empty($color) ? 'color:'.$color : ''?>" value="<?= !empty($title) ? $title : '' ?>">
 	<br></br> 
 	<!--'Не соответствие стадий в таблице заявок' окончание-->

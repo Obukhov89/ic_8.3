@@ -839,7 +839,7 @@ class RequestController extends Controller
         $this->data['deal_title'] = $deal['TITLE'];
 
         $this->data['is_complete'] = !($deal['STAGE_ID'] != '2' && $deal['STAGE_ID'] != '3' && $deal['STAGE_ID'] != '4' && $deal['STAGE_ID'] != 'WON');
-        $this->data['is_may_change'] = in_array($_SESSION['SESS_AUTH']['USER_ID'], [1, 10, 35, 62, 9, 11, 58, 34, 43, 61, 13, 7, 15, 87]);
+        $this->data['is_may_change'] = in_array($_SESSION['SESS_AUTH']['USER_ID'], [1, 10, 35, 62, 9, 11, 58, 34, 43, 61, 13, 32, 7, 15, 87]);
         $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
 //        $this->data['is_end_test'] = true;
 
@@ -1532,7 +1532,7 @@ class RequestController extends Controller
 
         $this->data['statuses'] = $status->getStatusList();
 
-        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [11, 13, 15, 87, 87]) ) {
+        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [11, 13, 32, 15, 87, 87]) ) {
             $this->data['tz_under_consideration'] = $request->tzUnderConsideration($_SESSION['SESS_AUTH']['USER_ID']);
             $this->data['probe_in_lab'] = $request->probeInLab($_SESSION['SESS_AUTH']['USER_ID']);
             $this->data['probe_in_lab_payed'] = $request->probeInLabPayed($_SESSION['SESS_AUTH']['USER_ID']);

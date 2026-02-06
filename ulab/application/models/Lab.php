@@ -6,7 +6,7 @@
  */
 class Lab extends Model
 {
-    const USERS_CAN_EDIT_CONDITIONS = [1, 7, 61, 75, 10, 33, 9, 58, 13, 11, 15, 100, 87]; //пользователи могут редактировать условия
+    const USERS_CAN_EDIT_CONDITIONS = [1, 7, 61, 75, 10, 33, 9, 58, 13, 32, 11, 15, 100, 87]; //пользователи могут редактировать условия
     const USERS_CAN_EDIT_DOP_CONDITIONS = [222]; //пользователи могут редактировать доп условия
 	const TABLE_BAR = [
 		'80' => 0.27,
