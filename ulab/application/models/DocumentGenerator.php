@@ -2309,6 +2309,8 @@ class DocumentGenerator extends Model
 
         $needBiggest = false;
         $needSmaller = false;
+        $tableZern = [];
+        $tableResults = [];
 
         foreach ($probeResults as $k => $val) {
             $object = $val['material_name'] . ' ' . $val['name_for_protocol'] . ' (' . $val['cipher'] . ')';
@@ -2414,7 +2416,6 @@ class DocumentGenerator extends Model
                 if (isset($measuringSheet)) {
                     if ($measuringSheet['type'] == 'grain' && $measuringSheet['checkbox'] != 1) {
 //                        $this->pre(111);
-                        $tableZern = [];
                         $methodInfo = $methodModel->get($measuringSheet['method_id']);
                         $materialInfo = $gostModel->getMaterialByUgtpId($measuringSheet['ugtp_id']);
 
@@ -2528,33 +2529,44 @@ class DocumentGenerator extends Model
                         }
 
 //$this->pre($measuringSheet['in_protocol']);
-
+                        $table = [];
                         foreach ($measuringSheet['in_protocol'] as $key) {
                             if ($measuringSheet['p063'] != '' && in_array($key, [0, 1])) {
                                 continue;
                             }
                             $zern = $materialModel->getSieveAndNorm($measuringSheet['zern']);
-
-                            $tableZern['name_table'] = '${table_zern}';
-                            $tableZern['num_table'] = 2;
-                            $tableZern['a'][] = str_replace('.', ',', $measuringSheet['a'][$key]);
-                            $tableZern['p'][] = str_replace('.', ',', $measuringSheet['p'][$key]);
-                            $tableZern['norm'][] = $measuringSheet['norm'][$key];
-                            $tableZern['title'][] = $measuringSheet['title'][$key];
-                            $tableZern['name'] = $zern['NAME'];
-                            $tableZern['a_in_protocol'] = $measuringSheet['a_in_protocol'];
-                            $tableZern['p_in_protocol'] = $measuringSheet['p_in_protocol'];
-                            $tableZern['req_in_protocol'] = $measuringSheet['req_in_protocol'];
-                            $tableZern['initial_mass'] = $measuringSheet['initial_mass'];
-//							$tableZern['name_material'] = $materialInfo['NAME'];
-                            $tableZern['name_material'] = $object;
-                            $tableZern['cipher'] = $materialInfo['cipher'];
-                            $tableZern['method'] = [
-                                'view' => $methodInfo['view_gost_for_protocol'],
-                                'name' => $methodInfo['mp_name'],
-                                'unit' => $methodInfo['unit_rus']
+                            $table = [
+                                'id' => $k,
+                                'name_table'      => '${table_zern}',
+                                'num_table'       => 2,
+                                'a'               => [],
+                                'p'               => [],
+                                'norm'            => [],
+                                'title'           => [],
+                                'name'            => $zern['NAME'],
+                                'a_in_protocol'   => $measuringSheet['a_in_protocol'],
+                                'p_in_protocol'   => $measuringSheet['p_in_protocol'],
+                                'req_in_protocol' => $measuringSheet['req_in_protocol'],
+                                'initial_mass'    => $measuringSheet['initial_mass'],
+                                'name_material'   => $object,
+                                'cipher'          => $materialInfo['cipher'],
+                                'method'          => [
+                                    'view' => $methodInfo['view_gost_for_protocol'],
+                                    'name' => $methodInfo['mp_name'],
+                                    'unit' => $methodInfo['unit_rus']
+                                ],
                             ];
+                            foreach ($measuringSheet['in_protocol'] as $key) {
+                                if ($measuringSheet['p063'] !== '' && in_array($key, [0, 1], true)) {
+                                    continue;
+                                }
+                                $table['a'][]     = str_replace('.', ',', $measuringSheet['a'][$key]);
+                                $table['p'][]     = str_replace('.', ',', $measuringSheet['p'][$key]);
+                                $table['norm'][]  = $measuringSheet['norm'][$key];
+                                $table['title'][] = $measuringSheet['title'][$key];
+                            }
                         }
+                        $tableZern[] = $table;
 
 //						$this->pre($tableZern);
                     } elseif ($measuringSheet['type'] == 'sred') {
@@ -3001,6 +3013,23 @@ class DocumentGenerator extends Model
             }
             $results['count'][$k] = $count_val;
             $results['name_table'] = '${table_result}';
+
+            $groupedByCipher = [];
+
+            foreach ($results as $key => $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+
+                $cipher = $item['cipher'];
+                if (!isset($groupedByCipher[$cipher])) {
+                    $groupedByCipher[$cipher] = [];
+                }
+
+                $groupedByCipher[$cipher][] = $item;
+            }
+
+            $tableResults = array_values($groupedByCipher);
         }
 
         if(!$protocolInformation['automatic_comments']) {
@@ -3018,7 +3047,7 @@ class DocumentGenerator extends Model
 
 //        $this->pre($protocolInformation['dopInfo1']);
 
-        $this->createProtocolDocument($protocolInformation, $verifyArr, $oborudData, $results, $tableData, $tableZern, $frost, $createProtocolUserStr, $createNormProtocolUserStr);
+        $this->createProtocolDocument($protocolInformation, $verifyArr, $oborudData, $results, $tableData, $tableZern, $frost, $createProtocolUserStr, $createNormProtocolUserStr, $tableResults);
 
         //Добавляем историю
         $date = date('Y-m-d H:i:s');
@@ -3047,8 +3076,9 @@ class DocumentGenerator extends Model
      * @param $tableZern
      * @param $frost
      */
-    public function createProtocolDocument($protocolInformation, $varify, $oborud, $results, $tableData = [], $tableZern = [], $frost = [], $createProtocolUserStr, $createNormProtocolUserStr)
+    public function createProtocolDocument($protocolInformation, $varify, $oborud, $results, $tableData = [], $tableZern = [], $frost = [], $createProtocolUserStr, $createNormProtocolUserStr, $tableResults)
     {
+        //$this->pre($tableResults);
 //        $this->pre($results, false);
 //        $this->pre($protocolInformation);
         $tableAllResult = [];
@@ -3405,54 +3435,68 @@ class DocumentGenerator extends Model
                     }
                 }
             } else {
+                $tableAllZern = [];
+                foreach ($tableZern as $k => $tableData) {
+                    $countTitle = count($tableData['title']);
+                    $section = $phpWord->addSection();
+                    $table_zern[$k] = $section->addTable(array('borderSize' => 3, 'borderColor' => '000000'));
 
-                $countTitle = count($tableZern['title']);
-                $section = $phpWord->addSection();
-                $table_zern = $section->addTable(array('borderSize' => 3, 'borderColor' => '000000'));
-                $table_zern->addRow(null, array('tblHeader' => true));
-                $table_zern->addCell(self::percentToTwips(15, true), ['vMerge' => 'restart'])->addText('Объект испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
-                $table_zern->addCell(self::percentToTwips(10, true), ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
-                $table_zern->addCell(self::percentToTwips(5, true), ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
-                $table_zern->addCell(self::percentToTwips(10, true), ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
-//				$table_zern->addCell(900, ['vMerge' => 'restart'])->addText('Наименова-ние остатка', $FontStyle, $paragraphStyle);
-                $table_zern->addCell(self::percentToTwips(60, true), ['gridSpan' => $countTitle, 'valign' => 'center'])->addText('Размер ячейки сита, мм', $FontStyle, $paragraphStyle);
-                $table_zern->addRow(null, array('tblHeader' => true));
-                $table_zern->addCell(self::percentToTwips(15, true), $cellRowContinue);
-                $table_zern->addCell(self::percentToTwips(10, true), $cellRowContinue);
-                $table_zern->addCell(self::percentToTwips(5, true), $cellRowContinue);
-//				$table_zern->addCell(900, $cellRowContinue);
-                $table_zern->addCell(self::percentToTwips(10, true), $cellRowContinue);
+                    $table_zern[$k]->addRow(null, array('tblHeader' => true));
+                    $table_zern[$k]->addCell(self::percentToTwips(15, true), ['vMerge' => 'restart'])->addText('Объект испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
+                    $table_zern[$k]->addCell(self::percentToTwips(10, true), ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
+                    $table_zern[$k]->addCell(self::percentToTwips(5, true), ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
+                    $table_zern[$k]->addCell(self::percentToTwips(10, true), ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
+                    $table_zern[$k]->addCell(self::percentToTwips(60, true), ['gridSpan' => $countTitle, 'valign' => 'center'])->addText('Размер ячейки сита, мм', $FontStyle, $paragraphStyle);
 
-                foreach ($tableZern['title'] as $title) {
-                    $table_zern->addCell(self::percentToTwips(60/$countTitle, true))->addText(str_replace(".", ",", $title), $FontStyle, $paragraphStyle);
-                }
-                $table_zern->addRow(['exactHeight' => 500]);
-                $table_zern->addCell(null, $cellRowSpan)->addText($tableZern['name_material'], $FontStyle, $paragraphStyle);
-                $table_zern->addCell(null, $cellAllCentered)->addText('Частный остаток на каждом сите', $FontStyle, $paragraphStyle);
-                $table_zern->addCell(null, $cellRowSpan)->addText($tableZern['method']['unit'], $FontStyle, $paragraphStyle);
-                $table_zern->addCell(null, $cellRowSpan)->addText($tableZern['method']['view'], $FontStyle, $paragraphStyle);
-//				$table_zern->addCell(null, $cellAllCentered)->addText('Частный', $FontStyle, $paragraphStyle);
-                foreach ($tableZern['a'] as $key_a => $a) {
-                    $table_zern->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $a), $FontStyle, $paragraphStyle);
-                }
-                $table_zern->addRow(['exactHeight' => 500]);
-                $table_zern->addCell(null, $cellRowContinue);
-                $table_zern->addCell(null, $cellAllCentered)->addText('Полный остаток на каждом сите', $FontStyle, $paragraphStyle);
-                $table_zern->addCell(null, $cellRowContinue);
-                $table_zern->addCell(null, $cellRowContinue);
-//				$table_zern->addCell(null, $cellAllCentered)->addText('Полный', $FontStyle, $paragraphStyle);
-                foreach ($tableZern['p'] as $key_p => $p) {
-                    $table_zern->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $p), $FontStyle, $paragraphStyle);
-                }
-                if ($tableZern['req_in_protocol'] == 1) {
-                    $table_zern->addRow(['exactHeight' => 500]);
-                    $table_zern->addCell(null, $cellColSpan4)->addText("Требования {$tableZern['name']}", $FontStyle, $paragraphStyle);
-                    foreach ($tableZern['norm'] as $key_norm => $norm) {
-                        $table_zern->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $norm), $FontStyle, $paragraphStyle);
+                    $table_zern[$k]->addRow(null, array('tblHeader' => true));
+                    $table_zern[$k]->addCell(self::percentToTwips(15, true), $cellRowContinue);
+                    $table_zern[$k]->addCell(self::percentToTwips(10, true), $cellRowContinue);
+                    $table_zern[$k]->addCell(self::percentToTwips(5, true), $cellRowContinue);
+                    $table_zern[$k]->addCell(self::percentToTwips(10, true), $cellRowContinue);
+
+                    foreach ($tableData['title'] as $title) {
+                        $table_zern[$k]->addCell(self::percentToTwips(60/$countTitle, true))->addText(str_replace(".", ",", $title), $FontStyle, $paragraphStyle);
                     }
+
+                    $table_zern[$k]->addRow(['exactHeight' => 500]);
+                    $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['name_material'], $FontStyle, $paragraphStyle);
+                    $table_zern[$k]->addCell(null, $cellAllCentered)->addText('Частный остаток на каждом сите', $FontStyle, $paragraphStyle);
+                    $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['unit'], $FontStyle, $paragraphStyle);
+                    $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['view'], $FontStyle, $paragraphStyle);
+
+                    foreach ($tableData['a'] as $key_a => $a) {
+                        $table_zern[$k]->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $a), $FontStyle, $paragraphStyle);
+                    }
+
+                    $table_zern[$k]->addRow(['exactHeight' => 500]);
+                    $table_zern[$k]->addCell(null, $cellRowContinue);
+                    $table_zern[$k]->addCell(null, $cellAllCentered)->addText('Полный остаток на каждом сите', $FontStyle, $paragraphStyle);
+                    $table_zern[$k]->addCell(null, $cellRowContinue);
+                    $table_zern[$k]->addCell(null, $cellRowContinue);
+
+                    foreach ($tableData['p'] as $key_p => $p) {
+                        $table_zern[$k]->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $p), $FontStyle, $paragraphStyle);
+                    }
+
+                    if (isset($tableData['req_in_protocol']) && $tableData['req_in_protocol'] == 1) {
+                        $table_zern[$k]->addRow(['exactHeight' => 500]);
+                        $table_zern[$k]->addCell(null, $cellColSpan4)->addText("Требования {$tableData['name']}", $FontStyle, $paragraphStyle);
+
+                        foreach ($tableData['norm'] as $key_norm => $norm) {
+                            $table_zern[$k]->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $norm), $FontStyle, $paragraphStyle);
+                        }
+                    }
+                    foreach ($tableData as $key => $tableRes) {
+                        if ($key === 'name_table') {
+                            $tableAllZern[$k] = [
+                                $key => $tableRes,
+                                'cipher' => $tableData['cipher'] ?? null,
+                            ];
+                        }
+                    }
+                    $tableAllResult[] = $tableData;
                 }
             }
-            $tableAllResult[] = $tableZern;
         }
 
         // Морозостойкость
@@ -4684,144 +4728,306 @@ class DocumentGenerator extends Model
                         ->addText('' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), $FontStyle);
                 }
 
-            } else { // Не сокращённый и без единичных значений протокол
-            $section = $phpWord->addSection();
-            $table_result = $section->addTable($styleTable);
-            $table_result->addRow(1417, array('tblHeader' => true));
-            $table_result->addCell(self::centimeterSizeToTwips(3.9), $cellRowSpan)->addText('Объект испытаний (шифр проб/образцов в ИЦ)', array('size' => 10), $cellAllCentered);
-            $table_result->addCell($results['no_compliance'] != 1 ? self::centimeterSizeToTwips(3.6) : self::centimeterSizeToTwips(6.2), $cellRowSpan)->addText('Определяемая характеристика (показатель)', array('size' => 10), $cellAllCentered);
-            $table_result->addCell(self::centimeterSizeToTwips(0.9), $cellRowSpan)->addText('Ед. изм.', array('size' => 10), $cellAllCentered);
-            $table_result->addCell(null, $cellColSpan3)->addText('Требования нормативных документов', array('size' => 10), $cellAllCentered);
-            $table_result->addCell(self::centimeterSizeToTwips(4), $cellRowSpan)->addText('Документ, устанавливающий правила и методы исследований (испытаний) и измерений (раздел, пункт)', array('size' => 10), $cellAllCentered);
-            $table_result->addCell(self::centimeterSizeToTwips(2.7), $cellRowSpan)->addText('Результаты исследований (испытаний) и измерений', array('size' => 10), $cellAllCentered);
-            if ($results['no_compliance'] != 1) {
-                $table_result->addCell(self::centimeterSizeToTwips(2.6), $cellRowSpan)->addText('Соответствие характеристики (показателя) требованиям нормативной (проектной) документации', array('size' => 10), $cellAllCentered);
-            }
-            $table_result->addRow(null, array('tblHeader' => true));
-            $table_result->addCell(self::centimeterSizeToTwips(3.9), $cellRowContinue);
-            $table_result->addCell($results['no_compliance'] != 1 ? self::centimeterSizeToTwips(3.6) : self::centimeterSizeToTwips(6.2), $cellRowContinue);
-            $table_result->addCell(self::centimeterSizeToTwips(0.9), $cellRowContinue);
-            $table_result->addCell(self::centimeterSizeToTwips(2.6))->addText('нормативная (проектная) документация (раздел, пункт)', array('size' => 10), $cellAllCentered);
-            $table_result->addCell(self::centimeterSizeToTwips(2.6))->addText('наименование характеристики (показателя)', array('size' => 10), $cellAllCentered);
-            $table_result->addCell(self::centimeterSizeToTwips(2.6))->addText('нормативное значение характеристики (показателя)', array('size' => 10), $cellAllCentered);
-            $table_result->addCell(self::centimeterSizeToTwips(4), $cellRowContinue);
-            $table_result->addCell(self::centimeterSizeToTwips(2.7), $cellRowContinue);
-            if ($results['no_compliance'] != 1) {
-                $table_result->addCell(self::centimeterSizeToTwips(2.6), $cellRowContinue);
-            }
-            $table_result->addRow(250, array('tblHeader' => true));
-            $table_result->addCell()->addText(1, array('size' => 10), $cellAllCentered);
-            $table_result->addCell()->addText(2, array('size' => 10), $cellAllCentered);
-            $table_result->addCell()->addText(3, array('size' => 10), $cellAllCentered);
-            $table_result->addCell()->addText(4, array('size' => 10), $cellAllCentered);
-            $table_result->addCell()->addText(5, array('size' => 10), $cellAllCentered);
-            $table_result->addCell()->addText(6, array('size' => 10), $cellAllCentered);
-            $table_result->addCell()->addText(7, array('size' => 10), $cellAllCentered);
-            $table_result->addCell()->addText(8, array('size' => 10), $cellAllCentered);
-            if ($results['no_compliance'] != 1) {
-                $table_result->addCell()->addText(9, array('size' => 10), $cellAllCentered);
-            }
-            $curId = 0;
-
-            $curSpec = '';
-            $curMeas = '';
-            $curNorm = '';
-            $curNormDoc = '';
-
-            $ugtp_desc_array = [];
-
-            $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
-
-            $topIndexNumber = 0;
-
-            foreach ($results as $key => $tableRes) {
-                if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
+            } elseif (!empty($tableAllZern)) { // Не сокращённый и без единичных значений протокол
+            $groupedResults = [];
+            foreach ($results as $key => $item) {
+                if (!is_array($item) || $key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
                     continue;
                 }
 
-                $additionalTopIndex = '';
+                $cipher = $item['cipher'];
+                if (!isset($groupedResults[$cipher])) {
+                    $groupedResults[$cipher] = [];
+                }
 
-                if($tableRes['ugtp_desc']) {
-                    $topIndexNumber++;
+                $groupedResults[$cipher][] = $item;
+            }
 
-                    $keyString = mb_str_split(strval($topIndexNumber));
+            foreach ($groupedResults as $cipher => $groupItems) {
+                $section = $phpWord->addSection();
+                $table_result[$cipher] = $section->addTable($styleTable);
 
-                    foreach ($keyString as $keyStringValue) {
-                        $additionalTopIndex .= $topIndexesArray[intval($keyStringValue)];
+                $table_result[$cipher]->addRow(1417, array('tblHeader' => true));
+                $table_result[$cipher]->addCell(self::centimeterSizeToTwips(3.9), $cellRowSpan)->addText('Объект испытаний (шифр проб/образцов в ИЦ)', array('size' => 10), $cellAllCentered);
+                $table_result[$cipher]->addCell($results['no_compliance'] != 1 ? self::centimeterSizeToTwips(3.6) : self::centimeterSizeToTwips(6.2), $cellRowSpan)->addText('Определяемая характеристика (показатель)', array('size' => 10), $cellAllCentered);
+                $table_result[$cipher]->addCell(self::centimeterSizeToTwips(0.9), $cellRowSpan)->addText('Ед. изм.', array('size' => 10), $cellAllCentered);
+                $table_result[$cipher]->addCell(null, $cellColSpan3)->addText('Требования нормативных документов', array('size' => 10), $cellAllCentered);
+                $table_result[$cipher]->addCell(self::centimeterSizeToTwips(4), $cellRowSpan)->addText('Документ, устанавливающий правила и методы исследований (испытаний) и измерений (раздел, пункт)', array('size' => 10), $cellAllCentered);
+                $table_result[$cipher]->addCell(self::centimeterSizeToTwips(2.7), $cellRowSpan)->addText('Результаты исследований (испытаний) и измерений', array('size' => 10), $cellAllCentered);
+
+                if ($results['no_compliance'] != 1) {
+                    $table_result[$cipher]->addCell(self::centimeterSizeToTwips(2.6), $cellRowSpan)->addText('Соответствие характеристики (показателя) требованиям нормативной (проектной) документации', array('size' => 10), $cellAllCentered);
+                }
+
+                $table_result[$cipher]->addRow(null, array('tblHeader' => true));
+                $table_result[$cipher]->addCell(self::centimeterSizeToTwips(3.9), $cellRowContinue);
+                $table_result[$cipher]->addCell($results['no_compliance'] != 1 ? self::centimeterSizeToTwips(3.6) : self::centimeterSizeToTwips(6.2), $cellRowContinue);
+                $table_result[$cipher]->addCell(self::centimeterSizeToTwips(0.9), $cellRowContinue);
+                $table_result[$cipher]->addCell(self::centimeterSizeToTwips(2.6))->addText('нормативная (проектная) документация (раздел, пункт)', array('size' => 10), $cellAllCentered);
+                $table_result[$cipher]->addCell(self::centimeterSizeToTwips(2.6))->addText('наименование характеристики (показателя)', array('size' => 10), $cellAllCentered);
+                $table_result[$cipher]->addCell(self::centimeterSizeToTwips(2.6))->addText('нормативное значение характеристики (показателя)', array('size' => 10), $cellAllCentered);
+                $table_result[$cipher]->addCell(self::centimeterSizeToTwips(4), $cellRowContinue);
+                $table_result[$cipher]->addCell(self::centimeterSizeToTwips(2.7), $cellRowContinue);
+
+                if ($results['no_compliance'] != 1) {
+                    $table_result[$cipher]->addCell(self::centimeterSizeToTwips(2.6), $cellRowContinue);
+                }
+
+                $table_result[$cipher]->addRow(250, array('tblHeader' => true));
+                $table_result[$cipher]->addCell()->addText(1, array('size' => 10), $cellAllCentered);
+                $table_result[$cipher]->addCell()->addText(2, array('size' => 10), $cellAllCentered);
+                $table_result[$cipher]->addCell()->addText(3, array('size' => 10), $cellAllCentered);
+                $table_result[$cipher]->addCell()->addText(4, array('size' => 10), $cellAllCentered);
+                $table_result[$cipher]->addCell()->addText(5, array('size' => 10), $cellAllCentered);
+                $table_result[$cipher]->addCell()->addText(6, array('size' => 10), $cellAllCentered);
+                $table_result[$cipher]->addCell()->addText(7, array('size' => 10), $cellAllCentered);
+                $table_result[$cipher]->addCell()->addText(8, array('size' => 10), $cellAllCentered);
+
+                if ($results['no_compliance'] != 1) {
+                    $table_result[$cipher]->addCell()->addText(9, array('size' => 10), $cellAllCentered);
+                }
+
+                $curId = 0;
+                $curSpec = '';
+                $curMeas = '';
+                $curNorm = '';
+                $curNormDoc = '';
+
+                $ugtp_desc_array = [];
+                $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+                $topIndexNumber = 0;
+
+                $firstRowObject = true;
+
+                foreach ($groupItems as $item) {
+                    $additionalTopIndex = '';
+
+                    if ($item['ugtp_desc']) {
+                        $topIndexNumber++;
+                        $keyString = mb_str_split(strval($topIndexNumber));
+
+                        foreach ($keyString as $keyStringValue) {
+                            $additionalTopIndex .= $topIndexesArray[intval($keyStringValue)];
+                        }
+
+                        $additionalTopIndex .= '⁾';
+                        $ugtp_desc_array[$topIndexNumber] = $item['ugtp_desc'];
                     }
 
-                    $additionalTopIndex .= '⁾';
+                    $table_result[$cipher]->addRow();
 
-                    $ugtp_desc_array[$topIndexNumber] = $tableRes['ugtp_desc'];
+                    if ($firstRowObject) {
+                        $firstRowObject = false;
+                        $rowSpan = count($groupItems);
+                        $table_result[$cipher]->addCell(null, ['vMerge' => 'restart', 'valign' => 'center'])->addText($item['Object'], array('size' => 10), $cellAllCentered);
+                    } else {
+                        $table_result[$cipher]->addCell(null, ['vMerge' => 'continue']);
+                    }
+
+                    if ($item['Specification'] != $curSpec) {
+                        $curSpec = $item['Specification'];
+                        $table_result[$cipher]->addCell(null, $cellRowSpan)->addText($item['Specification'], array('size' => 10), $cellAllCentered);
+                    } else {
+                        $table_result[$cipher]->addCell(null, $cellRowContinue);
+                    }
+
+                    if ($item['Ed'] != $curMeas) {
+                        $curMeas = $item['Ed'];
+                        $table_result[$cipher]->addCell(null, $cellRowSpan)->addText($item['Ed'], array('size' => 10), $cellAllCentered);
+                    } else {
+                        $table_result[$cipher]->addCell(null, $cellRowContinue);
+                    }
+
+                    if ($item['Normdoc'] != $curNorm) {
+                        $curNorm = $item['Normdoc'];
+                        $table_result[$cipher]->addCell(null, $cellRowSpan)->addText($item['Normdoc'], array('size' => 10), $cellAllCentered);
+                    } else {
+                        $table_result[$cipher]->addCell(null, $cellRowContinue);
+                    }
+
+                    $table_result[$cipher]->addCell('auto', $cellAllCentered)->addText($item['SpecificationTU'], array('size' => 10), $cellAllCentered);
+
+                    $table_result[$cipher]->addCell('auto', $cellAllCentered)->addText($item['Normval'], array('size' => 10), $cellAllCentered);
+
+                    if ($item['Normdocmet'] != $curNormDoc) {
+                        $curNormDoc = $item['Normdocmet'];
+                        $table_result[$cipher]->addCell(null, $cellRowSpan)->addText($item['Normdocmet'], array('size' => 10), $cellAllCentered);
+                    } else {
+                        $table_result[$cipher]->addCell(null, $cellRowContinue);
+                    }
+
+                    $table_result[$cipher]->addCell('auto', $cellAllCentered)->addText($item['Values'] . $additionalTopIndex, array('size' => 10), $cellAllCentered);
+
+                    if ($results['no_compliance'] != 1) {
+                        $table_result[$cipher]->addCell('auto', $cellAllCentered)->addText($item['Result'], array('size' => 10), $cellAllCentered);
+                    }
                 }
 
-                $table_result->addRow();
-                if ($tableRes['id'] != $curId) {
-                    $curId = $tableRes['id'];
-                    $table_result->addCell(null, $cellRowSpan)->addText($tableRes['Object'], array('size' => 10), $cellAllCentered);
-                } else {
-                    $table_result->addCell(null, $cellRowContinue);
+                $indexesString = "";
+                foreach ($ugtp_desc_array as $key => $value) {
+                    if (!$value) continue;
+                    $indexesString .= "\n<w:br/>$key. $value";
                 }
 
-                if ($tableRes['Specification'] != $curSpec) {
-                    $curSpec = $tableRes['Specification'];
-                    $table_result->addCell(null, $cellRowSpan)->addText($tableRes['Specification'], array('size' => 10), $cellAllCentered);
-                } else {
-                    $table_result->addCell(null, $cellRowContinue);
+                if (!empty($protocolInformation['dopInfo1'])) {
+                    if (substr($protocolInformation['dopInfo1'], -1) === "\n") {
+                        $protocolInformation['dopInfo1'] = substr($protocolInformation['dopInfo1'], 0, -1);
+                    }
+                    $table_result[$cipher]->addRow();
+                    $colspan = $results['no_compliance'] != 1 ? 9 : 8;
+                    $table_result[$cipher]->addCell(null, ['gridSpan' => $colspan])
+                        ->addText("" . trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, $FontStyle, $paragraphStyleTableInfo);
+                } else if ($indexesString) {
+                    $table_result[$cipher]->addRow();
+                    $colspan = $results['no_compliance'] != 1 ? 9 : 8;
+                    $table_result[$cipher]->addCell(null, ['gridSpan' => $colspan])
+                        ->addText("" . substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
                 }
 
-                if ($tableRes['Ed'] != $curMeas) {
-                    $curMeas = $tableRes['Ed'];
-                    $table_result->addCell(null, $cellRowSpan)->addText($tableRes['Ed'], array('size' => 10), $cellAllCentered);
-                } else {
-                    $table_result->addCell(null, $cellRowContinue);
-                }
-
-                if ($tableRes['Normdoc'] != $curNorm) {
-                    $curNorm = $tableRes['Normdoc'];
-                    $table_result->addCell(null, $cellRowSpan)->addText($tableRes['Normdoc'], array('size' => 10), $cellAllCentered);
-                } else {
-                    $table_result->addCell(null, $cellRowContinue);
-                }
-
-                $table_result->addCell('auto', $cellAllCentered)->addText($tableRes['SpecificationTU'], array('size' => 10), $cellAllCentered);
-                $table_result->addCell('auto', $cellAllCentered)->addText($tableRes['Normval'], array('size' => 10), $cellAllCentered);
-
-                if ($tableRes['Normdocmet'] != $curNormDoc) {
-                    $curNormDoc = $tableRes['Normdocmet'];
-                    $table_result->addCell(null, $cellRowSpan)->addText($tableRes['Normdocmet'], array('size' => 10), $cellAllCentered);
-                } else {
-                    $table_result->addCell(null, $cellRowContinue);
-                }
-
-                $table_result->addCell('auto', $cellAllCentered)->addText($tableRes['Values'] . $additionalTopIndex, array('size' => 10), $cellAllCentered);
+                $tableAllResult[] = [
+                    'cipher' => $cipher,
+                    'items' => $groupItems,
+                    'name_table' => '${table_result}'
+                ];
+            }
+            $this->pre($tableResults);
+        } else {
+                $section = $phpWord->addSection();
+                $table_result = $section->addTable($styleTable);
+                $table_result->addRow(1417, array('tblHeader' => true));
+                $table_result->addCell(self::centimeterSizeToTwips(3.9), $cellRowSpan)->addText('Объект испытаний (шифр проб/образцов в ИЦ)', array('size' => 10), $cellAllCentered);
+                $table_result->addCell($results['no_compliance'] != 1 ? self::centimeterSizeToTwips(3.6) : self::centimeterSizeToTwips(6.2), $cellRowSpan)->addText('Определяемая характеристика (показатель)', array('size' => 10), $cellAllCentered);
+                $table_result->addCell(self::centimeterSizeToTwips(0.9), $cellRowSpan)->addText('Ед. изм.', array('size' => 10), $cellAllCentered);
+                $table_result->addCell(null, $cellColSpan3)->addText('Требования нормативных документов', array('size' => 10), $cellAllCentered);
+                $table_result->addCell(self::centimeterSizeToTwips(4), $cellRowSpan)->addText('Документ, устанавливающий правила и методы исследований (испытаний) и измерений (раздел, пункт)', array('size' => 10), $cellAllCentered);
+                $table_result->addCell(self::centimeterSizeToTwips(2.7), $cellRowSpan)->addText('Результаты исследований (испытаний) и измерений', array('size' => 10), $cellAllCentered);
                 if ($results['no_compliance'] != 1) {
-                    $table_result->addCell('auto', $cellAllCentered)->addText($tableRes['Result'], array('size' => 10), $cellAllCentered);
+                    $table_result->addCell(self::centimeterSizeToTwips(2.6), $cellRowSpan)->addText('Соответствие характеристики (показателя) требованиям нормативной (проектной) документации', array('size' => 10), $cellAllCentered);
                 }
-            }
-
-            $indexesString = "";
-
-            foreach($ugtp_desc_array as $key => $value) {
-                if(!$value) continue;
-
-                $indexesString .= "\n<w:br/>$key. $value";
-            }
-            if (!empty($protocolInformation['dopInfo1'])) {
-                if (substr($protocolInformation['dopInfo1'], -1) === "\n") {
-                    $protocolInformation['dopInfo1'] = substr($protocolInformation['dopInfo1'], 0, -1);
+                $table_result->addRow(null, array('tblHeader' => true));
+                $table_result->addCell(self::centimeterSizeToTwips(3.9), $cellRowContinue);
+                $table_result->addCell($results['no_compliance'] != 1 ? self::centimeterSizeToTwips(3.6) : self::centimeterSizeToTwips(6.2), $cellRowContinue);
+                $table_result->addCell(self::centimeterSizeToTwips(0.9), $cellRowContinue);
+                $table_result->addCell(self::centimeterSizeToTwips(2.6))->addText('нормативная (проектная) документация (раздел, пункт)', array('size' => 10), $cellAllCentered);
+                $table_result->addCell(self::centimeterSizeToTwips(2.6))->addText('наименование характеристики (показателя)', array('size' => 10), $cellAllCentered);
+                $table_result->addCell(self::centimeterSizeToTwips(2.6))->addText('нормативное значение характеристики (показателя)', array('size' => 10), $cellAllCentered);
+                $table_result->addCell(self::centimeterSizeToTwips(4), $cellRowContinue);
+                $table_result->addCell(self::centimeterSizeToTwips(2.7), $cellRowContinue);
+                if ($results['no_compliance'] != 1) {
+                    $table_result->addCell(self::centimeterSizeToTwips(2.6), $cellRowContinue);
                 }
-                $table_result->addRow();
-                $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                    ->addText("" .
-                        trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, $FontStyle, $paragraphStyleTableInfo);
-            }else if($indexesString){
-                $table_result->addRow();
-                $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                    ->addText("" .
-                        substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
-            }
+                $table_result->addRow(250, array('tblHeader' => true));
+                $table_result->addCell()->addText(1, array('size' => 10), $cellAllCentered);
+                $table_result->addCell()->addText(2, array('size' => 10), $cellAllCentered);
+                $table_result->addCell()->addText(3, array('size' => 10), $cellAllCentered);
+                $table_result->addCell()->addText(4, array('size' => 10), $cellAllCentered);
+                $table_result->addCell()->addText(5, array('size' => 10), $cellAllCentered);
+                $table_result->addCell()->addText(6, array('size' => 10), $cellAllCentered);
+                $table_result->addCell()->addText(7, array('size' => 10), $cellAllCentered);
+                $table_result->addCell()->addText(8, array('size' => 10), $cellAllCentered);
+                if ($results['no_compliance'] != 1) {
+                    $table_result->addCell()->addText(9, array('size' => 10), $cellAllCentered);
+                }
+                $curId = 0;
 
+                $curSpec = '';
+                $curMeas = '';
+                $curNorm = '';
+                $curNormDoc = '';
+
+                $ugtp_desc_array = [];
+
+                $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+
+                $topIndexNumber = 0;
+
+                foreach ($results as $key => $tableRes) {
+                    if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
+                        continue;
+                    }
+
+                    $additionalTopIndex = '';
+
+                    if($tableRes['ugtp_desc']) {
+                        $topIndexNumber++;
+
+                        $keyString = mb_str_split(strval($topIndexNumber));
+
+                        foreach ($keyString as $keyStringValue) {
+                            $additionalTopIndex .= $topIndexesArray[intval($keyStringValue)];
+                        }
+
+                        $additionalTopIndex .= '⁾';
+
+                        $ugtp_desc_array[$topIndexNumber] = $tableRes['ugtp_desc'];
+                    }
+
+                    $table_result->addRow();
+                    if ($tableRes['id'] != $curId) {
+                        $curId = $tableRes['id'];
+                        $table_result->addCell(null, $cellRowSpan)->addText($tableRes['Object'], array('size' => 10), $cellAllCentered);
+                    } else {
+                        $table_result->addCell(null, $cellRowContinue);
+                    }
+
+                    if ($tableRes['Specification'] != $curSpec) {
+                        $curSpec = $tableRes['Specification'];
+                        $table_result->addCell(null, $cellRowSpan)->addText($tableRes['Specification'], array('size' => 10), $cellAllCentered);
+                    } else {
+                        $table_result->addCell(null, $cellRowContinue);
+                    }
+
+                    if ($tableRes['Ed'] != $curMeas) {
+                        $curMeas = $tableRes['Ed'];
+                        $table_result->addCell(null, $cellRowSpan)->addText($tableRes['Ed'], array('size' => 10), $cellAllCentered);
+                    } else {
+                        $table_result->addCell(null, $cellRowContinue);
+                    }
+
+                    if ($tableRes['Normdoc'] != $curNorm) {
+                        $curNorm = $tableRes['Normdoc'];
+                        $table_result->addCell(null, $cellRowSpan)->addText($tableRes['Normdoc'], array('size' => 10), $cellAllCentered);
+                    } else {
+                        $table_result->addCell(null, $cellRowContinue);
+                    }
+
+                    $table_result->addCell('auto', $cellAllCentered)->addText($tableRes['SpecificationTU'], array('size' => 10), $cellAllCentered);
+                    $table_result->addCell('auto', $cellAllCentered)->addText($tableRes['Normval'], array('size' => 10), $cellAllCentered);
+
+                    if ($tableRes['Normdocmet'] != $curNormDoc) {
+                        $curNormDoc = $tableRes['Normdocmet'];
+                        $table_result->addCell(null, $cellRowSpan)->addText($tableRes['Normdocmet'], array('size' => 10), $cellAllCentered);
+                    } else {
+                        $table_result->addCell(null, $cellRowContinue);
+                    }
+
+                    $table_result->addCell('auto', $cellAllCentered)->addText($tableRes['Values'] . $additionalTopIndex, array('size' => 10), $cellAllCentered);
+                    if ($results['no_compliance'] != 1) {
+                        $table_result->addCell('auto', $cellAllCentered)->addText($tableRes['Result'], array('size' => 10), $cellAllCentered);
+                    }
+                }
+
+                $indexesString = "";
+
+                foreach($ugtp_desc_array as $key => $value) {
+                    if(!$value) continue;
+
+                    $indexesString .= "\n<w:br/>$key. $value";
+                }
+                if (!empty($protocolInformation['dopInfo1'])) {
+                    if (substr($protocolInformation['dopInfo1'], -1) === "\n") {
+                        $protocolInformation['dopInfo1'] = substr($protocolInformation['dopInfo1'], 0, -1);
+                    }
+                    $table_result->addRow();
+                    $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
+                        ->addText("" .
+                            trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, $FontStyle, $paragraphStyleTableInfo);
+                }else if($indexesString){
+                    $table_result->addRow();
+                    $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
+                        ->addText("" .
+                            substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
+                }
         }
 
         $result2 = $results;
@@ -4902,10 +5108,31 @@ class DocumentGenerator extends Model
 
 
         $protocolInformation['numTabStr'] = implode(', ', $numTablePre);
+        if (!empty($protocolInformation['numTabStr'])
+            && $protocolInformation['numTabStr'] !== "2, 3"
+            && strpos($protocolInformation['numTabStr'], ',') !== false) {
 
+            $numbers = array_map('intval', array_map('trim', explode(',', $protocolInformation['numTabStr'])));
+            $isSequential = range($numbers[0], end($numbers)) == $numbers;
+
+            if ($isSequential && count($numbers) > 1) {
+                $protocolInformation['numTabStr'] = $numbers[0] . '-' . end($numbers);
+            }
+        }
         $template->cloneBlock('block_result', $countTable, true, false, $replacement);
-        if (!empty($table_zern)) {
-            $template->setComplexBlock('table_zern', $table_zern);
+        $this->pre($results);
+        foreach ($tableAllZern as $key => $val) {
+            $template->setComplexBlock($val['name_table'], $table_zern[$key]);
+            $tables = $table_result;
+
+            foreach ($tables as $table) {
+                if (isset($table_result['cipher']) && $table_result['cipher'] === $val['cipher']) {
+                    die;
+                    $template->setComplexBlock("table_result", $table);
+                    unset($tables[$tableKey]);
+                    break;
+                }
+            }
         }
         if (!empty($table_sred)) {
             $template->setComplexBlock('table_sred', $table_sred);
@@ -4975,7 +5202,10 @@ class DocumentGenerator extends Model
             }
         } else {
             if (!empty($results)) {
-                $template->setComplexBlock('table_result', $table_result);
+                $tables = $table_result;
+                foreach ($tables as $table) {
+                    $template->setComplexBlock("table_result", $table);
+                }
             }
         }
 
