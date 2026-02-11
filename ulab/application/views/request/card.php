@@ -419,7 +419,7 @@
                         || $this->data['deal_id'] == 17460 || $this->data['deal_id'] == 17484 ||$this->data['deal_id'] == 17670
                         || $this->data['deal_id'] == 18047 || $this->data['deal_id'] == 18059 || $this->data['deal_id'] == 17691
                         || $this->data['deal_id'] == 18104 || $this->data['deal_id'] == 18012 || $this->data['deal_id'] == 17581
-                        || $this->data['deal_id'] == 17713 || $this->data['deal_id'] == 18151): ?>
+                        || $this->data['deal_id'] == 17713 || $this->data['deal_id'] == 18151 || $this->data['deal_id'] == 18222): ?>
                         <a class="no-decoration me-1 reload" data-href="<?=$this->data['attach']['link']?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
@@ -495,7 +495,7 @@
                         || $this->data['deal_id'] == 17707 || $this->data['deal_id'] == 17158 || $this->data['deal_id'] == 17144
                         || $this->data['deal_id'] == 18047 || $this->data['deal_id'] == 18059 || $this->data['deal_id'] == 17691
                         || $this->data['deal_id'] == 18104 || $this->data['deal_id'] == 18012 || $this->data['deal_id'] == 17581
-                        || $this->data['deal_id'] == 17713 || $this->data['deal_id'] == 18151): ?>
+                        || $this->data['deal_id'] == 17713 || $this->data['deal_id'] == 18151 || $this->data['deal_id'] == 18222): ?>
                         <a class="no-decoration me-1 reloadS" data-href="/ulab/generator/invoiceDoc/<?= $this->data['deal_id'] ?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>

@@ -2780,40 +2780,77 @@ class DocumentGenerator extends Model
                         $frost['umtr_id'] = $k;
                         $frost['com'] = $com;
                     } elseif ($measuringSheet['type'] == 'asphalt') {
-//						$this->pre($measuringSheet);
-                        $tableZern = [];
+						//$this->pre($measuringSheet);
+                        //$tableZern = [];
                         $methodInfo = $methodModel->get($measuringSheet['method_id']);
                         $materialInfo = $gostModel->getMaterialByUgtpId($measuringSheet['ugtp_id']);
-
+                        $table = [];
                         foreach ($measuringSheet['in_protocol'] as $key) {
                             $zern = $materialModel->getSieveAndNorm($measuringSheet['zern']);
-
-                            $tableZern['name_table'] = '${table_zern}';
-                            $tableZern['type'] = 'asphalt';
-                            $tableZern['num_table'] = 2;
-                            $tableZern['fp'][] = str_replace('.', ',', $measuringSheet['fp'][$key]);
-                            $tableZern['p'][] = str_replace('.', ',', $measuringSheet['p'][$key]);
-                            $tableZern['a'][] = str_replace('.', ',', $measuringSheet['a'][$key]);
-                            $tableZern['req'][] = str_replace('.', ',', $measuringSheet['norm'][$key]);
-                            $tableZern['a_in_protocol'] = $measuringSheet['a_in_protocol'];
-                            $tableZern['p_in_protocol'] = $measuringSheet['p_in_protocol'];
-                            $tableZern['fp_in_protocol'] = $measuringSheet['fp_in_protocol'];
-                            $tableZern['recept_in_protocol'] = $measuringSheet['recept_in_protocol'];
-                            $tableZern['req_in_protocol'] = $measuringSheet['req_in_protocol'];
-                            $tableZern['r'][] = str_replace('.', ',', $measuringSheet['r'][$key]);
-                            $tableZern['norm'][] = $measuringSheet['norm'][$key];
-                            $tableZern['title'][] = $measuringSheet['title'][$key];
-                            $tableZern['name'] = $zern['NAME'];
-                            $tableZern['initial_mass'] = $measuringSheet['initial_mass'];
-                            $tableZern['name_material'] = $materialInfo['NAME'];
-                            $tableZern['group_material'] = $materialInfo['group_name'];
-                            $tableZern['cipher'] = $materialInfo['cipher'];
-                            $tableZern['method'] = [
-                                'view' => $methodInfo['view_gost_for_protocol'],
-                                'name' => $methodInfo['mp_name'],
-                                'unit' => $methodInfo['unit_rus']
+                            $table = [
+                                'id' => $k,
+                                'name_table'      => '${table_zern}',
+                                'type'            => 'asphalt',
+                                'num_table'       => 2,
+                                'fp'              => [],
+                                'a'               => [],
+                                'p'               => [],
+                                'req'             => [],
+                                'norm'            => [],
+                                'title'           => [],
+                                'name'            => $zern['NAME'],
+                                'a_in_protocol'   => $measuringSheet['a_in_protocol'],
+                                'p_in_protocol'   => $measuringSheet['p_in_protocol'],
+                                'fp_in_protocol'   => $measuringSheet['fp_in_protocol'],
+                                'recept_in_protocol' => $measuringSheet['recept_in_protocol'],
+                                'r'                => [],
+                                'req_in_protocol' => $measuringSheet['req_in_protocol'],
+                                'initial_mass'    => $measuringSheet['initial_mass'],
+                                'name_material'   => $materialInfo['NAME'],
+                                'group_material'   => $materialInfo['group_name'],
+                                'cipher'          => $materialInfo['cipher'],
+                                'method'          => [
+                                    'view' => $methodInfo['view_gost_for_protocol'],
+                                    'name' => $methodInfo['mp_name'],
+                                    'unit' => $methodInfo['unit_rus']
+                                ],
                             ];
+                            foreach ($measuringSheet['in_protocol'] as $key) {
+                                $table['fp'][]     = str_replace('.', ',', $measuringSheet['fp'][$key]);
+                                $table['a'][]     = str_replace('.', ',', $measuringSheet['a'][$key]);
+                                $table['p'][]     = str_replace('.', ',', $measuringSheet['p'][$key]);
+                                $table['req'][]     = str_replace('.', ',', $measuringSheet['norm'][$key]);
+                                $table['r'][]     = str_replace('.', ',', $measuringSheet['r'][$key]);
+                                $table['norm'][]  = $measuringSheet['norm'][$key];
+                                $table['title'][] = $measuringSheet['title'][$key];
+                            }
+//                            $tableZern['name_table'] = '${table_zern}';
+//                            $tableZern['type'] = 'asphalt';
+//                            $tableZern['num_table'] = 2;
+//                            $tableZern['fp'][] = str_replace('.', ',', $measuringSheet['fp'][$key]);
+//                            $tableZern['p'][] = str_replace('.', ',', $measuringSheet['p'][$key]);
+//                            $tableZern['a'][] = str_replace('.', ',', $measuringSheet['a'][$key]);
+//                            $tableZern['req'][] = str_replace('.', ',', $measuringSheet['norm'][$key]);
+//                            $tableZern['a_in_protocol'] = $measuringSheet['a_in_protocol'];
+//                            $tableZern['p_in_protocol'] = $measuringSheet['p_in_protocol'];
+//                            $tableZern['fp_in_protocol'] = $measuringSheet['fp_in_protocol'];
+//                            $tableZern['recept_in_protocol'] = $measuringSheet['recept_in_protocol'];
+//                            $tableZern['req_in_protocol'] = $measuringSheet['req_in_protocol'];
+//                            $tableZern['r'][] = str_replace('.', ',', $measuringSheet['r'][$key]);
+//                            $tableZern['norm'][] = $measuringSheet['norm'][$key];
+//                            $tableZern['title'][] = $measuringSheet['title'][$key];
+//                            $tableZern['name'] = $zern['NAME'];
+//                            $tableZern['initial_mass'] = $measuringSheet['initial_mass'];
+//                            $tableZern['name_material'] = $materialInfo['NAME'];
+//                            $tableZern['group_material'] = $materialInfo['group_name'];
+//                            $tableZern['cipher'] = $materialInfo['cipher'];
+//                            $tableZern['method'] = [
+//                                'view' => $methodInfo['view_gost_for_protocol'],
+//                                'name' => $methodInfo['mp_name'],
+//                                'unit' => $methodInfo['unit_rus']
+//                            ];
                         }
+                        $tableZern[] = $table;
                     } elseif ( in_array($measuringSheet['type'], ['concrete_strength_17624_7', 'actual_class_18105_8_4_1']) ) {
                         // Проверяем, выбрана ли расчетная документация
                         // (для фактического класса бетона может быть выбрана прочность бетона)
@@ -3290,153 +3327,162 @@ class DocumentGenerator extends Model
 
         //Зерновой состав общий
         if (!empty($tableZern)) {
-//            $this->pre($tableZern);
-            if ($tableZern['type'] == 'asphalt') {
+            $tableAllZern = [];
 
-                $countTitle = count($tableZern['title']);
+            foreach ($tableZern as $k => $tableData) {
+                if (($tableData['type'] ?? null) === 'asphalt') {
+                    $countTitle = count($tableData['title']);
 
-                $section = $phpWord->addSection();
-                $table_zern = $section->addTable(array('borderSize' => 3, 'borderColor' => '000000'));
+                    $section = $phpWord->addSection();
+                    $table_zern[$k] = $section->addTable(array('borderSize' => 3, 'borderColor' => '000000'));
 
-                $table_zern->addRow(null, array('tblHeader' => true));
+                    $table_zern[$k]->addRow(null, array('tblHeader' => true));
 
-                $table_zern->addCell($countTitle <= 6 ? 2750 : 3200, ['vMerge' => 'restart'])->addText('Объект испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
-                $table_zern->addCell($countTitle <= 6 ? 2300 : 1900, ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
-                $table_zern->addCell(700, ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
-                $table_zern->addCell($countTitle <= 6 ? 2100 : 2300, ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
+                    $table_zern[$k]->addCell($countTitle <= 6 ? 2750 : 3200, ['vMerge' => 'restart'])->addText('Объект испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
+                    $table_zern[$k]->addCell($countTitle <= 6 ? 2300 : 1900, ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
+                    $table_zern[$k]->addCell(700, ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
+                    $table_zern[$k]->addCell($countTitle <= 6 ? 2100 : 2300, ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
 
-                $table_zern->addCell(($countTitle <= 6 ? 6350 : 6500) / $countTitle, ['gridSpan' => $countTitle, 'valign' => 'center'])->addText('Размер ячейки сита, мм', $FontStyle, $paragraphStyle);
+                    $table_zern[$k]->addCell(($countTitle <= 6 ? 6350 : 6500) / $countTitle, ['gridSpan' => $countTitle, 'valign' => 'center'])->addText('Размер ячейки сита, мм', $FontStyle, $paragraphStyle);
 
-                $table_zern->addRow(null, array('tblHeader' => true));
+                    $table_zern[$k]->addRow(null, array('tblHeader' => true));
 
-                $table_zern->addCell($countTitle <= 6 ? 2750 : 2600, $cellRowContinue);
-                $table_zern->addCell($countTitle <= 6 ? 2100 : 1800, $cellRowContinue);
-                $table_zern->addCell(1100, $cellRowContinue);
-                $table_zern->addCell($countTitle <= 6 ? 2100 : 2000, $cellRowContinue);
+                    $table_zern[$k]->addCell($countTitle <= 6 ? 2750 : 2600, $cellRowContinue);
+                    $table_zern[$k]->addCell($countTitle <= 6 ? 2100 : 1800, $cellRowContinue);
+                    $table_zern[$k]->addCell(1100, $cellRowContinue);
+                    $table_zern[$k]->addCell($countTitle <= 6 ? 2100 : 2000, $cellRowContinue);
 
-                foreach ($tableZern['title'] as $title) {
-                    $table_zern->addCell(($countTitle <= 6 ? 6350 : 6900) / $countTitle)->addText(str_replace(".", ",", $title), $FontStyle, $paragraphStyle);
+                    foreach ($tableData['title'] as $title) {
+                        $table_zern[$k]->addCell(($countTitle <= 6 ? 6350 : 6900) / $countTitle)->addText(str_replace(".", ",", $title), $FontStyle, $paragraphStyle);
 
-                }
-                if ($tableZern['a_in_protocol'] == 1) {
-                    $table_zern->addRow(['exactHeight' => 500]);
-
-                    $table_zern->addCell(null, $cellRowSpan)->addText($tableZern['name_material'] . ' ' . $tableZern['group_material'] . ' (' . $tableZern['cipher'] . ')', $FontStyle, $paragraphStyle);
-                    $table_zern->addCell(null, $cellRowSpan)->addText('Частный остаток на каждом сите', $FontStyle, $paragraphStyle);
-                    $table_zern->addCell(null, $cellRowSpan)->addText($tableZern['method']['unit'], $FontStyle, $paragraphStyle);
-                    $table_zern->addCell(null, $cellRowSpan)->addText($tableZern['method']['view'], $FontStyle, $paragraphStyle);
-
-                    foreach ($tableZern['a'] as $key_a => $fp) {
-                        $table_zern->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $fp), $FontStyle, $paragraphStyle);
                     }
-                }
+                    if ($tableData['a_in_protocol'] == 1) {
+                        $table_zern[$k]->addRow(['exactHeight' => 500]);
 
-                if ($tableZern['p_in_protocol'] == 1) {
-                    $table_zern->addRow(['exactHeight' => 500]);
+                        $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['name_material'] . ' ' . $tableData['group_material'] . ' (' . $tableData['cipher'] . ')', $FontStyle, $paragraphStyle);
+                        $table_zern[$k]->addCell(null, $cellRowSpan)->addText('Частный остаток на каждом сите', $FontStyle, $paragraphStyle);
+                        $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['unit'], $FontStyle, $paragraphStyle);
+                        $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['view'], $FontStyle, $paragraphStyle);
 
-                    if ($tableZern['a_in_protocol'] == 1) {
-                        $table_zern->addCell(null, $cellRowContinue);
-                    } else {
-                        $table_zern->addCell(null, $cellRowSpan)->addText($tableZern['name_material'] . ' (' . $tableZern['cipher'] . ')', $FontStyle, $paragraphStyle);
-                    }
-
-                    $table_zern->addCell(null, $cellRowSpan)->addText('Полный остаток на каждом сите', $FontStyle, $paragraphStyle);
-
-                    if ($tableZern['a_in_protocol'] == 1) {
-                        $table_zern->addCell(null, $cellRowContinue);
-                    } else {
-                        $table_zern->addCell(null, $cellRowSpan)->addText($tableZern['method']['unit'], $FontStyle, $paragraphStyle);
-                    }
-
-                    if ($tableZern['a_in_protocol'] == 1) {
-                        $table_zern->addCell(null, $cellRowContinue);
-                    } else {
-                        $table_zern->addCell(null, $cellRowSpan)->addText($tableZern['method']['view'], $FontStyle, $paragraphStyle);
-                    }
-
-                    foreach ($tableZern['p'] as $key_a => $fp) {
-                        $table_zern->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $fp), $FontStyle, $paragraphStyle);
-                    }
-                }
-
-                if ($tableZern['fp_in_protocol'] == 1) {
-                    $table_zern->addRow(['exactHeight' => 500]);
-
-                    if ($tableZern['p_in_protocol'] == 1 || $tableZern['a_in_protocol'] == 1) {
-                        $table_zern->addCell(null, $cellRowContinue);
-                    } else {
-                        $table_zern->addCell(null, $cellRowSpan)->addText($tableZern['name_material'] . ' ' . $tableZern['group_material'] . ' (' . $tableZern['cipher'] . ')', $FontStyle, $paragraphStyle);
-                    }
-                    $table_zern->addCell(null, $cellRowSpan)->addText('Полный проход через сито', $FontStyle, $paragraphStyle);
-
-                    if ($tableZern['p_in_protocol'] == 1 || $tableZern['a_in_protocol'] == 1) {
-                        $table_zern->addCell(null, $cellRowContinue);
-                    } else {
-                        $table_zern->addCell(null, $cellRowSpan)->addText($tableZern['method']['unit'], $FontStyle, $paragraphStyle);
-                    }
-
-                    if ($tableZern['p_in_protocol'] == 1 || $tableZern['a_in_protocol'] == 1) {
-                        $table_zern->addCell(null, $cellRowContinue);
-                    } else {
-                        $table_zern->addCell(null, $cellAllCentered)->addText($tableZern['method']['view'], $FontStyle, $paragraphStyle);
-                    }
-
-                    foreach ($tableZern['fp'] as $key_a => $fp) {
-                        $table_zern->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $fp), $FontStyle, $paragraphStyle);
-                    }
-                }
-                if ($tableZern['recept_in_protocol'] == 1) {
-                    $table_zern->addRow(['exactHeight' => 500]);
-
-                    $table_zern->addCell(null, $cellRowContinue);
-                    $table_zern->addCell(null, $cellRowContinue);
-                    $table_zern->addCell(null, $cellRowContinue);
-                    $table_zern->addCell(null, $cellAllCentered)->addText('Требования рецепта', $FontStyle, $paragraphStyle);
-
-                    foreach ($tableZern['r'] as $key_p => $r) {
-                        $table_zern->addCell(null, $cellAllCentered)->addText(!empty($r) ? str_replace(".", ",", $r) : '-', $FontStyle, $paragraphStyle);
-                    }
-                }
-
-                if ($tableZern['req_in_protocol'] == 1) {
-                    $table_zern->addRow(['exactHeight' => 500]);
-                    if ($tableZern['method']['view'] === 'ГОСТ 33029-2014') {
-                        $tableZern['method']['view'] = 'ГОСТ 32703-2014';
-                    }
-                    if ($tableZern['recept_in_protocol'] == 1) {
-                        if(str_contains($tableZern['name'], 'марка')) {
-                            $currentMark = explode(' марка ', $tableZern['name'])[1];
-
-                            $table_zern->addCell(null, $cellColSpan4)->addText("Требования {$tableZern['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
-                        }else if(str_contains($tableZern['name'], 'марки')) {
-                            $currentMark = explode(' марки ', $tableZern['name'])[1];
-
-                            $table_zern->addCell(null, $cellColSpan4)->addText("Требования {$tableZern['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
-                        }
-                        else {
-                            $table_zern->addCell(null, $cellColSpan4)->addText("Предельно допустимые отклонения от утвержденного рецепта {$tableZern['name']}", $FontStyle, $paragraphStyle);
-                        }
-                    } else {
-                        if(str_contains($tableZern['name'], 'марка')) {
-                            $currentMark = explode(' марка ', $tableZern['name'])[1];
-
-                            $table_zern->addCell(null, $cellColSpan4)->addText("Требования {$tableZern['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
-                        }else if(str_contains($tableZern['name'], 'марки')) {
-                            $currentMark = explode(' марки ', $tableZern['name'])[1];
-
-                            $table_zern->addCell(null, $cellColSpan4)->addText("Требования {$tableZern['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
-                        }else {
-                            $table_zern->addCell(null, $cellColSpan4)->addText("Предельно допустимые отклонения от утвержденного рецепта {$tableZern['name']}", $FontStyle, $paragraphStyle);
+                        foreach ($tableData['a'] as $key_a => $fp) {
+                            $table_zern[$k]->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $fp), $FontStyle, $paragraphStyle);
                         }
                     }
 
-                    foreach ($tableZern['norm'] as $key_norm => $norm) {
-                        $table_zern->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $norm), $FontStyle, $paragraphStyle);
+                    if ($tableData['p_in_protocol'] == 1) {
+                        $table_zern[$k]->addRow(['exactHeight' => 500]);
+
+                        if ($tableData['a_in_protocol'] == 1) {
+                            $table_zern[$k]->addCell(null, $cellRowContinue);
+                        } else {
+                            $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['name_material'] . ' (' . $tableData['cipher'] . ')', $FontStyle, $paragraphStyle);
+                        }
+
+                        $table_zern[$k]->addCell(null, $cellRowSpan)->addText('Полный остаток на каждом сите', $FontStyle, $paragraphStyle);
+
+                        if ($tableData['a_in_protocol'] == 1) {
+                            $table_zern[$k]->addCell(null, $cellRowContinue);
+                        } else {
+                            $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['unit'], $FontStyle, $paragraphStyle);
+                        }
+
+                        if ($tableData['a_in_protocol'] == 1) {
+                            $table_zern[$k]->addCell(null, $cellRowContinue);
+                        } else {
+                            $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['view'], $FontStyle, $paragraphStyle);
+                        }
+
+                        foreach ($tableData['p'] as $key_a => $fp) {
+                            $table_zern[$k]->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $fp), $FontStyle, $paragraphStyle);
+                        }
                     }
-                }
+
+                    if ($tableData['fp_in_protocol'] == 1) {
+                        $table_zern[$k]->addRow(['exactHeight' => 500]);
+
+                        if ($tableData['p_in_protocol'] == 1 || $tableData['a_in_protocol'] == 1) {
+                            $table_zern[$k]->addCell(null, $cellRowContinue);
+                        } else {
+                            $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['name_material'] . ' ' . $tableData['group_material'] . ' (' . $tableData['cipher'] . ')', $FontStyle, $paragraphStyle);
+                        }
+                        $table_zern[$k]->addCell(null, $cellRowSpan)->addText('Полный проход через сито', $FontStyle, $paragraphStyle);
+
+                        if ($tableData['p_in_protocol'] == 1 || $tableData['a_in_protocol'] == 1) {
+                            $table_zern[$k]->addCell(null, $cellRowContinue);
+                        } else {
+                            $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['unit'], $FontStyle, $paragraphStyle);
+                        }
+
+                        if ($tableData['p_in_protocol'] == 1 || $tableData['a_in_protocol'] == 1) {
+                            $table_zern[$k]->addCell(null, $cellRowContinue);
+                        } else {
+                            $table_zern[$k]->addCell(null, $cellAllCentered)->addText($tableData['method']['view'], $FontStyle, $paragraphStyle);
+                        }
+
+                        foreach ($tableData['fp'] as $key_a => $fp) {
+                            $table_zern[$k]->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $fp), $FontStyle, $paragraphStyle);
+                        }
+                    }
+                    if ($tableData['recept_in_protocol'] == 1) {
+                        $table_zern[$k]->addRow(['exactHeight' => 500]);
+
+                        $table_zern[$k]->addCell(null, $cellRowContinue);
+                        $table_zern[$k]->addCell(null, $cellRowContinue);
+                        $table_zern[$k]->addCell(null, $cellRowContinue);
+                        $table_zern[$k]->addCell(null, $cellAllCentered)->addText('Требования рецепта', $FontStyle, $paragraphStyle);
+
+                        foreach ($tableData['r'] as $key_p => $r) {
+                            $table_zern[$k]->addCell(null, $cellAllCentered)->addText(!empty($r) ? str_replace(".", ",", $r) : '-', $FontStyle, $paragraphStyle);
+                        }
+                    }
+
+                    if ($tableData['req_in_protocol'] == 1) {
+                        $table_zern[$k]->addRow(['exactHeight' => 500]);
+                        if ($tableData['method']['view'] === 'ГОСТ 33029-2014') {
+                            $tableData['method']['view'] = 'ГОСТ 32703-2014';
+                        }
+                        if ($tableData['recept_in_protocol'] == 1) {
+                            if (str_contains($tableData['name'], 'марка')) {
+                                $currentMark = explode(' марка ', $tableData['name'])[1];
+
+                                $table_zern[$k]->addCell(null, $cellColSpan4)->addText("Требования {$tableData['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
+                            } else if (str_contains($tableData['name'], 'марки')) {
+                                $currentMark = explode(' марки ', $tableData['name'])[1];
+
+                                $table_zern[$k]->addCell(null, $cellColSpan4)->addText("Требования {$tableData['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
+                            } else {
+                                $table_zern[$k]->addCell(null, $cellColSpan4)->addText("Предельно допустимые отклонения от утвержденного рецепта {$tableData['name']}", $FontStyle, $paragraphStyle);
+                            }
+                        } else {
+                            if (str_contains($tableData['name'], 'марка')) {
+                                $currentMark = explode(' марка ', $tableData['name'])[1];
+
+                                $table_zern[$k]->addCell(null, $cellColSpan4)->addText("Требования {$tableData['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
+                            } else if (str_contains($tableData['name'], 'марки')) {
+                                $currentMark = explode(' марки ', $tableData['name'])[1];
+
+                                $table_zern[$k]->addCell(null, $cellColSpan4)->addText("Требования {$tableData['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
+                            } else {
+                                $table_zern[$k]->addCell(null, $cellColSpan4)->addText("Предельно допустимые отклонения от утвержденного рецепта {$tableData['name']}", $FontStyle, $paragraphStyle);
+                            }
+                        }
+
+                        foreach ($tableData['norm'] as $key_norm => $norm) {
+                            $table_zern[$k]->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $norm), $FontStyle, $paragraphStyle);
+                        }
+                    }
+                    foreach ($tableData as $key => $tableRes) {
+                        if ($key === 'name_table') {
+                            $tableAllZern[$k] = [
+                                $key => $tableRes,
+                                'cipher' => $tableData['cipher'] ?? null,
+                            ];
+                        }
+                    }
+                    $tableAllResult[] = $tableData;
             } else {
-                $tableAllZern = [];
-                foreach ($tableZern as $k => $tableData) {
+//                $tableAllZern = [];
+//                foreach ($tableZern as $k => $tableData) {
                     $countTitle = count($tableData['title']);
                     $section = $phpWord->addSection();
                     $table_zern[$k] = $section->addTable(array('borderSize' => 3, 'borderColor' => '000000'));
@@ -4927,7 +4973,6 @@ class DocumentGenerator extends Model
                     ];
                 }
             }
-            $new = true;
             //$this->pre($tableResults);
         } else {
                 $section = $phpWord->addSection();
@@ -5075,7 +5120,9 @@ class DocumentGenerator extends Model
         unset($result2['no_compliance']);
 
         if (!empty($result2)) {
-            $tableAllResult[] = $results;
+            if (empty($tableAllZern) && ($protocolInformation['protocol_type'] != 0 || $protocolInformation['protocol_type'] != 1)) {
+                $tableAllResult[] = $results;
+            }
         }
 
         // Если есть при расчёте среднего отмечен чекбокс "Выводить единичные значения в протокол?" и протокол стандартный, еще одну таблицу с единичными значениями.
@@ -5169,6 +5216,8 @@ class DocumentGenerator extends Model
                     $template->setComplexBlock($val['name_table'], $table_zern[$key]);
                 }
             }
+        } elseif (!empty($table_zern)) {
+            $template->setComplexBlock('table_zern', $table_zern);
         }
 
         if (!empty($table_sred)) {
