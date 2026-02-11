@@ -4728,7 +4728,7 @@ class DocumentGenerator extends Model
                         ->addText('' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), $FontStyle);
                 }
 
-            } elseif (!empty($tableAllZern)) { // Не сокращённый и без единичных значений протокол
+        } elseif (!empty($tableAllZern) && $protocolInformation['protocol_type'] == 0) { // Не сокращённый и без единичных значений протокол
             $groupedResults = [];
             foreach ($results as $key => $item) {
                 if (!is_array($item) || $key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
@@ -4742,8 +4742,9 @@ class DocumentGenerator extends Model
 
                 $groupedResults[$cipher][] = $item;
             }
-
+            $cipherOrder = [];
             foreach ($groupedResults as $cipher => $groupItems) {
+                $cipherOrder[] = $cipher;
                 $section = $phpWord->addSection();
                 $table_result[$cipher] = $section->addTable($styleTable);
 
@@ -4884,13 +4885,50 @@ class DocumentGenerator extends Model
                         ->addText("" . substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
                 }
 
-                $tableAllResult[] = [
-                    'cipher' => $cipher,
-                    'items' => $groupItems,
-                    'name_table' => '${table_result}'
-                ];
             }
-            $this->pre($tableResults);
+            $tableAllResult = [];
+            $complexQueue   = [];
+
+            $zernByCipher = [];
+            foreach ($tableAllZern as $i => $zMeta) {
+                if (isset($zMeta['cipher']) && isset($table_zern[$i])) {
+                    $zernByCipher[$zMeta['cipher']] = $table_zern[$i];
+                }
+            }
+
+            foreach ($cipherOrder as $i => $cipher) {
+
+                $zernPlaceholder = $tableAllZern[$i]['name_table'] ?? '${table_zern}';
+                $zernMacro       = preg_replace('/^\$\{|\}$/', '', $zernPlaceholder);
+
+                $zernTable = $zernByCipher[$cipher] ?? ($table_zern[$i] ?? null);
+
+                if ($zernTable) {
+                    $tableAllResult[] = [
+                        'type'      => 'zern',
+                        'name_table'=> $zernPlaceholder,
+                        'zern_i'    => $i,
+                    ];
+                    $complexQueue[] = [
+                        'macro' => $zernMacro,
+                        'table' => $zernTable,
+                    ];
+                }
+
+                if (isset($table_result[$cipher])) {
+                    $tableAllResult[] = [
+                        'type'       => 'result',
+                        'name_table' => '${table_result}',
+                        'cipher'     => $cipher,
+                    ];
+                    $complexQueue[] = [
+                        'macro' => 'table_result',
+                        'table' => $table_result[$cipher],
+                    ];
+                }
+            }
+            $new = true;
+            //$this->pre($tableResults);
         } else {
                 $section = $phpWord->addSection();
                 $table_result = $section->addTable($styleTable);
@@ -5120,20 +5158,19 @@ class DocumentGenerator extends Model
             }
         }
         $template->cloneBlock('block_result', $countTable, true, false, $replacement);
-        $this->pre($results);
-        foreach ($tableAllZern as $key => $val) {
-            $template->setComplexBlock($val['name_table'], $table_zern[$key]);
-            $tables = $table_result;
 
-            foreach ($tables as $table) {
-                if (isset($table_result['cipher']) && $table_result['cipher'] === $val['cipher']) {
-                    die;
-                    $template->setComplexBlock("table_result", $table);
-                    unset($tables[$tableKey]);
-                    break;
+        if(!empty($tableAllZern)) {
+            if ($protocolInformation['protocol_type'] == 0) {
+                foreach ($complexQueue as $q) {
+                    $template->setComplexBlock($q['macro'], $q['table']);
+                }
+            } else {
+                foreach ($tableAllZern as $key => $val) {
+                    $template->setComplexBlock($val['name_table'], $table_zern[$key]);
                 }
             }
         }
+
         if (!empty($table_sred)) {
             $template->setComplexBlock('table_sred', $table_sred);
         }
@@ -5202,9 +5239,16 @@ class DocumentGenerator extends Model
             }
         } else {
             if (!empty($results)) {
-                $tables = $table_result;
-                foreach ($tables as $table) {
-                    $template->setComplexBlock("table_result", $table);
+                if (is_array($table_result) && count($table_result) === 1) {
+                    $table_result = reset($table_result);
+                }
+                if (is_array($table_result)) {
+                    $tables = $table_result;
+                    foreach ($tables as $table) {
+                        $template->setComplexBlock("table_result", $table);
+                    }
+                } else {
+                    $template->setComplexBlock('table_result', $table_result);
                 }
             }
         }
