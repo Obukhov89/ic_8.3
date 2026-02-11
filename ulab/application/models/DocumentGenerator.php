@@ -4728,7 +4728,7 @@ class DocumentGenerator extends Model
                         ->addText('' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), $FontStyle);
                 }
 
-        } elseif (!empty($tableAllZern) && $protocolInformation['protocol_type'] == 0) { // Не сокращённый и без единичных значений протокол
+        } elseif (!empty($tableAllZern) && ($protocolInformation['protocol_type'] == 0 || $protocolInformation['protocol_type'] == 1)) { // Не сокращённый и без единичных значений протокол
             $groupedResults = [];
             foreach ($results as $key => $item) {
                 if (!is_array($item) || $key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
@@ -5160,7 +5160,7 @@ class DocumentGenerator extends Model
         $template->cloneBlock('block_result', $countTable, true, false, $replacement);
 
         if(!empty($tableAllZern)) {
-            if ($protocolInformation['protocol_type'] == 0) {
+            if ($protocolInformation['protocol_type'] == 0 || $protocolInformation['protocol_type'] == 1) {
                 foreach ($complexQueue as $q) {
                     $template->setComplexBlock($q['macro'], $q['table']);
                 }
