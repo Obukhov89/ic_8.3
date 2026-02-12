@@ -3331,14 +3331,16 @@ class DocumentGenerator extends Model
 
             foreach ($tableZern as $k => $tableData) {
                 if (($tableData['type'] ?? null) === 'asphalt') {
+                    $this->pre(1);
                     $countTitle = count($tableData['title']);
 
                     $section = $phpWord->addSection();
                     $table_zern[$k] = $section->addTable(array('borderSize' => 3, 'borderColor' => '000000'));
 
                     $table_zern[$k]->addRow(null, array('tblHeader' => true));
-
-                    $table_zern[$k]->addCell($countTitle <= 6 ? 2750 : 3200, ['vMerge' => 'restart'])->addText('Объект испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
+//                    if (!$protocolShort) {
+                        $table_zern[$k]->addCell($countTitle <= 6 ? 2750 : 3200, ['vMerge' => 'restart'])->addText('Объект испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
+//                    }
                     $table_zern[$k]->addCell($countTitle <= 6 ? 2300 : 1900, ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
                     $table_zern[$k]->addCell(700, ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
                     $table_zern[$k]->addCell($countTitle <= 6 ? 2100 : 2300, ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
@@ -3488,14 +3490,18 @@ class DocumentGenerator extends Model
                     $table_zern[$k] = $section->addTable(array('borderSize' => 3, 'borderColor' => '000000'));
 
                     $table_zern[$k]->addRow(null, array('tblHeader' => true));
-                    $table_zern[$k]->addCell(self::percentToTwips(15, true), ['vMerge' => 'restart'])->addText('Объект испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
+                    if (!$protocolShort) {
+                        $table_zern[$k]->addCell(self::percentToTwips(15, true), ['vMerge' => 'restart'])->addText('Объект испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
+                    }
                     $table_zern[$k]->addCell(self::percentToTwips(10, true), ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
                     $table_zern[$k]->addCell(self::percentToTwips(5, true), ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
                     $table_zern[$k]->addCell(self::percentToTwips(10, true), ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
                     $table_zern[$k]->addCell(self::percentToTwips(60, true), ['gridSpan' => $countTitle, 'valign' => 'center'])->addText('Размер ячейки сита, мм', $FontStyle, $paragraphStyle);
 
                     $table_zern[$k]->addRow(null, array('tblHeader' => true));
-                    $table_zern[$k]->addCell(self::percentToTwips(15, true), $cellRowContinue);
+                    if (!$protocolShort) {
+                        $table_zern[$k]->addCell(self::percentToTwips(15, true), $cellRowContinue);
+                    }
                     $table_zern[$k]->addCell(self::percentToTwips(10, true), $cellRowContinue);
                     $table_zern[$k]->addCell(self::percentToTwips(5, true), $cellRowContinue);
                     $table_zern[$k]->addCell(self::percentToTwips(10, true), $cellRowContinue);
@@ -3505,7 +3511,9 @@ class DocumentGenerator extends Model
                     }
 
                     $table_zern[$k]->addRow(['exactHeight' => 500]);
-                    $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['name_material'], $FontStyle, $paragraphStyle);
+                    if (!$protocolShort) {
+                        $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['name_material'], $FontStyle, $paragraphStyle);
+                    }
                     $table_zern[$k]->addCell(null, $cellAllCentered)->addText('Частный остаток на каждом сите', $FontStyle, $paragraphStyle);
                     $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['unit'], $FontStyle, $paragraphStyle);
                     $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['view'], $FontStyle, $paragraphStyle);
@@ -3515,7 +3523,9 @@ class DocumentGenerator extends Model
                     }
 
                     $table_zern[$k]->addRow(['exactHeight' => 500]);
-                    $table_zern[$k]->addCell(null, $cellRowContinue);
+                    if (!$protocolShort) {
+                        $table_zern[$k]->addCell(null, $cellRowContinue);
+                    }
                     $table_zern[$k]->addCell(null, $cellAllCentered)->addText('Полный остаток на каждом сите', $FontStyle, $paragraphStyle);
                     $table_zern[$k]->addCell(null, $cellRowContinue);
                     $table_zern[$k]->addCell(null, $cellRowContinue);
@@ -3526,7 +3536,11 @@ class DocumentGenerator extends Model
 
                     if (isset($tableData['req_in_protocol']) && $tableData['req_in_protocol'] == 1) {
                         $table_zern[$k]->addRow(['exactHeight' => 500]);
-                        $table_zern[$k]->addCell(null, $cellColSpan4)->addText("Требования {$tableData['name']}", $FontStyle, $paragraphStyle);
+                        if (!$protocolShort) {
+                            $table_zern[$k]->addCell(null, $cellColSpan4)->addText("Требования {$tableData['name']}", $FontStyle, $paragraphStyle);
+                        } else {
+                            $table_zern[$k]->addCell(null, $cellColSpan3)->addText("Требования {$tableData['name']}", $FontStyle, $paragraphStyle);
+                        }
 
                         foreach ($tableData['norm'] as $key_norm => $norm) {
                             $table_zern[$k]->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $norm), $FontStyle, $paragraphStyle);
@@ -5120,7 +5134,8 @@ class DocumentGenerator extends Model
         unset($result2['no_compliance']);
 
         if (!empty($result2)) {
-            if (empty($tableAllZern) && ($protocolInformation['protocol_type'] != 0 || $protocolInformation['protocol_type'] != 1)) {
+            if (empty($tableAllZern) && ($protocolInformation['protocol_type'] != 0 || $protocolInformation['protocol_type'] != 1)
+                || (!empty($tableAllZern)) && $protocolShort) {
                 $tableAllResult[] = $results;
             }
         }
@@ -5136,7 +5151,11 @@ class DocumentGenerator extends Model
         $countTable = count($tableAllResult);
         $replacement = [];
         $replacementPlot = [];
-        $numTable = 2;
+        if ($protocolShort) {
+            $numTable = 1;
+        } else {
+            $numTable = 2;
+        }
 
         foreach ($tableAllResult as $tab) {
             $replacement[] = [
@@ -5506,7 +5525,11 @@ class DocumentGenerator extends Model
 
         $table_information_short->addRow();
         $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Результаты испытаний', $FontStyle, $paragraphStyleTableInfo);
-        $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("Приведены в таблице 1", $FontStyle, $paragraphStyleTableInfo);
+        if(!empty($tableAllZern)) {
+            $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("Приведены в таблице(ах) 1, 2", $FontStyle, $paragraphStyleTableInfo);
+        } else {
+            $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("Приведены в таблице 1", $FontStyle, $paragraphStyleTableInfo);
+        }
 
         $strCountTable = "таблице(ах) {$protocolInformation['numTabStr']}";
         $template->setValue('countTable', $strCountTable);
