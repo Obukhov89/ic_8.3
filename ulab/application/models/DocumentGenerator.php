@@ -2557,7 +2557,7 @@ class DocumentGenerator extends Model
                                 ],
                             ];
                             foreach ($measuringSheet['in_protocol'] as $key) {
-                                if ($measuringSheet['p063'] !== '' && in_array($key, [0, 1], true)) {
+                                if ($measuringSheet['p063'] != '' && in_array($key, [0, 1])) {
                                     continue;
                                 }
                                 $table['a'][]     = str_replace('.', ',', $measuringSheet['a'][$key]);
