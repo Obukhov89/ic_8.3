@@ -3068,7 +3068,7 @@ class DocumentGenerator extends Model
 
             $tableResults = array_values($groupedByCipher);
         }
-
+        //$this->pre($tableZern);
         if(!$protocolInformation['automatic_comments']) {
             if ($needBiggest && $needSmaller) {
                 $protocolInformation['dopInfo'] = "- < - менее нижнего предела обнаружения.\n- > - более верхнего предела обнаружения.\n" . $protocolInformation['dopInfo'];
@@ -3546,17 +3546,18 @@ class DocumentGenerator extends Model
                             $table_zern[$k]->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $norm), $FontStyle, $paragraphStyle);
                         }
                     }
-                    foreach ($tableData as $key => $tableRes) {
-                        if ($key === 'name_table') {
-                            $tableAllZern[$k] = [
-                                $key => $tableRes,
-                                'cipher' => $tableData['cipher'] ?? null,
-                            ];
-                        }
-                    }
-                    $tableAllResult[] = $tableData;
                 }
+                foreach ($tableData as $key => $tableRes) {
+                    if ($key === 'name_table') {
+                        $tableAllZern[$k] = [
+                            $key => $tableRes,
+                            'cipher' => $tableData['cipher'] ?? null,
+                        ];
+                    }
+                }
+                $tableAllResult[] = $tableData;
             }
+            //$this->pre($tableAllResult);
         }
 
         // Морозостойкость
@@ -4961,7 +4962,7 @@ class DocumentGenerator extends Model
                 $zernPlaceholder = $tableAllZern[$i]['name_table'] ?? '${table_zern}';
                 $zernMacro       = preg_replace('/^\$\{|\}$/', '', $zernPlaceholder);
 
-                $zernTable = $zernByCipher[$cipher] ?? ($table_zern[$i] ?? null);
+                $zernTable = $zernByCipher[$cipher] ?? null;
 
                 if ($zernTable) {
                     $tableAllResult[] = [
@@ -4987,7 +4988,7 @@ class DocumentGenerator extends Model
                     ];
                 }
             }
-            //$this->pre($tableResults);
+            //$this->pre($tableAllResult);
         } else {
                 $section = $phpWord->addSection();
                 $table_result = $section->addTable($styleTable);
@@ -5235,8 +5236,6 @@ class DocumentGenerator extends Model
                     $template->setComplexBlock($val['name_table'], $table_zern[$key]);
                 }
             }
-        } elseif (!empty($table_zern)) {
-            $template->setComplexBlock('table_zern', $table_zern);
         }
 
         if (!empty($table_sred)) {
