@@ -821,7 +821,9 @@
                                 <option value="44">Форма заказчика с ЭЦП</option>
                                 <option value="3">Стандартный НК схема "B"</option>
                                 <option value="4">Стандартный НК "B" без схемы участков</option>
-                                <option value="5">Стандартный НК схема "Г"</option
+                                <option value="5">Стандартный НК схема "Г"</option>
+                                <option value="55">Упрощенный ОСК-1 (ГОСТ 10181 п.4.2.)</option>
+                                <option value="56">Упрощенный ОСК-2 (ГОСТ 10180 п.7.2.)</option>
                                 <option value="2" <?= $_SESSION['SESS_AUTH']['USER_ID'] == 61 ? '' : 'class="d-none"'?>>Тестовый! Не нажимать</option>
                             </select>
                         </div>
