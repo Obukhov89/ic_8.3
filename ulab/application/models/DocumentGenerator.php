@@ -2141,6 +2141,8 @@ class DocumentGenerator extends Model
                 $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром» {$createProtocolUserArr['Ispolnitel']}";
             } elseif($protocol['PROTOCOL_TYPE'] == 0) {
                 $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»____________________{$createProtocolUserArr['Ispolnitel']}";
+            } elseif ($protocol['PROTOCOL_TYPE'] == 55 || $protocol['PROTOCOL_TYPE'] == 56) {
+                $createProtocolUserStr = "\n<w:br/>Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»__________{$createProtocolUserArr['Ispolnitel']}";
             } else {
                 $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»__________{$createProtocolUserArr['Ispolnitel']}";
             }
@@ -5741,9 +5743,18 @@ class DocumentGenerator extends Model
         $table_information_short = $section->addTable($styleTableInfo);
 
         $table_information_short->addRow();
-        $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Основание для проведения испытаний', $FontStyle, $paragraphStyleTableInfo);
-        $table_information_short->addCell(5460, array('valign' => 'center'))->addText($protocolInformation['nDogovor'], $FontStyle, $paragraphStyleTableInfo);
-        $table_information_short->addCell(600, array('valign' => 'center'))->addText($protocolInformation['A'], $FontStyle, $paragraphStyleTableInfo);
+        $table_information_short->addCell(4540, ['valign' => 'center'])
+            ->addText('Основание для проведения испытаний', $FontStyle, $paragraphStyleTableInfo);
+
+        if ($protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56') {
+            $table_information_short->addCell(5460, ['valign' => 'center'])
+                ->addText($protocolInformation['nDogovor'], $FontStyle, $paragraphStyleTableInfo);
+            $table_information_short->addCell(600, ['valign' => 'center'])
+                ->addText($protocolInformation['A'], $FontStyle, $paragraphStyleTableInfo);
+        } else {
+            $table_information_short->addCell(6060, ['valign' => 'center', 'gridSpan' => 2])
+                ->addText($protocolInformation['nDogovor'], $FontStyle, $paragraphStyleTableInfo);
+        }
 
         $table_information_short->addRow();
         if ($protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56') {
@@ -5771,6 +5782,10 @@ class DocumentGenerator extends Model
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Дата поступления пробы (№ регистрации в ИЦ)', $FontStyle, $paragraphStyleTableInfo);
             $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['dProbe']} ({$protocolInformation['nProbe_reg']})", $FontStyle, $paragraphStyleTableInfo);
+        } elseif($protocolInformation['protocol_type'] === '56') {
+            $table_information_short->addRow();
+            $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Дата поступления пробы', $FontStyle, $paragraphStyleTableInfo);
+            $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['dProbe']} ({$protocolInformation['nProbe_reg']})", $FontStyle, $paragraphStyleTableInfo);
         }
 
         if ($protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56') {
@@ -5780,7 +5795,7 @@ class DocumentGenerator extends Model
         } else {
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Место и дата отбора' . ($protocolInformation['clientTaken'] ? '*' : ''), $FontStyle, $paragraphStyleTableInfo);
-            $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['mestoSboraProbe']}" . "\n<w:br/>" . 'Блоки левых колец обделки AL, BL, CL, DL, EL, FL, KL' . "\n<w:br/>" . 'Блоки правых колец обделки AR, BR, CR, DR, ER, FR, KR', $FontStyle, $paragraphStyleTableInfo);
+            $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText('Промзона, ул. Монтажников 11.' . "\n<w:br/>" . 'Блоки левых колец обделки AL, BL, CL, DL, EL, FL, KL' . "\n<w:br/>" . 'Блоки правых колец обделки AR, BR, CR, DR, ER, FR, KR', $FontStyle, $paragraphStyleTableInfo);
         }
 
         if ($protocolInformation['career']) {
@@ -5803,7 +5818,7 @@ class DocumentGenerator extends Model
             if ($protocolInformation['protocol_type'] !== '56') {
                 $table_information_short->addRow();
                 $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Объект испытаний, маркировка заказчика* (Шифр пробы в ИЦ)', $FontStyle, $paragraphStyleTableInfo);
-                $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText('БСТ В45 П4 F(1)200 W12 ГОСТ 7473-2010.' . "\n<w:br/>" . 'БСТ В45 П3 F(1)200 W12 ГОСТ 7473-2010.' . "\n<w:br/>" . 'Производитель: ООО «БЕТОТЕК БЕТОН».' . "\n<w:br/>" . 'Документ о качестве бетонной смеси', $FontStyle, $paragraphStyleTableInfo);
+                $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText('БСТ В45 П4 F(1)200 W12 ГОСТ 7473-2010.' . "\n<w:br/>" . 'БСТ В45 П3 F(1)200 W12 ГОСТ 7473-2010.' . "\n<w:br/>" . 'Производитель: ООО «БЕТОТЕК БЕТОН».' . "\n<w:br/>" . 'Документ о качестве бетонной смеси № от', $FontStyle, $paragraphStyleTableInfo);
             } else {
                 $table_information_short->addRow();
                 $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Объект испытаний, маркировка заказчика* (Шифр пробы в ИЦ)', $FontStyle, $paragraphStyleTableInfo);
