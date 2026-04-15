@@ -651,8 +651,20 @@
                                 </a>
                             <?php endif; ?>
                         </td>
-                        <td></td>
-                        <td></td>
+                        <td>
+                            <?php if ($this->data['UPD']['date_request'] || !$this->data['is_end_test']): ?>
+                                <a class="no-decoration me-1 disabled">
+                                    Запросить УПД
+                                </a>
+                            <?php else: ?>
+                                <a class="no-decoration me-1 popup-with-form" href="#request-upd-modal-form">
+                                    Запросить УПД
+                                </a>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <?= $this->data['UPD']['date_request'] ?>
+                        </td>
                     </tr>
                     </tbody>
                 </table>
@@ -1046,7 +1058,23 @@
 
             <button type="submit" class="btn btn-primary">Отправить</button>
         </form>
+        <form id="request-upd-modal-form" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative" action="/ulab/request/requestUPD/" method="post">
+            <div class="title mb-3 h-2">
+                Запрос УПД
+                <div class="line-dashed-small"></div>
 
+                <div class="mb-3">
+                    <label for="request-upd-message-text" class="form-label">Введите сопроводительный текст:</label>
+                    <textarea name="text_upd" id="request-upd-message-text" rows="5"
+                              placeholder="Ваш текст..."></textarea>
+                </div>
+
+                <input name="deal_id" value="<?=$this->data['deal_id']?>" type="hidden">
+
+                <div class="line-dashed-small"></div>
+
+                <button type="submit" class="btn btn-primary">Запросить</button>
+        </form>
         <form id="group-email-check" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative" action="/mail.php"
               method="get">
             <div class="title mb-3 h-2">

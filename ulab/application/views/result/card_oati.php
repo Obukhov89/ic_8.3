@@ -560,6 +560,7 @@
                         <?php if (!empty($this->data['tz_id'])): ?>
                             <input class="tz-id" type="hidden" name="tz_id" value="<?= $this->data['tz_id'] ?>">
                         <?php endif; ?>
+                        <?php if (empty($this->data['disabledGen'])): ?>
                         <div class="row protocol-button-wrapper">
                             <div class="col">
                                 <button type="submit" class="btn btn-primary btn-create-protocol"
@@ -568,6 +569,16 @@
                                 </button>
                             </div>
                         </div>
+                        <?php else: ?>
+                            <div class="row protocol-button-wrapper">
+                                <div class="col">
+                                    <button type="submit" class="btn btn-primary btn-create-protocol"
+                                            name="btn_create_protocol" disabled>
+                                        Создать протокол
+                                    </button>
+                                </div>
+                            </div>
+                        <?php endif; ?>
                     </form>
                     <!--./form-create-protocol-->
                 </div>
@@ -820,10 +831,13 @@
                                 <option value="43">Форма заказчика</option>
                                 <option value="44">Форма заказчика с ЭЦП</option>
                                 <option value="3">Стандартный НК схема "B"</option>
+                                <option value="60">Форма протокола Стандартный НК схема В ЭЦП</option>
                                 <option value="4">Стандартный НК "B" без схемы участков</option>
                                 <option value="5">Стандартный НК схема "Г"</option>
                                 <option value="55">Упрощенный ОСК-1 (ГОСТ 10181 п.4.2.)</option>
                                 <option value="56">Упрощенный ОСК-2 (ГОСТ 10180 п.7.2.)</option>
+                                <option value="57">Упрощенный ОСК-1 (ЭЦП)</option>
+                                <option value="58">Упрощенный ОСК-2 (ЭЦП)</option>
                                 <option value="2" <?= $_SESSION['SESS_AUTH']['USER_ID'] == 61 ? '' : 'class="d-none"'?>>Тестовый! Не нажимать</option>
                             </select>
                         </div>
@@ -957,14 +971,25 @@
                                     <ins>Вернуть по умолчанию</ins>
                                 </button>
                             </div>
-                            <select class="form-select min-h-250 equipment-used" name="equipment_used" multiple="multiple">
+                            <div class="d-flex">
+                                <select class="form-select min-h-250 equipment-used" name="equipment_used" multiple="multiple" style="width: 100%">
 
-                            </select>
+                                </select>
+                                    <div class="certs-wrapper col bg-white border border-light-gray px-3 py-3" style="display: none;">
+                                        <div class="row align-items-end min-h-180">
+                                            <div class="form-group col">
+                                                <div id="equipmentList">
+
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                            </div>
                         </div>
                     </div>
 
                     <input type="hidden" id="equipmentIds" name="oborud[equipment_ids]" value="">
-                    <?php if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 10, 17, 222, 227])): ?>
+                    <?php if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 10, 17, 222, 227, 115])): ?>
                     <div class="row">
                         <div class="form-group col">
                             <select class="form-select equipment select2" id="equipment" name="">
@@ -979,6 +1004,18 @@
                     <div class="row">
                         <div class="form-group col">
                             <lable for="objectDescription">Описание объекта</lable>
+                            <div class="d-flex">
+                                <div class="form-check osk1" style="display: none;">
+                                    <input class="form-check-input" type="radio" name="objectProbePreset"
+                                           data-full="БСТ В45 П4 F(1)200 W12 ГОСТ 7473-2010.\nПроизводитель: ООО «БЕТОТЕК БЕТОН».\nДокумент о качестве бетонной смеси №... от ...">
+                                    <lable class="form-check-label" for="op1">П4</lable>
+                                </div>
+                                <div class="form-check osk1" style="margin-left: 10px; display: none;">
+                                    <input class="form-check-input" type="radio" name="objectProbePreset"
+                                           data-full="БСТ В45 П3 F(1)200 W12 ГОСТ 7473-2010.\nПроизводитель: ООО «БЕТОТЕК БЕТОН».\nДокумент о качестве бетонной смеси №... от ...">
+                                    <lable class="form-check-label" for="op2">П3</lable>
+                                </div>
+                            </div>
                             <textarea class="form-control mw-100 object-description"
                                       id="objectDescription" name="protocol[DESCRIPTION]"></textarea>
                         </div>
@@ -990,12 +1027,97 @@
                     <div class="row">
                         <div class="form-group col">
                             <lable for="placeProbe">Место отбора проб</lable>
+                            <div class="d-flex">
+                                <div class="form-check osk1 osk2 osk12" style="display: none;">
+                                    <input class="form-check-input" type="radio" name="placeProbePreset"
+                                           data-full="Промзона, ул. Монтажников 11.\nБлоки левых колец обделки AL, BL, CL, DL, EL, FL, KL">
+                                    <lable class="form-check-label">Левые кольца</lable>
+                                </div>
+                                <div class="form-check ml-2 osk1 osk2 osk12" style="margin-left: 10px; display: none;">
+                                    <input class="form-check-input" type="radio" name="placeProbePreset"
+                                           data-full="Промзона, ул. Монтажников 11.\nБлоки правых колец обделки AR, BR, CR, DR, ER, FR, KR ...">
+                                    <lable class="form-check-label">Правые кольца</lable>
+                                </div>
+                            </div>
                             <textarea class="form-control mw-100 place-probe"
                                       id="placeProbe" name="protocol[PLACE_PROBE]"></textarea>
                         </div>
                         <div class="form-group col">
                             <lable for="dateProbe">Дата отбора проб</lable>
                             <input type="date" class="form-control date-probe" name="protocol[DATE_PROBE]" value="">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group col osk1" style="display: none;">
+                            <lable for="osk1Name">Наименование показателя</lable>
+                            <div class="d-flex">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="OSK1NamePreset"
+                                           data-full="П2">
+                                    <lable class="form-check-label">П2</lable>
+                                </div>
+                                <div class="form-check" style="margin-left: 10px;">
+                                    <input class="form-check-input" type="radio" name="OSK1NamePreset"
+                                           data-full="П3">
+                                    <lable class="form-check-label">П3</lable>
+                                </div>
+                                <div class="form-check" style="margin-left: 10px;">
+                                    <input class="form-check-input" type="radio" name="OSK1NamePreset"
+                                           data-full="П4">
+                                    <lable class="form-check-label">П4</lable>
+                                </div>
+                                <div class="form-check" style="margin-left: 10px;">
+                                    <input class="form-check-input" type="radio" name="OSK1NamePreset"
+                                           data-full="П5">
+                                    <lable class="form-check-label">П5</lable>
+                                </div>
+                            </div>
+                            <input type="text" class="form-control osk-1-name" id="osk1Name"
+                                   name="protocol[osk_1_name]">
+                        </div>
+                        <div class="form-group col osk1" style="display: none;">
+                            <lable for="osk1Norm">Нормативное значение показателя</lable>
+                            <div class="d-flex">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="OSK1NormPreset"
+                                           data-full="(5-9) ±2">
+                                    <lable class="form-check-label">(5-9) ±2</lable>
+                                </div>
+                                <div class="form-check" style="margin-left: 10px;">
+                                    <input class="form-check-input" type="radio" name="OSK1NormPreset"
+                                           data-full="(10-15) ±2">
+                                    <lable class="form-check-label">(10-15) ±2</lable>
+                                </div>
+                                <div class="form-check" style="margin-left: 10px;">
+                                    <input class="form-check-input" type="radio" name="OSK1NormPreset"
+                                           data-full="(16-20) ±2">
+                                    <lable class="form-check-label">(16-20) ±2</lable>
+                                </div>
+                                <div class="form-check" style="margin-left: 10px;">
+                                    <input class="form-check-input" type="radio" name="OSK1NormPreset"
+                                           data-full="(более 20) ±2">
+                                    <lable class="form-check-label">(более 20) ±2</lable>
+                                </div>
+                            </div>
+                            <input type="text" class="form-control osk-1-norm" id="osk1Norm"
+                                   name="protocol[osk_1_norm]">
+                        </div>
+                        <div class="form-group col osk2" style="display: none;">
+                            <lable>Нормативное значение показателя</lable>
+                            <input type="number" step="0.1" class="form-control osk-2-norm" id="osk2Norm"
+                                   name="protocol[osk_2_norm]">
+                        </div>
+                        <div class="form-group col osk2" style="display: none;">
+                            <lable>Фактическое значение показателя</lable>
+                            <input type="number" step="0.1" class="form-control osk-2-fact" id="osk2Fact"
+                                   name="protocol[osk_2_fact]">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group col osk1" style="display: none;">
+                            <lable for="additionalInformation">Место проведения испытаний</lable>
+                            <textarea class="form-control mw-100 osk-1-place"
+                                      id="osk1Place" name="protocol[osk_1_place]"></textarea>
                         </div>
                     </div>
                     <div class="row">

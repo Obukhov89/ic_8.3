@@ -230,7 +230,10 @@ class ResultController extends Controller
         }
 
         $this->data['tz_data'] = $requirementModel->getTzInformationDataByDealId($dealId);
-
+        $this->data['disabledGen'] = false;
+        if($this->data['tz_data']['presented_as'] == 'Без выдачи протокола') {
+            $this->data['disabledGen'] = true;
+        }
         $selectedProtocol = !empty($_GET['protocol_id']) && $_GET['protocol_id'] > 0 ? $_GET['protocol_id'] : null;
         $checkedProtocol = isset($_GET['selected']) ? $selectedProtocol : null;
         $isDealNk = $deal['TYPE_ID'] === TYPE_DEAL_NK;
@@ -263,11 +266,11 @@ class ResultController extends Controller
         }
 
         // Проверка на доступ к разблокированию протокола
-        $this->data['is_may_unlock'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], [86, 63, 277]);
+        $this->data['is_may_unlock'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], [86, 63, 277, 291]);
         // Проверка на доступ к признанию протокола недействительным
         $this->data['is_may_invalid'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]);
         // Проверка на доступ редактирования данных условий окружающей среды(помещения)
-        $this->data['may_edit_conditions'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], [86, 63, 277]);
+        $this->data['may_edit_conditions'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], [86, 63, 277, 272]);
         // Проверка на доступ выдачи протокола с аттестатом аккредитации
         $this->data['is_adds_certificate'] = true;
         $this->data['is_adds_certificate'] = !empty($protocol['probe_count']) && !empty($protocol['IN_ATTESTAT_DIAPASON']) &&
@@ -2999,6 +3002,7 @@ class ResultController extends Controller
         }
 
         $protocol = $resultModel->updateProtocol($protocolId, $_POST['protocol']);
+        $resultModel->updateSertsProtocol($_POST['certs']);
         $protocolModel->unlinkProtocolPdf($protocolId, $tz['ID']);
 
 
@@ -3332,7 +3336,7 @@ class ResultController extends Controller
             }
 
             if (!empty($savePdfFile['error'])) {
-                $this->showErrorMessage($savePdfFile['error']);
+                $this->showErrorMessage($savePdfFile['error']['message']);
                 $this->redirect($location);
             }
         }
@@ -5343,9 +5347,9 @@ class ResultController extends Controller
             $response['norm_users'] = [];
             $response['dates_trials'] = $resultModel->getStartTrialsByProtocol($protocolId);
             $response['oboruds'] = $oborudModel->getOboruds();
-            $oborudsToGosts = $oborudModel->oborudsByProtocolId($protocolId);
+            $oborudsToGosts = $oborudModel->oborudsByProtocolId2($protocolId);
             $conditions = $labModel->getConditionByProtocol($protocolId);
-            $tzObConnect = $oborudModel->getTzObConnectByProtocolId($protocolId);
+            $tzObConnect = $oborudModel->getTzObConnectByProtocolId2($protocolId);
             $tz = !empty($dealId) ? $requirementModel->getTzByDealId($dealId) : [];
             $umtr = $resultModel->getMaterialToRequestByProtocolId($protocolId);
             $deal = $requestModel->getDealById($dealId);

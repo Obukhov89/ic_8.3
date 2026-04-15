@@ -403,7 +403,7 @@ class Request extends Model
 		CModule::IncludeModule('im');
 		$ar = Array(
 			"TO_CHAT_ID" => 855, // ID чата
-			"FROM_USER_ID" => 88, // ID пользователя состоящего в чате
+			"FROM_USER_ID" => 278, // ID пользователя состоящего в чате
 			"MESSAGE"     => "По заявке [URL=/ulab/request/card/{$dealId}]{$res['REQUEST_TITLE']} {$res['COMPANY_TITLE']}[/URL] внесена оплата в размере {$amount} рублей", // Произвольный текст
 		);
 		CIMChat::AddMessage($ar);
@@ -413,7 +413,7 @@ class Request extends Model
 			$notify = [
 				"NOTIFY_TITLE" => 'что-то там',
 				"TO_USER_ID" => $a,
-				"FROM_USER_ID" => 88,
+				"FROM_USER_ID" => 278,
 				"NOTIFY_TYPE" => IM_NOTIFY_FROM,
 				"NOTIFY_MESSAGE" => "По заявке <a href='/ulab/request/card/{$dealId}'>{$res['REQUEST_TITLE']} {$res['COMPANY_TITLE']}</a> внесена оплата в размере {$amount} рублей",
 			];
@@ -1296,7 +1296,7 @@ class Request extends Model
 
             if ($row['TAKEN_ID_DEAL'] || $row['TYPE_ID'] == 7) {
                 $row['bgPrice'] = 'bg-green-transp';
-            } elseif ($row['price_discount'] && $row['OPLATA'] >= $row['price_discount'] || !$row['price_discount']) {
+            } elseif (round($row['price_discount'], 2) && round($row['OPLATA'], 2) >= round($row['price_discount'], 2) || !$row['price_discount']) {
                 $row['bgPrice'] = 'bg-transparent';
             } else {
                 $row['bgPrice'] = 'bg-light-red';
@@ -2970,6 +2970,89 @@ class Request extends Model
 
             $greyBg = !$greyBg;
 
+            $result[] = $row;
+        }
+
+        return $result;
+    }
+    public function getDateRequestUPD($dealId)
+    {
+        $result = $this->DB->Query("SELECT date FROM request_upd WHERE deal_id = '{$dealId}'")->Fetch()['date'];
+        if (empty($result)) {
+            $result2 = null;
+        } else {
+            $result2 = date('d.m.Y', strtotime($result));
+        }
+        return $result2;
+    }
+    public function requestUPD($dealId, $text)
+    {
+        $userModel = new User();
+        $user = $userModel->getUserData($_SESSION['SESS_AUTH']['USER_ID']);
+        $userfio = $user['user_name'];
+        CModule::IncludeModule('im');
+        $res = $this->DB->Query("SELECT `REQUEST_TITLE`, `COMPANY_TITLE` FROM `ba_tz` WHERE `ID_Z` = {$dealId}")->Fetch();
+        if(!empty($text)) {
+            $ar = array(
+                "TO_CHAT_ID" => 3523, // ID чата
+                "FROM_USER_ID" => 61, // ID пользователя состоящего в чате
+                "MESSAGE" => "По заявке [URL=/ulab/request/card/{$dealId}]{$res['REQUEST_TITLE']} {$res['COMPANY_TITLE']}[/URL] необходимо сформировать УПД. Лицо, запросившее УПД: " . $userfio . ". Комментарий: " . "\"" . $text . "\"", // Произвольный текст
+            );
+        } else {
+            $ar = array(
+                "TO_CHAT_ID" => 3523, // ID чата
+                "FROM_USER_ID" => 61, // ID пользователя состоящего в чате
+                "MESSAGE" => "По заявке [URL=/ulab/request/card/{$dealId}]{$res['REQUEST_TITLE']} {$res['COMPANY_TITLE']}[/URL] необходимо сформировать УПД. Лицо, запросившее УПД: " . $userfio . ".", // Произвольный текст
+            );
+        }
+        CIMChat::AddMessage($ar);
+        $currentDate = date('Y-m-d');
+        $this->DB->Query(
+            "
+            INSERT INTO request_upd(deal_id, date, message) 
+            VALUES('{$dealId}', '{$currentDate}', '{$text}')  
+            "
+        );
+    }
+
+    public function getChangesHistoryByDealId($tzId)
+    {
+        $result = [];
+        $userModel = new User();
+        $response = $this->DB->Query(
+            "
+            SELECT * 
+            FROM tz_changes_history
+            WHERE tz_id = '{$tzId}'
+            ORDER BY id DESC
+            "
+        );
+
+        while($row = $response->Fetch()) {
+            $row['user_short'] = $userModel->getUserData($row['user_id'])['short_name'];
+            $result[] = $row;
+        }
+
+        return $result;
+    }
+
+    public function getChangesHistoryDurationByDealId($dealId)
+    {
+        $result = [];
+        $userModel = new User();
+        $response = $this->DB->Query(
+            "
+            SELECT * 
+            FROM ulab_tz_lab_duration_history
+            WHERE deal_id = '{$dealId}'
+            ORDER BY id DESC
+            "
+        );
+
+        while($row = $response->Fetch()) {
+            $labId = $row['lab_id'];
+            $sql = $this->DB->Query("SELECT HEAD_ID FROM ba_laba WHERE ID = '{$labId}'")->Fetch()['HEAD_ID'];
+            $row['user_short'] = $userModel->getUserData($sql)['short_name'];
             $result[] = $row;
         }
 

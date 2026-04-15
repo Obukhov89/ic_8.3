@@ -4116,12 +4116,19 @@ class Requirement extends Model
         }else if ($response['is_indicate_compliance'] == 2) {
             $norm = 'ТУ СТО: ' . ($response['tu_sto'] ?? '-');
         }
-
+        $presented_as = '';
+        if($response['presented_as'] == 'protocol' || empty($response['presented_as'])) {
+            $presented_as = 'ПИ с ЭЦП';
+        } elseif($response['presented_as'] == 'no') {
+            $presented_as = 'Без выдачи протокола';
+        } else {
+            $presented_as = 'ПИ на бумажном носителе';
+        }
         $result =
             [
                 'tests_for' => $testsFor,
                 'is_indicate_compliance' => $norm,
-                'presented_as' => $response['presented_as'] == 'protocol' || empty($response['presented_as']) ? 'ПИ с ЭЦП' : 'ПИ на бумажном носителе',
+                'presented_as' => $presented_as,
                 'protocol_given' => $response['protocol_given'] == 'fact' || empty($response['protocol_given']) ? 'по факту завершения испытаний в лаборатории (поэтапно)' : 'по окончанию всего комплекса испытаний (КПИ)',
                 'add_info' => $addInfoResult,
                 'probes_to_ic' => $response['probes_to_ic'] ? $response['probes_to_ic'] : '-',

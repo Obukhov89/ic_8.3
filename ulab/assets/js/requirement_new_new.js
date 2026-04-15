@@ -469,6 +469,27 @@ $(function ($) {
         $(this).closest('tr').find('td.act-details-control').trigger('click')
     })
 
+    if ($('#inlineRadio33').prop('checked')) {
+        $('#inlineRadio50').prop('checked', false);
+        $('#inlineRadio50').prop('disabled', true);
+        $('#inlineRadio51').prop('checked', false);
+        $('#inlineRadio51').prop('disabled', true);
+    } else {
+        $('#inlineRadio50').prop('disabled', false);
+        $('#inlineRadio51').prop('disabled', false);
+    }
+    $('#inlineRadio31, #inlineRadio32, #inlineRadio33').change(function () {
+        if ($('#inlineRadio33').prop('checked')) {
+            $('#inlineRadio50').prop('checked', false);
+            $('#inlineRadio50').prop('disabled', true);
+            $('#inlineRadio51').prop('checked', false);
+            $('#inlineRadio51').prop('disabled', true);
+        } else {
+            $('#inlineRadio50').prop('disabled', false);
+            $('#inlineRadio51').prop('disabled', false);
+        }
+    });
+
     $('#journal_material_2 tbody').on('click', 'td.act-details-control', function () {
         let tr = $(this).closest('tr')
         let row = journalDataTable.row(tr)
@@ -503,6 +524,8 @@ $(function ($) {
         fixedHeader: false,
         colReorder: true,
         responsive: true,
+        stateSave: true,
+        stateDuration: -1,
         ajax: {
             type : 'POST',
             data: function ( d ) {

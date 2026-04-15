@@ -186,22 +186,30 @@
                                       <select name="contract_id" id="contract-select" style="margin-right: 5px">
                                           <option ></option>
                                           <?php foreach ($this->data['contracts'] as $contract): ?>
-                                              <option
-                                                value="<?= $contract["ID"] ?>"
-                                                data-js-type="0"
-                                                data-js-file="<?= $contract["PDF"] ?>"
-                                                <?= $this->data['secondment']["contract_id"] === $contract["ID"] && $this->data['secondment']["contract_type"] == 0 ? "selected" : "" ?>
-                                              ><?= $contract["NUMBER"] ?></option>
+                                              <?php if ($contract["ID"] != '1475' && $contract["ID"] != '1649' &&
+                                                  $contract["ID"] != '2019' && $contract["ID"] != '2389' &&
+                                                  $contract["ID"] != '2675' && $contract["ID"] != '2838'): ?>
+                                                  <option
+                                                    value="<?= $contract["ID"] ?>"
+                                                    data-js-type="0"
+                                                    data-js-file="<?= $contract["PDF"] ?>"
+                                                    <?= $this->data['secondment']["contract_id"] === $contract["ID"] && $this->data['secondment']["contract_type"] == 0 ? "selected" : "" ?>
+                                                  ><?= $contract["NUMBER"] ?></option>
+                                              <?php endif; ?>
                                           <?php endforeach; ?>
                                          <option value="" disabled>=====</option>
                                           <?php foreach ($this->data['secondmentContracts'] as $contract): ?>
-                                            <option value="<?= $contract["id"] ?>"
-                                                data-js-type="1"
-                                                data-js-file="<?= $contract["name"] ?>"
-                                                data-js-dir="<?= "/ulab/upload/contracts/{$contract["id"]}/" ?>"
-                                                <?= $this->data['secondment']["contract_id"] === $contract["id"] && $this->data['secondment']["contract_type"] == 1 ? "selected" : "" ?>
+                                            <?php if ($contract["id"] != '16' && $contract["id"] != '20' &&
+                                                  $contract["id"] != '26' && $contract["id"] != '32' &&
+                                                  $contract["id"] != '45' && $contract["id"] != '8'): ?>
+                                                    <option value="<?= $contract["id"] ?>"
+                                                        data-js-type="1"
+                                                        data-js-file="<?= $contract["name"] ?>"
+                                                        data-js-dir="<?= "/ulab/upload/contracts/{$contract["id"]}/" ?>"
+                                                        <?= $this->data['secondment']["contract_id"] === $contract["id"] && $this->data['secondment']["contract_type"] == 1 ? "selected" : "" ?>
 
-                                            ><?= $contract["number"] ?></option>
+                                                    ><?= $contract["number"] ?></option>
+                                              <?php endif; ?>
                                           <?php endforeach; ?>
                                       </select>
 
@@ -1713,7 +1721,7 @@
                                                     <div data-js-file-wrap class="position-relative">
                                                         <a
                                                                 class="btn btn-primary position-relative rounded fa-solid fa-file"
-                                                                href="/ulab/upload/secondment/additional/<?= $this->data['secondment']['s_id'] ?>/<?= $field["id"] ?>/<?= $file ?>"
+                                                                href="/ulab/upload/secondment/additional/<?= $this->data['secondment']['s_id'] ?>/<?= $field["id"] ?>/<?= $file ?>?v=<?= rand() ?>"
                                                                 target="_blank"
                                                                 style="margin-left: 4px; font-size: 16px;"
                                                                 title="<?= $file ?>"

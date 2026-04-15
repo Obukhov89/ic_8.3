@@ -172,6 +172,8 @@ $(function ($) {
         scrollX: true,
         fixedHeader: false,
         colReorder: false,
+        stateSave: true,
+        stateDuration: -1,
         ajax: {
             type : 'POST',
             data: function ( d ) {
@@ -1010,6 +1012,18 @@ $(function ($) {
         $('.equipment-used option').eq(iEquipmentUsed).remove()
     })
 
+    $body.on('click', '.equipment-used', function () {
+        var selectedValue = $(this).val();
+        $('.eq-block').hide();
+        $('.equipment-used').css('width', '50%');
+        $('.certs-wrapper').show();
+        $('.eq-block[data-eq="' + selectedValue + '"]').show();
+    });
+    $body.on('click', '.eq-close', function () {
+        $('.eq-block').hide();
+        $('.equipment-used').css('width', '100%');
+        $('.certs-wrapper').hide();
+    });
     $body.on('click', '.protocol-information', function () {
         const dealId = $('#deal_id').val()
 
@@ -1086,7 +1100,7 @@ $(function ($) {
 
                     $.each(data['protocol_equipment'], function(key, value) {
                         equipmentUsed.append(
-                            `<option value="${value['b_o_id']}" class="${value['bg_color']}">
+                            `<option value="${value['b_o_id']}" class="${value['bg_color']}" title="${value['TYPE_OBORUD']} ${value['OBJECT']}, инв. номер ${value['REG_NUM']}">
                                 ${value['TYPE_OBORUD']} ${value['OBJECT']}, инв. номер ${value['REG_NUM']}
                             </option>`
                         );
@@ -1101,6 +1115,59 @@ $(function ($) {
                         );
                     });
 
+                    const container = $('#equipmentList');
+                    container.empty();
+
+                    const src = data['protocol_equipment'] || {};
+// новая структура: объект { "261": {...}, "300": {...} }
+                    const equipmentList = Array.isArray(src) ? src : Object.values(src);
+
+                    for (const eq of equipmentList) {
+                        const eqId = eq.b_o_id ?? eq.original_b_o_id;
+
+                        const titleParts = [
+                            `${eq.TYPE_OBORUD ?? ''} ${eq.OBJECT ?? ''}`.trim(),
+                            eq.REG_NUM ? `инв. номер ${eq.REG_NUM}` : null,
+                        ].filter(Boolean);
+
+                        const eqBlock = $(`
+                            <div class="eq-block" data-eq="${eqId}" data-gost="${eq.g_id ?? ''}" style="display: none;">
+                              <div class="eq-close" style="text-align: right; color: red; cursor: pointer;">×</div>
+                              <div class="eq-title"><b>${titleParts.join(', ')}</b></div>
+                              <div class="eq-certs"></div>
+                              <hr>
+                            </div>
+                          `);
+
+                        const certsWrap = eqBlock.find('.eq-certs');
+
+                        // сертификаты теперь лежат массивом в eq.certificates
+                        const certs = Array.isArray(eq.certificates) ? eq.certificates : [];
+
+                        if (certs.length === 0) {
+                            certsWrap.append(`<div class="text-muted">Сертификатов нет</div>`);
+                        } else {
+                            // защита от дублей по cert_id
+                            const uniq = new Map();
+                            for (const c of certs) {
+                                if (c?.cert_id) uniq.set(String(c.cert_id), c);
+                            }
+
+                            for (const [certId, c] of uniq.entries()) {
+                                certsWrap.append(`
+                                    <label style="display:block; margin-left:18px;">
+                                      <input type="checkbox"
+                                             name="certs[]"
+                                             value="${certId}"
+                                             ${c?.in_protocol == 1 ? 'checked' : ''}>
+                                      ${c?.cert_name ?? ''} ${c?.date_start ?? ''} ${c?.date_end ?? ''}
+                                    </label>
+                                  `);
+                            }
+                        }
+
+                        container.append(eqBlock);
+                    }
                     let protocolNum = data['protocol']['NUMBER'] ? data['protocol']['NUMBER'] : 'Номер не присвоен';
 
                     protocolInformation.find('.title').text(`Информация по протоколу № ${protocolNum}`);
@@ -1114,6 +1181,18 @@ $(function ($) {
                     protocolInformation.find('.verify').val(data['protocol']['verify']);
                     if(protocolType == 0 || protocolType == 43) {
                         protocolInformation.find('.norm-control').show()
+                    }
+                    if(protocolType == 57) {
+                        protocolInformation.find('.osk1').show();
+                        protocolInformation.find('.osk-1-name').val(data['protocol']['osk_1_name']);
+                        protocolInformation.find('.osk-1-norm').val(data['protocol']['osk_1_norm']);
+                        var valuepl = data['protocol']['osk_1_place'] ? data['protocol']['osk_1_place'] : 'г. Челябинск, Промзона, ул. Монтажников 11';
+                        protocolInformation.find('.osk-1-place').val(valuepl);
+                    }
+                    if(protocolType == 58) {
+                        protocolInformation.find('.osk2').show();
+                        protocolInformation.find('.osk-2-norm').val(data['protocol']['osk_2_norm']);
+                        protocolInformation.find('.osk-2-fact').val(data['protocol']['osk_2_fact']);
                     }
                     protocolInformation.find('.user-create-protocol').val(data['protocol']['user_create_protocol']);
                     protocolInformation.find('.user-norm-protocol').val(data['protocol']['user_norm_protocol']);
@@ -1131,7 +1210,7 @@ $(function ($) {
                         switchAttestat = attestatInProtocol.closest('.switch'),
                         isChangeTrialsConditions = +data['protocol']['CHANGE_TRIALS_CONDITIONS'] || data['is_deal_nk'],
                         changeTrialsDate = +data['protocol']['CHANGE_TRIALS_DATE'] || data['is_deal_osk'] || data['is_deal_nk'];
-
+                    console.log(['protocol']['CHANGE_TRIALS_DATE']);
                     dateBegin.val(data['dates_trials']['date_begin']);
                     dateBegin.prop('readonly', !changeTrialsDate);
                     dateBegin.data('protocol', protocolId);
@@ -1176,8 +1255,20 @@ $(function ($) {
                     console.log(data)
 
                     //Данные объекта испытаний
-                    protocolInformation.find('.object-description').val(data['object_data']['DESCRIPTION']);
-                    protocolInformation.find('.object').val(data['object_data']['OBJECT']);
+                    if (protocolType == 58) {
+                        let text = 'Бетонные образцы-кубы с размером ребра 100 мм в количестве двух штук.\nПроектный класс бетона по прочности на сжатие – В45.\n' +
+                            'Требуемая прочность бетона на сжатие в проектном возрасте – ... МПа.\nДокументы о качестве бетонной смеси, партии № от ...\n' +
+                            'Возраст образцов-кубов – 7/28 сутки. Акт отбора проб (образцов) б/н от ...';
+                        text = String(text).replace(/\\n/g, "\n"); // важно: \\n -> \n
+                        protocolInformation.find('.object-description').val(text);
+                    } else {
+                        protocolInformation.find('.object-description').val(data['object_data']['DESCRIPTION']);
+                    }
+                    if (protocolType == 57) {
+                        protocolInformation.find('.object').val('Производство строительных Ж/Б изделий');
+                    } else {
+                        protocolInformation.find('.object').val(data['object_data']['OBJECT']);
+                    }
                     protocolInformation.find('.place-probe').val(data['object_data']['PLACE_PROBE']);
                     protocolInformation.find('.date-probe').val(data['object_data']['DATE_PROBE']);
                     protocolInformation.find('.additional-information').val(data['protocol']['DOP_INFO']);
@@ -1237,7 +1328,55 @@ $(function ($) {
         } else {
             $('.norm-control').hide()
         }
+        if (selectedValue == '57') {
+            $('.osk1').show()
+            $('.object').val('Производство строительных Ж/Б изделий')
+            $('.osk-1-place').val('г. Челябинск, Промзона, ул. Монтажников 11.')
+        } else {
+            $('.osk1').hide()
+        }
+        if (selectedValue == '58') {
+            $('.osk2').show()
+            let text = 'Бетонные образцы-кубы с размером ребра 100 мм в количестве двух штук.\nПроектный класс бетона по прочности на сжатие – В45.\n' +
+            'Требуемая прочность бетона на сжатие в проектном возрасте – ... МПа.\nДокументы о качестве бетонной смеси, партии № от ...\n' +
+            'Возраст образцов-кубов – 7/28 сутки. Акт отбора проб (образцов) б/н от ...';
+            text = String(text).replace(/\\n/g, "\n"); // важно: \\n -> \n
+            $('.object-description').val(text);
+        } else {
+            $('.osk2').hide()
+        }
+        if (selectedValue == '57' || selectedValue == '58') {
+            $('.osk12').show()
+        } else {
+            $('.osk12').hide()
+        }
     })
+
+    $(document).on('change', 'input[name="placeProbePreset"]', function () {
+        let text = $(this).data('full') || '';
+        text = String(text).replace(/\\n/g, "\n"); // важно: \\n -> \n
+        $('#placeProbe').val(text);
+    });
+
+    $(document).on('change', 'input[name="objectProbePreset"]', function () {
+        let text = $(this).data('full') || '';
+        text = String(text).replace(/\\n/g, "\n"); // важно: \\n -> \n
+        $('#objectDescription').val(text);
+    });
+
+    $(document).on('change', 'input[name="OSK1NamePreset"]', function () {
+        const text = $(this).data('full') || '';
+        $('#osk1Name').val(text);
+    });
+    $(document).on('change', 'input[name="OSK1NormPreset"]', function () {
+        const text = $(this).data('full') || '';
+        $('#osk1Norm').val(text);
+    });
+// если нужно применить выбранное при загрузке:
+    $('input[name="placeProbePreset"]:checked').trigger('change');
+    $('input[name="objectProbePreset"]:checked').trigger('change');
+    $('input[name="OSK1NamePreset"]:checked').trigger('change');
+    $('input[name="OSK1NormPreset"]:checked').trigger('change');
 })
 
 

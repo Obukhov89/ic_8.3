@@ -33,6 +33,7 @@ $res_ob_si = $DB->Query(
               and b.NO_METR_CONTROL <> 1  
               and b.LONG_STORAGE = 0 
               and b.is_decommissioned = 0
+              and (b.IN_POVERKA = 0 OR b.IN_POVERKA IS NULL)
               and c.is_actual = 1
               and (c.date_end - interval 90 day) <= '{$currentDate}' and c.date_end > '{$currentDate}'
         group by b.ID

@@ -210,6 +210,12 @@
                             <label class="form-check-label" for="inlineRadio32">ПИ на бумажном носителе</label>
                         </div>
                     </div>
+                    <div class="col-sm-2 pt-2">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="tz[presented_as]" id="inlineRadio33" value="no" <?=$this->data['tz']['presented_as'] == 'no' ? 'checked' : ''?>>
+                            <label class="form-check-label" for="inlineRadio33">Без выдачи протокола</label>
+                        </div>
+                    </div>
                     <div class="col-sm-2"></div>
                 </div>
 

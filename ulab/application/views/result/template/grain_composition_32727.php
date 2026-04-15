@@ -1,5 +1,5 @@
 <div class="measurement-wrapper" id="grainWrapper">
-	<h3 class="mb-3">зернового состава и модуля крупности ГОСТ 32727</h3>
+	<h3 class="mb-3">Лист измерения зернового состава и модуля крупности ГОСТ 32727</h3>
 	<input type="hidden" name="form_data[<?=$this->data['ugtp_id']?>][type]" value="grain">
 	<input type="hidden" name="form_data[<?=$this->data['ugtp_id']?>][zern]" value="212">
 	<input type="hidden" name="form_data[<?=$this->data['ugtp_id']?>][ugtp_id]" value="<?=$this->data['ugtp_id']?>">

@@ -204,16 +204,28 @@ class Lab extends Model
         }
 
         $laboratories = $this->DB->Query(
-            "SELECT l.NAME laba_name, r.LAB_ID, r.NUMBER, r.ID room_id, r.NAME room_name, r.PLACEMENT 
-                FROM `ba_laba` as l, ROOMS as r 
-                WHERE l.ID = r.LAB_ID AND {$where}
-                ORDER BY r.LAB_ID"
+            "SELECT
+              l.NAME AS laba_name,
+              r.LAB_ID,
+              r.NUMBER,
+              r.ID   AS room_id,
+              r.NAME AS room_name,
+              r.PLACEMENT
+            FROM ba_laba l
+            LEFT JOIN ROOMS r
+              ON r.LAB_ID = l.ID
+            WHERE r.LAB_ID IS NOT NULL
+               OR l.ID = 18 AND {$where}
+            ORDER BY COALESCE(r.LAB_ID, l.ID);"
         );
 
         $result = [];
 
         $lastId = 0;
         while ($row = $laboratories->Fetch()) {
+            if ($row['laba_name'] == 'Производственная лаборатория') {
+                $row['LAB_ID'] = 18;
+            }
             if ( $lastId != $row['LAB_ID'] ) {
                 $result[] = [
                     'id' => $row['LAB_ID'],

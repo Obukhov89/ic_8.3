@@ -104,17 +104,17 @@
 											</tr>
 											<tr>
 												<td style='text-indent: 45px;'>
-													<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 302, 303 Отдел по работе с клиентами</span>
+													<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел по работе с клиентами</span>
 												</td>
 											</tr>
 											<tr>
 												<td style='text-indent: 45px;'>
-													<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201, Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
+													<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201 Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
 												</td>
 											</tr>
 											<tr>
 												<td style='text-indent: 45px;'>
-													<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 WhatsApp, Viber, Telegram</span>
+													<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 Telegram, MAX</span>
 												</td>
 											</tr>
 										</table>

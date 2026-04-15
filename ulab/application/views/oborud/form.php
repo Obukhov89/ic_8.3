@@ -895,7 +895,15 @@
                     </div>
                     <div class="col-sm-2"></div>
                 </div>
-
+                <div class="form-group row">
+                    <label class="col-sm-2 col-form-label">
+                        Оборудование в поверке/калибровке
+                    </label>
+                    <div class="col-sm-8 pt-2">
+                        <input type="checkbox" name="oborud[IN_POVERKA]" class="form-check-input" value="1" <?=$this->data['oborud']['IN_POVERKA']? 'checked': ''?>>
+                    </div>
+                    <div class="col-sm-2"></div>
+                </div>
                 <?php foreach ($this->data['certificate'] as $row): ?>
                     <div class="line-dashed"></div>
 

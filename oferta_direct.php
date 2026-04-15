@@ -2530,30 +2530,38 @@ letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
 -.1pt'>Заказчик поручает и обязуется оплатить <span style='mso-bidi-font-weight:
 bold;mso-bidi-font-style:italic'>услуги на условиях и в порядке, предусмотренных
 </span>настоящим Договором, а Исполнитель принимает на себя обязательства оказания
-услуг (выполнения работ): <b style='mso-bidi-font-weight:normal'>«Проведение лабораторных
-испытаний, исследований материалов, изделий и конструкций, в том числе проб (образцов)
-из них изготовленных»</b>. <span style='mso-bidi-font-weight:bold;mso-bidi-font-style:
+услуг (выполнения работ): <b style='mso-bidi-font-weight:normal'>«Проведение научных исследований и лабораторных испытаний материалов, изделий и конструкций, предоставленных и/или отобранных проб (образцов) на соответствие требованиям проектной и/или нормативно-технической документации»</b>.</span></p>
+
+    <p class=Standard style='margin-left:0cm;text-align:justify;text-indent:35.45pt;
+mso-list:l16 level2 lfo23'><![if !supportLists]><span style='font-size:12.5pt;
+letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
+                    style='mso-list:Ignore'>1.2.<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
+-.1pt'><span style='mso-bidi-font-weight:
+bold;mso-bidi-font-style:italic'>
+</span>
+</b><span style='mso-bidi-font-weight:bold;mso-bidi-font-style:
 italic'>Перечень исследуемых показателей, объемы работ определяются Заказчиком, исходя
 из требований нормативно-технической документации.</span> Испытания, исследования
 проводятся в соответствии с Техническим заданием (по форме <span
-                style='mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Приложения № 1 к настоящему
+                    style='mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Приложения № 1 к настоящему
 Договору). <o:p></o:p></span></span></p>
 
     <p class=Standard style='margin-left:0cm;text-align:justify;text-indent:35.45pt;
 mso-list:l16 level2 lfo23'><![if !supportLists]><span style='font-size:12.5pt;
 letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
-                style='mso-list:Ignore'>1.2.<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                style='mso-list:Ignore'>1.3.<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
 -.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Техническое задание
-содержит конкретные виды услуг (работ) по проведению испытаний, исследований, в
-т.ч. существенные условия, такие как: наименование объекта испытаний, определяемые
+содержит конкретные виды услуг (работ) по проведению исследований, испытаний, в
+т.ч. следующую информацию: наименование объекта испытаний, определяемые
 характеристики, перечень нормативных документов, стоимость оказания услуг (выполнения
 работ) и срок оказания услуг. <o:p></o:p></span></p>
 
     <p class=Standard style='margin-left:0cm;text-align:justify;text-indent:35.45pt;
 mso-list:l16 level2 lfo23'><![if !supportLists]><span style='font-size:12.5pt;
 letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
-                style='mso-list:Ignore'>1.3.<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                style='mso-list:Ignore'>1.4.<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
 -.1pt'>Техническое задание вступает в силу с момента подписания и
             действует до полного выполнения Исполнителем своих обязательств,
@@ -2565,21 +2573,20 @@ bold;mso-bidi-font-style:italic'><o:p></o:p></span></span></p>
     <p class=Standard style='margin-left:0cm;text-align:justify;text-indent:35.45pt;
 mso-list:l16 level2 lfo23'><![if !supportLists]><span style='font-size:12.5pt;
 letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
-                style='mso-list:Ignore'>1.4.<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                style='mso-list:Ignore'>1.5.<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
 -.1pt'>Срок оказания услуг (выполнения раб<span style='mso-bidi-font-weight:
-bold;mso-bidi-font-style:italic'>от) устанавливается методикой проведения испытаний,
-исследований </span>и согласуется сторонами в зависимости от сроков поставки проб
+bold;mso-bidi-font-style:italic'>от) устанавливается методикой проведения исследований,
+испытаний </span>и согласуется сторонами в зависимости от сроков поставки проб
 (образцов) на испытания, перечисления денежных средств на счет Исполнителя.<span
                 style='mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><o:p></o:p></span></span></p>
 
     <p class=Standard style='margin-left:0cm;text-align:justify;text-indent:35.45pt;
 mso-list:l16 level2 lfo23'><![if !supportLists]><span style='font-size:12.5pt;
 letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
-                style='mso-list:Ignore'>1.5.<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                style='mso-list:Ignore'>1.6.<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
--.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Результатом оказания услуг (выполнения работ) является протокол
-            испытаний, оформленный в соответствии с требованиями действующего законодательства Российской Федерации.
+-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Результатом оказания услуг (выполнения работ) является исследований и испытаний (далее – Протокол), оформленный в соответствии с требованиями действующего законодательства Российской Федерации.
             Допускаются иные формы результатов оказания услуг по согласованию с Заказчиком,
             что указывается Сторонами в Техническом задании.<o:p></o:p></span></p>
 
@@ -2603,7 +2610,7 @@ mso-list:l19 level3 lfo22'><![if !supportLists]><span style='font-size:12.5pt;
 letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
                 style='mso-list:Ignore'>2.1.1<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
--.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Провести лабораторные испытания, исследования материалов,
+-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Провести исследования и лабораторные испытания материалов,
             изделий и конструкций, в том числе проб (образцов) из них изготовленных, предоставленных Заказчиком
             или отобранных Исполнителем в соответствии с Техническим заданием, выдать Заказчику результат оказанных
             услуг (работ) в порядке, сроки и в соответствии с требованиями, согласованными Сторонами и указанными в
@@ -2626,7 +2633,7 @@ letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
 -.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Исполнитель вправе требовать от Заказчика предоставления необходимых сведений и документов в целях исполнения обязательств по настоящему Договору (Исполнитель вправе сдвигать сроки оказания услуг соразмерно задержкам предоставления запрошенной информации в случае, если срок оказания услуг в соответствующей Техническим заданием начинает исчисляться с даты предоставления Заказчиком такого рода документов и информации).<o:p></o:p></span></p>
 
     <p class=Standard style='text-align:justify;text-indent:35.45pt'><span
-            style='font-size:12.5pt;letter-spacing:-.1pt'>В случае обнаружения невозможности получить результаты оказания услуг (выполнения работ), согласованные Сторонами, или выявление нецелесообразности дальнейшего продолжения оказания услуг (выполнения работ), Исполнитель обязан приостановить испытания, исследования и поставить в известность Заказчика в 3-дневный срок после приостановления оказания услуг (выполнения работ). В этом случае Стороны обязаны в 5-дневный срок рассмотреть вопрос о целесообразности продолжения оказания услуг (выполнения работ).<o:p></o:p></span></p>
+            style='font-size:12.5pt;letter-spacing:-.1pt'>В случае обнаружения невозможности получить результаты оказания услуг (выполнения работ), согласованные Сторонами, или выявление нецелесообразности дальнейшего продолжения оказания услуг (выполнения работ), Исполнитель обязан приостановить исследования, испытания и поставить в известность Заказчика в 3-дневный срок после приостановления оказания услуг (выполнения работ). В этом случае Стороны обязаны в 5-дневный срок рассмотреть вопрос о целесообразности продолжения оказания услуг (выполнения работ).<o:p></o:p></span></p>
 
     <p class=Standard style='margin-top:0cm;margin-right:-.5pt;margin-bottom:0cm;
 margin-left:0cm;margin-bottom:.0001pt;text-align:justify;text-indent:35.45pt;
@@ -2634,7 +2641,7 @@ mso-list:l19 level3 lfo22'><![if !supportLists]><span style='font-size:12.5pt;
 letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
                 style='mso-list:Ignore'>2.1.4<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
--.1pt'>Обеспечивать конфиденциальность информации, касающихся проводимых испытаний, исследовании (предмета исследования, хода исполнения и полученных результатов).<span
+-.1pt'>Обеспечивать конфиденциальность информации, касающихся проводимых исследований, испытаний (предмета исследования, хода исполнения и полученных результатов).<span
                 style='color:blue;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><o:p></o:p></span></span></p>
 
     <p class=Standard style='margin-left:0cm;text-indent:35.45pt;mso-list:l19 level2 lfo22'><![if !supportLists]><b
@@ -2670,7 +2677,7 @@ letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
                 style='mso-list:Ignore'>2.2.3<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
 -.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Самостоятельно осуществлять
-отбор и/или доставку Исполнителю проб (образцов) для испытаний, исследований, соблюдая
+отбор и/или доставку Исполнителю проб (образцов) для исследований, испытаний, соблюдая
 при этом требования к условиям отбора, транспортировки и срокам доставки проб согласно
 нормативной документации и Технического задания. <o:p></o:p></span></p>
 
@@ -2695,7 +2702,7 @@ letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'><span
                 style='mso-list:Ignore'>2.2.4<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
 -.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>Направить пробы
-(образцы) на испытания, сопровождаемые Актом отбора и идентификационными
+(образцы) на исследования и испытания, сопровождаемые Актом отбора и идентификационными
 признаками (этикетки, ярлыки и т.д.).<o:p></o:p></span></p>
 
     <p class=Standard style='margin-right:-.5pt;text-align:justify;text-indent:
@@ -2837,7 +2844,7 @@ mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>услуг (работ)</s
             style='font-size:12.5pt;letter-spacing:-.2pt'> производится Заказчиком на основании выставленного
 счета согласно Технического задания, в течение 5 (пяти) банковских дней с момента выставления счета </span><span
             style='font-size:12.5pt;letter-spacing:-.1pt;mso-bidi-font-weight:bold;
-mso-bidi-font-style:italic'>Исполнителем, <b>в виде 100% предоплаты</b>, в т.ч. НДС 5% согласно Федеральному закону от 12.07.2024 № 176-ФЗ. Если у Исполнителя по законодательству Российской Федерации изменяется ставка НДС в течение действия Договора, стоимость услуг (работ) по соответствующей Техническим заданием, оплата по которой еще не была произведена Заказчиком, увеличивается на разницу между 5% НДС и законодательно принятой ставкой НДС.</span><span style='font-size:12.5pt;letter-spacing:-.2pt'><o:p></o:p></span></p>
+mso-bidi-font-style:italic'>Исполнителем, <b>в виде 100% предоплаты</b>, в т.ч. НДС 7% согласно Федеральному закону от 12.07.2024 № 176-ФЗ. Если у Исполнителя по законодательству Российской Федерации изменяется ставка НДС в течение действия Договора, стоимость услуг (работ) по соответствующей Техническим заданием, оплата по которой еще не была произведена Заказчиком, увеличивается на разницу между 7% НДС и законодательно принятой ставкой НДС.</span><span style='font-size:12.5pt;letter-spacing:-.2pt'><o:p></o:p></span></p>
 
     <p class=MsoListParagraph style='margin-left:0cm;text-align:justify;text-indent:
 35.45pt;mso-list:l19 level2 lfo22'><![if !supportLists]><span style='font-size:
@@ -2873,7 +2880,7 @@ margin-bottom:.0001pt;text-indent:-18.0pt;mso-list:l19 level1 lfo22'><![if !supp
                     style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
 -.2pt'>Исполнитель в срок не более 5 (пяти) рабочих дней после проведения
-испытаний направляет Заказчику протокол испытаний в соответствии с п.1.5
+испытаний направляет Заказчику Протокол в соответствии с п.1.5
 настоящего Договора и УПД (Приложение №1 к постановлению правительства РФ от 26.12.2011 №1137 (в редакции постановления Правительства РФ от 16.08.2024г №1096).</span><span
             style='font-size:12.5pt'> Результаты оказанных услуг (выполненных работ)
 выдаются Заказчику <u>только при условии полной оплаты</u> оказанных услуг
@@ -2884,7 +2891,7 @@ margin-bottom:.0001pt;text-indent:-18.0pt;mso-list:l19 level1 lfo22'><![if !supp
 12.5pt;letter-spacing:-.2pt'><span style='mso-list:Ignore'>4.3<span
                     style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt;letter-spacing:
--.2pt'>Протокол испытаний выдается Исполнителем </span><span style='font-size:
+-.2pt'>Протокол выдается Исполнителем </span><span style='font-size:
 12.5pt;letter-spacing:-.1pt;mso-bidi-font-weight:bold;mso-bidi-font-style:italic'>на
 бумажном носителе </span><span style='font-size:12.5pt;letter-spacing:-.2pt'>представителю
 Заказчика, согласно п 4.6 Договора,</span><span style='font-size:12.5pt;
@@ -2940,20 +2947,20 @@ letter-spacing:-.2pt'> (сканированный документ)</span><span
 12.5pt;letter-spacing:-.2pt'><span style='mso-list:Ignore'>4.6<span
                     style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span></span></span><![endif]><span style='font-size:12.5pt'>Исполнитель передаёт
-оригиналы протокола испытаний и УПД <span style='letter-spacing:
+оригиналы Протокола и УПД <span style='letter-spacing:
 -.1pt'></span>на бумажном носителе лично:<span
                 style='letter-spacing:-.2pt'><o:p></o:p></span></span></p>
 
-    <p class=MsoListParagraph style='margin-left:35.45pt;text-align:justify'><span
+    <p class=MsoListParagraph style='margin-left:0pt;text-align:justify'><span
             style='font-size:12.5pt'>- контактному лицу Заказчика, указанному в Техническом
 задании, при наличии документа, удостоверяющего личность;<o:p></o:p></span></p>
 
-    <p class=MsoListParagraph style='margin-left:35.45pt;text-align:justify'><span
+    <p class=MsoListParagraph style='margin-left:0pt;text-align:justify'><span
             style='font-size:12.5pt'>- иному лицу, при наличии надлежаще оформленной
 доверенности, подтверждающей полномочия данного лица на право получения
 вышеуказанных документов;<o:p></o:p></span></p>
 
-    <p class=MsoListParagraph style='margin-left:35.45pt;text-align:justify'><span
+    <p class=MsoListParagraph style='margin-left:0pt;text-align:justify'><span
                 style='font-size:12.5pt'>- почтой России заказным письмом, курьерской службой доставки корреспонденции.<o:p></o:p></span></p>
 
     <p class=MsoListParagraph style='margin-left:0cm;text-align:justify;text-indent:
@@ -3075,7 +3082,7 @@ margin-bottom:.0001pt;text-indent:-18.0pt;mso-list:l19 level1 lfo22'><![if !supp
     <p class=MsoListParagraph style='margin-left:0cm;text-align:justify;text-indent:
 35.45pt;mso-list:l19 level2 lfo22'><![if !supportLists]><span style='font-size:
 12.5pt'><span style='mso-list:Ignore'>7.1<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-</span></span></span><![endif]><span style='font-size:12.5pt'>Договор вступает в силу с момента его подписания обеими Сторонами и действует до 31 декабря 2025 года.<o:p></o:p></span></p>
+</span></span></span><![endif]><span style='font-size:12.5pt'>Договор вступает в силу с момента его подписания обеими Сторонами и действует до 31 декабря 2026 года.<o:p></o:p></span></p>
     <p class=MsoListParagraph style='margin-left:0cm;text-align:justify;text-indent:
 35.45pt;mso-list:l19 level2 lfo22'><![if !supportLists]><span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 </span><![endif]><span style='font-size:12.5pt'>Если ни одна из Сторон за 14 (четырнадцать) календарных дней до наступления даты окончания настоящего Договора, письменно не заявит о своем намерении не продлевать Договор либо заключить новый Договор на существенно иных условиях, Договор пролонгируется на следующий календарный год. Количество пролонгаций не ограничено.<o:p></o:p></span></p>

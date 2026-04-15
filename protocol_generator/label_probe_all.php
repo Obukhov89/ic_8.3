@@ -156,6 +156,31 @@ while ($arrProbe = $probeToMaterial->Fetch()) {
 		'Lab' => implode(', ', array_unique($arrLabNameByProbe))
 	];
 }
+$probe_pairs  = [];
+$probe_single = [];
+
+for ($i = 0; $i < count($probe_arr); $i += 2) {
+    if (isset($probe_arr[$i + 1])) {
+        $left  = $probe_arr[$i];
+        $right = $probe_arr[$i + 1];
+
+        $probe_pairs[] = [
+            'L_Number' => $left['Number'],
+            'L_Name'   => $left['Name'],
+            'L_Lab'    => $left['Lab'],
+
+            'R_Number' => $right['Number'],
+            'R_Name'   => $right['Name'],
+            'R_Lab'    => $right['Lab'],
+        ];
+    } else {
+        $probe_single[] = [
+            'S_Number' => $probe_arr[$i]['Number'],
+            'S_Name'   => $probe_arr[$i]['Name'],
+            'S_Lab'    => $probe_arr[$i]['Lab'],
+        ];
+    }
+}
 //if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
 //    echo "<pre>";
 //    print_r($probe_arr);
@@ -174,23 +199,32 @@ echo '________'.$gosts;
 $labaNumName = implode(', ', $labaNumName);
 
 //Заполняем данные
+//if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
+//    var_dump($probe_pairs);
+//    exit();
+//}
 $document->normalizeContent();
 $document->setValues([
-    'Date' => $dateCreateAct,
-    'Lab' => $labaNumName,
-	//--'Вставка №Заявки в шаблоны' начало--//
-	'num_request' => !empty($str_num_request) ? 'по заявке ' . $str_num_request : '',
-    'Probe' => new DocumentGenerator\DataProvider\ArrayDataProvider(
-        $probe_arr,
-        [
-            'ITEM_NAME' => 'Item',
-            'ITEM_PROVIDER' => DocumentGenerator\DataProvider\HashDataProvider::class,
-        ]
+    'Date' => $dateCreateAct,     // заполняет {{Date}}
+    'Name' => $assigned_user,     // заполняет {{Name}}
+    'ProbePairs' => new DocumentGenerator\DataProvider\ArrayDataProvider(
+        $probe_pairs,
+        ['ITEM_NAME' => 'Item', 'ITEM_PROVIDER' => DocumentGenerator\DataProvider\HashDataProvider::class]
     ),
-    'ProbeItemName' => 'Probe.Item.Name',
-    'ProbeItemNumber' => 'Probe.Item.Number',
-    'ProbeItemLab' => 'Probe.Item.Lab',
-	'Name' => $assigned_user
+    'PairLNumber' => 'ProbePairs.Item.L_Number',
+    'PairLName'   => 'ProbePairs.Item.L_Name',
+    'PairLLab'    => 'ProbePairs.Item.L_Lab',
+    'PairRNumber' => 'ProbePairs.Item.R_Number',
+    'PairRName'   => 'ProbePairs.Item.R_Name',
+    'PairRLab'    => 'ProbePairs.Item.R_Lab',
+
+    'ProbeSingle' => new DocumentGenerator\DataProvider\ArrayDataProvider(
+        $probe_single,
+        ['ITEM_NAME' => 'Item', 'ITEM_PROVIDER' => DocumentGenerator\DataProvider\HashDataProvider::class]
+    ),
+    'SingleNumber' => 'ProbeSingle.Item.S_Number',
+    'SingleName'   => 'ProbeSingle.Item.S_Name',
+    'SingleLab'    => 'ProbeSingle.Item.S_Lab',
 ]);
 
 $result = $document->process();

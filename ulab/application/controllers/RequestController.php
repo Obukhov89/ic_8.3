@@ -760,6 +760,7 @@ class RequestController extends Controller
         $countResults           = $resultModel->getCountTrialResults($dealId);
         $isResults              = $resultModel->isResultNotEmpty($dealId);
         $permissionInfo         = $permissionModel->getUserPermission($_SESSION['SESS_AUTH']['USER_ID']);
+        $dateRequestUPD         = $request->getDateRequestUPD($dealId);
 
 
         $userFiles = $request->getFilesFromDir(UPLOAD_DIR . "/request/{$dealId}");
@@ -1137,7 +1138,7 @@ class RequestController extends Controller
                     || (
                         ($companyData[COMPANY_GOOD] == 0 && empty($requestData['OPLATA']))
                         && empty($requestData['TAKEN_ID_DEAL'])
-                        && !in_array($_SESSION['SESS_AUTH']['USER_ID'], [9,33,61])
+                        && !in_array($_SESSION['SESS_AUTH']['USER_ID'], [9,33])
                     ),
                 'why_disable_mail' => $whyDisableMail,
                 'is_enable_ecp'  =>
@@ -1179,7 +1180,7 @@ class RequestController extends Controller
         // Завершение испытаний
         $this->data['complete']['check'] = false;
         $this->data['complete']['date'] = $requestData['dateEnd'] ? StringHelper::dateRu($requestData['dateEnd']) : '--';
-        $this->data['complete']['is_disabled'] = empty($this->data['protocol']) || 0 || $_SESSION['SESS_AUTH']['USER_ID'] == 88;
+        $this->data['complete']['is_disabled'] = (empty($this->data['protocol']) && $requestData['presented_as'] != 'no') || 0 || $_SESSION['SESS_AUTH']['USER_ID'] == 88;
         if (!empty($this->data['is_deal_pr'])) {
             $this->data['complete']['is_disabled'] = 0;
         }
@@ -1202,16 +1203,20 @@ class RequestController extends Controller
         if (!empty($this->data['is_deal_pr'])) {
             $this->data['complete']['may_complete'] = 1;
         }
+        if ($requestData['presented_as'] == 'no') {
+            $this->data['complete']['may_complete'] = 1;
+        }
 
         // Акт выполненых работ
         $this->data['act_complete']['check'] = !empty($actVr);
         $this->data['act_complete']['email'] = !empty($requestData['acc_email']) ? $requestData['acc_email'] : $companyDataRequisite['RQ_EMAIL'];
         $this->data['act_complete']['number'] = $actVr['NUMBER'];
         $this->data['act_complete']['attach'] = $actVr['ACTUAL_VER']?? '';
+        $this->data['UPD']['date_request'] = $dateRequestUPD ?? '';
         $this->data['act_complete']['date'] = !empty($actVr['DATE'])? StringHelper::dateRu($actVr['DATE']) : '--';
         $this->data['act_complete']['date_send'] = !empty($actVr['SEND_DATE'])? StringHelper::dateRu($actVr['SEND_DATE']) : 'Не отправлен';
         // Заполнить данные акта возможно только на стадии - Испытания завершины(Работы в лаборатории завершены), т.к могут завершить заявку и не завершить испытание
-        $this->data['act_complete']['is_disable_form'] = !in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 88, 1, 25]) || 0;
+        $this->data['act_complete']['is_disable_form'] = !in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 88, 1, 25, 278, 292]) || 0;
 //		$this->data['act_complete']['is_disable_form'] = !($deal['STAGE_ID'] == 2) || ;
         $this->data['act_complete']['is_disable_mail'] = empty($actVr) || 0;
 
@@ -2311,5 +2316,14 @@ class RequestController extends Controller
         }
 
         return ['exists' => false];
+    }
+
+    public function requestUPD()
+    {
+        $requestModel = $this->model('Request');
+        $dealId = $_POST['deal_id'];
+        $text = $_POST['text_upd'];
+        $requestModel->requestUPD($dealId, $text);
+        $this->redirect("/request/card/{$dealId}");
     }
 }

@@ -177,7 +177,7 @@ $(function ($) {
       return value
     }
 
-    return value.toFixed(2)
+    return value.toFixed(1)
   }
 
   /*Проверка равенства чисел в массиве*/

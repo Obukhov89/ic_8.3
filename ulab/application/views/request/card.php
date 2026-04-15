@@ -419,7 +419,9 @@
                         || $this->data['deal_id'] == 17460 || $this->data['deal_id'] == 17484 ||$this->data['deal_id'] == 17670
                         || $this->data['deal_id'] == 18047 || $this->data['deal_id'] == 18059 || $this->data['deal_id'] == 17691
                         || $this->data['deal_id'] == 18104 || $this->data['deal_id'] == 18012 || $this->data['deal_id'] == 17581
-                        || $this->data['deal_id'] == 17713 || $this->data['deal_id'] == 18151 || $this->data['deal_id'] == 18222): ?>
+                        || $this->data['deal_id'] == 17713 || $this->data['deal_id'] == 18151 || $this->data['deal_id'] == 18222
+                        || $this->data['deal_id'] == 18383 || $this->data['deal_id'] == 18252 || $this->data['deal_id'] == 18494
+                        || $this->data['deal_id'] == 18083 || $this->data['deal_id'] == 18518 || $this->data['deal_id'] == 18441): ?>
                         <a class="no-decoration me-1 reload" data-href="<?=$this->data['attach']['link']?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
@@ -495,7 +497,9 @@
                         || $this->data['deal_id'] == 17707 || $this->data['deal_id'] == 17158 || $this->data['deal_id'] == 17144
                         || $this->data['deal_id'] == 18047 || $this->data['deal_id'] == 18059 || $this->data['deal_id'] == 17691
                         || $this->data['deal_id'] == 18104 || $this->data['deal_id'] == 18012 || $this->data['deal_id'] == 17581
-                        || $this->data['deal_id'] == 17713 || $this->data['deal_id'] == 18151 || $this->data['deal_id'] == 18222): ?>
+                        || $this->data['deal_id'] == 17713 || $this->data['deal_id'] == 18151 || $this->data['deal_id'] == 18222
+                        || $this->data['deal_id'] == 18383 || $this->data['deal_id'] == 18494 || $this->data['deal_id'] == 18518
+                        || $this->data['deal_id'] == 18441): ?>
                         <a class="no-decoration me-1 reloadS" data-href="/ulab/generator/invoiceDoc/<?= $this->data['deal_id'] ?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
@@ -804,7 +808,7 @@
                         </td>
                         <td>
                             <?php if ($protocol['is_disable_mail']): ?>
-                                <a class="no-decoration disabled me-1" href="#" title="Отправить клиенту">
+                                <a class="no-decoration disabled me-1" href="#" title="<?=$protocol['why_disable_mail']?>">
                                     <i class="fa-regular fa-envelope-open text-black font-size-35"></i>
                                 </a>
                             <?php else: ?>
@@ -896,7 +900,7 @@
                                 </a>
                             </span>
                         <?php endif; ?>
-                    <?php elseif($this->data['complete']['is_disabled']): ?>
+                    <?php elseif($this->data['complete']['is_disabled'] && $this->data['deal_id'] != 18309): ?>
                         <span title="Отсутсвует протокол или недостаточно прав, невозможно завершить испытание">
                             <a class="no-decoration me-1 disabled" href="#">
                                 <i class="fa-light fa-lock-open text-black font-size-35"></i>
@@ -971,8 +975,20 @@
                         </a>
                     <?php endif; ?>
                 </td>
-                <td></td>
-                <td></td>
+                <td>
+                    <?php if ($this->data['UPD']['date_request'] || !$this->data['is_end_test']): ?>
+                    <a class="no-decoration me-1 disabled">
+                        Запросить УПД
+                    </a>
+                    <?php else: ?>
+                        <a class="no-decoration me-1 popup-with-form" href="#request-upd-modal-form">
+                            Запросить УПД
+                        </a>
+                    <?php endif; ?>
+                </td>
+                <td>
+                    <?= $this->data['UPD']['date_request'] ?>
+                </td>
                 <td></td>
                 <td></td>
                 <td></td>
@@ -1306,6 +1322,24 @@
 
     <button type="submit" class="btn btn-primary">Сохранить</button>
 </form>
+
+        <form id="request-upd-modal-form" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative" action="/ulab/request/requestUPD/" method="post">
+            <div class="title mb-3 h-2">
+                Запрос УПД
+                <div class="line-dashed-small"></div>
+
+                <div class="mb-3">
+                    <label for="request-upd-message-text" class="form-label">Введите сопроводительный текст:</label>
+                    <textarea name="text_upd" id="request-upd-message-text" rows="5"
+                              placeholder="Ваш текст..."></textarea>
+                </div>
+
+                <input name="deal_id" value="<?=$this->data['deal_id']?>" type="hidden">
+
+                <div class="line-dashed-small"></div>
+
+                <button type="submit" class="btn btn-primary">Запросить</button>
+        </form>
 
 <form id="pay-modal-form" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative" action="/ulab/request/setOplata/" method="post">
     <div class="title mb-3 h-2">

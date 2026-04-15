@@ -284,17 +284,17 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201, Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201 Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
 																		</td>
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 WhatsApp, Viber, Telegram</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 Telegram, MAX</span>
 																		</td>
 																	</tr>
 																</table>
@@ -358,7 +358,7 @@ switch ($_GET['TYPE']) {
 													<table cellpadding='10'>
 														<tr>
 															<td align='center'>
-																<span style='font-size:18px;'>Цифровая лаборатория U-LAB «УралНИИстром» <br>сформировала Коммерческое предложение (КП) № ".$idKp."/".$yKp." от ".$dKp."</span>
+																<span style='font-size:18px;'>Цифровая лаборатория U-LAB «УралНИИстром» сформировала:<br>- Коммерческое предложение (КП) № ".$idKp."/".$yKp." от ".$dKp."</span>
 															</td>
 														</tr>
 													</table>
@@ -389,18 +389,18 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел по работе с клиентами</span>
 																		</td>
 																		
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201, Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201 Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
 																		</td>
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 WhatsApp, Viber, Telegram</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 Telegram, MAX</span>
 																		</td>
 																	</tr>
 																</table>
@@ -502,17 +502,17 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201, Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201 Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
 																		</td>
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 WhatsApp, Viber, Telegram</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 Telegram, MAX</span>
 																		</td>
 																	</tr>
 																</table>
@@ -610,17 +610,17 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201, Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201 Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
 																		</td>
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 WhatsApp, Viber, Telegram</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 Telegram, MAX</span>
 																		</td>
 																	</tr>
 																</table>
@@ -650,6 +650,7 @@ switch ($_GET['TYPE']) {
         $fileSig = !empty($_GET['SIG']) ? $_GET['SIG'] : '';
         $filePdf = !empty($_GET['PDF']) ? $_GET['PDF'] : '';
         $fileNamePdf = !empty($filePdf) ? str_replace('.pdf', '', $filePdf) : '';
+        $fileNamePdf = preg_replace('/^.*?(П)/', '$1', $fileNamePdf);
         $yearProtocol = !empty($_GET['YEAR']) ? $_GET['YEAR'] : '';
 
         $idP = !empty($_GET['ID_P']) ? $_GET['ID_P'] : '';
@@ -710,17 +711,17 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201, Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201 Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
 																		</td>
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 WhatsApp, Viber, Telegram</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 Telegram, MAX</span>
 																		</td>
 																	</tr>
 																</table>
@@ -841,17 +842,17 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201, Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201 Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
 																		</td>
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 WhatsApp, Viber, Telegram</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 Telegram, MAX</span>
 																		</td>
 																	</tr>
 																</table>
@@ -986,17 +987,17 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201, Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201 Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
 																		</td>
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 WhatsApp, Viber, Telegram</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 Telegram, MAX</span>
 																		</td>
 																	</tr>
 																</table>
@@ -1101,17 +1102,17 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201, Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201 Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
 																		</td>
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 WhatsApp, Viber, Telegram</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 Telegram, MAX</span>
 																		</td>
 																	</tr>
 																</table>
@@ -1188,17 +1189,17 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201, Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201 Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
 																		</td>
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 WhatsApp, Viber, Telegram</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 Telegram, MAX</span>
 																		</td>
 																	</tr>
 																</table>
@@ -1294,17 +1295,17 @@ switch ($_GET['TYPE']) {
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел продаж и сопровождения</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел по работе с клиентами</span>
 																		</td>																		
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201, Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201 Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
 																		</td>
 																	</tr>
 																	<tr>
 																		<td style='text-indent: 45px;'>
-																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 WhatsApp, Viber, Telegram</span>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 Telegram, MAX</span>
 																		</td>
 																	</tr>
 																</table>
@@ -1339,11 +1340,7 @@ switch ($_GET['TYPE']) {
         $request1 = "UPDATE `DOGOVOR` SET `SEND_DATE`='".date('Y-m-d')."' WHERE `TZ_ID`=".$_GET['TZ_ID']." OR ID = ".$idDogovor;
         break;
     case '12':
-
-        ob_start();
-        include 'general_mail.php';
-        $msg1 .= ob_get_clean();
-
+        $fileNamePdf2 = [];
         foreach ($_GET['PROTOCOLS'] as $value) {
             $protocolDataArray = explode("|N", $value);
 
@@ -1356,6 +1353,7 @@ switch ($_GET['TYPE']) {
             $fileSig = !empty($_GET['SIG']) ? $_GET['SIG'] : '';
             $filePdf = !empty($_GET['PDF']) ? $_GET['PDF'] : '';
             $fileNamePdf = !empty($filePdf) ? str_replace('.pdf', '', $filePdf) : '';
+            $fileNamePdf2[] = !empty($filePdf) ? str_replace('.pdf', '', $filePdf) : '';
             $yearProtocol = !empty($_GET['YEAR']) ? $_GET['YEAR'] : '';
 
             $idP = !empty($_GET['ID_P']) ? $_GET['ID_P'] : '';
@@ -1382,7 +1380,89 @@ switch ($_GET['TYPE']) {
                 $request1 = "UPDATE `ba_tz` SET `PROTOCOL_SEND_DATE`='".date('Y-m-d')."' WHERE `ID`=" . $tzId;
             }
         }
-
+        $fileNamePdf2 = implode("<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;", $fileNamePdf2);
+        $msg1 = "<html>
+					<head>
+					<meta http-equiv='Content-Type' content='text/html; charset=utf-8'>
+					</head>
+					<body style='margin:0; padding:0;'>
+						<div style='max-width:680px;'>
+							<table width='100%' border='0' cellpadding='0' cellspacing='0'>
+								<tr>
+									<td>
+										<table width='100%' cellspacing='0' cellpadding='0' border='0'>
+											<tr>
+												<td align='center'>
+													<table cellpadding='15'>
+														<tr>
+															<td align='center'>
+																<span style='font-size:30px;font-weight:700;'>Заявка ".$nRequestDogovor." от ".$dRequestDogovor."</span>
+															</td>
+														</tr>
+													</table>
+												</td>
+											</tr>
+											<tr>
+												<td align='center'>
+													<table cellpadding='0' cellspacing='0'>
+														<tr>
+															<td align='center'>
+																<span style='font-size:18px;'>Цифровая лаборатория U-LAB «УралНИИстром» сформировала:</span>
+															</td>
+														</tr>
+														<tr>
+															<td align='left' style='text-indent: 45px;'>
+																<span style='font-size:18px;'>
+																	- ".$fileNamePdf2."
+																</span>
+															</td>
+														</tr>
+													</table>
+												</td>
+											</tr>
+											<tr>
+												<td align='left'>
+													<table width='100%' cellspacing='0' cellpadding='0' border='0'>
+														<tr>
+															<td width='75%'>
+																<table cellspacing='0' cellpadding='0' border='0'>
+																    $additionalTextBlock
+																	<tr>
+																		<td>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>При возникновении вопросов телефон для связи +7 (351) 217-08-12</span>
+																		</td>
+																	</tr>
+																	<tr>
+																		<td style='text-indent: 45px;'>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 303, 305, 307 Отдел по работе с клиентами</span>
+																		</td>																		
+																	</tr>
+																	<tr>
+																		<td style='text-indent: 45px;'>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>доб. 201 Руководитель ИЦ Габдрахманова Алия Агзамовна </span>
+																		</td>
+																	</tr>
+																	<tr>
+																		<td style='text-indent: 45px;'>
+																			<span style='font-size: 15px; letter-spacing: 0.2px;'>Моб. телефон: 8(900)064-48-11 Telegram, MAX</span>
+																		</td>
+																	</tr>
+																</table>
+															</td>
+															<td valign='top' align='center'>
+																<img src='cid:logo_company' alt='Логотип компании' width='150' height='65' border='0'>
+															</td>
+														</tr>
+													</table>
+												</td>
+											</tr>
+										</table>
+									</td>
+								</tr>
+							</table>
+						</div>
+					</body>
+				</html>";
 
 
         break;

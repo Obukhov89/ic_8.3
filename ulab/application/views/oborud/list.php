@@ -57,6 +57,7 @@
                 <option value="archive">Архив</option>
                 <option value="longstorage">На длительном</option>
                 <option value="vagon">Вагоны</option>
+                <option value="in_poverka">В поверке/калибровке</option>
             </select>
         </div>
 

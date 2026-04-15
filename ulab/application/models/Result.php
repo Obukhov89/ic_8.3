@@ -3261,6 +3261,13 @@ class Result extends Model
         return $protocolModel->update($protocolId, $data);
     }
 
+    public function updateSertsProtocol($certs)
+    {
+        foreach ($certs as $cert) {
+            $this->DB->Query("UPDATE `ba_oborud_certificate` SET `in_protocol`= 1 WHERE `id`=" . $cert);
+        }
+    }
+
     public function saveProtocolInfoHistory($protocolId, $data)
     {
         $historyModel = new History;

@@ -37,6 +37,7 @@ class Oborud extends Model {
         $sqlData['LONG_STORAGE']        = isset($data['LONG_STORAGE'])? 1 : 0;
         $sqlData['is_portable']         = isset($data['is_portable'])? 1 : 0;
         $sqlData['is_vagon']            = isset($data['is_vagon'])? 1 : 0;
+        $sqlData['IN_POVERKA']            = isset($data['IN_POVERKA'])? 1 : 0;
 
         return $sqlData;
     }
@@ -122,6 +123,7 @@ class Oborud extends Model {
                         'longstorage' => "b.LONG_STORAGE <> 0 AND b.`is_decommissioned` = 0 AND ",
                         // Вагоны
                         'vagon' => "b.`REG_NUM` LIKE '%В%' AND b.`LONG_STORAGE` = 0 AND b.`is_decommissioned` = 0 AND ",
+                        'in_poverka' => "b.IN_POVERKA = 1 AND ",
                     ];
 
                     $where .= $stage[$filter['search']['stage']];
@@ -327,8 +329,10 @@ class Oborud extends Model {
             foreach ($certificateList as $certificate) {
                 if ($certificate['is_actual']) {
                     $poverka = strtotime($certificate['date_end']) - time();
-
-                    if (($poverka > $this->poverkaTime || $data['NO_METR_CONTROL']) && $data['CHECKED'] && !($data['LONG_STORAGE'] || !empty($data['is_decommissioned']))) {
+                    if($data['IN_POVERKA']) {
+                        $result['bgStage'] = 'bg-purple';
+                        $result['titleStage'] = 'Оборудование в поверке/калибровке';
+                    } else if (($poverka > $this->poverkaTime || $data['NO_METR_CONTROL']) && $data['CHECKED'] && !($data['LONG_STORAGE'] || !empty($data['is_decommissioned']))) {
                         $result['bgStage'] = 'bg-light-green';
                         $result['titleStage'] = 'С оборудованием все ОК';
                     } else if (($poverka <= 0) && !$data['NO_METR_CONTROL'] && !($data['LONG_STORAGE'] || !empty($data['is_decommissioned']))) {
@@ -595,6 +599,8 @@ class Oborud extends Model {
         } else if ( $lab == 10 ) {
             $lab = 5;
             $labFind = 5;
+        } else if ( $lab == 18) {
+            $lab = 8;
         }
 
         if ( $lab == 5 ) {
@@ -997,6 +1003,91 @@ class Oborud extends Model {
         return $response;
     }
 
+    public function oborudsByProtocolId2(?int $protocolId): array
+    {
+        $response = [];
+        $currentDate = date('Y-m-d');
+
+        if (empty($protocolId) || $protocolId < 0) {
+            return $response;
+        }
+
+        $sql = "
+        SELECT 
+            -- Если оборудование на поверке и есть замена, берём ID замены, иначе оригинальный ID
+            COALESCE(b_o_sub.ID, b_o.ID) AS b_o_id,
+            COALESCE(b_o_sub.TYPE_OBORUD, b_o.TYPE_OBORUD) AS TYPE_OBORUD,
+            COALESCE(b_o_sub.OBJECT, b_o.OBJECT) AS OBJECT,
+            COALESCE(b_o_sub.REG_NUM, b_o.REG_NUM) AS REG_NUM,
+            -- Сертификат тоже берём от замены, если она используется
+            COALESCE(boc_sub.date_end, boc.date_end) AS POVERKA,
+            COALESCE(boc_sub.id,   boc.id)   AS cert_id,
+            COALESCE(boc_sub.name, boc.name) AS cert_name,
+            COALESCE(boc_sub.in_protocol, boc.in_protocol) AS in_protocol,
+            -- Флаг для понимания, была ли произведена замена (опционально, для отладки)
+            IF(b_o_sub.ID IS NOT NULL, 1, 0) AS is_replaced
+        FROM ulab_material_to_request umtr 
+        INNER JOIN ulab_gost_to_probe ugtp 
+            ON ugtp.material_to_request_id = umtr.id 
+        INNER JOIN ulab_methods_oborud mo 
+            ON mo.method_id = ugtp.method_id 
+        INNER JOIN ba_oborud b_o 
+            ON b_o.ID = mo.id_oborud
+        
+        -- Связь с таблицей замен
+        LEFT JOIN ba_oborud_interchangeable b_i 
+            ON b_o.ID = b_i.oborud_id
+        
+        -- Подключаем заменяющее оборудование ТОЛЬКО если оригинал на поверке
+        LEFT JOIN ba_oborud b_o_sub 
+            ON b_o.IN_POVERKA = 1 
+            AND b_i.inter_oborud_id = b_o_sub.ID
+        
+        -- Сертификат оригинального оборудования
+        LEFT JOIN ba_oborud_certificate boc 
+            ON b_o.ID = boc.oborud_id 
+            AND boc.is_actual = 1
+        
+        -- Сертификат заменяющего оборудования (если замена активна)
+        LEFT JOIN ba_oborud_certificate boc_sub 
+            ON b_o_sub.ID = boc_sub.oborud_id 
+            AND boc_sub.is_actual = 1
+            
+        WHERE (umtr.protocol_id = {$protocolId} OR ugtp.protocol_id = {$protocolId})
+            AND (b_o.IDENT IS NULL OR b_o.IDENT NOT IN ('VO', 'TS', 'REACT')) 
+            AND b_o.is_decommissioned = 0 
+            AND (b_o.LONG_STORAGE = 0 OR b_o.LONG_STORAGE IS NULL) 
+        ORDER BY OBJECT
+    ";
+
+        $result = $this->DB->Query($sql);
+
+        while ($row = $result->Fetch()) {
+            // Проверка на NULL для POVERKA (на случай если у замены нет сертификата)
+            if (!empty($row['POVERKA'])) {
+                $dateMonthBefore = date('Y-m-d', strtotime($row['POVERKA'] . ' -1 month'));
+
+                // Цвет фона оборудования если поверка истекла или осталось меньше месяца
+                if ($currentDate > $row['POVERKA']) {
+                    $row['bg_color'] = 'bg-danger';
+                    // ВАЖНО: В оригинале был continue, который обрывал цикл.
+                    // Если нужно пропускать просроченное оборудование, раскомментируйте следующую строку:
+                    // continue;
+                } elseif ($currentDate >= $dateMonthBefore && $currentDate <= $row['POVERKA']) {
+                    $row['bg_color'] = 'bg-warning';
+                } else {
+                    $row['bg_color'] = '';
+                }
+            } else {
+                $row['bg_color'] = '';
+            }
+
+            $response[$row['b_o_id']] = $row;
+        }
+
+        return $response;
+    }
+
     /**
      * получить оборудование по сделке
      * @param int $dealId
@@ -1108,11 +1199,142 @@ class Oborud extends Model {
             }
 
             $row['actual_certificate'] = $this->getCertificateByOborud($row['b_o_id'], true);
-            
+
             $response[$row['b_o_id']] = $row;
         }
 
         return $response;
+    }
+
+    public function getTzObConnectByProtocolId2($protocolId)
+    {
+        $response = [];
+        $currentDate = date('Y-m-d');
+
+        if (empty($protocolId) || $protocolId < 0) {
+            return $response;
+        }
+
+        // Основной запрос - получаем оборудование (оригинал или замена)
+        $sql = "
+        SELECT 
+            toc.ID AS toc_id,
+            -- Берём ID оборудования с учётом замены
+            COALESCE(b_o_sub.ID, b_o.ID) AS b_o_id,
+            COALESCE(b_o_sub.TYPE_OBORUD, b_o.TYPE_OBORUD) AS TYPE_OBORUD,
+            COALESCE(b_o_sub.OBJECT, b_o.OBJECT) AS OBJECT,
+            COALESCE(b_o_sub.REG_NUM, b_o.REG_NUM) AS REG_NUM,
+            COALESCE(b_o_sub.FACTORY_NUMBER, b_o.FACTORY_NUMBER) AS FACTORY_NUMBER,
+            COALESCE(b_o_sub.IDENT, b_o.IDENT) AS IDENT,
+            COALESCE(b_o_sub.is_decommissioned, b_o.is_decommissioned) AS is_decommissioned,
+            COALESCE(b_o_sub.LONG_STORAGE, b_o.LONG_STORAGE) AS LONG_STORAGE,
+            COALESCE(b_o_sub.IN_POVERKA, b_o.IN_POVERKA) AS IN_POVERKA,
+            b_o.ID AS original_b_o_id,
+            IF(b_o_sub.ID IS NOT NULL, 1, 0) AS is_replaced
+        FROM TZ_OB_CONNECT toc 
+        INNER JOIN ba_oborud b_o ON b_o.ID = toc.ID_OB
+        
+        -- Связь с таблицей замен
+        LEFT JOIN ba_oborud_interchangeable b_i 
+            ON b_o.ID = b_i.oborud_id
+        
+        -- Подключаем заменяющее оборудование ТОЛЬКО если оригинал на поверке
+        LEFT JOIN ba_oborud b_o_sub 
+            ON b_o.IN_POVERKA = 1 
+            AND b_i.inter_oborud_id = b_o_sub.ID
+            
+        WHERE toc.PROTOCOL_ID = {$protocolId}
+    ";
+
+        $result = $this->DB->Query($sql);
+
+        // Собираем ID оборудования для запроса сертификатов
+        $oborudIds = [];
+        $rows = [];
+
+        while ($row = $result->Fetch()) {
+            $oborudIds[] = $row['b_o_id'];
+            $rows[$row['b_o_id']] = $row;
+        }
+
+        // Если есть оборудование - получаем все их сертификаты одним запросом
+        if (!empty($oborudIds)) {
+            $oborudIdsStr = implode(',', array_unique($oborudIds));
+
+            $certSql = "
+            SELECT 
+                oborud_id,
+                id AS cert_id,
+                date_start,
+                date_end,
+                name AS cert_name,
+                is_actual,
+                in_protocol
+            FROM ba_oborud_certificate 
+            WHERE oborud_id IN ({$oborudIdsStr})
+            ORDER BY oborud_id, is_actual DESC, date_end DESC
+        ";
+
+            $certResult = $this->DB->Query($certSql);
+
+            // Группируем сертификаты по оборудованию
+            $certificates = [];
+            while ($cert = $certResult->Fetch()) {
+                $cert['date_start'] = $cert['date_start'] ? date('d.m.Y', strtotime($cert['date_start'])) : null;
+                $cert['date_end'] = $cert['date_end'] ? date('d.m.Y', strtotime($cert['date_end'])) : null;
+                $certificates[$cert['oborud_id']][] = $cert;
+            }
+
+            // Добавляем сертификаты к каждому оборудованию
+            foreach ($rows as &$row) {
+                $row['certificates'] = $certificates[$row['b_o_id']] ?? [];
+
+                // Находим актуальный сертификат (is_actual = 1)
+                $actualCert = null;
+                foreach ($row['certificates'] as $cert) {
+                    if ($cert['is_actual'] == 1) {
+                        $actualCert = $cert;
+                        break;
+                    }
+                }
+
+                // Если актуального нет - берём последний по дате
+                if (!$actualCert && !empty($row['certificates'])) {
+                    $actualCert = $row['certificates'][0];
+                }
+
+                $row['POVER'] = date('Y-m-d', strtotime($actualCert['date_end'])) ?? null;
+                $row['actual_certificate'] = $this->getCertificateByOborud($row['b_o_id'], true);
+
+                // Определяем статус поверки
+                $this->calculatePoverkaStatus($row, $currentDate);
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Расчёт статуса поверки и цвета фона
+     */
+    private function calculatePoverkaStatus(&$row, $currentDate)
+    {
+        if (!empty($row['POVER'])) {
+            $dateMonthBefore = date('Y-m-d', strtotime($row['POVER'] . ' -1 month'));
+
+            $row['poverka_success'] = true;
+            if ($currentDate > $row['POVER']) {
+                $row['poverka_success'] = false;
+                $row['bg_color'] = 'bg-danger';
+            } elseif ($currentDate >= $dateMonthBefore && $currentDate <= $row['POVER']) {
+                $row['bg_color'] = 'bg-warning';
+            } else {
+                $row['bg_color'] = '';
+            }
+        } else {
+            $row['poverka_success'] = true;
+            $row['bg_color'] = '';
+        }
     }
 
     /**
