@@ -1859,7 +1859,7 @@ function createChild(row) {
         if ( $thisCell.hasClass('assigned_name') ) {
             $thisCell.html(`<select class="form-control select2">` + getHtmlOptionAssignedByMethod(data.new_method_id, data.assigned_id) + `</select>`)
         } else if ( $thisCell.hasClass('tu_view_name') ) {
-            $thisCell.html(`<select class="form-control select2">` + getHtmlOptionsTu(conditionList, data.tech_condition_id) + `</select>`)
+            $thisCell.html(`<select class="form-control select2 hud" style="width: 400px">` + getHtmlOptionsTu(conditionList, data.tech_condition_id) + `</select>`)
         } else if ( $thisCell.hasClass('method_view_name') && (userGroups.includes('23') || textConfirmTz.length === 0)) {
             $thisCell.html(`<select class="form-control select2">` + getHtmlOptionsMethod(methodList, data.new_method_id) + `</select>`)
         } else if ( $thisCell.hasClass('price') && userGroups.includes('23') ) {
@@ -1879,6 +1879,15 @@ function createChild(row) {
             templateResult: formatState,
             templateSelection: formatState,
         })
+
+        if ($thisCell.find('.select2.hud').length > 0) {
+            $thisCell.find('.select2.hud').select2({
+                theme: 'bootstrap-5',
+                templateResult: formatState,
+                templateSelection: formatState,
+                dropdownCssClass: 'hud-dropdown'
+            })
+        }
     })
 
 

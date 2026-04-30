@@ -1015,6 +1015,16 @@
                                            data-full="БСТ В45 П3 F(1)200 W12 ГОСТ 7473-2010.\nПроизводитель: ООО «БЕТОТЕК БЕТОН».\nДокумент о качестве бетонной смеси №... от ...">
                                     <lable class="form-check-label" for="op2">П3</lable>
                                 </div>
+                                <div class="form-check osk2" style="display: none;">
+                                    <input class="form-check-input" type="radio" name="descObjectProbePreset"
+                                           data-full="Бетонные образцы-кубы с размером ребра 100 мм в количестве двух штук.\nПроектный класс бетона по прочности на сжатие – В45.\nТребуемая прочность бетона на сжатие в проектном возрасте – ... МПа.\nДокументы о качестве бетонной смеси, партии № от ...\nВозраст образцов-кубов – 7/28 сутки. Акт отбора проб (образцов) б/н от ...">
+                                    <lable class="form-check-label">2</lable>
+                                </div>
+                                <div class="form-check osk2" style="margin-left: 10px; display: none;">
+                                    <input class="form-check-input" type="radio" name="descObjectProbePreset"
+                                           data-full="Бетонные образцы-кубы с размером ребра 100 мм в количестве четырех штук.\nПроектный класс бетона по прочности на сжатие – В45.\nТребуемая прочность бетона на сжатие в проектном возрасте – ... МПа.\nДокументы о качестве бетонной смеси, партии № от ...\nВозраст образцов-кубов – 7/28 сутки. Акт отбора проб (образцов) б/н от ...">
+                                    <lable class="form-check-label">4</lable>
+                                </div>
                             </div>
                             <textarea class="form-control mw-100 object-description"
                                       id="objectDescription" name="protocol[DESCRIPTION]"></textarea>

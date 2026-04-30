@@ -499,6 +499,7 @@ $(function ($) {
             $('.com').val('');
             $('.com').hide();
             $('[for="ratio2"]').show();
+            $('.ratio2').val('1');
         } else {
             $('.main-mass2').val('-');
             $('.main_strength2').val('-');
@@ -510,6 +511,7 @@ $(function ($) {
             $('.main_strength2').attr('readonly', true);
             $('.com').show();
             $('[for="ratio2"]').hide();
+            $('.ratio2').val('2');
         }
     });
 });

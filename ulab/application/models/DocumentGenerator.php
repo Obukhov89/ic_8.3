@@ -3631,18 +3631,18 @@ class DocumentGenerator extends Model
                         }
                     } else {
                         $table_zern[$k]->addRow(null, array('tblHeader' => true));
-                        $table_zern[$k]->addCell(self::percentToTwips(10), ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
-                        $table_zern[$k]->addCell(self::percentToTwips(8), ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
-                        $table_zern[$k]->addCell(self::percentToTwips(10), ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
-                        $table_zern[$k]->addCell(self::percentToTwips(80), ['gridSpan' => $countTitle, 'valign' => 'center'])->addText('Размер ячейки сита, мм', $FontStyle, $paragraphStyle);
+                        $table_zern[$k]->addCell(1500, ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
+                        $table_zern[$k]->addCell(1500, ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
+                        $table_zern[$k]->addCell(1500, ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
+                        $table_zern[$k]->addCell(6100, ['gridSpan' => $countTitle, 'valign' => 'center'])->addText('Размер ячейки сита, мм', $FontStyle, $paragraphStyle);
 
                         $table_zern[$k]->addRow(null, array('tblHeader' => true));
-                        $table_zern[$k]->addCell(self::percentToTwips(10), $cellRowContinue);
-                        $table_zern[$k]->addCell(self::percentToTwips(8), $cellRowContinue);
-                        $table_zern[$k]->addCell(self::percentToTwips(10), $cellRowContinue);
+                        $table_zern[$k]->addCell(1500, $cellRowContinue);
+                        $table_zern[$k]->addCell(1500, $cellRowContinue);
+                        $table_zern[$k]->addCell(1500, $cellRowContinue);
 
                         foreach ($tableData['title'] as $title) {
-                            $table_zern[$k]->addCell(self::percentToTwips(80/$countTitle))->addText(str_replace(".", ",", $title), $FontStyle, $paragraphStyle);
+                            $table_zern[$k]->addCell(6100 / $countTitle)->addText(str_replace(".", ",", $title), $FontStyle, $paragraphStyle);
                         }
 
                         $table_zern[$k]->addRow(['exactHeight' => 500]);
@@ -4841,42 +4841,42 @@ class DocumentGenerator extends Model
 
             } else { // Сокращённый протокол без единичных значений
                 $section = $phpWord->addSection();
-                $table_result = $section->addTable($styleTable);
+                $table_result = $section->addTable(array('borderSize' => 3, 'borderColor' => '000000'));
                 $table_result->addRow(null, array('tblHeader' => true));
 //				if ($results['no_compliance'] == 1) {
 //					$table_result->addCell(3050, ['vMerge' => 'restart'])->addText('Объект испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
 //				}
-                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 3050, ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
+                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2150, ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
                 $table_result->addCell(800, ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
 //				if ($results['no_compliance'] == 0) {
-                $table_result->addCell('auto', $cellColSpan3)->addText('Требования нормативных документов', $FontStyle, $paragraphStyle);
+                $table_result->addCell(4250, $cellColSpan3)->addText('Требования нормативных документов', $FontStyle, $paragraphStyle);
 //				}
-                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2100, ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
+                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2000, ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
                 $table_result->addCell(1400, ['vMerge' => 'restart'])->addText('Фактические значения показателя', $FontStyle, $paragraphStyle);
                 if ($results['no_compliance'] == 0) {
                     $table_result->addCell(1400, ['vMerge' => 'restart'])->addText('Соответствие характеристики требованиям нормативной (проектной) документации', $FontStyle, $paragraphStyle);
                 }
 
                 $table_result->addRow(null, array('tblHeader' => true));
-                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2100, $cellRowContinue);
+                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2150, $cellRowContinue);
                 $table_result->addCell(800, $cellRowContinue);
 //				if ($results['no_compliance'] == 0) {
-                $table_result->addCell(1400)->addText('нормативная (проектная) документация (раздел, пункт)', $FontStyle, $paragraphStyle);
-                $table_result->addCell(1400)->addText('наименование показателя', $FontStyle, $paragraphStyle);
-                $table_result->addCell(1200)->addText('нормативное значение показателя', $FontStyle, $paragraphStyle);
+                $table_result->addCell(1425)->addText('нормативная (проектная) документация (раздел, пункт)', $FontStyle, $paragraphStyle);
+                $table_result->addCell(1475)->addText('наименование показателя', $FontStyle, $paragraphStyle);
+                $table_result->addCell(1350)->addText('нормативное значение показателя', $FontStyle, $paragraphStyle);
 //				}
-                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2100, $cellRowContinue);
+                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2000, $cellRowContinue);
                 $table_result->addCell(1400, $cellRowContinue);
                 if ($results['no_compliance'] == 0) {
                     $table_result->addCell(1400, $cellRowContinue);
                 }
 
                 $table_result->addRow(null, array('tblHeader' => true));
-                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2100)->addText(1, $FontStyle, $paragraphStyle);
+                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2150)->addText(1, $FontStyle, $paragraphStyle);
                 $table_result->addCell(800)->addText(2, $FontStyle, $paragraphStyle);
-                $table_result->addCell(1400)->addText(3, $FontStyle, $paragraphStyle);
-                $table_result->addCell(1400)->addText(4, $FontStyle, $paragraphStyle);
-                $table_result->addCell(1200)->addText(5, $FontStyle, $paragraphStyle);
+                $table_result->addCell(1425)->addText(3, $FontStyle, $paragraphStyle);
+                $table_result->addCell(1475)->addText(4, $FontStyle, $paragraphStyle);
+                $table_result->addCell(1350)->addText(5, $FontStyle, $paragraphStyle);
 //				if ($results['no_compliance'] == 0) {
                 $table_result->addCell(2100)->addText(6, $FontStyle, $paragraphStyle);
                 $table_result->addCell(1400)->addText(7, $FontStyle, $paragraphStyle);
@@ -4954,7 +4954,9 @@ class DocumentGenerator extends Model
                     // 4) SpecificationTU (без группировки)
                     $table_result->addCell(null, $cellAllCentered)
                         ->addText($tableRes['SpecificationTU'], $FontStyle, $paragraphStyle);
-
+                    if (strpos($tableRes['Normval'], 'мелкозернистого') !== false) {
+                        $tableRes['Normval'] = str_replace('мелкозернистого', "мелкозернис-\n<w:br/>того", $tableRes['Normval']);
+                    }
                     // 5) Normval (без группировки)
                     $table_result->addCell(null, $cellAllCentered)
                         ->addText($tableRes['Normval'], $FontStyle, $paragraphStyle);
@@ -6234,7 +6236,7 @@ class DocumentGenerator extends Model
             } elseif($protocolInformation['protocol_type'] == '57') {
                 $protocolInformation['Description2'] = str_replace("\n", "\n<w:br/>", $protocolInformation['Description2']);
                 $table_information_short->addRow();
-                $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Объект испытаний, маркировка заказчика* (Шифр пробы в ИЦ)', $FontStyle, $paragraphStyleTableInfo);
+                $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Объект испытаний, маркировка заказчика*', $FontStyle, $paragraphStyleTableInfo);
                 $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText($protocolInformation['Description2'], $FontStyle, $paragraphStyleTableInfo);
             } elseif($protocolInformation['protocol_type'] == '58') {
                 $protocolInformation['Description2'] = str_replace("\n", "\n<w:br/>", $protocolInformation['Description2']);

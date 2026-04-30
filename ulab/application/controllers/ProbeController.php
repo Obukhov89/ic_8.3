@@ -196,6 +196,7 @@ class ProbeController extends Controller
 //        die();
 
         $this->data['probe_in_act'] = $probeModel->getProbeInAct($dealId);
+        $this->data['probe_in_act2'] = $probeModel->getProbeInAct2($dealId);
         $this->data['quarry'] = $requirement->getQuarry();
 
 		$currUser = $user->getCurrentUser();
@@ -473,6 +474,26 @@ class ProbeController extends Controller
 
         $this->showSuccessMessage('Акт сформирован');
         $this->redirect("/request/card/{$dealId}");
+    }
+
+    public function saveActChanges()
+    {
+        $dealId = (int)($_POST['deal_id'] ?? 0);
+        $this->data['user_id'] = $_SESSION['SESS_AUTH']['USER_ID'];
+        if($_SESSION['SESS_AUTH']['USER_ID'] != 212 && $_SESSION['SESS_AUTH']['USER_ID'] != 220
+            && $_SESSION['SESS_AUTH']['USER_ID'] != 234 && $_SESSION['SESS_AUTH']['USER_ID'] != 83) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/probe/card/{$dealId}");
+        }
+        /** @var Probe $probeModel */
+        $probeModel = $this->model('Probe');
+
+        $rows = $_POST['probe'] ?? []; // probe[umtr_id][cipher|date_probe|place|quarry_id]
+
+        $count = $probeModel->saveActProbeChanges($dealId, $rows);
+
+        $this->showSuccessMessage("Изменения сохранены (обновлено: {$count})");
+        $this->redirect("/probe/card/{$dealId}");
     }
 
 	/**

@@ -1097,6 +1097,9 @@ $(function ($) {
                     userNormProtocol.append(`<option value="9">Алия Габдрахманова</option>`);
                     userNormProtocol.append(`<option value="10">Елена Апанович</option>`);
                     userNormProtocol.append(`<option value="222">Ирина Алексеева</option>`);
+                    userNormProtocol.append(`<option value="291">Александр Минченков</option>`);
+                    userNormProtocol.append(`<option value="274">Михаил Глекин</option>`);
+                    userNormProtocol.append(`<option value="275">Раиль Ижбулатов</option>`);
 
                     $.each(data['protocol_equipment'], function(key, value) {
                         equipmentUsed.append(
@@ -1363,6 +1366,11 @@ $(function ($) {
         text = String(text).replace(/\\n/g, "\n"); // важно: \\n -> \n
         $('#objectDescription').val(text);
     });
+    $(document).on('change', 'input[name="descObjectProbePreset"]', function () {
+        let text = $(this).data('full') || '';
+        text = String(text).replace(/\\n/g, "\n"); // важно: \\n -> \n
+        $('#objectDescription').val(text);
+    });
 
     $(document).on('change', 'input[name="OSK1NamePreset"]', function () {
         const text = $(this).data('full') || '';
@@ -1375,6 +1383,7 @@ $(function ($) {
 // если нужно применить выбранное при загрузке:
     $('input[name="placeProbePreset"]:checked').trigger('change');
     $('input[name="objectProbePreset"]:checked').trigger('change');
+    $('input[name="descObjectProbePreset"]:checked').trigger('change');
     $('input[name="OSK1NamePreset"]:checked').trigger('change');
     $('input[name="OSK1NormPreset"]:checked').trigger('change');
 })

@@ -1565,6 +1565,7 @@ class Order extends Model {
 
     public function updateClientData($data)
     {
+        $company = new Company();
         $this->DB->Query(
             "
             UPDATE b_crm_requisite
@@ -1582,5 +1583,44 @@ class Order extends Model {
             WHERE ENTITY_ID = '{$data['id']}'
             "
         );
+        $dataBank = [
+            'ENTITY_ID'                 => $data['id'],
+            'ENTITY_TYPE_ID'            => CCrmOwnerType::Company,
+            'PRESET_ID'                 => 1,
+            'NAME'                      => $data['company'],
+            'SORT'                      => 500,
+            'ACTIVE'                    => 'Y',
+            'RQ_INN'                    => $data['INN'],
+            'RQ_ACCOUNTANT'             => $data['ADDR'],
+            'RQ_OGRN'                   => $data['OGRN'],
+            'RQ_OGRNIP'                 => $data['OGRNIP'],
+            'RQ_EMAIL'                  => $data['POST_MAIL'],
+            'RQ_PHONE'                  => $data['PHONE'],
+            'RQ_NAME'                   => $data['CONTACT'],
+            'RQ_KPP'                    => $data['KPP'],
+            'RQ_COMPANY_REG_DATE'       => $data['Position2'],
+            'RQ_COMPANY_FULL_NAME'      => $data['CompanyFullName'],
+            'RQ_DIRECTOR'               => $data['DirectorFIO'],
+            'RQ_ACC_NUM'                => $data['RaschSchet'],
+            'RQ_COR_ACC_NUM'            => $data['KSchet'],
+            'RQ_BIK'                    => $data['BIK'],
+            'RQ_BANK_NAME'              => $data['BankName'],
+            'RQ_FIRST_NAME'             => $data['EMAIL'],
+            'RQ_COMPANY_NAME'           => $data['mailingAddress'],
+            'RQ_ADDR'                   => [
+                1 => [
+                    'ADDRESS_1' => $data["ACTUAL_ADDRESS"],
+                    'ADDRESS_2' => $data['ACTS_BASIS'],
+                    'REGION'    => $data['OGRNIP']
+                ]
+            ],
+            'COMMENTS'                  => $data['l_schet'],
+        ];
+        $o = $this->DB->Query("SELECT * FROM `b_crm_bank_detail` WHERE `ENTITY_ID` = {$data['id']}")->Fetch();
+        if($o) {
+
+        } else {
+            $requisiteResult = $company->setRequisiteByCompanyId($data['id'], $dataBank);
+        }
     }
 }

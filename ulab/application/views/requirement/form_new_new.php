@@ -1,3 +1,8 @@
+<style>
+    .hud-dropdown .select2-results__options {
+        max-height: 700px !important;
+    }
+</style>
 <header class="header-requirement mb-4">
     <nav class="header-menu">
         <ul class="nav">
@@ -760,7 +765,43 @@
                 </div>
             </div>
         </div>
-
+        <div class="panel panel-default">
+            <div class="panel-heading">
+                История изменений сроков
+                <span class="tools float-end">
+                <a href="javascript:;" class="fa fa-star-of-life bg-transparent text-danger d-none"></a>
+                <a href="javascript:;" class="fa fa-chevron-up"></a>
+            </span>
+            </div>
+            <div class="panel-body">
+                <div class="row">
+                    <div class="col">
+                        <?php if (!empty($this->data['changes_history_duration'])): ?>
+                            <div class="changes-list">
+                                <?php foreach ($this->data['changes_history_duration'] as $change2): ?>
+                                    <div class="change-item mb-2 pb-2 border-bottom">
+                                        <div class="row">
+                                            <div class="col" style="min-width: 100px;">
+                                                <?= date('d.m.Y', strtotime($change2['date_start'])) ?>
+                                            </div>
+                                            <div class="col" style="min-width: 150px;">
+                                                <?= $change2['user_short'] ?>
+                                            </div>
+                                            <div class="col">
+                                                <?= $change2['days'] . ' д.' ?>
+                                            </div>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php else: ?>
+                            <p>История изменений отсутствует</p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            <!--./panel-body-->
+        </div>
         <div class="panel panel-default">
             <header class="panel-heading">
                 История изменений комментариев

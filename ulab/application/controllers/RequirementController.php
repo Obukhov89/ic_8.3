@@ -478,6 +478,7 @@ class RequirementController extends Controller
         $this->data['deal_id'] = $dealId;
         $this->data['comment'] = $request->getComment($dealId);
         $this->data['comment_history'] = $request->getCommentsHistoryByDealId($dealId);
+        $this->data['changes_history_duration'] = $request->getChangesHistoryDurationByDealId($dealId);
 
         if (empty($tzData)) {
             $this->showErrorMessage("Технического задания с ИД {$tzId} не существует");
@@ -937,7 +938,12 @@ class RequirementController extends Controller
         $tzId = $_POST['tz_id'];
         $dealId = $_POST['deal_id'];
         $dataTz = $_POST['tz'];
-
+        $requestData = $request->getTzByDealId($dealId);
+        $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/requirement/card_new/{$tzId}");
+        }
         $requirementModel->updateTzByIdTz($tzId, $dataTz);
 
         if (!empty($_POST['tz']['TAKEN_ID_DEAL'])) {
@@ -987,7 +993,15 @@ class RequirementController extends Controller
     {
         /** @var Requirement $requirementModel */
         $requirementModel = $this->model('Requirement');
-
+        /** @var Requirement $requirementModel */
+        $request = $this->model('Request');
+        $dealId = $requirementModel->getDealIdByTzId($_POST['tz_id']);
+        $requestData = $request->getTzByDealId($dealId);
+        $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/requirement/card_new/{$_POST['tz_id']}");
+        }
         $probeIdList = explode(',', $_POST['probe_id_list']);
 
         foreach ($probeIdList as $umtrId) {
@@ -1022,7 +1036,14 @@ class RequirementController extends Controller
     {
         /** @var Requirement $requirementModel */
         $requirementModel = $this->model('Requirement');
-
+        $request = $this->model('Request');
+        $dealId = $requirementModel->getDealIdByTzId($_POST['tz_id']);
+        $requestData = $request->getTzByDealId($dealId);
+        $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/requirement/card_new/{$_POST['tz_id']}");
+        }
         $requirementModel->addMaterialToTz((int)$_POST['deal_id'], (int)$_POST['material_id'], (int)$_POST['number']);
 
         $this->showSuccessMessage("Добавлен объект испытаний");
@@ -1037,6 +1058,14 @@ class RequirementController extends Controller
     {
         /** @var Requirement $requirementModel */
         $requirementModel = $this->model('Requirement');
+        $request = $this->model('Request');
+        $dealId = $requirementModel->getDealIdByTzId($_POST['tz_id']);
+        $requestData = $request->getTzByDealId($dealId);
+        $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/requirement/card_new/{$_POST['tz_id']}");
+        }
 
         $requirementModel->addProbeToMaterial((int)$_POST['deal_id'], (array)$_POST['material_id'], (int)$_POST['number']);
 
@@ -1079,9 +1108,15 @@ class RequirementController extends Controller
 
         /** @var Requirement $requirementModel */
         $requirementModel = $this->model('Requirement');
-        /** @var Status $statusModel */
-        $statusModel = $this->model('Status');
-
+        /** @var Requirement $requirementModel */
+        $request = $this->model('Request');
+        $dealId = $requirementModel->getDealIdByTzId($_POST['tz_id']);
+        $requestData = $request->getTzByDealId($dealId);
+        $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/requirement/card_new/{$_POST['tz_id']}");
+        }
         // добавляем методики
         $requirementModel->addMethodsToProbe($probeIdList, $_POST['form']);
 
@@ -1109,7 +1144,15 @@ class RequirementController extends Controller
     {
         /** @var Requirement $requirementModel */
         $requirementModel = $this->model('Requirement');
-
+        /** @var Requirement $requirementModel */
+        $request = $this->model('Request');
+        $dealId = $requirementModel->getDealIdByTzId($_POST['tz_id']);
+        $requestData = $request->getTzByDealId($dealId);
+        $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/requirement/card_new/{$_POST['tz_id']}");
+        }
         $probeIdList = explode(',', $_POST['probe_id']);
 
         if ( $_POST['button'] === 'save' ) {
@@ -1156,7 +1199,15 @@ class RequirementController extends Controller
     {
         /** @var Requirement $requirementModel */
         $requirementModel = $this->model('Requirement');
-
+        /** @var Requirement $requirementModel */
+        $request = $this->model('Request');
+        $dealId = $requirementModel->getDealIdByTzId($_POST['tz_id']);
+        $requestData = $request->getTzByDealId($dealId);
+        $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/requirement/card_new/{$_POST['tz_id']}");
+        }
         $requirementModel->updateMaterialTz((int)$_POST['deal_id'], (int)$_POST['old_material_id'], (int)$_POST['material_id']);
 
         $this->showSuccessMessage("Объект испытаний обновлен");
@@ -1767,7 +1818,15 @@ class RequirementController extends Controller
 
         /** @var Requirement $requirementModel */
         $requirementModel = $this->model('Requirement');
-
+        /** @var Request $request */
+        $request = $this->model('Request');
+        $dealId = $requirementModel->getDealIdByTzId($_POST['tz_id']);
+        $requestData = $request->getTzByDealId($dealId);
+        $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/requirement/card_new/{$_POST['tz_id']}");
+        }
         $result = $requirementModel->deleteProbeMethod((int)$_POST['tz_id'], (int)$_POST['id']);
 
         echo json_encode($result, JSON_UNESCAPED_UNICODE);
@@ -1807,7 +1866,13 @@ class RequirementController extends Controller
 		$user = $this->model('User');
 		/** @var Request $request */
 		$request = $this->model('Request');
-
+        $dealId = $requirementModel->getDealIdByTzId($_POST['tz_id']);
+        $requestData = $request->getTzByDealId($dealId);
+        $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/requirement/card_new/{$_POST['tz_id']}");
+        }
         $arr = [
             'assigned' => [
                 'assigned_id' => $_POST['val'],
@@ -1877,7 +1942,16 @@ class RequirementController extends Controller
 
         /** @var Requirement $requirementModel */
         $requirementModel = $this->model('Requirement');
-
+        /** @var Requirement $requirementModel */
+        $request = $this->model('Request');
+        $probeModel = $this->model('Probe');
+        $dealId = $probeModel->getDealIdByProbe($_POST['umtr_id']);
+        $requestData = $request->getTzByDealId($dealId);
+        $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/requirement/card_new/{$_POST['tz_id']}");
+        }
         $result = $requirementModel->copyProbe($_POST['umtr_id']);
 
         echo json_encode($result, JSON_UNESCAPED_UNICODE);
@@ -1894,7 +1968,16 @@ class RequirementController extends Controller
 
         /** @var Requirement $requirementModel */
         $requirementModel = $this->model('Requirement');
-
+        /** @var Requirement $requirementModel */
+        $request = $this->model('Request');
+        $probeModel = $this->model('Probe');
+        $dealId = $probeModel->getDealIdByProbe($_POST['umtr_id']);
+        $requestData = $request->getTzByDealId($dealId);
+        $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/requirement/card_new/{$requestData['ID']}");
+        }
         $tzId = $requirementModel->copyMassiveProbe($_POST['umtr_id'], $_POST['count']);
 
         $this->redirect("/ulab/requirement/card_new_new/{$tzId}");
@@ -1968,7 +2051,15 @@ class RequirementController extends Controller
     {
         /** @var Requirement $requirementModel */
         $requirementModel = $this->model('Requirement');
-
+        /** @var Requirement $requirementModel */
+        $request = $this->model('Request');
+        $dealId = $requirementModel->getDealIdByTzId($_POST['tz_id']);
+        $requestData = $request->getTzByDealId($dealId);
+        $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/requirement/card_new/{$_POST['tz_id']}");
+        }
         $probeIdList = $_POST['probe_id'];
         $oldMethodId = $_POST['old_method'];
         $newMethodData = $_POST['method'];
@@ -1993,7 +2084,15 @@ class RequirementController extends Controller
     {
         /** @var Requirement $requirementModel */
         $requirementModel = $this->model('Requirement');
-
+        /** @var Request $request */
+        $request = $this->model('Request');
+        $dealId = $requirementModel->getDealIdByTzId($_POST['tz_id']);
+        $requestData = $request->getTzByDealId($dealId);
+        $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/requirement/card_new/{$_POST['tz_id']}");
+        }
         $probeIdList = $_POST['probe_id'];
         $methodId = $_POST['method_id'];
 
@@ -2013,7 +2112,16 @@ class RequirementController extends Controller
     public function deleteMassiveProbesAjax()
     {
         global $APPLICATION;
-
+        /** @var Requirement $requirementModel */
+        $request = $this->model('Request');
+        $probeModel = $this->model('Probe');
+        //$dealId = $probeModel->getDealIdByProbe($_POST['umtr']);
+//        $requestData = $request->getTzByDealId($dealId);
+//        $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+//        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+//            $this->showErrorMessage("Запрещено");
+//            $this->redirect("/requirement/card_new/{$requestData['ID']}");
+//        }
         $APPLICATION->RestartBuffer();
 
         /** @var Requirement $requirementModel */

@@ -65,6 +65,8 @@ $(function ($) {
 		scrollX: true,
 		fixedHeader: false,
 		colReorder: true,
+		stateSave: true,
+		stateDuration: -1,
 		ajax: {
 			type : 'POST',
 			data: function ( d ) {

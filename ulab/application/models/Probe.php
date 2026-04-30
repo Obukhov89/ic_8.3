@@ -112,6 +112,84 @@ class Probe extends Model
         return $result;
     }
 
+    public function getProbeInAct2($dealId)
+    {
+        $requirement = new Requirement();
+        $sql = $this->DB->Query("select * from ulab_material_to_request where deal_id = {$dealId} and `cipher` = ''");
+        $actBase = $requirement->getActBase($dealId);
+        $result = [];
+
+        while ($row = $sql->Fetch()) {
+            $row['cipher'] = $actBase['ACT_NUM'] . '.' . ($row['probe_number'] + 2) . '/26';
+            $result[] = $row;
+        }
+
+        return $result;
+    }
+
+    public function saveActProbeChanges(int $dealId, array $rows): int
+    {
+        $updated = 0;
+
+        foreach ($rows as $umtrId => $fields) {
+            $umtrId = (int)$umtrId;
+            if ($umtrId <= 0) continue;
+
+            $upd = [];
+
+            // ----- cipher: обновляем ТОЛЬКО если был "Присвоить шифр"
+            $cipherAssigned = (int)($fields['cipher_assigned'] ?? 0);
+
+            if ($cipherAssigned === 1) {
+                $cipher = trim((string)($fields['cipher'] ?? ''));
+                if ($cipher !== '') {
+                    $cipherEsc = $cipher;
+                    $upd['cipher'] = "'{$cipherEsc}'";
+                    $upd['in_act'] = 1;
+                }
+            }
+
+            // ----- date_probe
+            if (array_key_exists('date_probe', $fields)) {
+                $dateProbe = trim((string)$fields['date_probe']);
+                if ($dateProbe === '') {
+                    $upd['date_probe'] = "NULL";
+                } else {
+                    $dateEsc = $dateProbe;
+                    $upd['date_probe'] = "'{$dateEsc}'";
+                }
+            }
+
+            // ----- place
+            if (array_key_exists('place', $fields)) {
+                $place = trim((string)$fields['place']);
+                if ($place === '') {
+                    $upd['place'] = "NULL";
+                } else {
+                    $placeEsc = $place;
+                    $upd['place'] = "'{$placeEsc}'";
+                }
+            }
+
+            // ----- quarry_id
+            if (array_key_exists('quarry_id', $fields)) {
+                $quarryId = (int)($fields['quarry_id'] ?? 0);
+                $upd['quarry_id'] = ($quarryId > 0) ? $quarryId : "NULL";
+            }
+
+            if (empty($upd)) continue;
+
+            $this->DB->Update(
+                "ulab_material_to_request",
+                $upd,
+                "WHERE id = {$umtrId} AND deal_id = {$dealId}"
+            );
+            $this->addHistory($umtrId, "Пробу принял");
+            $updated++;
+        }
+
+        return $updated;
+    }
 
     /**
      * получение рук лабораторий по пробе
@@ -177,7 +255,7 @@ class Probe extends Model
     {
         $this->DB->Update("probe_to_lab", ['accept_probe' => 1], "where umtr_id = {$umtrId} and user_id = {$userId}");
 
-        $this->addHistory($umtrId, "Принял в лабораторию");
+        $this->addHistory($umtrId, "Проба принята руководителем лаборатории на испытания");
     }
 
 
@@ -306,6 +384,7 @@ class Probe extends Model
 				'gost' => $gosts[$row['umtr_id']],
 				'tester' => $tester[$row['umtr_id']],
                 'irrevocable' => $row['irrevocable'],
+                'date_probe' => !empty($probe['date_probe']) ? date('d.m.Y', strtotime($probe['date_probe'])) : ''
 			];
 
 		}
@@ -480,7 +559,7 @@ class Probe extends Model
 		$curYear = date("Y");
 		$curYearCipher = date("y");
 
-        $data['ACT_NUM'] = $this->getNewActNumber();
+        //$data['ACT_NUM'] = $this->getNewActNumber();
 		$actData =  [
 			'ACT_DATE' => $data['ACT_DATE'],
 			'ACT_NUM' => $data['ACT_NUM'],
@@ -592,8 +671,10 @@ class Probe extends Model
 	public function acceptProbe($idReq)
 	{
         $currentDate = date('Y-m-d H:i:s');
-
 		$this->DB->Query("UPDATE `probe_to_lab` SET `accept_probe` = 1, accept_date = '{$currentDate}' WHERE `id` = {$idReq}");
+        $sql = $this->DB->Query("select * from `probe_to_lab`  WHERE `id` = {$idReq}")->Fetch();
+        $id = $sql['umtr_id'];
+        $this->addHistory($id, "Проба принята руководителем лаборатории на испытания");
 	}
 
 	/**
@@ -838,5 +919,8 @@ class Probe extends Model
         $date = date('Y-m-d H:i:s');
 
         $this->DB->Query("INSERT INTO sended_probes(probe_id, date_send, lab_id) VALUES('{$probeId}', '{$date}', '{$lab_id}')");
+        $sql = $this->DB->Query("select * from `ba_laba`  WHERE `ID` = {$lab_id}")->Fetch();
+        $name = $sql['short_name'];
+        $this->addHistory($probeId, "Проба готова к испытаниям " . $name);
     }
 }

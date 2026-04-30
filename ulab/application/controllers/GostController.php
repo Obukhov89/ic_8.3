@@ -60,6 +60,7 @@ class GostController extends Controller
         $this->addCSS("/assets/plugins/DataTables/datatables.min.css");
         $this->addCSS("/assets/plugins/DataTables/ColReorder-1.5.5/css/colReorder.dataTables.min.css");
         $this->addCSS("/assets/plugins/DataTables/Buttons-2.0.1/css/buttons.dataTables.min.css");
+        $this->addCSS("/assets/plugins/DataTables/fixedColumns/css/fixedColumns.dataTables.min.css");
 
         $this->addJS("/assets/plugins/DataTables/DataTables-1.11.3/js/jquery.dataTables.min.js");
         $this->addJS("/assets/plugins/DataTables/ColReorder-1.5.5/js/dataTables.colReorder.min.js");
@@ -71,6 +72,7 @@ class GostController extends Controller
         $this->addJS("/assets/plugins/DataTables/dataRender/ellipsis.js");
         $this->addJS("/assets/plugins/DataTables/dataRender/intl.js");
         $this->addJS("/assets/plugins/DataTables/FixedHeader-3.2.0/js/dataTables.fixedHeader.min.js");
+        $this->addJS("/assets/plugins/DataTables/fixedColumns/js/dataTables.fixedColumns.min.js");
 
         $this->addJS("/assets/js/gost-matrix.js?v=" . rand());
 

@@ -432,6 +432,7 @@ class Material extends Model
             $result[$row['material_id']]['probe'][$row['id']]['name_for_protocol'] = htmlentities($row['name_for_protocol']);
             $result[$row['material_id']]['probe'][$row['id']]['group'] = $row['group'];
             $result[$row['material_id']]['probe'][$row['id']]['place'] = htmlentities($row['place']);
+            $result[$row['material_id']]['probe'][$row['id']]['date_probe'] = $row['date_probe'];
             $result[$row['material_id']]['probe'][$row['id']]['quarry_id'] = $row['quarry_id'];
             $result[$row['material_id']]['probe'][$row['id']]['price'] += $row['price'];
             $result[$row['material_id']]['probe'][$row['id']]['is_send'] = $row['is_send'];

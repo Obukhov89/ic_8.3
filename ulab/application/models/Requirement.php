@@ -1119,6 +1119,8 @@ class Requirement extends Model
         $labs = $methodModel->getLab($methodId);
         foreach ($labs as $lab) {
             $l = $lab['lab_id'];
+            $info = $this->DB->Query("select * from ulab_tz_lab_duration where deal_id = {$ID_Z} and lab_id = {$l}")->Fetch();
+            $this->DB->Query("INSERT INTO ulab_tz_lab_duration_history(deal_id, lab_id, date_start, days) VALUES('{$info['deal_id']}', '{$info['lab_id']}', '{$info['date_start']}', '{$info['days']}')");
             $this->DB->Query("delete from ulab_tz_lab_duration where deal_id = {$ID_Z} and lab_id = {$l}");
         }
         $this->DB->Query("delete from ulab_gost_to_probe where id = {$ugtpId}");
@@ -2090,7 +2092,7 @@ class Requirement extends Model
         if ( empty($labInfo) ) {
             return;
         }
-        $info = $this->DB->Query("select id from ulab_tz_lab_duration where deal_id = {$dealId} and lab_id = {$labInfo['ID']}")->Fetch();
+        $info111 = $this->DB->Query("select id from ulab_tz_lab_duration where deal_id = {$dealId} and lab_id = {$labInfo['ID']}")->Fetch();
         $info2 = $this->DB->Query("select confirm from CHECK_TZ where tz_id = {$tzId} and leader = {$data['user_id']}")->Fetch();
 
         $data['lab_id'] = $labInfo['ID'];
@@ -2098,8 +2100,17 @@ class Requirement extends Model
 
         $dataSql = $this->prepearTableData('ulab_tz_lab_duration', $data);
 
-        if ( !empty($info) && $info2['confirm'] == 1 ) {
-            $this->DB->Update('ulab_tz_lab_duration', $dataSql, "where id = {$info['id']}");
+        if ( !empty($info111) && $info2['confirm'] == 1 ) {
+           $info = $this->DB->Query("select * from ulab_tz_lab_duration where deal_id = {$data['deal_id']}");
+           $dateStart = date('Y-m-d', strtotime($data['date_start']));
+           while ($row = $info->Fetch()) {
+                $this->DB->Query("delete from ulab_tz_lab_duration where deal_id = {$row['deal_id']}");
+                $this->DB->Query("UPDATE CHECK_TZ SET confirm = 0 WHERE tz_id = '{$tzId}'");
+                $this->DB->Query("UPDATE CHECK_TZ SET confirm = 1 WHERE tz_id = '{$tzId}' AND leader = '{$data['user_id']}'");
+                $this->DB->Query("INSERT INTO ulab_tz_lab_duration_history(deal_id, lab_id, date_start, days) VALUES('{$row['deal_id']}', '{$row['lab_id']}', '{$row['date_start']}', '{$row['days']}')");
+            }
+            $this->DB->Query("INSERT INTO ulab_tz_lab_duration(deal_id, lab_id, date_start, days) VALUES('{$data['deal_id']}', '{$data['lab_id']}', '{$dateStart}', '{$data['days']}')");
+            $this->DB->Update('ulab_tz_lab_duration', $dataSql, "where id = {$info111['id']}");
         } elseif($info2['confirm'] == 1) {
             $this->DB->Insert('ulab_tz_lab_duration', $dataSql);
         }

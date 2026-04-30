@@ -1,4 +1,6 @@
+<style>
 
+</style>
 <div class="filters mb-4">
     <div class="row">
         <div class="col">
@@ -49,3 +51,14 @@
     <tbody>
     </tbody>
 </table>
+
+<div class='arrowLeft'>
+    <svg class="bi" width="40" height="40">
+        <use xlink:href="<?=URI?>/assets/images/icons.svg#arrow-left"/>
+    </svg>
+</div>
+<div class='arrowRight'>
+    <svg class="bi" width="40" height="40">
+        <use xlink:href="<?=URI?>/assets/images/icons.svg#arrow-right"/>
+    </svg>
+</div>

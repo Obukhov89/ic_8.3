@@ -5190,7 +5190,7 @@ class ResultController extends Controller
      */
     public function trialStatistics()
     {
-        $this->data['title'] = 'Журнал статискики испытаний';
+        $this->data['title'] = 'Журнал статистики испытаний';
 
         $this->addCSS("/assets/plugins/DataTables/datatables.min.css");
         $this->addCSS("/assets/plugins/DataTables/Buttons-2.0.1/css/buttons.dataTables.min.css");

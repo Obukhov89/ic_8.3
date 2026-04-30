@@ -352,6 +352,8 @@ class Protocol extends Model
                             $protocol = '/protocol_generator/archive/' . $directory . '/' . $fileName;
                         } elseif (isset($row['PROTOCOL_TYPE']) && !in_array($row['PROTOCOL_TYPE'], [33, 34, 35, 36, 37, 38, 39]) && file_exists($pathToPdfProtocol)) { //Если тип заявки НЕ упрощенный и есть файл pdf
                             $protocol = '/protocol_generator/archive/' . $directory . '/' . $fileName;;
+                        } elseif (isset($row['PROTOCOL_TYPE']) && !in_array($row['PROTOCOL_TYPE'], [33, 34, 35, 36, 37, 38, 39]) && !file_exists($pathToPdfProtocol)) {
+                            $protocol = !empty($row['protocol_pdf']) ? '/pdf/' . $row['protocol_id'] . "/" . $row['protocol_pdf'] : '';
                         }
                     }
                 }

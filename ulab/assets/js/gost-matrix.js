@@ -58,7 +58,7 @@ $(function () {
 
                     columns.push(
                         {
-                            data: 'qwe',
+                            data: null,
                             className: `text-center lab_${val.lab_id} lab_visible`,
                             orderable: false,
                             render: function (data, type, item) {
@@ -77,7 +77,6 @@ $(function () {
             journalDataTable = $journal.DataTable({
                 bAutoWidth: false,
                 autoWidth: false,
-                fixedColumns: false,
                 processing: true,
                 serverSide: true,
                 ajax: {
@@ -96,12 +95,14 @@ $(function () {
                 lengthMenu: [[10, 25, 50, 100, -1], [10,25, 50, 100, "Все"]],
                 pageLength: 25,
                 order: [[ 0, "desc" ]],
-                colReorder: true,
+                fixedColumns: {
+                    leftColumns: 3
+                },
                 dom: 'frtB<"bottom"lip>',
                 buttons: dataTablesSettings.buttons,
                 bSortCellsTop: true,
                 scrollX: true,
-                fixedHeader: false,
+                fixedHeader: true,
             });
 
             journalDataTable.columns().every( function () {
@@ -156,5 +157,46 @@ $(function () {
 
     $('.filter-btn-reset').on('click', function () {
         location.reload()
+    })
+
+    let container = $('div.dataTables_scrollBody'),
+        scroll = $journal.width()
+
+    $('.btnRightTable, .arrowRight').hover(function() {
+            container.animate(
+                {
+                    scrollLeft: scroll
+                },
+                {
+                    duration: 4000, queue: false
+                }
+            )
+        },
+        function() {
+            container.stop();
+        })
+
+    $('.btnLeftTable, .arrowLeft').hover(function() {
+            container.animate(
+                {
+                    scrollLeft: -scroll
+                },
+                {
+                    duration: 4000, queue: false
+                }
+            )
+        },
+        function() {
+            container.stop();
+        })
+
+    $(document).scroll(function() {
+        let positionScroll = $(window).scrollTop(),
+            tableScrollBody = container.height()
+
+        if (positionScroll > 265 && positionScroll < tableScrollBody) {
+            $('.arrowRight').css('transform',`translateY(${positionScroll-260}px)`);
+            $('.arrowLeft').css('transform',`translateY(${positionScroll-250}px)`);
+        }
     })
 })
