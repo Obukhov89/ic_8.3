@@ -185,6 +185,81 @@ function loadCharBlock() {
     })
 }
 
+$('#form_requirement').on('submit', function(e) {
+    e.preventDefault();
+    var $form = $(this);
+    if ($('#filter-group').val() !== '') {
+        let probeIdList = $(".filter-probe-id:checked").map(function(){
+            return $(this).val();
+        }).get();
+        console.log(probeIdList); // например ['125357', '125358']
+
+        // Для каждого probeId ищем соответствующую группу по data-id
+        probeIdList.forEach(function(probeId) {
+            // Ищем элемент группы, у которого data-id совпадает с probeId
+            let $group = $(`.select_group2[data-id="${probeId}"]`);
+
+            if ($group.length) {
+                const id = $group.data('id');
+                const name = $('#filter-group option:selected').text();
+                const materialId = $group.data('material-id');  // material_id группы
+
+                console.log(`Найдена группа для пробы ${probeId}:`, {
+                    id: id,
+                    name: name,
+                    materialId: materialId
+                });
+
+                // Добавляем скрытые поля для этой группы
+                $form.append($('<input>', {
+                    type: 'hidden',
+                    name: `groups[${id}][name]`,
+                    value: name
+                }));
+
+                $form.append($('<input>', {
+                    type: 'hidden',
+                    name: `groups[${id}][materialid]`,
+                    value: materialId
+                }));
+            } else {
+                console.log(`Группа с data-id ${probeId} не найдена`);
+            }
+        });
+    } else {
+        $('.name_for_protocol2').each(function () {
+            var $this = $(this);
+            var protocolName = $this.attr('id');
+            var value = $this.val();
+            $form.append($('<input>', {
+                type: 'hidden',
+                name: 'probes[' + protocolName + ']',
+                value: value
+            }));
+        });
+        $('.select_group2').each(function () {
+            const $el = $(this);
+            const id = $el.data('id');
+
+            const name = $el.val();                      // "тест"
+            const materialId = $el.data('material-id');  // item.material_id
+
+            $form.append($('<input>', {
+                type: 'hidden',
+                name: `groups[${id}][name]`,
+                value: name
+            }));
+
+            $form.append($('<input>', {
+                type: 'hidden',
+                name: `groups[${id}][materialid]`,
+                value: materialId
+            }));
+        });
+    }
+    $form.off('submit').submit();
+});
+
 function formatState(state) {
     const option = $(state.element)
     const color = option.data("color")
@@ -594,6 +669,22 @@ $(function ($) {
                 data: 'name_for_protocol',
                 className: 'act-details-control-2',
                 orderable: false,
+                render: function (data, type, item) {
+                    const escapeAttr = (v) => String(v ?? '')
+                        .replace(/&/g, '&amp;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#39;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;');
+
+                    return `
+    <input type="text"
+           name="form[name_for_protocol2]"
+           class="form-control name_for_protocol2"
+           id="${item.id}"
+           value="${escapeAttr(data)}">
+`;
+                }
             },
             {
                 data: 'count_methods',

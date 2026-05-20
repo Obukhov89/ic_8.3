@@ -1,4 +1,318 @@
 $(function ($) {
+    const $journalMaterial = $('#journal_material_2')
+    const dealId = $('#deal_id').val()
+    let extraColsVisible = loadExtraColsState()
+    let journalDataTable = $journalMaterial.DataTable({
+        bAutoWidth: false,
+        autoWidth: false,
+        fixedColumns: false,
+        processing: true,
+        serverSide: true,
+        bSortCellsTop: true,
+        fixedHeader: false,
+        colReorder: false,
+        responsive: true,
+        stateSave: false,
+        stateDuration: -1,
+        drawCallback: function () {
+            applyExtraColsState(extraColsVisible);
+        },
+
+        initComplete: function () {
+            applyExtraColsState(extraColsVisible);
+        },
+        ajax: {
+            type: 'POST',
+            data: function (d) {
+                d.deal_id = dealId
+            },
+            url: '/ulab/probe/getMaterialProbeToRequestAjax2/',
+            dataSrc: function (json) {
+                const materials = json.data || {}
+                console.log(json)
+                const rows = []
+
+                for (const [materialId, materialBlock] of Object.entries(materials)) {
+                    const probes = materialBlock.probe || {}
+
+                    for (const [probeId, probe] of Object.entries(probes)) {
+                        rows.push({
+                            material_id: +materialId,
+                            id: +probeId,
+                            ...probe
+                        })
+                    }
+                }
+
+                return rows
+            }
+        },
+        columns: [
+            {
+                data: 'cipher',
+                orderable: false,
+                render: function (data, type, item) {
+                    const cipherVal = String(item.cipher ?? '');
+                    const cipherDisplay = cipherVal !== '' ? cipherVal : '—';
+
+                    if (type !== 'display') return cipherDisplay;
+
+                    if (parseInt(item.is_in_act, 10) === 0) {
+                        return `
+        <div class="d-flex flex-column gap-1 align-items-start">
+          <strong class="js-cipher-text">${cipherDisplay}</strong>
+
+          <input type="hidden"
+                 name="probe[${item.id}][cipher]"
+                 class="js-cipher-input"
+                 value="">
+
+          <input type="hidden"
+                 name="probe[${item.id}][cipher_assigned]"
+                 class="js-cipher-assigned"
+                 value="0">
+
+          <button type="button"
+                  class="btn btn-outline-success btn-sm js-assign-cipher"
+                  title="Присвоить шифр по порядковому номеру в списке">
+            Присвоить шифр
+          </button>
+
+          <span class="text-muted small js-assign-status"></span>
+        </div>
+      `;
+                    }
+
+                    return `
+      <div class="form-check">
+        <input class="form-check-input filter-method filter-probe-id probe-check material-id-${item.material_id}"
+               type="checkbox"
+               data-material_id="${item.material_id}"
+               value="${item.id}"
+               id="proba_name_${item.id}">
+
+        <a href="#" title="Редактировать" data-id="${item.id}" class="edit_probe">
+          <strong>${cipherDisplay}</strong>
+        </a>
+      </div>
+
+      <input type="hidden"
+             name="probe[${item.id}][cipher]"
+             class="js-cipher-input"
+             value="${cipherVal}">
+    `;
+                }
+            },
+            {
+                data: 'mg_name',
+                orderable: false,
+                render: function (data, type) {
+                    if (data === null || data === undefined) return '-';
+                    const s = String(data).trim();
+                    if (s === '' || s.toLowerCase() === 'null') return '-';
+                    return s;
+                }
+            },
+            {
+                data: 'name_for_protocol',
+                orderable: false,
+                render: function (data, type) {
+                    if (data === null || data === undefined) return '-';
+                    const s = String(data).trim();
+                    if (s === '' || s.toLowerCase() === 'null') return '-';
+                    return s;
+                }
+            },
+            {
+                data: 'place',
+                orderable: false,
+                className: 'js-extra-col d-none',
+                render: function (data, type, item) {
+                    return `<input type="text"
+                            class="form-control form-control-sm place-probe" style="width: 440px"
+                            name="probe[${item['id']}][place]"
+                            value="${item['place']}">
+                        `;
+                }
+            },
+            {
+                data: 'date_probe',
+                orderable: false,
+                className: 'js-extra-col d-none',
+                render: function (data, type, item) {
+                    return `                                <input type="date"
+                                       class="form-control form-control-sm date-probe"
+                                       name="probe[${item['id']}][date_probe]"
+                                       value="${item['date_probe']}">`
+                }
+            },
+            {
+                data: 'quarry',
+                orderable: false,
+                className: 'js-extra-col d-none',
+                render: function (quarries, type, item, meta) {
+
+                    const selectedId = item.quarry_id ? String(item.quarry_id) : '';
+
+                    let options = `<option value="">—</option>`;
+                    (Array.isArray(quarries) ? quarries : []).forEach(q => {
+                        const qId = String(q.ID);
+                        const sel = (selectedId !== '' && qId === selectedId) ? ' selected' : '';
+                        options += `<option value="${qId}"${sel}>${q.NAME}</option>`;
+                    });
+
+                    return `
+        <select class="form-select form-select-sm quarry-probe"
+                style="width: 97px"
+                name="probe[${item.id}][quarry_id]">
+          ${options}
+        </select>`;
+                }
+            },
+            {
+                data: 'lab_name',
+                orderable: false,
+            },
+            {
+                data: 'is_in_act',
+                orderable: false,
+                className: 'text-center',
+                render: function (data, type, item) {
+                    if (String(data) === '1' || data === 1) {
+                        return `<a href="#" data-id="${item.id}" class="history_probe">
+                <i class="fa-regular fa-clock"></i>
+              </a>`;
+                    }
+                    return '';
+                }
+            },
+            {
+                data: 'state',
+                orderable: false,
+            },
+            {
+                data: null,
+                orderable: false,
+                className: 'text-center',
+                render: function (_data, _type, item) {
+                    const id = item.id;
+                    const URI = window.APP_URI || '';
+
+                    const isHandOver = item.is_hand_over === true || item.is_hand_over === 1 || item.is_hand_over === '1';
+
+                    if (isHandOver) {
+                        if (item.state === 'МФЦ') {
+                            return `<a href="/ulab/probe/transferProbe/${id}">Передать</a>`;
+                        }
+                        return `<a href="#" class="disabled" onclick="return false;">Передано</a>`;
+                    }
+
+                    const st = parseInt(item.user_status, 10);
+
+                    if (st === -1) return '-';
+                    if (st === 1) return `<a href="#" class="disabled" onclick="return false;">Принято</a>`;
+
+                    return `<a href="/ulab/probe/takeProbe/${id}">Принять</a>`;
+                }
+            },
+            {
+                data: 'lab_info',
+                orderable: false,
+                className: 'text-center',
+                render: function (labs, type, item) {
+                    if (type !== 'display') return '';
+                    let currentUserId = BX.message("USER_ID");
+                    if (currentUserId != 156) return '';
+                    if (!Array.isArray(labs) || labs.length === 0) {
+                        return '<span class="text-muted"></span>';
+                    }
+
+                    const html = labs.map(lab => {
+                        const shortName = lab.short_name ?? '';
+                        const labId = Number(lab.ID);
+                        const probeId = Number(item.id);
+
+                        if (!lab.date_send) {
+                            return `
+                              <a href="#"
+                                 class="send-probe-lab"
+                                 data-lab-name="${shortName}"
+                                 data-lab-id="${labId}"
+                                 data-probe-id="${probeId}">
+                                Отметить готовность ${shortName}
+                              </a>`;
+                        }
+                        return `<span>Проба для ${shortName} готова</span>`;
+                    }).join('');
+
+                    return `<div class="d-flex flex-column gap-1 align-items-start">${html}</div>`;
+                }
+            },
+            {
+                data: 'irrevocable',
+                orderable: false,
+                className: 'text-center',
+                render: function (data, type, item) {
+                    let currentUserId = BX.message("USER_ID");
+                    if (currentUserId != 61) return '';
+
+                    const isChecked = String(item.irrevocable) === '1' || item.irrevocable === 1;
+
+                    return `
+                  <input class="irrevocable"
+                         key="${item.id}"
+                         type="checkbox"
+                         name="irrevocable"
+                         value="${isChecked ? '1' : '0'}"
+                         ${isChecked ? 'checked' : ''}>
+                `;
+                }
+            },
+
+        ],
+        createdRow: function (row, data, dataIndex) {
+            const api = this.api();
+            const start = api.page.info().start;
+            const rownum = start + dataIndex + 1;
+
+            $(row).attr('data-rownum', rownum);
+        },
+        drawCallback: function () {
+            const api = this.api();
+
+            const rowNodes = api.rows({ page: 'current' }).nodes();
+            const rowData  = api.rows({ page: 'current' }).data();
+
+            let lastMaterialId = null;
+
+            rowData.each(function (d, i) {
+                if (lastMaterialId !== d.material_id) {
+                    $(rowNodes).eq(i).before(`
+                    <tr class="material-group-row">
+                      <td colspan="100%">
+                        <div class="form-check">
+                          <input class="form-check-input material-check material-check-name"
+                                 type="checkbox"
+                                 data-material_id="${d.material_id}"
+                                 id="material_name_${d.material_id}">
+                          <label class="form-check-label" for="material_name_${d.material_id}">
+                            <strong>${d.material_name}</strong>
+                          </label>
+                        </div>
+                      </td>
+                    </tr>
+                `);
+                    lastMaterialId = d.material_id;
+                }
+            });
+        },
+        language: dataTablesSettings.language,
+        lengthMenu: [[10, 25, 50, 100, -1], [10,25, 50, 100, "Все"]],
+        pageLength: 25,
+        order: [[ 0, "asc" ]],
+        dom: 'frt<"bottom"lip>',
+        buttons: dataTablesSettings.buttons,
+    })
     let $body = $('body')
 
     // ---------------------------
@@ -9,6 +323,16 @@ $(function ($) {
         const userId = String($form.data('user-id') || '0')
         return 'act_extra_cols_visible_user_' + userId
     }
+
+    $body.on('change', '.material-check', function () {
+        let materialId = $(this).data('material_id')
+        $body.find(`.material-id-${materialId}`).prop("checked", $(this).prop("checked"))
+    })
+
+    $body.on('change', '.material-check-all', function () {
+        $body.find(`.material-check-name`).prop("checked", $(this).prop("checked"))
+        $body.find(`.probe-check`).prop("checked", $(this).prop("checked"))
+    })
 
     $('#place_all').on('change', function (){
         let place = $(this).val()
@@ -277,5 +601,72 @@ $(function ($) {
                 console.log(json.error)
             }
         })
+    })
+    journalDataTable.columns().every( function () {
+        $(this.header()).closest('thead').find('.search:eq('+ this.index() +')').on( 'keyup change clear', function () {
+            journalDataTable
+                .column( $(this).parent().index() )
+                .search( this.value )
+                .draw();
+        })
+    })
+
+    /*journal filters*/
+    $('.filter-btn-search').on('click', function () {
+        $('#journal_requests_filter').addClass('is-open')
+        $('.filter-btn-search').hide()
+    })
+
+    $('.filter').on('change', function () {
+
+        journalDataTable.ajax.reload()
+        journalDataTable.draw()
+    })
+
+    /*journal buttons*/
+    let container = $('div.dataTables_scrollBody'),
+        scroll = $('#journal_material_2').width()
+
+    $('.btnRightTable, .arrowRight').hover(function() {
+            container.animate(
+                {
+                    scrollLeft: scroll
+                },
+                {
+                    duration: 4000, queue: false
+                }
+            )
+        },
+        function() {
+            container.stop();
+        })
+
+    $('.btnLeftTable, .arrowLeft').hover(function() {
+            container.animate(
+                {
+                    scrollLeft: -scroll
+                },
+                {
+                    duration: 4000, queue: false
+                }
+            )
+        },
+        function() {
+            container.stop();
+        })
+
+    $(document).scroll(function () {
+        let maxScroll = $(document).height() - $(window).height();
+        let scrollTop = $(window).scrollTop();
+
+        let bottomInt = (10 + maxScroll - scrollTop - 100) + "px";
+        let bottomText = (10 + maxScroll - scrollTop - 100);
+
+        if (scrollTop >= maxScroll - 100) {
+            $(".btn-group-toolbar").css("bottom", "10px")
+        } else {
+            $(".btn-group-toolbar").css("bottom", bottomText)
+        }
+
     })
 })

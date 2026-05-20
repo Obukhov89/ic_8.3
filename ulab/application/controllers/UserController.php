@@ -90,7 +90,7 @@ class UserController extends Controller
 
 
         $r = rand();
-        $this->addJs("/assets/js/user/users-list.js");
+        $this->addJs("/assets/js/user/users-list.js?v={$r}");
         $this->addJs("/assets/js/user/users-form.js");
 
         $this->view('list');

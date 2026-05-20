@@ -879,6 +879,243 @@ class Probe extends Model
         return $result;
     }
 
+    public function getProbeJournal2($filter)
+    {
+        $materialModel = new Material();
+        $requirement = new Requirement();
+        $user = new User();
+        $probe = new Probe();
+        $result = [];
+
+        $where = "";
+        $limit = "";
+        $order = [
+            'by' => 'id',
+            'dir' => 'DESC'
+        ];
+        if ( !empty($filter) ) {
+            // из $filter собирать строку $where тут
+            // формат такой: $where .= "что-то = чему-то AND ";
+            // или такой:    $where .= "что-то LIKE '%чему-то%' AND ";
+            // слева без пробела, справа всегда AND пробел
+
+            // работа с фильтрами
+            if ( !empty($filter['search']) ) {
+                if (isset($filter['search']['cipher'])) {
+                    $input = trim((string)$filter['search']['cipher']);
+
+                    if ($input !== '') {
+                        $parts = preg_split('/\s*,\s*/', $input, -1, PREG_SPLIT_NO_EMPTY);
+
+                        $exact = [];   // точные шифры '277.1/26'
+                        $rangeClauses = [];
+
+                        // парсим "277.1" или "277.1/26"
+                        $parse = function(string $s) {
+                            $s = trim($s);
+                            if (preg_match('~^(\d+)\.(\d+)(?:/26)?$~', $s, $m)) {
+                                $num   = (int)$m[1];  // 277
+                                $party = (int)$m[2];  // 1,2,3...
+                                return [
+                                    'num'   => $num,
+                                    'party' => $party,
+                                    'cipher'=> $num . '.' . $party . '/26',
+                                ];
+                            }
+                            return null;
+                        };
+
+                        foreach ($parts as $p) {
+                            // диапазон "a-b"
+                            if (preg_match('/^(.+?)\s*-\s*(.+)$/u', $p, $m)) {
+                                $from = $parse($m[1]);
+                                $to   = $parse($m[2]);
+
+                                if ($from && $to) {
+                                    // если номер одинаковый (как в вашем примере 277.1-277.11)
+                                    if ($from['num'] === $to['num']) {
+                                        $num = $from['num'];
+                                        $a = $from['party'];
+                                        $b = $to['party'];
+                                        if ($a > $b) { [$a, $b] = [$b, $a]; }
+
+                                        $rangeClauses[] =
+                                            "(SUBSTRING_INDEX(umtr.cipher,'.',1) = '$num'
+                              AND CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(umtr.cipher,'/',1),'.',-1) AS UNSIGNED) BETWEEN $a AND $b)";
+                                    } else {
+                                        // если вдруг когда-нибудь будет диапазон между разными номерами — скажите, допишем логику
+                                    }
+                                }
+
+                                continue;
+                            }
+
+                            // одиночное значение
+                            $one = $parse($p);
+                            if ($one) {
+                                $exact[] = $one['cipher'];
+                            }
+                        }
+
+                        $clauses = [];
+
+                        if (!empty($exact)) {
+                            $exact = array_values(array_unique($exact));
+                            $quoted = array_map(fn($v) => "'" . addslashes($v) . "'", $exact);
+                            $clauses[] = "umtr.cipher IN (" . implode(',', $quoted) . ")";
+                        }
+
+                        if (!empty($rangeClauses)) {
+                            $clauses[] = "(" . implode(" OR ", $rangeClauses) . ")";
+                        }
+
+                        if (!empty($clauses)) {
+                            $where .= "(" . implode(" OR ", $clauses) . ") AND ";
+                        }
+                    }
+                }
+                if ( isset($filter['search']['mg_name']) ) {
+                    $where .= "mg.name LIKE '%{$filter['search']['mg_name']}%' and ";
+                }
+                if ( isset($filter['search']['name_for_protocol']) ) {
+                    $where .= "umtr.name_for_protocol LIKE '%{$filter['search']['name_for_protocol']}%' and ";
+                }
+            }
+
+            // работа с сортировкой
+            if ( !empty($filter['order']) ) {
+                if ( $filter['order']['dir'] === 'asc' ) {
+                    $order['dir'] = 'ASC';
+                }
+
+                switch ($filter['order']['by']) {
+                    case 'material_name':
+                        $order['by'] = 'mater.NAME';
+                        break;
+                    case 'name_for_protocol':
+                        $order['by'] = 'umtr.name_for_protocol';
+                        break;
+                }
+            }
+
+            // работа с пагинацией
+            $offset = 0;
+            if ( isset($filter['paginate']) ) {
+                // количество строк на страницу
+                if ( isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0 ) {
+                    $length = $filter['paginate']['length'];
+
+                    if ( isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0 ) {
+                        $offset = $filter['paginate']['start'];
+                    }
+                    $limit = "LIMIT {$offset}, {$length}";
+                }
+            }
+        }
+        $where .= "1 ";
+
+
+        $data = $this->DB->Query(
+            "select 
+                umtr.*,
+                mater.NAME as material_name, mater.GROUPS,
+                ugtp.id as ugtp_id, ugtp.new_method_id as method_id, ugtp.measuring_sheet,  
+                ugtp.tech_condition_id as condition_id, ugtp.assigned_id, ugtp.price, ugtp.gost_number, 
+                res.actual_value, umtr.id as umtr_id, mg.name as mg_name 
+            from ulab_material_to_request as umtr
+            left join MATERIALS as mater on mater.ID = umtr.material_id
+            left join ulab_gost_to_probe as ugtp on ugtp.material_to_request_id = umtr.id
+            left join ulab_trial_results as res on res.gost_to_probe_id = ugtp.id
+            left join materials_groups mg on umtr.group = mg.id
+            where umtr.deal_id = {$filter['search']['deal_id']} AND {$where}
+            group by umtr.id
+            ORDER BY umtr.material_number, umtr.probe_number {$limit}"
+        );
+
+        $dataTotal = $this->DB->Query(
+            "select 
+                umtr.id
+            from ulab_material_to_request as umtr
+            left join MATERIALS as mater on mater.ID = umtr.material_id
+            left join ulab_gost_to_probe as ugtp on ugtp.material_to_request_id = umtr.id
+            left join ulab_trial_results as res on res.gost_to_probe_id = ugtp.id
+            left join materials_groups mg on umtr.group = mg.id
+            where umtr.deal_id = {$filter['search']['deal_id']} AND {$where}
+            group by umtr.id"
+        )->SelectedRowsCount();
+        $dataFiltered = $this->DB->Query(
+            "select 
+                umtr.id
+            from ulab_material_to_request as umtr
+            left join MATERIALS as mater on mater.ID = umtr.material_id
+            left join ulab_gost_to_probe as ugtp on ugtp.material_to_request_id = umtr.id
+            left join ulab_trial_results as res on res.gost_to_probe_id = ugtp.id
+           left join materials_groups mg on umtr.group = mg.id
+            where umtr.deal_id = {$filter['search']['deal_id']} AND {$where}
+            group by umtr.id"
+        )->SelectedRowsCount();
+
+        $i = $offset;
+        while ($row = $data->Fetch()) {
+            $row['n'] = ++$i;
+
+            if ( $row['date_probe'] == '0000-00-00' ) {
+                $row['date_probe'] = '';
+            }
+            $labs = $materialModel->getLabsForProbeWithCheckTz($row['id']);
+            $labsArray = [];
+
+            foreach ($labs as $value) {
+                $labsArray []= $value['short_name'];
+            }
+
+            $currentProbeState = 'МФЦ';
+
+            $currentProbeToLab = $this->DB->Query("SELECT id FROM probe_to_lab WHERE umtr_id = '{$row['id']}'")->Fetch()['id'];
+
+            if ($currentProbeToLab) {
+                $currentProbeState = '';
+            }
+            $currUser = $user->getCurrentUser();
+            $count = $row['probe_number'] + 1;
+            $result[$row['material_id']]['probe'][$row['id']]['material_name'] = $row['material_name'];
+            $result[$row['material_id']]['probe'][$row['id']]['cipher'] = empty($row['cipher'])? 'Не присвоен шифр #'.$count : $row['cipher'];
+            $result[$row['material_id']]['probe'][$row['id']]['probe_number'] = $row['probe_number'];
+            $result[$row['material_id']]['probe'][$row['id']]['name_for_protocol'] = htmlentities($row['name_for_protocol']);
+            $result[$row['material_id']]['probe'][$row['id']]['group'] = $row['group'];
+            $result[$row['material_id']]['probe'][$row['id']]['place'] = htmlentities($row['place']);
+            $result[$row['material_id']]['probe'][$row['id']]['date_probe'] = $row['date_probe'];
+            $result[$row['material_id']]['probe'][$row['id']]['quarry_id'] = $row['quarry_id'];
+            $result[$row['material_id']]['probe'][$row['id']]['price'] += $row['price'];
+            $result[$row['material_id']]['probe'][$row['id']]['is_send'] = $row['is_send'];
+            $result[$row['material_id']]['probe'][$row['id']]['date_send'] = date('d.m.Y H:i', strtotime($row['date_send']));
+            $result[$row['material_id']]['probe'][$row['id']]['mg_name'] = $row['mg_name'];
+            $result[$row['material_id']]['probe'][$row['id']]['is_in_act'] = $row['in_act'];
+            $result[$row['material_id']]['probe'][$row['id']]['lab_info'] = $labs;
+            $result[$row['material_id']]['probe'][$row['id']]['lab_name'] = implode(', ', $labsArray);
+            $result[$row['material_id']]['probe'][$row['id']]['quarry'] = $requirement->getQuarry();
+            $result[$row['material_id']]['probe'][$row['id']]['is_hand_over'] = in_array(GROUP_MANAGER_ID, $currUser['groups']);
+            $result[$row['material_id']]['probe'][$row['id']]['state'] = $currentProbeState;
+            $result[$row['material_id']]['probe'][$row['id']]['user_status'] = $probe->getAcceptStatusUser($row['id'], $_SESSION['SESS_AUTH']['USER_ID']);
+
+            $acceptStatus = $probe->getAcceptStatus($row['id']);
+            $acceptUser = [];
+            foreach ($acceptStatus as $status) {
+                if ( $status['accept_probe'] == 1 ) {
+                    $acceptUser[] = $status['user_info'];
+                }
+            }
+
+            if ( !empty($acceptUser) ) {
+                $result[$row['material_id']]['probe'][$row['id']]['state'] = "Проба принята: " . implode(', ', array_column($acceptUser, 'short_name'));
+            }
+        }
+        $result['recordsTotal'] = $dataTotal;
+        $result['recordsFiltered'] = $dataFiltered;
+        //$result['quarry'] = $requirement->getQuarry();
+        return $result;
+    }
+
 
     /**
      * @param $probeId

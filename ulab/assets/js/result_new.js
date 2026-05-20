@@ -938,22 +938,93 @@ $(function ($) {
      * добавить оборудование
      */
     $body.on('change', '.equipment', function () {
-        const equipmentUsed = $('.equipment-used'),
-            selectedOption = $(this).find('option:selected');
+        const $root = $(this).closest('.js-equipment-info');   // общий контейнер
+        const $equipmentUsed = $root.find('.equipment-used');
+        const $selected = $(this).find('option:selected');
+        const selectedId = Number($(this).val());
+        if (!selectedId) return;
+        const selectedText = $selected.text();
+        let ids = [];
+        try {
+            ids = JSON.parse($root.find('#equipmentIds').val() || '[]');
+        } catch (e) { ids = []; }
+        if (!ids.includes(selectedId)) {
+            ids.push(selectedId);
+            $root.find('#equipmentIds').val(JSON.stringify(ids));
+        }
+        // if (!$equipmentUsed.find(`option[value="${selectedId}"]`).length) {
+        const opt = new Option(selectedText, selectedId, false, false);
+        $equipmentUsed.append(opt);
+        // }
+        console.log(dealId);
+        console.log(selectedId);
+        $.ajax({
+            method: 'POST',
+            url: '/ulab/result/getProtocolInfoCertificateAjax',
+            data: {
+                deal_id: dealId,
+                oborud_id: selectedId,
+            },
+            dataType: "json",
+            success: function (data) {
+                const container = $('#equipmentList');
 
-        let equipmentUsedCount = equipmentUsed.length,
-            selectedText = selectedOption.text(),
-            selectedGost = selectedOption.data('gost'),
-            selectedOborud = $(this).val(),
-            aldOborudGost = JSON.parse($('#equipmentIds').val());
+                const src = data['protocol_equipment'] || {};
+// новая структура: объект { "261": {...}, "300": {...} }
+                const equipmentList = Array.isArray(src) ? src : Object.values(src);
 
-        aldOborudGost.push(JSON.parse(selectedOborud));
-        $('#equipmentIds').val(JSON.stringify(aldOborudGost));
+                for (const eq of equipmentList) {
+                    const eqId = eq.b_o_id ?? eq.original_b_o_id;
+                    if (container.find(`.eq-block[data-eq="${eqId}"]`).length) {
+                        continue;
+                    }
+                    const titleParts = [
+                        `${eq.TYPE_OBORUD ?? ''} ${eq.OBJECT ?? ''}`.trim(),
+                        eq.REG_NUM ? `инв. номер ${eq.REG_NUM}` : null,
+                    ].filter(Boolean);
 
-        let newOption = `<option value="${selectedOborud}">${selectedText}</option>`
+                    const eqBlock = $(`
+                            <div class="eq-block" data-eq="${eqId}" data-gost="${eq.g_id ?? ''}" style="display: none;">
+                              <div class="eq-close" style="text-align: right; color: red; cursor: pointer;">×</div>
+                              <div class="eq-title"><b>${titleParts.join(', ')}</b></div>
+                              <div class="eq-certs"></div>
+                              <hr>
+                            </div>
+                          `);
 
-        equipmentUsed.append(newOption)
-    })
+                    const certsWrap = eqBlock.find('.eq-certs');
+
+                    // сертификаты теперь лежат массивом в eq.certificates
+                    const certs = Array.isArray(eq.certificates) ? eq.certificates : [];
+
+                    if (certs.length === 0) {
+                        certsWrap.append(`<div class="text-muted">Сертификатов нет</div>`);
+                    } else {
+                        // защита от дублей по cert_id
+                        const uniq = new Map();
+                        for (const c of certs) {
+                            if (c?.cert_id) uniq.set(String(c.cert_id), c);
+                        }
+
+                        for (const [certId, c] of uniq.entries()) {
+                            certsWrap.append(`
+                                    <label style="display:block; margin-left:18px;">
+                                      <input type="checkbox"
+                                             name="certs[]"
+                                             value="${certId}"
+                                             ${c?.in_protocol == 1 ? 'checked' : ''}>
+                                      ${c?.cert_name ?? ''} ${c?.date_start ?? ''} ${c?.date_end ?? ''}
+                                    </label>
+                                  `);
+                        }
+                    }
+
+                    container.append(eqBlock);
+                }
+            }
+        });
+        renderUsedEquipmentRemoveList($root);
+    });
 
     /**
      * вернуть оборудование по умолчанию
@@ -998,26 +1069,85 @@ $(function ($) {
     /**
      * удалить оборудование
      */
-    $body.on('dblclick', '.equipment-used option', function () {
-        let aldOborudGost = JSON.parse($('#equipmentIds').val());
-        let iEquipmentUsed = aldOborudGost.indexOf(+this.value);
+    // $body.on('dblclick', '.equipment-used option', function () {
+    //     let aldOborudGost = JSON.parse($('#equipmentIds').val());
+    //     let iEquipmentUsed = aldOborudGost.indexOf(+this.value);
+    //
+    //     if (iEquipmentUsed !== -1) {
+    //         aldOborudGost.splice(iEquipmentUsed, 1);
+    //     } else {
+    //         return false
+    //     }
+    //
+    //     $('#equipmentIds').val(JSON.stringify(aldOborudGost));
+    //     $('.equipment-used option').eq(iEquipmentUsed).remove()
+    // })
+    function renderUsedEquipmentRemoveList($root) {
+        const $select = $root.find('.equipment-used');
+        const $list   = $root.find('.equipment-used-remove-list');
 
-        if (iEquipmentUsed !== -1) {
-            aldOborudGost.splice(iEquipmentUsed, 1);
-        } else {
-            return false
-        }
+        if (!$list.length) return; // некуда рисовать
 
-        $('#equipmentIds').val(JSON.stringify(aldOborudGost));
-        $('.equipment-used option').eq(iEquipmentUsed).remove()
-    })
+        $list.empty();
 
-    $body.on('click', '.equipment-used', function () {
+        $select.find('option').each(function () {
+            const id = this.value;
+            const text = $(this).text();
+            const title = $(this).attr('title') || '';
+            const cls = this.className || '';
+
+            $list.append(`
+          <div class="d-flex justify-content-between used-eq-item" data-id="${id}">
+            <div class="me-2 ${cls}" title="${title}"></div>
+            <div style="  display: flex;
+  align-items: center;
+  justify-content: center;">
+                <button type="button" class="remove-used-eq" data-id="${id}"
+                        style="border:0;background:transparent;color:#dc3545;    height: 22px;
+    display: flex;
+    justify-content: center;
+    align-items: center;padding:0 6px;"
+                        title="Удалить">&times;</button>
+            </div>
+          </div>
+        `);
+        });
+
+        $list.toggle($select.find('option').length > 0);
+    }
+    $body.on('click', '.remove-used-eq', function (e) {
+        e.preventDefault();
+
+        const $root = $(this).closest('.js-equipment-info'); // ВАЖНО
+        const id = Number($(this).data('id'));
+
+        // 1) hidden JSON
+        let arr = [];
+        try {
+            arr = JSON.parse($root.find('#equipmentIds').val() || '[]');
+        } catch (e) {}
+
+        arr = arr.filter(x => Number(x) !== id);
+        $root.find('#equipmentIds').val(JSON.stringify(arr));
+
+        // 2) select option
+        $root.find('.equipment-used').find(`option[value="${id}"]`).remove();
+
+        // 3) перерисовать список с крестиками
+        renderUsedEquipmentRemoveList($root);
+    });
+    $body.on('dblclick', '.equipment-used', function () {
         var selectedValue = $(this).val();
         $('.eq-block').hide();
-        $('.equipment-used').css('width', '50%');
+        //$('.equipment-used').css('width', '50%');
         $('.certs-wrapper').show();
         $('.eq-block[data-eq="' + selectedValue + '"]').show();
+    });
+    $body.on('click', '.equipment-used', function () {
+        $('.remove-used-eq').css('background-color', 'transparent');
+        var selectedId = $(this).val();
+        var $targetButton = $('.remove-used-eq[data-id="' + selectedId + '"]');
+        $targetButton.css('background-color', '#1967d2');
     });
     $body.on('click', '.eq-close', function () {
         $('.eq-block').hide();
@@ -1088,6 +1218,9 @@ $(function ($) {
                     $.each(data['create_users'], function(key, value) {
                         userCreateProtocol.append(`<option value="${value['ID']}">${value['user_name']}</option>`);
                     });
+                    userCreateProtocol.append(`<option value="291">Александр Минченков</option>`);
+                    userCreateProtocol.append(`<option value="274">Михаил Глекин</option>`);
+                    userCreateProtocol.append(`<option value="275">Раиль Ижбулатов</option>`);
 
                     let userNormProtocol = protocolInformation.find('.user-norm-protocol')
                     userNormProtocol.append(`<option value=""></option>`);
@@ -1097,17 +1230,24 @@ $(function ($) {
                     userNormProtocol.append(`<option value="9">Алия Габдрахманова</option>`);
                     userNormProtocol.append(`<option value="10">Елена Апанович</option>`);
                     userNormProtocol.append(`<option value="222">Ирина Алексеева</option>`);
-                    userNormProtocol.append(`<option value="291">Александр Минченков</option>`);
-                    userNormProtocol.append(`<option value="274">Михаил Глекин</option>`);
-                    userNormProtocol.append(`<option value="275">Раиль Ижбулатов</option>`);
 
-                    $.each(data['protocol_equipment'], function(key, value) {
-                        equipmentUsed.append(
-                            `<option value="${value['b_o_id']}" class="${value['bg_color']}" title="${value['TYPE_OBORUD']} ${value['OBJECT']}, инв. номер ${value['REG_NUM']}">
-                                ${value['TYPE_OBORUD']} ${value['OBJECT']}, инв. номер ${value['REG_NUM']}
-                            </option>`
-                        );
+                    equipmentUsed.empty();
+                    const ids = [];
+
+                    $.each(data['protocol_equipment'], function (key, value) {
+                        const text = `${value['TYPE_OBORUD']} ${value['OBJECT']}, инв. номер ${value['REG_NUM']}`;
+                        const opt = new Option(text, value['b_o_id'], true, true);
+
+                        $(opt).addClass(value['bg_color']).attr('title', text);
+                        equipmentUsed.append(opt);
+
+                        ids.push(+value['b_o_id']);
                     });
+
+                    $('#equipmentIds').val(JSON.stringify(ids));
+
+                    const $root = protocolInformation.find('.js-equipment-info'); // добавьте этот класс на общий блок
+                    renderUsedEquipmentRemoveList($root);
 
                     $.each(data['oboruds'], function(key, value) {
                         equipment.append(
@@ -1193,9 +1333,12 @@ $(function ($) {
                         protocolInformation.find('.osk-1-place').val(valuepl);
                     }
                     if(protocolType == 58) {
+                        console.log(data)
                         protocolInformation.find('.osk2').show();
-                        protocolInformation.find('.osk-2-norm').val(data['protocol']['osk_2_norm']);
-                        protocolInformation.find('.osk-2-fact').val(data['protocol']['osk_2_fact']);
+                        var value2norm = data['protocol']['osk_2_norm'] ? data['protocol']['osk_2_norm'] : '49.2';
+                        protocolInformation.find('.osk-2-norm').val(value2norm);
+                        var value2fact = data['object_data']['ACTUAL_VALUE'];
+                        protocolInformation.find('.osk-2-fact').val(value2fact);
                     }
                     protocolInformation.find('.user-create-protocol').val(data['protocol']['user_create_protocol']);
                     protocolInformation.find('.user-norm-protocol').val(data['protocol']['user_norm_protocol']);
@@ -1260,15 +1403,17 @@ $(function ($) {
                     //Данные объекта испытаний
                     if (protocolType == 58) {
                         let text = 'Бетонные образцы-кубы с размером ребра 100 мм в количестве двух штук.\nПроектный класс бетона по прочности на сжатие – В45.\n' +
-                            'Требуемая прочность бетона на сжатие в проектном возрасте – ... МПа.\nДокументы о качестве бетонной смеси, партии № от ...\n' +
+                            'Требуемая прочность бетона на сжатие в проектном возрасте – ... МПа.\nДокументы о качестве бетонной смеси, партии № от ... ООО "БЕТОТЕК БЕТОН"\n' +
                             'Возраст образцов-кубов – 7/28 сутки. Акт отбора проб (образцов) б/н от ...';
                         text = String(text).replace(/\\n/g, "\n"); // важно: \\n -> \n
+                        text = data['object_data']['DESCRIPTION'] ? data['object_data']['DESCRIPTION'] : text;
                         protocolInformation.find('.object-description').val(text);
                     } else {
                         protocolInformation.find('.object-description').val(data['object_data']['DESCRIPTION']);
                     }
                     if (protocolType == 57) {
-                        protocolInformation.find('.object').val('Производство строительных Ж/Б изделий');
+                        let text = data['object_data']['OBJECT'] ? data['object_data']['OBJECT'] : 'Производство строительных Ж/Б изделий';
+                        protocolInformation.find('.object').val(text);
                     } else {
                         protocolInformation.find('.object').val(data['object_data']['OBJECT']);
                     }
@@ -1341,10 +1486,11 @@ $(function ($) {
         if (selectedValue == '58') {
             $('.osk2').show()
             let text = 'Бетонные образцы-кубы с размером ребра 100 мм в количестве двух штук.\nПроектный класс бетона по прочности на сжатие – В45.\n' +
-            'Требуемая прочность бетона на сжатие в проектном возрасте – ... МПа.\nДокументы о качестве бетонной смеси, партии № от ...\n' +
-            'Возраст образцов-кубов – 7/28 сутки. Акт отбора проб (образцов) б/н от ...';
+                'Требуемая прочность бетона на сжатие в проектном возрасте – ... МПа.\nДокументы о качестве бетонной смеси, партии № от ... ООО "БЕТОТЕК БЕТОН"\n' +
+                'Возраст образцов-кубов – 7/28 сутки. Акт отбора проб (образцов) б/н от ...';
             text = String(text).replace(/\\n/g, "\n"); // важно: \\n -> \n
             $('.object-description').val(text);
+            $('.osk-2-norm').val('49.2');
         } else {
             $('.osk2').hide()
         }
@@ -1371,7 +1517,17 @@ $(function ($) {
         text = String(text).replace(/\\n/g, "\n"); // важно: \\n -> \n
         $('#objectDescription').val(text);
     });
-
+    $(document).on('change', 'input[name="dayObjectProbePreset"]', function () {
+        const full = String($(this).data('full') ?? '');
+        const $desc = $('#objectDescription');
+        let template = $desc.data('template');
+        if (template == null) {
+            template = $desc.val() || '';
+            $desc.data('template', template);
+        }
+        const result = template.replace(/7\/28/g, full);
+        $desc.val(result);
+    });
     $(document).on('change', 'input[name="OSK1NamePreset"]', function () {
         const text = $(this).data('full') || '';
         $('#osk1Name').val(text);
@@ -1384,6 +1540,7 @@ $(function ($) {
     $('input[name="placeProbePreset"]:checked').trigger('change');
     $('input[name="objectProbePreset"]:checked').trigger('change');
     $('input[name="descObjectProbePreset"]:checked').trigger('change');
+    $('input[name="dayObjectProbePreset"]:checked').trigger('change');
     $('input[name="OSK1NamePreset"]:checked').trigger('change');
     $('input[name="OSK1NormPreset"]:checked').trigger('change');
 })

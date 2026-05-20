@@ -3261,10 +3261,22 @@ class Result extends Model
         return $protocolModel->update($protocolId, $data);
     }
 
-    public function updateSertsProtocol($certs)
+    public function updateSertsProtocol($oboruds, $certs)
     {
-        foreach ($certs as $cert) {
-            $this->DB->Query("UPDATE `ba_oborud_certificate` SET `in_protocol`= 1 WHERE `id`=" . $cert);
+        $oborudIds = !empty($oboruds['equipment_ids']) ? json_decode($oboruds['equipment_ids']) : [];
+        foreach ($oborudIds as $oborudId) {
+            $this->DB->Query("
+                UPDATE `ba_oborud_certificate`
+                SET `in_protocol` = 0
+                WHERE `oborud_id` = $oborudId
+            ");
+        }
+        foreach ($certs as $certId) {
+            $this->DB->Query("
+                UPDATE `ba_oborud_certificate`
+                SET `in_protocol` = 1
+                WHERE `id` = $certId
+            ");
         }
     }
 

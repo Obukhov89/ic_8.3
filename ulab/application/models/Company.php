@@ -17,7 +17,7 @@ class Company extends Model
         try {
             if ( Loader::IncludeModule('crm') ) {
                 $arOrder  = ['ID' => 'ASC'];
-                $arFilter = [];
+                $arFilter = ['CHECK_PERMISSIONS' => 'N'];
                 $arSelect = [];
                 $companies = CCrmCompany::GetList( $arOrder, $arFilter, $arSelect );
                 while ( $row = $companies->fetch() ) {

@@ -289,6 +289,7 @@ $(function ($) {
 
     let companyId = $('input[name="company_id"]').val()
     if ( companyId !== '' ) {
+        console.log($(`#company_list option[data-value="${companyId}"]`).text())
         $('#company').val($(`#company_list option[data-value="${companyId}"]`).text())
     }
 

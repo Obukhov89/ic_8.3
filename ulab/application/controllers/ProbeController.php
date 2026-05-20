@@ -481,7 +481,8 @@ class ProbeController extends Controller
         $dealId = (int)($_POST['deal_id'] ?? 0);
         $this->data['user_id'] = $_SESSION['SESS_AUTH']['USER_ID'];
         if($_SESSION['SESS_AUTH']['USER_ID'] != 212 && $_SESSION['SESS_AUTH']['USER_ID'] != 220
-            && $_SESSION['SESS_AUTH']['USER_ID'] != 234 && $_SESSION['SESS_AUTH']['USER_ID'] != 83) {
+            && $_SESSION['SESS_AUTH']['USER_ID'] != 234 && $_SESSION['SESS_AUTH']['USER_ID'] != 83
+            && $_SESSION['SESS_AUTH']['USER_ID'] != 61) {
             $this->showErrorMessage("Запрещено");
             $this->redirect("/probe/card/{$dealId}");
         }
@@ -698,6 +699,56 @@ class ProbeController extends Controller
 
         echo json_encode($jsonData, JSON_UNESCAPED_UNICODE);
 	}
+
+    public function getMaterialProbeToRequestAjax2()
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        /** @var  Probe $probeModel */
+        $probeModel = $this->model('Probe');
+
+        $filter = [
+            'paginate' => [
+                'length'    => $_POST['length'],  // кол-во строк на страницу
+                'start'      => $_POST['start'],  // текущая страница
+            ],
+            'search' => [],
+            'order' => []
+        ];
+
+        foreach ($_POST['columns'] as $column) {
+            if ( !empty($column['search']['value']) ) {
+                $filter['search'][$column['data']] = $column['search']['value'];
+            }
+        }
+
+        if ( isset($_POST['order']) && !empty($_POST['columns']) ) {
+            $filter['order']['by']  = $_POST['columns'][$_POST['order'][0]['column']]['data'];
+            $filter['order']['dir'] = $_POST['order'][0]['dir'];
+        }
+        if ( !empty($_POST['deal_id']) ) {
+            $filter['search']['deal_id'] = $_POST['deal_id'];
+        }
+
+        $data = $probeModel->getProbeJournal2($filter);
+
+        $recordsTotal = $data['recordsTotal'];
+        $recordsFiltered = $data['recordsFiltered'];
+
+        unset($data['recordsTotal']);
+        unset($data['recordsFiltered']);
+
+        $jsonData = [
+            "draw" => $_POST['draw'],
+            "recordsTotal" => $recordsTotal,
+            "recordsFiltered" => $recordsFiltered,
+            "data" => $data,
+        ];
+
+        echo json_encode($jsonData, JSON_UNESCAPED_UNICODE);
+    }
 
 
     /**

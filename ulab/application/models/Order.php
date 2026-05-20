@@ -1617,10 +1617,6 @@ class Order extends Model {
             'COMMENTS'                  => $data['l_schet'],
         ];
         $o = $this->DB->Query("SELECT * FROM `b_crm_bank_detail` WHERE `ENTITY_ID` = {$data['id']}")->Fetch();
-        if($o) {
-
-        } else {
-            $requisiteResult = $company->setRequisiteByCompanyId($data['id'], $dataBank);
-        }
+        $company->setRequisiteByCompanyId($data['id'], $dataBank);
     }
 }

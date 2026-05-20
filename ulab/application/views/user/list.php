@@ -15,6 +15,7 @@
 
 <header class="header-requirement mb-3 pt-0">
     <nav class="header-menu w-100">
+        <?php if ($_SESSION['SESS_AUTH']['USER_ID'] === 61): ?>
         <ul class="nav w-100">
             <li class="nav-item me-3">
                 <a class="nav-link fa-solid icon-nav fa-arrow-left disabled" id="back-button" style="font-size: 22px;" title="Назад" data-bs-toggle="tooltip">
@@ -49,6 +50,7 @@
                 <button class="btn btn-gradient users-update-role-trigger disabled" title="Обновить роли и/или отделы" data-bs-toggle="tooltip">Сохранить изменения</button>
             </li>
         </ul>
+        <?php endif; ?>
     </nav>
 </header>
 

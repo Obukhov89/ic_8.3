@@ -1993,7 +1993,7 @@ class DocumentGenerator extends Model
         $requestFor = " (Заявка №{$requestNum} от {$requestDate})";
 
         //Данные о заказчике
-        $nInfo = $companyInformation['RQ_ACCOUNTANT'];
+        $nInfo = $companyInformation['RQ_ACCOUNTANT'] . ' / ' . $companyInformation['address'][1]['ADDRESS_1'];
 
         if (in_array($protocol['PROTOCOL_TYPE'], [3, 4, 5])) {
             $header = $userModel->getUserData(60); //  А. В. Лапков
@@ -5630,7 +5630,22 @@ class DocumentGenerator extends Model
                 $section = $phpWord->addSection();
                 $table_result = $section->addTable($styleTable);
                 $table_result->addRow(1417, array('tblHeader' => true));
-                $table_result->addCell(self::centimeterSizeToTwips(3.9), $cellRowSpan)->addText('Объект исследований и испытаний (шифр проб/образцов в ИЦ)', array('size' => 10), $cellAllCentered);
+                //$table_result->addCell(self::centimeterSizeToTwips(3.9), $cellRowSpan)->addText('Объект исследований и испытаний (шифр проб/образцов в ИЦ', array('size' => 10), $cellAllCentered);
+                $cell = $table_result->addCell(
+                    self::centimeterSizeToTwips(4.9),
+                    ['vMerge' => 'restart', 'valign' => 'center']
+                );
+
+                $pCenter = [
+                    'align' => 'center',
+                    'alignment' => 'center',
+                    'spaceBefore' => 0,
+                    'spaceAfter' => 0,
+                ];
+                $cell->addText("\u{200B}", ['size' => 1], $pCenter);
+                $cell->addText('Объект исследований', ['size' => 10], $pCenter);
+                $cell->addText('и испытаний', ['size' => 10], $pCenter);
+                $cell->addText('(шифр проб/образцов в ИЦ)', ['size' => 10], $pCenter);
                 $table_result->addCell($results['no_compliance'] != 1 ? self::centimeterSizeToTwips(3.6) : self::centimeterSizeToTwips(6.2), $cellRowSpan)->addText('Определяемая характеристика (показатель)', array('size' => 10), $cellAllCentered);
                 $table_result->addCell(self::centimeterSizeToTwips(0.9), $cellRowSpan)->addText('Ед. изм.', array('size' => 10), $cellAllCentered);
                 $table_result->addCell(null, $cellColSpan3)->addText('Требования нормативных документов', array('size' => 10), $cellAllCentered);
@@ -6066,7 +6081,7 @@ class DocumentGenerator extends Model
         $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText('Заказчик*', array('size' => 10), array('align' => 'both'));
         $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText($clientName, array('size' => 10), array('align' => 'both'));
         $table_information->addRow($rowHeight);
-        $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText('Адрес заказчика юридический/фактический*', array('size' => 10), array('align' => 'both'));
+        $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText("Адрес\xC2\xA0заказчика юридический/фактический*", array('size' => 10), array('align' => 'both'));
         $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText($protocolInformation['aZakazchik'], array('size' => 10), array('align' => 'both'));
         $table_information->addRow($rowHeight);
         $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText('ИНН/ОГРН Заказчика*', array('size' => 10), array('align' => 'both'));

@@ -75,8 +75,15 @@ class MaterialController extends Controller
     {
         /** @var Material $materialModel */
         $materialModel = $this->model('Material');
-
-        $groupId = $materialModel->addGroupMaterial((int)$_POST['material_id'], $_POST['name']);
+        if($_SESSION['SESS_AUTH']['USER_ID'] == 61 || $_SESSION['SESS_AUTH']['USER_ID'] == 10 || $_SESSION['SESS_AUTH']['USER_ID'] == 250 ||
+            $_SESSION['SESS_AUTH']['USER_ID'] == 227 || $_SESSION['SESS_AUTH']['USER_ID'] == 239 || $_SESSION['SESS_AUTH']['USER_ID'] == 222 ||
+            $_SESSION['SESS_AUTH']['USER_ID'] == 33 || $_SESSION['SESS_AUTH']['USER_ID'] == 212 ||  $_SESSION['SESS_AUTH']['USER_ID'] == 220 ||
+            $_SESSION['SESS_AUTH']['USER_ID'] == 234 || $_SESSION['SESS_AUTH']['USER_ID'] == 83 ||  $_SESSION['SESS_AUTH']['USER_ID'] == 123) {
+            $groupId = $materialModel->addGroupMaterial((int)$_POST['material_id'], $_POST['name']);
+        } else {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/material/card/{$_POST['material_id']}");
+        }
 
         if ( empty($groupId) ) {
             $this->showErrorMessage("Не удалось добавить группу '{$_POST['name']}'");
@@ -97,8 +104,14 @@ class MaterialController extends Controller
     {
         /** @var Material $materialModel */
         $materialModel = $this->model('Material');
-
-        $materialModel->updateGroupAndTu((int)$_POST['material_id'], $_POST['group']);
+        if($_SESSION['SESS_AUTH']['USER_ID'] == 61 || $_SESSION['SESS_AUTH']['USER_ID'] == 10 || $_SESSION['SESS_AUTH']['USER_ID'] == 250 ||
+            $_SESSION['SESS_AUTH']['USER_ID'] == 227 || $_SESSION['SESS_AUTH']['USER_ID'] == 239 || $_SESSION['SESS_AUTH']['USER_ID'] == 222 ||
+            $_SESSION['SESS_AUTH']['USER_ID'] == 33) {
+            $materialModel->updateGroupAndTu((int)$_POST['material_id'], $_POST['group']);
+        } else {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect("/material/card/{$_POST['material_id']}");
+        }
 
         $this->showSuccessMessage("Данные групп обновлены");
 

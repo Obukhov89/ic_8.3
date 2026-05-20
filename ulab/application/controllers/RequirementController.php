@@ -952,6 +952,7 @@ class RequirementController extends Controller
 
         $requirementModel->updateMaterial($dealId, $_POST['material_id']);
         $requirementModel->updateProbeMethod($dealId, $_POST['material']);
+        $requirementModel->updateProbeMethodTest($dealId, $_POST['probes']);
         $requirementModel->updateSentOutLims($dealId, $dataTz);
 
         $requirementModel->updateAssigned($dealId);

@@ -304,7 +304,8 @@ Class OrderController extends Controller
         $this->data['company']['BankName']          = htmlentities($requisite['RQ_BANK_NAME']);
         $this->data['company']['CompanyFullName']   = htmlentities($requisite['RQ_COMPANY_FULL_NAME']);
         $this->data['company']['BIK']               = htmlentities($requisite['RQ_BIK']);
-
+        $this->data['company']['ACTS_BASIS'] = !empty($requisite['address'][1]['ADDRESS_2'])
+            ? htmlentities($requisite['address'][1]['ADDRESS_2']) : null;
 
         $this->data['is_show_finance'] = in_array($_SESSION["SESS_AUTH"]["USER_ID"], [88, 25]);
 
@@ -813,7 +814,7 @@ Class OrderController extends Controller
         /** @var Order $orderModel */
         $orderModel = $this->model('Order');
 
-//        $orderModel->pre($_POST, true);
+        //$orderModel->pre($_POST, true);
 
         $orderModel->updateClientData($_POST);
 

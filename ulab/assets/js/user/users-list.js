@@ -115,10 +115,11 @@ $(function ($) {
                         let currentUserId = BX.message("USER_ID");
                         if (item.ID == 1 && currentUserId != 1) {
                             return `<p style="margin-bottom: 0">${item.LOGIN}</a>`;
-                        }
-                        else {
+                        } else if(currentUserId == 61) {
                              return `<a href="#" class="user-edit" data-user-id="${item.ID}" 
                                 title="Отредактировать пользователя" data-bs-toggle="tooltip" data-bs-trigger="hover">${item.LOGIN}</a>`;
+                        } else {
+                            return `<p style="margin-bottom: 0">${item.LOGIN}</a>`;
                         }
 
                     }

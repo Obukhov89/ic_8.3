@@ -291,81 +291,81 @@
                                                 <?php endif; ?>
                                             </td>
                                             <td>
-<!--                                                --><?php //if ( !empty($val['PROTOCOL_OUTSIDE_LIS'])): ?>
-                                                    <?php if (!empty($val['file']['file'])): ?>
-                                                        <form class="form form-upload-pdf" method="post"
-                                                              action="<?= URI ?>/result/deletePdf/<?= $val['ID'] ?>"
-                                                              enctype="multipart/form-data">
-                                                            <?php if (!empty($this->data['deal_id'])): ?>
-                                                                <input class="deal-id" type="hidden" name="deal_id"
-                                                                       value="<?= $this->data['deal_id'] ?>">
-                                                            <?php endif; ?>
+                                                <!--                                                --><?php //if ( !empty($val['PROTOCOL_OUTSIDE_LIS'])): ?>
+                                                <?php if (!empty($val['file']['file'])): ?>
+                                                    <form class="form form-upload-pdf" method="post"
+                                                          action="<?= URI ?>/result/deletePdf/<?= $val['ID'] ?>"
+                                                          enctype="multipart/form-data">
+                                                        <?php if (!empty($this->data['deal_id'])): ?>
+                                                            <input class="deal-id" type="hidden" name="deal_id"
+                                                                   value="<?= $this->data['deal_id'] ?>">
+                                                        <?php endif; ?>
 
-                                                            <?php if (!empty($this->data['tz_id'])): ?>
-                                                                <input class="tz-id" type="hidden" name="tz_id"
-                                                                       value="<?= $this->data['tz_id'] ?>">
-                                                            <?php endif; ?>
+                                                        <?php if (!empty($this->data['tz_id'])): ?>
+                                                            <input class="tz-id" type="hidden" name="tz_id"
+                                                                   value="<?= $this->data['tz_id'] ?>">
+                                                        <?php endif; ?>
 
-                                                            <?php if (!empty($val['file']['file'])): ?>
-                                                                <input class="file" type="hidden" name="file"
-                                                                       value="<?= $val['file']['file'] ?>">
-                                                            <?php endif; ?>
+                                                        <?php if (!empty($val['file']['file'])): ?>
+                                                            <input class="file" type="hidden" name="file"
+                                                                   value="<?= $val['file']['file'] ?>">
+                                                        <?php endif; ?>
 
-                                                            <?php if (!empty($this->data['selected'])): ?>
-                                                                <input class="selected" type="hidden" name="selected" value="selected">
-                                                            <?php endif; ?>
+                                                        <?php if (!empty($this->data['selected'])): ?>
+                                                            <input class="selected" type="hidden" name="selected" value="selected">
+                                                        <?php endif; ?>
 
-                                                            <div class="position-relative d-inline-block">
-                                                                <a href="<?= $val['file']['dir'] ?><?= $val['file']['file'] ?>"
-                                                                   target="_blank"
-                                                                   title="<?= $val['file']['file'] ?>">
-                                                                    <svg class="icon" width="30" height="30">
-                                                                        <use xlink:href="<?= URI ?>/assets/images/icons.svg#pdf_file"/>
-                                                                    </svg>
-                                                                </a>
-                                                                <?php if(!empty($val['PDF'])): ?>
+                                                        <div class="position-relative d-inline-block">
+                                                            <a href="<?= $val['file']['dir'] ?><?= $val['file']['file'] ?>"
+                                                               target="_blank"
+                                                               title="<?= $val['file']['file'] ?>">
+                                                                <svg class="icon" width="30" height="30">
+                                                                    <use xlink:href="<?= URI ?>/assets/images/icons.svg#pdf_file"/>
+                                                                </svg>
+                                                            </a>
+                                                            <?php if(!empty($val['PDF'])): ?>
                                                                 <button type="submit"
                                                                         class="button-del-file button-close button-outline"
                                                                         name="delete_pdf"
                                                                         title="Удалить pdf файл"></button>
-                                                                <?php endif; ?>
-                                                            </div>
-                                                        </form>
-                                                    <?php else: ?>
-                                                        <form class="form form-upload-pdf" method="post"
-                                                              action="<?= URI ?>/result/uploadPdf/<?= $val['ID'] ?>"
-                                                              enctype="multipart/form-data">
-                                                            <?php if (!empty($this->data['deal_id'])): ?>
-                                                                <input class="deal-id" type="hidden" name="deal_id"
-                                                                       value="<?= $this->data['deal_id'] ?>">
                                                             <?php endif; ?>
+                                                        </div>
+                                                    </form>
+                                                <?php else: ?>
+                                                    <form class="form form-upload-pdf" method="post"
+                                                          action="<?= URI ?>/result/uploadPdf/<?= $val['ID'] ?>"
+                                                          enctype="multipart/form-data">
+                                                        <?php if (!empty($this->data['deal_id'])): ?>
+                                                            <input class="deal-id" type="hidden" name="deal_id"
+                                                                   value="<?= $this->data['deal_id'] ?>">
+                                                        <?php endif; ?>
 
-                                                            <?php if (!empty($this->data['tz_id'])): ?>
-                                                                <input class="tz-id" type="hidden" name="tz_id"
-                                                                       value="<?= $this->data['tz_id'] ?>">
-                                                            <?php endif; ?>
+                                                        <?php if (!empty($this->data['tz_id'])): ?>
+                                                            <input class="tz-id" type="hidden" name="tz_id"
+                                                                   value="<?= $this->data['tz_id'] ?>">
+                                                        <?php endif; ?>
 
-                                                            <?php if (!empty($this->data['selected'])): ?>
-                                                                <input class="selected" type="hidden" name="selected" value="selected">
-                                                            <?php endif; ?>
+                                                        <?php if (!empty($this->data['selected'])): ?>
+                                                            <input class="selected" type="hidden" name="selected" value="selected">
+                                                        <?php endif; ?>
 
-                                                            <label class="upload-pdf cursor-pointer"
-                                                                   title="Загрузить PDF-версию">
-                                                                <svg class="icon" width="30" height="30">
-                                                                    <use xlink:href="<?= URI ?>/assets/images/icons.svg#upload"/>
-                                                                </svg>
-                                                                <input class="d-none" id="uploadPdf" type="file"
-                                                                       name="upload_pdf" onchange="form.submit()">
-                                                            </label>
-                                                        </form>
-                                                    <?php endif; ?>
-<!--                                                --><?php //else: ?>
-<!--                                                    <span title="Для загрузки PDF-версии, в протоколе отмете 'Протокол выдается вне ЛИС'">-->
-<!--                                                        <svg class="icon icon-disabled" width="30" height="30">-->
-<!--                                                            <use xlink:href="--><?//= URI ?><!--/assets/images/icons.svg#upload"/>-->
-<!--                                                        </svg>-->
-<!--                                                    </span>-->
-<!--                                                --><?php //endif; ?>
+                                                        <label class="upload-pdf cursor-pointer"
+                                                               title="Загрузить PDF-версию">
+                                                            <svg class="icon" width="30" height="30">
+                                                                <use xlink:href="<?= URI ?>/assets/images/icons.svg#upload"/>
+                                                            </svg>
+                                                            <input class="d-none" id="uploadPdf" type="file"
+                                                                   name="upload_pdf" onchange="form.submit()">
+                                                        </label>
+                                                    </form>
+                                                <?php endif; ?>
+                                                <!--                                                --><?php //else: ?>
+                                                <!--                                                    <span title="Для загрузки PDF-версии, в протоколе отмете 'Протокол выдается вне ЛИС'">-->
+                                                <!--                                                        <svg class="icon icon-disabled" width="30" height="30">-->
+                                                <!--                                                            <use xlink:href="--><?//= URI ?><!--/assets/images/icons.svg#upload"/>-->
+                                                <!--                                                        </svg>-->
+                                                <!--                                                    </span>-->
+                                                <!--                                                --><?php //endif; ?>
                                             </td>
                                             <td>
                                                 <?php if ($val['is_create_protocol']): ?>
@@ -561,14 +561,14 @@
                             <input class="tz-id" type="hidden" name="tz_id" value="<?= $this->data['tz_id'] ?>">
                         <?php endif; ?>
                         <?php if (empty($this->data['disabledGen'])): ?>
-                        <div class="row protocol-button-wrapper">
-                            <div class="col">
-                                <button type="submit" class="btn btn-primary btn-create-protocol"
-                                        name="btn_create_protocol">
-                                    Создать протокол
-                                </button>
+                            <div class="row protocol-button-wrapper">
+                                <div class="col">
+                                    <button type="submit" class="btn btn-primary btn-create-protocol"
+                                            name="btn_create_protocol">
+                                        Создать протокол
+                                    </button>
+                                </div>
                             </div>
-                        </div>
                         <?php else: ?>
                             <div class="row protocol-button-wrapper">
                                 <div class="col">
@@ -960,7 +960,7 @@
                 </div>
             </div>
             <div class="row">
-                <div class="col bg-white border border-light-gray px-3 py-3 me-3">
+                <div class="col bg-white border border-light-gray px-3 py-3 me-3 js-equipment-info">
                     <strong class="d-block mb-3">Информация об оборудовании</strong>
 
                     <div class="row align-items-end min-h-180">
@@ -972,31 +972,32 @@
                                 </button>
                             </div>
                             <div class="d-flex">
-                                <select class="form-select min-h-250 equipment-used" name="equipment_used" multiple="multiple" style="width: 100%">
+                                <select class="form-select min-h-250 equipment-used" name="equipment_used" multiple="multiple" style="width: 100%;">
 
                                 </select>
-                                    <div class="certs-wrapper col bg-white border border-light-gray px-3 py-3" style="display: none;">
-                                        <div class="row align-items-end min-h-180">
-                                            <div class="form-group col">
-                                                <div id="equipmentList">
-
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
+                                <div class="equipment-used-remove-list" style="display:none; padding-top: 7px;"></div>
                             </div>
                         </div>
                     </div>
 
                     <input type="hidden" id="equipmentIds" name="oborud[equipment_ids]" value="">
                     <?php if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 10, 17, 222, 227, 115])): ?>
-                    <div class="row">
-                        <div class="form-group col">
-                            <select class="form-select equipment select2" id="equipment" name="">
-                            </select>
+                        <div class="row">
+                            <div class="form-group col">
+                                <select class="form-select equipment select2" id="equipment" name="">
+                                </select>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                    <div class="certs-wrapper col bg-white border border-light-gray px-3 py-3" style="display: none;">
+                        <div class="row align-items-end">
+                            <div class="form-group col">
+                                <div id="equipmentList">
+
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <?php endif; ?>
                 </div>
                 <div class="col bg-white border border-light-gray px-3 py-3">
                     <strong class="d-block mb-3">Данные объекта испытаний</strong>
@@ -1004,6 +1005,7 @@
                     <div class="row">
                         <div class="form-group col">
                             <lable for="objectDescription">Описание объекта</lable>
+                            <lable class="osk2" style="margin-left: 20px; display: none">Возраст</lable>
                             <div class="d-flex">
                                 <div class="form-check osk1" style="display: none;">
                                     <input class="form-check-input" type="radio" name="objectProbePreset"
@@ -1017,13 +1019,23 @@
                                 </div>
                                 <div class="form-check osk2" style="display: none;">
                                     <input class="form-check-input" type="radio" name="descObjectProbePreset"
-                                           data-full="Бетонные образцы-кубы с размером ребра 100 мм в количестве двух штук.\nПроектный класс бетона по прочности на сжатие – В45.\nТребуемая прочность бетона на сжатие в проектном возрасте – ... МПа.\nДокументы о качестве бетонной смеси, партии № от ...\nВозраст образцов-кубов – 7/28 сутки. Акт отбора проб (образцов) б/н от ...">
+                                           data-full="Бетонные образцы-кубы с размером ребра 100 мм в количестве двух штук.\nПроектный класс бетона по прочности на сжатие – В45.\nТребуемая прочность бетона на сжатие в проектном возрасте – ... МПа.\nДокументы о качестве бетонной смеси, партии № от ... ООО &quot;БЕТОТЕК БЕТОН&quot;\nВозраст образцов-кубов – 7/28 сутки. Акт отбора проб (образцов) б/н от ...">
                                     <lable class="form-check-label">2</lable>
                                 </div>
                                 <div class="form-check osk2" style="margin-left: 10px; display: none;">
                                     <input class="form-check-input" type="radio" name="descObjectProbePreset"
-                                           data-full="Бетонные образцы-кубы с размером ребра 100 мм в количестве четырех штук.\nПроектный класс бетона по прочности на сжатие – В45.\nТребуемая прочность бетона на сжатие в проектном возрасте – ... МПа.\nДокументы о качестве бетонной смеси, партии № от ...\nВозраст образцов-кубов – 7/28 сутки. Акт отбора проб (образцов) б/н от ...">
+                                           data-full="Бетонные образцы-кубы с размером ребра 100 мм в количестве четырех штук.\nПроектный класс бетона по прочности на сжатие – В45.\nТребуемая прочность бетона на сжатие в проектном возрасте – ... МПа.\nДокументы о качестве бетонной смеси, партии № от ... ООО &quot;БЕТОТЕК БЕТОН&quot;\nВозраст образцов-кубов – 7/28 сутки. Акт отбора проб (образцов) б/н от ...">
                                     <lable class="form-check-label">4</lable>
+                                </div>
+                                <div class="form-check osk2" style="margin-left: 87px; display: none;">
+                                    <input class="form-check-input" type="radio" name="dayObjectProbePreset"
+                                           data-full="7">
+                                    <lable class="form-check-label">7</lable>
+                                </div>
+                                <div class="form-check osk2" style="margin-left: 10px; display: none;">
+                                    <input class="form-check-input" type="radio" name="dayObjectProbePreset"
+                                           data-full="28">
+                                    <lable class="form-check-label">28</lable>
                                 </div>
                             </div>
                             <textarea class="form-control mw-100 object-description"
@@ -1161,17 +1173,17 @@
                         <div class="col">
                             <div>C аттестатом аккредитации</div>
                             <?php if (in_array($this->data['user_id'], [10, 227])): ?>
-                            <label class="switch">
-                                <input class="form-check-input attestat-in-protocol"
-                                       name="protocol[ATTESTAT_IN_PROTOCOL]" type="checkbox" value="1">
-                                <span class="slider"></span>
-                            </label>
+                                <label class="switch">
+                                    <input class="form-check-input attestat-in-protocol"
+                                           name="protocol[ATTESTAT_IN_PROTOCOL]" type="checkbox" value="1">
+                                    <span class="slider"></span>
+                                </label>
                             <?php else: ?>
-                            <label class="switch disabled" title="Нет доступа к изменению">
-                                <input class="form-check-input attestat-in-protocol"
-                                       name="protocol[ATTESTAT_IN_PROTOCOL]" type="checkbox" value="1" disabled>
-                                <span class="slider"></span>
-                            </label>
+                                <label class="switch disabled" title="Нет доступа к изменению">
+                                    <input class="form-check-input attestat-in-protocol"
+                                           name="protocol[ATTESTAT_IN_PROTOCOL]" type="checkbox" value="1" disabled>
+                                    <span class="slider"></span>
+                                </label>
                             <?php endif; ?>
                         </div>
                         <div class="col">

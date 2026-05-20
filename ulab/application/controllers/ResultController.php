@@ -3002,7 +3002,7 @@ class ResultController extends Controller
         }
 
         $protocol = $resultModel->updateProtocol($protocolId, $_POST['protocol']);
-        $resultModel->updateSertsProtocol($_POST['certs']);
+        $resultModel->updateSertsProtocol($_POST['oborud'], $_POST['certs']);
         $protocolModel->unlinkProtocolPdf($protocolId, $tz['ID']);
 
 
@@ -5353,6 +5353,11 @@ class ResultController extends Controller
             $tz = !empty($dealId) ? $requirementModel->getTzByDealId($dealId) : [];
             $umtr = $resultModel->getMaterialToRequestByProtocolId($protocolId);
             $deal = $requestModel->getDealById($dealId);
+            $ugtp = $requirementModel->getGostToProbe2($protocolId);
+            $actualValue = null;
+            if (!empty($ugtp['actual_value']) && !empty($ugtp['normative_val'])) {
+                $actualValue = $ugtp['actual_value'];
+            }
 
             // Если checkbox "Изменить условия испытаний" не отмечен, то берём данные из "Журнала условий"
             if ( empty($response['protocol']['CHANGE_TRIALS_CONDITIONS']) ) {
@@ -5389,8 +5394,34 @@ class ResultController extends Controller
             $response['object_data']['PLACE_PROBE'] = $response['protocol']['PLACE_PROBE'] ?: ($umtr[0]['place'] ?? '');
             $response['object_data']['DATE_PROBE'] = $response['protocol']['DATE_PROBE'] ?:
                 (!empty($umtr[0]['date_probe']) && $umtr[0]['date_probe'] !== '0000-00-00' ? $umtr[0]['date_probe'] : '');
+            $response['object_data']['ACTUAL_VALUE'] = $actualValue ?? '';
         }
 
+        echo json_encode($response, JSON_UNESCAPED_UNICODE);
+    }
+    public function getProtocolInfoCertificateAjax()
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        /** @var Result $resultModel */
+        $resultModel = $this->model('Result');
+        /** @var User $userModel */
+        $userModel = $this->model('User');
+        /** @var Lab $labModel */
+        $labModel = $this->model('Lab');
+        /** @var Oborud $oborudModel */
+        $oborudModel = $this->model('Oborud');
+        /** @var Requirement $requirementModel */
+        $requirementModel = $this->model('Requirement');
+        /** @var Request $requestModel */
+        $requestModel = $this->model('Request');
+
+        $selectedId = (int)$_POST['oborud_id'];
+        $tzObConnect = $oborudModel->getTzObConnectByProtocolId2Certificate($selectedId);
+        $protocolEquipment = $tzObConnect;
+        $response['protocol_equipment'] = $protocolEquipment;
         echo json_encode($response, JSON_UNESCAPED_UNICODE);
     }
 

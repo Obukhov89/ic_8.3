@@ -423,7 +423,7 @@
                         || $this->data['deal_id'] == 18383 || $this->data['deal_id'] == 18252 || $this->data['deal_id'] == 18494
                         || $this->data['deal_id'] == 18083 || $this->data['deal_id'] == 18518 || $this->data['deal_id'] == 18441
                         || $this->data['deal_id'] == 18691 || $this->data['deal_id'] == 18589 || $this->data['deal_id'] == 18820
-                        || $this->data['deal_id'] == 18414): ?>
+                        || $this->data['deal_id'] == 18414 || $this->data['deal_id'] == 18886): ?>
                         <a class="no-decoration me-1 reload" data-href="<?=$this->data['attach']['link']?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
@@ -502,7 +502,8 @@
                         || $this->data['deal_id'] == 17713 || $this->data['deal_id'] == 18151 || $this->data['deal_id'] == 18222
                         || $this->data['deal_id'] == 18383 || $this->data['deal_id'] == 18494 || $this->data['deal_id'] == 18518
                         || $this->data['deal_id'] == 18441 || $this->data['deal_id'] == 18691 || $this->data['deal_id'] == 18589
-                        || $this->data['deal_id'] == 18724 || $this->data['deal_id'] == 18820 || $this->data['deal_id'] == 18414): ?>
+                        || $this->data['deal_id'] == 18724 || $this->data['deal_id'] == 18820 || $this->data['deal_id'] == 18414
+                        || $this->data['deal_id'] == 18886): ?>
                         <a class="no-decoration me-1 reloadS" data-href="/ulab/generator/invoiceDoc/<?= $this->data['deal_id'] ?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
@@ -892,7 +893,7 @@
                 <td>--</td>
                 <td>
                     <?php if ($this->data['is_end_test']): ?>
-                        <?php if ($this->data['complete']['may_return']): ?>
+                        <?php if ($this->data['complete']['may_return'] || $this->data['deal_id'] == 18851): ?>
                             <a class="no-decoration me-1" href="<?=URI?>/request/setStage/<?=$this->data['deal_id']?>?stage=0" title="Вернуть испытание на стадию формирования ТЗ">
                                 <i class="fa-light fa-lock text-black font-size-35"></i>
                             </a>

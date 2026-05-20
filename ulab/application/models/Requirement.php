@@ -765,6 +765,10 @@ class Requirement extends Model
                 $price = (float)$row['PRICE'];
 
                 if ( $row['discount_type'] == 'percent' ) {
+                    $price = (float)$row['PRICE'];
+                    $discount = (float)str_replace(',', '.', (string)$row['DISCOUNT']);
+
+                    $price = round($price - $price * $discount / 100, 2);
                     $price -= $price * $row['DISCOUNT'] / 100;
                 } elseif ( $row['discount_type'] == 'rub' ) {
                     $price -= $row['DISCOUNT'];
@@ -1544,6 +1548,12 @@ class Requirement extends Model
         }
     }
 
+    public function updateProbeMethodTest($dealId, $data)
+    {
+        foreach ($data as $key => $val) {
+            $this->DB->Query("UPDATE `ulab_material_to_request` SET `name_for_protocol` = '{$val}' WHERE `id` = {$key}");
+        }
+    }
 
     /**
      * получение рук лабораторий и статуса тз
@@ -2105,8 +2115,8 @@ class Requirement extends Model
            $dateStart = date('Y-m-d', strtotime($data['date_start']));
            while ($row = $info->Fetch()) {
                 $this->DB->Query("delete from ulab_tz_lab_duration where deal_id = {$row['deal_id']}");
-                $this->DB->Query("UPDATE CHECK_TZ SET confirm = 0 WHERE tz_id = '{$tzId}'");
-                $this->DB->Query("UPDATE CHECK_TZ SET confirm = 1 WHERE tz_id = '{$tzId}' AND leader = '{$data['user_id']}'");
+                //$this->DB->Query("UPDATE CHECK_TZ SET confirm = 0 WHERE tz_id = '{$tzId}'");
+                //$this->DB->Query("UPDATE CHECK_TZ SET confirm = 1 WHERE tz_id = '{$tzId}' AND leader = '{$data['user_id']}'");
                 $this->DB->Query("INSERT INTO ulab_tz_lab_duration_history(deal_id, lab_id, date_start, days) VALUES('{$row['deal_id']}', '{$row['lab_id']}', '{$row['date_start']}', '{$row['days']}')");
             }
             $this->DB->Query("INSERT INTO ulab_tz_lab_duration(deal_id, lab_id, date_start, days) VALUES('{$data['deal_id']}', '{$data['lab_id']}', '{$dateStart}', '{$data['days']}')");
@@ -3494,6 +3504,34 @@ class Requirement extends Model
                     FROM ulab_gost_to_probe as ugtp 
                     inner join ulab_material_to_request as umtr on umtr.id = ugtp.material_to_request_id
                     WHERE ugtp.id = {$ugtpId}"
+        )->Fetch();
+
+        if (!empty($result)) {
+            $result['measuring_sheet'] = json_decode($result['measuring_sheet'], true);
+            if ( empty($result['cipher']) ) {
+                $number = $result['probe_number'] + 1;
+                $result['cipher'] = "Не присвоен шифр #{$number}";
+            }
+
+            $response = $result;
+        }
+
+        return $response;
+    }
+
+    public function getGostToProbe2(int $ugtpId): array
+    {
+        $response = [];
+
+        if (empty($ugtpId)) {
+            return $response;
+        }
+
+        $result = $this->DB->Query(
+            "SELECT ugtp.*, umtr.probe_number, umtr.material_number, umtr.cipher, umtr.name_for_protocol, umtr.id as umtr_id, umtr.material_id
+                    FROM ulab_gost_to_probe as ugtp 
+                    inner join ulab_material_to_request as umtr on umtr.id = ugtp.material_to_request_id
+                    WHERE ugtp.protocol_id = {$ugtpId}"
         )->Fetch();
 
         if (!empty($result)) {

@@ -597,6 +597,14 @@
             </div>
 
             <div class="form-group row">
+                <label class="col-sm-2 col-form-label">Действует на основании</label>
+                <div class="col-sm-8">
+                    <input type="text" name="ACTS_BASIS" class="form-control" value="<?=$this->data['company']['ACTS_BASIS'] ?? 'Устава'?>" >
+                </div>
+                <div class="col-sm-2"></div>
+            </div>
+
+            <div class="form-group row">
                 <label class="col-sm-2 col-form-label">Расчетный счет</label>
                 <div class="col-sm-8">
                     <input type="text" name="RaschSchet" class="form-control clearable" value="<?=$this->data['company']['RaschSchet'] ?? ''?>">
