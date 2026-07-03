@@ -934,3 +934,11 @@
         </div>
     </div>
 </form>
+
+<div  class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative" id="conditionsModalForm">
+    <div class="title mb-3 h-2">
+        Направить пробы в работу?
+    </div>
+    <a href="submit" class="btn btn-primary submit-btn">Да</a>
+    <a href="#" onclick="$.magnificPopup.close();" class="btn btn-primary">Нет</a>
+</div>

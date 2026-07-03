@@ -147,6 +147,7 @@ class Probe extends Model
                     $upd['cipher'] = "'{$cipherEsc}'";
                     $upd['in_act'] = 1;
                 }
+                $this->addHistory($umtrId, "Пробу принял");
             }
 
             // ----- date_probe
@@ -159,7 +160,8 @@ class Probe extends Model
                     $upd['date_probe'] = "'{$dateEsc}'";
                 }
             }
-
+            $d = date('Y-m-d H:i:s');
+            $upd['update_date'] =  "'{$d}'";
             // ----- place
             if (array_key_exists('place', $fields)) {
                 $place = trim((string)$fields['place']);
@@ -184,7 +186,6 @@ class Probe extends Model
                 $upd,
                 "WHERE id = {$umtrId} AND deal_id = {$dealId}"
             );
-            $this->addHistory($umtrId, "Пробу принял");
             $updated++;
         }
 
@@ -598,6 +599,7 @@ class Probe extends Model
 
 			$currentVal['cipher'] = $data['ACT_NUM'] . '.' . $i . "/$curYearCipher";
 			$currentVal['in_act'] = 1;
+            $currentVal['update_date'] = date('Y-m-d H:i:s');
 			if ( !empty($data['place_all']) ) {
                 $currentVal['place'] = $data['place_all'];
             }
@@ -608,7 +610,7 @@ class Probe extends Model
                 $currentVal['quarry_id'] = $data['quarry_all'];
             }
 
-			$this->setLabHeaderByUmtrId($val);
+			//$this->setLabHeaderByUmtrId($val);
 
 			$umtrSqlData = $this->prepearTableData('ulab_material_to_request', $currentVal);
 
@@ -683,6 +685,9 @@ class Probe extends Model
 	public function removeAcceptProbe($idReq)
 	{
 		$this->DB->Query("UPDATE `probe_to_lab` SET `accept_probe` = 0 WHERE `id` = {$idReq}");
+        $sql = $this->DB->Query("select * from `probe_to_lab`  WHERE `id` = {$idReq}")->Fetch();
+        $id = $sql['umtr_id'];
+        $this->DB->Query("DELETE FROM `ulab_probe_history` WHERE `probe_id` = {$id} AND `action` LIKE '%рук%'");
 	}
 
 	public function setLabHeaderByUmtrId($umtr_id)
@@ -1021,15 +1026,16 @@ class Probe extends Model
                 mater.NAME as material_name, mater.GROUPS,
                 ugtp.id as ugtp_id, ugtp.new_method_id as method_id, ugtp.measuring_sheet,  
                 ugtp.tech_condition_id as condition_id, ugtp.assigned_id, ugtp.price, ugtp.gost_number, 
-                res.actual_value, umtr.id as umtr_id, mg.name as mg_name 
+                res.actual_value, umtr.id as umtr_id, mg.name as mg_name, ptl.id AS ptlid
             from ulab_material_to_request as umtr
             left join MATERIALS as mater on mater.ID = umtr.material_id
             left join ulab_gost_to_probe as ugtp on ugtp.material_to_request_id = umtr.id
             left join ulab_trial_results as res on res.gost_to_probe_id = ugtp.id
             left join materials_groups mg on umtr.group = mg.id
+            left join probe_to_lab ptl on ptl.umtr_id = umtr.id
             where umtr.deal_id = {$filter['search']['deal_id']} AND {$where}
             group by umtr.id
-            ORDER BY umtr.material_number, umtr.probe_number {$limit}"
+            ORDER BY umtr.material_number asc, umtr.probe_number asc {$limit}"
         );
 
         $dataTotal = $this->DB->Query(
@@ -1040,6 +1046,7 @@ class Probe extends Model
             left join ulab_gost_to_probe as ugtp on ugtp.material_to_request_id = umtr.id
             left join ulab_trial_results as res on res.gost_to_probe_id = ugtp.id
             left join materials_groups mg on umtr.group = mg.id
+            left join probe_to_lab ptl on ptl.umtr_id = umtr.id
             where umtr.deal_id = {$filter['search']['deal_id']} AND {$where}
             group by umtr.id"
         )->SelectedRowsCount();
@@ -1050,69 +1057,87 @@ class Probe extends Model
             left join MATERIALS as mater on mater.ID = umtr.material_id
             left join ulab_gost_to_probe as ugtp on ugtp.material_to_request_id = umtr.id
             left join ulab_trial_results as res on res.gost_to_probe_id = ugtp.id
-           left join materials_groups mg on umtr.group = mg.id
+            left join materials_groups mg on umtr.group = mg.id
+            left join probe_to_lab ptl on ptl.umtr_id = umtr.id
             where umtr.deal_id = {$filter['search']['deal_id']} AND {$where}
             group by umtr.id"
         )->SelectedRowsCount();
 
         $i = $offset;
+        $result = [];
+
         while ($row = $data->Fetch()) {
             $row['n'] = ++$i;
 
-            if ( $row['date_probe'] == '0000-00-00' ) {
+            if ($row['date_probe'] == '0000-00-00') {
                 $row['date_probe'] = '';
             }
+
             $labs = $materialModel->getLabsForProbeWithCheckTz($row['id']);
             $labsArray = [];
-
             foreach ($labs as $value) {
-                $labsArray []= $value['short_name'];
+                $labsArray[] = $value['short_name'];
             }
 
             $currentProbeState = 'МФЦ';
-
             $currentProbeToLab = $this->DB->Query("SELECT id FROM probe_to_lab WHERE umtr_id = '{$row['id']}'")->Fetch()['id'];
-
             if ($currentProbeToLab) {
                 $currentProbeState = '';
             }
-            $currUser = $user->getCurrentUser();
-            $count = $row['probe_number'] + 1;
-            $result[$row['material_id']]['probe'][$row['id']]['material_name'] = $row['material_name'];
-            $result[$row['material_id']]['probe'][$row['id']]['cipher'] = empty($row['cipher'])? 'Не присвоен шифр #'.$count : $row['cipher'];
-            $result[$row['material_id']]['probe'][$row['id']]['probe_number'] = $row['probe_number'];
-            $result[$row['material_id']]['probe'][$row['id']]['name_for_protocol'] = htmlentities($row['name_for_protocol']);
-            $result[$row['material_id']]['probe'][$row['id']]['group'] = $row['group'];
-            $result[$row['material_id']]['probe'][$row['id']]['place'] = htmlentities($row['place']);
-            $result[$row['material_id']]['probe'][$row['id']]['date_probe'] = $row['date_probe'];
-            $result[$row['material_id']]['probe'][$row['id']]['quarry_id'] = $row['quarry_id'];
-            $result[$row['material_id']]['probe'][$row['id']]['price'] += $row['price'];
-            $result[$row['material_id']]['probe'][$row['id']]['is_send'] = $row['is_send'];
-            $result[$row['material_id']]['probe'][$row['id']]['date_send'] = date('d.m.Y H:i', strtotime($row['date_send']));
-            $result[$row['material_id']]['probe'][$row['id']]['mg_name'] = $row['mg_name'];
-            $result[$row['material_id']]['probe'][$row['id']]['is_in_act'] = $row['in_act'];
-            $result[$row['material_id']]['probe'][$row['id']]['lab_info'] = $labs;
-            $result[$row['material_id']]['probe'][$row['id']]['lab_name'] = implode(', ', $labsArray);
-            $result[$row['material_id']]['probe'][$row['id']]['quarry'] = $requirement->getQuarry();
-            $result[$row['material_id']]['probe'][$row['id']]['is_hand_over'] = in_array(GROUP_MANAGER_ID, $currUser['groups']);
-            $result[$row['material_id']]['probe'][$row['id']]['state'] = $currentProbeState;
-            $result[$row['material_id']]['probe'][$row['id']]['user_status'] = $probe->getAcceptStatusUser($row['id'], $_SESSION['SESS_AUTH']['USER_ID']);
 
+            $currUser = $user->getCurrentUser();
+
+            $count = ((int)$row['probe_number']) + 1;
+            $cipher = empty($row['cipher']) ? ('Не присвоен шифр #' . $count) : $row['cipher'];
+
+            // accept-state (как у тебя)
             $acceptStatus = $probe->getAcceptStatus($row['id']);
             $acceptUser = [];
             foreach ($acceptStatus as $status) {
-                if ( $status['accept_probe'] == 1 ) {
+                if ($status['accept_probe'] == 1) {
                     $acceptUser[] = $status['user_info'];
                 }
             }
-
-            if ( !empty($acceptUser) ) {
-                $result[$row['material_id']]['probe'][$row['id']]['state'] = "Проба принята: " . implode(', ', array_column($acceptUser, 'short_name'));
+            if (!empty($acceptUser)) {
+                $currentProbeState = "Проба принята: " . implode(', ', array_column($acceptUser, 'short_name'));
             }
+
+            // ВАЖНО: пушим ПЛОСКУЮ строку, чтобы порядок SQL сохранился
+            $result[] = [
+                'id' => (int)$row['id'],                 // DataTables использует item.id
+                'material_id' => (int)$row['material_id'],
+                'material_name' => $row['material_name'],
+
+                'material_number' => (int)$row['material_number'],
+                'probe_number' => (int)$row['probe_number'],
+
+                'cipher' => $cipher,
+                'mg_name' => $row['mg_name'],
+                'name_for_protocol' => htmlentities($row['name_for_protocol']),
+                'group' => $row['group'],
+                'place' => htmlentities($row['place']),
+                'date_probe' => $row['date_probe'],
+                'quarry_id' => $row['quarry_id'],
+
+                'price' => (float)$row['price'],
+                'is_send' => $row['is_send'],
+
+                'ptlid' => $row['ptlid'],
+                'date_send' => !empty($row['date_send']) ? date('d.m.Y H:i', strtotime($row['date_send'])) : '',
+
+                'is_in_act' => $row['in_act'],
+                'lab_info' => $labs,
+                'lab_name' => implode(', ', $labsArray),
+                'quarry' => $requirement->getQuarry(),
+
+                'is_hand_over' => in_array(GROUP_MANAGER_ID, $currUser['groups']),
+                'state' => $currentProbeState,
+                'user_status' => $probe->getAcceptStatusUser($row['id'], $_SESSION['SESS_AUTH']['USER_ID']),
+            ];
         }
+
         $result['recordsTotal'] = $dataTotal;
         $result['recordsFiltered'] = $dataFiltered;
-        //$result['quarry'] = $requirement->getQuarry();
         return $result;
     }
 
@@ -1159,5 +1184,75 @@ class Probe extends Model
         $sql = $this->DB->Query("select * from `ba_laba`  WHERE `ID` = {$lab_id}")->Fetch();
         $name = $sql['short_name'];
         $this->addHistory($probeId, "Проба готова к испытаниям " . $name);
+    }
+
+    public function getNextCipherAjax($dealId, $currentMax = 0)
+    {
+        $data = $this->DB->Query("select cipher from `ulab_material_to_request` WHERE `deal_id` = '{$dealId}'");
+        $maxNumber = (int)$currentMax;  // Начинаем с переданного значения
+
+        while ($row = $data->Fetch()) {
+            if (preg_match('/\.(\d+)\//', $row['cipher'], $matches)) {
+                $number = (int)$matches[1];
+                if ($number > $maxNumber) {
+                    $maxNumber = $number;
+                }
+            }
+        }
+        return $maxNumber + 1;
+    }
+
+    public function getProbeNotWorkAjax($dealId)
+    {
+        global $APPLICATION;
+        $APPLICATION->RestartBuffer();
+
+        $dealId = (int)$dealId;
+
+        // Получаем все umtr.id по сделке, которые in_act=1 и ещё НЕ имеют записи в probe_to_lab
+        $sql = $this->DB->Query("
+        SELECT DISTINCT umtr.id
+        FROM ulab_material_to_request umtr
+        LEFT JOIN probe_to_lab ptl ON ptl.umtr_id = umtr.id
+        WHERE umtr.deal_id = {$dealId}
+          AND umtr.in_act = 1
+          AND ptl.id IS NULL
+    ");
+
+        $probeIds = [];
+        while ($row = $sql->Fetch()) {
+            $probeIds[] = (int)$row['id'];
+        }
+
+        echo json_encode([
+            'need_transfer' => !empty($probeIds) ? 'y' : 'n',
+            'probe_ids'     => $probeIds,
+        ], JSON_UNESCAPED_UNICODE);
+
+        die();
+    }
+
+
+    public function checkActNumber($actNum)
+    {
+        $result = ['exists' => false];
+
+        if (empty($actNum)) {
+            return $result;
+        }
+
+        $currentYear = date('Y');
+
+        // Ищем акты с таким номером в текущем году
+        // ACT_DATE хранится в формате YYYY-MM-DD, поэтому используем YEAR() или LIKE
+        $sql = $this->DB->Query("SELECT COUNT(*) as cnt FROM ACT_BASE WHERE ACT_NUM = '{$actNum}' AND YEAR(ACT_DATE) = '{$currentYear}'");
+
+        $row = $sql->fetch();
+
+        if ($row['cnt'] > 0) {
+            $result['exists'] = true;
+        }
+
+        return $result;
     }
 }

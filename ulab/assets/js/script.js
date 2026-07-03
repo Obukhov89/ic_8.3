@@ -347,26 +347,49 @@ $(function ($) {
                     dataType: "json",
                     method: "POST",
                     success: function (data) {
-                        $('input[name="CompanyFullName"]').val(data.RQ_COMPANY_FULL_NAME)
-                        $('input[name="INN"]').val(data.RQ_INN)
-                        $('input[name="OGRNIP"]').val(data.RQ_OGRNIP)
-                        $('input[name="OGRN"]').val(data.RQ_OGRN)
-                        $('input[name="ADDR"]').val(data.RQ_ACCOUNTANT)
+                        console.log(data);
+
+                        $('input[name="CompanyFullName"]').val(data.RQ_COMPANY_FULL_NAME || '');
+                        $('input[name="INN"]').val(data.RQ_INN || '');
+                        $('input[name="OGRNIP"]').val(data.RQ_OGRNIP || '');
+                        $('input[name="OGRN"]').val(data.RQ_OGRN || '');
+                        $('input[name="ADDR"]').val(data.RQ_ACCOUNTANT || '');
                         $('input[name="ACTUAL_ADDRESS"]').val(data.address[1].ADDRESS_1)
-                        $('input[name="mailingAddress"]').val(data.RQ_COMPANY_NAME)
-                        $('input[name="EMAIL"]').val(data.RQ_FIRST_NAME)
-                        $('input[name="POST_MAIL"]').val(data.RQ_EMAIL)
-                        $('input[name="PHONE"]').val(data.RQ_PHONE)
-                        $('input[name="CONTACT"]').val(data.RQ_NAME)
-                        $('input[name="KPP"]').val(data.RQ_KPP)
-                        $('input[name="Position2"]').val(data.RQ_COMPANY_REG_DATE)
-                        $('input[name="PositionGenitive"]').val('')
-                        $('input[name="DirectorFIO"]').val(data.RQ_DIRECTOR)
-                        $('input[name="RaschSchet"]').val(data.RQ_ACC_NUM)
-                        $('input[name="KSchet"]').val(data.RQ_COR_ACC_NUM)
-                        $('input[name="l_schet"]').val(data.COMMENTS)
-                        $('input[name="BIK"]').val(data.RQ_BIK)
-                        $('input[name="BankName"]').val(data.RQ_BANK_NAME)
+                        $('input[name="mailingAddress"]').val(data.RQ_COMPANY_NAME || '');
+                        $('input[name="EMAIL"]').val(data.RQ_FIRST_NAME || '');
+                        $('input[name="POST_MAIL"]').val(data.RQ_EMAIL || '');
+                        $('input[name="PHONE"]').val(data.RQ_PHONE || '');
+                        $('input[name="CONTACT"]').val(data.RQ_NAME || '');
+                        $('input[name="KPP"]').val(data.RQ_KPP || '');
+                        $('input[name="Position2"]').val(data.RQ_COMPANY_REG_DATE || '');
+                        $('input[name="PositionGenitive"]').val('');
+                        $('input[name="DirectorFIO"]').val(data.RQ_DIRECTOR || '');
+                        $('input[name="RaschSchet"]').val(data.RQ_ACC_NUM || '');
+                        $('input[name="KSchet"]').val(data.RQ_COR_ACC_NUM || '');
+                        $('input[name="l_schet"]').val(data.COMMENTS || '');
+                        $('input[name="BIK"]').val(data.RQ_BIK || '');
+                        $('input[name="BankName"]').val(data.RQ_BANK_NAME || '');
+
+                        // IMPORTANT: контейнер должен существовать
+                        var $box = $('#additionalEmails');
+                        $('.added_mail').remove();
+
+                        if (Array.isArray(data.addMail) && data.addMail.length) {
+                            data.addMail.forEach(function(email, i) {
+                                email = email || '';
+                                var html =
+                                    '<div class="form-group row added_mail">' +
+                                    '<label class="col-sm-2 col-form-label">Дополнительный E-mail ' + (i+1) + '</label>' +
+                                    '<div class="col-sm-8">' +
+                                    '<input type="email" name="addEmail[]" class="form-control" placeholder="_@_._" value="' + email + '">' +
+                                    '</div>' +
+                                    '<div class="col-sm-2">' +
+                                    '<button class="btn btn-danger remove_this btn-add-del" type="button">-</button>' +
+                                    '</div>' +
+                                    '</div>';
+                                $box.append(html);
+                            });
+                        }
                     },
                     error: function (jqXHR, exception) {
                         let msg = '';

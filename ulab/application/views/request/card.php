@@ -423,7 +423,8 @@
                         || $this->data['deal_id'] == 18383 || $this->data['deal_id'] == 18252 || $this->data['deal_id'] == 18494
                         || $this->data['deal_id'] == 18083 || $this->data['deal_id'] == 18518 || $this->data['deal_id'] == 18441
                         || $this->data['deal_id'] == 18691 || $this->data['deal_id'] == 18589 || $this->data['deal_id'] == 18820
-                        || $this->data['deal_id'] == 18414 || $this->data['deal_id'] == 18886): ?>
+                        || $this->data['deal_id'] == 18414 || $this->data['deal_id'] == 18886 || $this->data['deal_id'] == 18868
+                        || $this->data['deal_id'] == 19165): ?>
                         <a class="no-decoration me-1 reload" data-href="<?=$this->data['attach']['link']?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
@@ -503,12 +504,12 @@
                         || $this->data['deal_id'] == 18383 || $this->data['deal_id'] == 18494 || $this->data['deal_id'] == 18518
                         || $this->data['deal_id'] == 18441 || $this->data['deal_id'] == 18691 || $this->data['deal_id'] == 18589
                         || $this->data['deal_id'] == 18724 || $this->data['deal_id'] == 18820 || $this->data['deal_id'] == 18414
-                        || $this->data['deal_id'] == 18886): ?>
+                        || $this->data['deal_id'] == 18886 || $this->data['deal_id'] == 18868 || $this->data['deal_id'] == 19165): ?>
                         <a class="no-decoration me-1 reloadS" data-href="/ulab/generator/invoiceDoc/<?= $this->data['deal_id'] ?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
                     <?php else: ?>
-                        <?php if ($this->data['invoice']['is_disable_form'] && !in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 88, 83, 212, 123]) && !$this->data['invoice']['is_disable_form_for_rostovskaya']): ?>
+                        <?php if ($this->data['invoice']['is_disable_form']): ?>
                             <a class="no-decoration disabled me-1" href="" title="Сформировать">
                                 <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                             </a>
@@ -893,7 +894,7 @@
                 <td>--</td>
                 <td>
                     <?php if ($this->data['is_end_test']): ?>
-                        <?php if ($this->data['complete']['may_return'] || $this->data['deal_id'] == 18851): ?>
+                        <?php if ($this->data['complete']['may_return'] || $_SESSION['SESS_AUTH']['USER_ID'] == 61): ?>
                             <a class="no-decoration me-1" href="<?=URI?>/request/setStage/<?=$this->data['deal_id']?>?stage=0" title="Вернуть испытание на стадию формирования ТЗ">
                                 <i class="fa-light fa-lock text-black font-size-35"></i>
                             </a>
@@ -992,6 +993,28 @@
                 </td>
                 <td>
                     <?= $this->data['UPD']['date_request'] ?>
+                </td>
+                <td></td>
+                <td></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>
+                    <input type="button" form="" name="dont" class="btn-need-sended2 btn btn-primary" value="Отправлено вне ЛИМС / Не требуется отправка ТЗ/КП" style="max-width: 500px;">
+                </td>
+                <td>
+                </td>
+                <td>
+                </td>
+                <td>
+                </td>
+                <td>
+                </td>
+                <td>
+                </td>
+                <td>
+                </td>
+                <td>
                 </td>
                 <td></td>
                 <td></td>
@@ -1370,6 +1393,14 @@
 
     <button type="submit" class="btn btn-primary">Отправить</button>
 </form>
+        <div class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative" id="conditionsModalForm">
+            <div class="title mb-3 h-2">Заявка оплачена. Направить пробы в работу?</div>
+
+            <input id="oplata-full" type="hidden" value="<?= $this->data['payment']['price'] - $this->data['payment']['surcharge'] ?>">
+
+            <a href="#" class="btn btn-primary" id="transfer-probes-yes">Да</a>
+            <a href="#" onclick="$.magnificPopup.close();" class="btn btn-primary">Нет</a>
+        </div>
 
         <form id="email-check" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative" action="/mail.php"
               method="get">

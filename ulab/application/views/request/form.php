@@ -148,7 +148,7 @@
                     </button>
                 </div>
             </div>
-
+            <div id="additionalEmails">
             <?php if (isset($this->data['request']['addEmail'])): ?>
                 <?php foreach ($this->data['request']['addEmail'] as $i => $email): ?>
                     <div class="form-group row added_mail">
@@ -162,7 +162,7 @@
                     </div>
                 <?php endforeach;?>
             <?php endif; ?>
-
+            </div>
             <div class="form-group row">
                 <label class="col-sm-2 col-form-label">Телефон <span class="redStars">*</span></label>
                 <div class="col-sm-8">

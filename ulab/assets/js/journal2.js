@@ -13,6 +13,37 @@ $(function ($) {
         })
     }
 
+    if ($('#notify_leader_main').length) {
+        $.magnificPopup.open({
+            items: {
+                src: '#notify_leader_main'
+            },
+            type: 'inline'
+        })
+    }
+    function closePopupIfEmpty() {
+        const visibleCount = $('#notify_leader')
+            .find('.probe-plate, .probe-plate2')
+            .filter(':visible')
+            .length;
+
+        if (visibleCount === 0) {
+            $.magnificPopup.close();
+        }
+    }
+
+    $(document).on('click', '.probe-plate-close', function (e) {
+        e.preventDefault();
+        $(this).closest('.probe-plate').addClass('d-none');
+        closePopupIfEmpty();
+    });
+
+    $(document).on('click', '.probe-plate-close2', function (e) {
+        e.preventDefault();
+        $('.probe-plate2').addClass('d-none');
+        closePopupIfEmpty();
+    });
+    const isMobile = window.matchMedia('(max-width: 768px)').matches;
     /*journal requests*/
     let journalRequests = $('#journal_requests').DataTable({
         processing: true,
@@ -309,7 +340,7 @@ $(function ($) {
         ],
         bSortCellsTop: true,
         scrollX:       true,
-        fixedHeader:   true,
+        fixedHeader:   !isMobile,
     });
 
     $('#selectCertification').on('change', function () {
@@ -448,7 +479,8 @@ $(function ($) {
                 id: idRequest
             },
             dataType: 'json',
-            success: function (data) {
+            error: function (data) {
+                console.log(data);
                 tr.addClass('table-green')
                 a.removeClass('accept_probe')
                 a.addClass('remove_accept_probe')
@@ -457,6 +489,73 @@ $(function ($) {
             }
         })
     })
+    $('body').on('click', '.send-probe-lab', function () {
+        let probeId = $(this).data('probe-id')
+        let labId = $(this).data('lab-id')
+        let labName = $(this).data('lab-name')
+        let currentApprove = $(this)
+
+        $.ajax({
+            url: `/ulab/probe/sendProbe/${probeId}`,
+            data: { 'lab_id': labId },
+            dataType: "json",
+            method: "POST",
+            success: function (data) {
+                // при желании можно обработать success
+            },
+            error: function (e) {
+                currentApprove.replaceWith(function () {
+                    return $('<span>').html(`Проба для ${labName} готова`)
+                })
+            }
+        })
+    })
+    $('body').on('click', '.send_probe_probe', function (e) {
+        e.preventDefault();
+
+        let umtrId = $(this).data('id');
+        let tr = $(this).closest('tr');
+        let a = $(this);
+
+        $.ajax({
+            url: '/ulab/probe/transferProbeAjax/',
+            method: 'POST',
+            dataType: 'json',
+            data: { id: umtrId },
+            error: function (error) {
+                console.log(error)
+                    //tr.addClass('table-green');
+                tr.remove();
+            }
+        });
+    });
+
+    $('body').on('click', '.send_probe_all', function (e) {
+        e.preventDefault();
+
+        let groupId = $(this).data('id'); // это ID_Z
+        let tr = $(this).closest('tr');
+        let a = $(this);
+
+        let child = $(`.probe_child_${groupId}`);
+
+        // собираем id проб именно из .send_probe_probe
+        let ids = child.find('.send_probe_probe').map(function () {
+            return $(this).data('id');
+        }).get();
+
+        $.ajax({
+            url: '/ulab/probe/transferProbeAjax/',
+            method: 'POST',
+            dataType: 'json',
+            data: { arr: ids },
+            traditional: true, // чтобы PHP нормально принял arr[]
+            error: function () {
+                tr.remove();
+                child.remove();
+            }
+        });
+    });
 
     $('body').on('click', '.accept_all', function () {
         let idRequest = $(this).data('id'),
@@ -475,7 +574,7 @@ $(function ($) {
                 arr: arrUmtrId
             },
             dataType: 'json',
-            success: function (data) {
+            error: function (data) {
 
                 child.find('.accept_probe').addClass('remove_accept_probe')
                 child.find('.accept_probe').css('color' , 'crimson')
@@ -493,6 +592,70 @@ $(function ($) {
         let userId = $('#inp-id-usr').val();
         let dealId = $(this).data('id-z');
     })
+
+    $('body').on('click', '.send-all-labs-in-group', function (e) {
+        e.preventDefault();
+
+        let groupId = $(this).data('request-id');
+        let button = $(this);
+        let childRows = $(`.probe_child_${groupId}`);
+
+        // Собираем все пары probe_id + lab_id из дочерних строк,
+        // где лаборатория ещё не отмечена готовой (есть кнопка .send-probe-lab)
+        let pairs = [];
+
+        childRows.find('.send-probe-lab').each(function () {
+            let probeId = $(this).data('probe-id');
+            let labId = $(this).data('lab-id');
+
+            // Исключаем дубликаты (одна и та же пара probe_id + lab_id)
+            //let alreadyExists = pairs.some(pair => pair.probe_id === probeId && pair.lab_id === labId);
+            //if (!alreadyExists) {
+                pairs.push({
+                    probe_id: probeId,
+                    lab_id: labId
+                });
+           // }
+        });
+
+        if (pairs.length === 0) {
+            alert('Нет лабораторий для отметки готовности');
+            return;
+        }
+
+        $.ajax({
+            url: '/ulab/probe/sendAllProbesForGroup/',
+            method: 'POST',
+            data: {
+                pairs: pairs,
+                group_id: groupId
+            },
+            dataType: 'json',
+            success: function (response) {
+                // Заменяем все кнопки "Отметить готовность ..." на статус готовности
+                childRows.find('.send-probe-lab').each(function () {
+                    let labName = $(this).data('lab-name');
+                    $(this).replaceWith(function () {
+                        return $('<span>').css('color', 'green').html(`Проба для ${labName} готова`);
+                    });
+                });
+
+                // Обновляем кнопку группы
+                button.replaceWith('<span style="color: green;">Все готовы</span>');
+            },
+            error: function (xhr) {
+                // Даже при ошибке (метод может возвращать ошибку, но фактически выполнять действие)
+                // обновляем интерфейс, как в вашем текущем коде
+                childRows.find('.send-probe-lab').each(function () {
+                    let labName = $(this).data('lab-name');
+                    $(this).replaceWith(function () {
+                        return $('<span>').css('color', 'green').html(`Проба для ${labName} готова`);
+                    });
+                });
+                button.replaceWith('<span style="color: green;">Все готовы</span>');
+            }
+        });
+    });
 
     $('body').on('click', '.accept_probe_pay', function () {
         let idRequest = $(this).data('id'),

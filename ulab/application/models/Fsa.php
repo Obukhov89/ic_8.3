@@ -26,8 +26,7 @@ class Fsa extends Model
     {
         parent::__construct();
 
-        $settings = $this->getSettings();
-
+        $settings = $this->getSettings();		
         $this->address = $settings['address'];
         $this->apiKey  = $settings['api_key'];
     }
@@ -110,7 +109,7 @@ class Fsa extends Model
     public function sendFile($fileDirName, $moreInfo = false)
     {
         $cmd = $moreInfo? '2>&1' : '';
-
+		
         return shell_exec("curl -X 'POST' '{$this->address}/api/file'  -H 'accept: */*' -H 'X-API-KEY: {$this->apiKey}' -H 'Content-Type: multipart/form-data' -F 'file=@\"{$fileDirName}\"' {$cmd}");
     }
 

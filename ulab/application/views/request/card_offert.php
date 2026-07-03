@@ -1169,6 +1169,15 @@
     <button type="submit" class="btn btn-primary">Отправить</button>
 </form>
 
+<div class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative" id="conditionsModalForm">
+    <div class="title mb-3 h-2">Заявка оплачена. Направить пробы в работу?</div>
+
+    <input id="oplata-full" type="hidden" value="<?= $this->data['payment']['price'] - $this->data['payment']['surcharge'] ?>">
+
+    <a href="#" class="btn btn-primary" id="transfer-probes-yes">Да</a>
+    <a href="#" onclick="$.magnificPopup.close();" class="btn btn-primary">Нет</a>
+</div>
+
 <form id="email-check" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative" action="/mail.php" method="get">
 	<input name="ID" id="ID" value="" type="hidden">
 	<input name="TZ_ID" value="<?=$this->data['tz_id']?>" type="hidden">

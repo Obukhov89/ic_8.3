@@ -840,7 +840,7 @@ class RequestController extends Controller
         $this->data['deal_title'] = $deal['TITLE'];
 
         $this->data['is_complete'] = !($deal['STAGE_ID'] != '2' && $deal['STAGE_ID'] != '3' && $deal['STAGE_ID'] != '4' && $deal['STAGE_ID'] != 'WON');
-        $this->data['is_may_change'] = in_array($_SESSION['SESS_AUTH']['USER_ID'], [1, 10, 35, 62, 9, 11, 58, 34, 43, 61, 13, 32, 7, 15, 87]);
+        $this->data['is_may_change'] = in_array($_SESSION['SESS_AUTH']['USER_ID'], [1, 10, 35, 62, 9, 11, 58, 34, 43, 61, 13, 32, 7, 15, 87, 24]);
         $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
 //        $this->data['is_end_test'] = true;
 
@@ -969,7 +969,8 @@ class RequestController extends Controller
         $regx = "/№(\d+)/";
         preg_match($regx, $newDeal['TITLE'], $match);
         $this->data['request-number'] = $match[1] ?? $dealId;
-
+        $ttt = $dealId >= DEAL_START_NEW_AREA ?
+            ($dealId >= DEAL_NEW_RESULT ? $isResults : !empty($countResults['count_utr'])) : !empty($requestData['RESULTS']);
         $this->data['attach']['link'] = $dealId >= DEAL_START_NEW_AREA? "/ulab/generator/TechnicalSpecification/{$dealId}" : "/protocol_generator/tz_doc.php?ID={$dealId}&TZ_ID={$requestData['ID']}";
 //        $this->data['attach']['check'] = !empty($tzDoc);
         $this->data['attach']['number'] = isset($tzDoc['TZ_ID'])
@@ -983,6 +984,11 @@ class RequestController extends Controller
         $this->data['attach']['actual_ver'] = $tzDoc['ACTUAL_VER'];
         $this->data['attach']['is_disable_form'] = !$this->data['is_deal_osk'] && (
                 !$isExistTz || !empty($requestData['dateEnd']) || !$isConfirm || !empty($actVr));
+        if($ttt && empty($requestData['dateEnd'])) {
+            $this->data['attach']['is_disable_form'] = true;
+        } else {
+            $this->data['attach']['is_disable_form'] = false;
+        }
         $this->data['attach']['is_disable_form_for_rostovskaya'] = $isConfirm && in_array($_SESSION['SESS_AUTH']['USER_ID'], [220]);
         $this->data['attach']['is_disable_form_test'] = !$this->data['is_deal_osk'];
 //            empty($requestData['TZ']) || !empty($requestData['dateEnd']) /*|| !$isConfirm*/ || !empty($actVr);
@@ -997,6 +1003,11 @@ class RequestController extends Controller
         $this->data['invoice']['date_send'] = !empty($invoiceData['SEND_DATE'])? StringHelper::dateRu($invoiceData['SEND_DATE']) : 'Не отправлен';
         $this->data['invoice']['is_disable_form'] = !$this->data['is_deal_osk'] && (
                 !$isExistTz ||  empty($requestData['DOGOVOR_NUM']) || !empty($requestData['dateEnd']) || !empty($requestData['TAKEN_ID_DEAL']) || !$isConfirm);
+        if($ttt && empty($requestData['dateEnd'])) {
+            $this->data['invoice']['is_disable_form'] = true;
+        } else {
+            $this->data['invoice']['is_disable_form'] = false;
+        }
         $this->data['invoice']['is_disable_form_for_rostovskaya'] = $isConfirm && in_array($_SESSION['SESS_AUTH']['USER_ID'], [220]);
 
 //        echo '1 - ' . !$this->data['is_deal_osk'];
@@ -1031,16 +1042,20 @@ class RequestController extends Controller
         // Оплата
 
         if ($requestData['is_nds']) {
-            if ($requestData['is_nds_7']) {
-                $this->data['payment']['price'] = $requestData['price_discount'] * (1 + 0.07);
-                $this->data['payment']['surcharge'] = (float)$requestData['price_discount'] * (1 + 0.07) - (float)$requestData['OPLATA'];
-            } else {
-                $this->data['payment']['price'] = $requestData['price_discount'] * (1 + NDS_MULTIPLIER);
-                $this->data['payment']['surcharge'] = (float)$requestData['price_discount'] * (1 + NDS_MULTIPLIER) - (float)$requestData['OPLATA'];
-            }
+                // Извлекаем год из DATE_CREATE_TIMESTAMP
+                $year = date('Y', strtotime($requestData['DATE_SOZD']));
+
+                // Если год 2026 и is_nds_7 включен
+                if ($requestData['is_nds_7'] || $year == 2026) {
+                    $this->data['payment']['price'] = $requestData['price_discount'] * (1 + NDS_MULTIPLIER);
+                    $this->data['payment']['surcharge'] = round((float)$requestData['price_discount'] * (1 + NDS_MULTIPLIER) - (float)$requestData['OPLATA'], 2);
+                } else {
+                    $this->data['payment']['price'] = $requestData['price_discount'] * (1 + 0.05);
+                    $this->data['payment']['surcharge'] = round((float)$requestData['price_discount'] * (1 + 0.05) - (float)$requestData['OPLATA'], 2);
+                }
         } else {
             $this->data['payment']['price'] = $requestData['price_discount'];
-            $this->data['payment']['surcharge'] = (float)$requestData['price_discount'] - (float)$requestData['OPLATA'];
+            $this->data['payment']['surcharge'] = round((float)$requestData['price_discount'] - (float)$requestData['OPLATA'], 2);
         }
 
         $this->data['payment']['check'] = !empty($requestData['price_discount']) && $isExistTz && $this->data['payment']['surcharge'] == 0;
@@ -1108,10 +1123,12 @@ class RequestController extends Controller
             if ( empty($protocol['ACTUAL_VERSION']) ) {
                 $whyDisableMail .= "Не сформирована актуальная версия\n";
             }
-            if ( ($companyData[COMPANY_GOOD] == 0 && empty($requestData['OPLATA']))
-                && empty($requestData['TAKEN_ID_DEAL'])
-            ) {
-                $whyDisableMail .= "Заявка не оплачена";
+            if($requestData['ID'] != 18556) {
+                if (($companyData[COMPANY_GOOD] == 0 && empty($requestData['OPLATA']))
+                    && empty($requestData['TAKEN_ID_DEAL'])
+                ) {
+                    $whyDisableMail .= "Заявка не оплачена";
+                }
             }
 
             if ( $protocol['PROTOCOL_OUTSIDE_LIS'] == 1 ) {
@@ -1139,6 +1156,7 @@ class RequestController extends Controller
                         ($companyData[COMPANY_GOOD] == 0 && empty($requestData['OPLATA']))
                         && empty($requestData['TAKEN_ID_DEAL'])
                         && !in_array($_SESSION['SESS_AUTH']['USER_ID'], [9,33])
+                        && $requestData['ID'] != 18556
                     ),
                 'why_disable_mail' => $whyDisableMail,
                 'is_enable_ecp'  =>
@@ -1216,7 +1234,7 @@ class RequestController extends Controller
         $this->data['act_complete']['date'] = !empty($actVr['DATE'])? StringHelper::dateRu($actVr['DATE']) : '--';
         $this->data['act_complete']['date_send'] = !empty($actVr['SEND_DATE'])? StringHelper::dateRu($actVr['SEND_DATE']) : 'Не отправлен';
         // Заполнить данные акта возможно только на стадии - Испытания завершины(Работы в лаборатории завершены), т.к могут завершить заявку и не завершить испытание
-        $this->data['act_complete']['is_disable_form'] = !in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 88, 25, 278, 292]) || 0;
+        $this->data['act_complete']['is_disable_form'] = !in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 88, 25, 300, 292]) || 0;
 //		$this->data['act_complete']['is_disable_form'] = !($deal['STAGE_ID'] == 2) || ;
         $this->data['act_complete']['is_disable_mail'] = empty($actVr) || 0;
 
@@ -1537,29 +1555,41 @@ class RequestController extends Controller
 
         $this->data['statuses'] = $status->getStatusList();
 
-        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [11, 13, 32, 15, 87, 87]) ) {
+        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [11, 13, 32, 15, 87, 282, 24]) ) {
             $this->data['tz_under_consideration'] = $request->tzUnderConsideration($_SESSION['SESS_AUTH']['USER_ID']);
             $this->data['probe_in_lab'] = $request->probeInLab($_SESSION['SESS_AUTH']['USER_ID']);
             $this->data['probe_in_lab_payed'] = $request->probeInLabPayed($_SESSION['SESS_AUTH']['USER_ID']);
             $this->data['request_list_not_assigned'] = $request->getRequestListNoSetAssigned($_SESSION['SESS_AUTH']['USER_ID']);
         }
-        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [10, 156]) ) {
+
+        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [10]) ) {
             $this->data['tz_under_consideration'] = $request->tzUnderConsideration($_SESSION['SESS_AUTH']['USER_ID']);
         }
-
-        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [216, 83, 17, 220, 212, 234]) ) {
-            $this->data['confirm_not_account'] = $request->getConfirmNotAccountTz();
+        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [156]) ) {
+            $this->data['tz_under_consideration'] = $request->tzUnderConsideration($_SESSION['SESS_AUTH']['USER_ID']);
+            $this->data['probe_scop'] = $request->probeScop($_SESSION['SESS_AUTH']['USER_ID']);
+            $this->data['probe_in_lab'] = $request->probeInLabScop($_SESSION['SESS_AUTH']['USER_ID']);
+        }
+        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [234, 212, 220, 123, 83]) ) {
+            $this->data['tz_under_consideration2'] = $request->tzUnderConsideration2($_SESSION['SESS_AUTH']['USER_ID']);
+        }
+        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [234, 212, 220, 123, 83]) ) {
+            $this->data['tz_under_consideration3'] = $request->tzUnderConsideration3($_SESSION['SESS_AUTH']['USER_ID']);
         }
 
-        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [216, 83, 17, 220, 212, 234]) ) {
+//        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [216, 83, 17, 220, 212, 234, 123, 83, 282]) ) {
+//            $this->data['confirm_not_account'] = $request->getConfirmNotAccountTz();
+//        }
+
+        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [216, 83, 17, 220, 212, 234, 123, 83]) ) {
             $this->data['returned_tz'] = $request->getReturnedTz($_SESSION['SESS_AUTH']['USER_ID']);
         }
 
-        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [216, 83, 17, 220, 212, 234]) ) {
+        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [216, 83, 17, 220, 212, 234, 123, 83]) ) {
             $this->data['not_sended_tz'] = $request->getNotSendedTz();
         }
 
-        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [216, 83, 17, 220, 212, 234]) ) {
+        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [216, 83, 17, 220, 212, 234, 123, 83]) ) {
             $this->data['confirmed_tz'] = $request->getConfirmedTz();
         }
 
@@ -2166,6 +2196,19 @@ class RequestController extends Controller
         $requestModel = $this->model('Request');
 
         $requestModel->updateNeedleSend($_POST['id'], $_POST['value']);
+
+        echo json_encode(['message' => 'success'], JSON_UNESCAPED_UNICODE);
+    }
+
+    public function updateNeedleSend2()
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        $requestModel = $this->model('Request');
+
+        $requestModel->updateNeedleSend2($_POST['id'], $_POST['value']);
 
         echo json_encode(['message' => 'success'], JSON_UNESCAPED_UNICODE);
     }

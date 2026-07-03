@@ -148,6 +148,40 @@ class GostController extends Controller
         $this->view('form');
     }
 
+    protected function form2()
+    {
+        /** @var Methods $methodsModel */
+        $methodsModel = $this->model('Methods');
+
+        $this->data['unit_list'] = $methodsModel->getUnitList();
+        $this->data['test_method_list'] = $methodsModel->getTestMethodList();
+
+
+        $this->addCSS("/assets/plugins/magnific-popup/magnific-popup.css");
+        $this->addCSS("/assets/plugins/select2/dist/css/select2.min.css");
+        $this->addCSS("/assets/plugins/select2/dist/css/select2-bootstrap-5-theme.min.css");
+        $this->addCSS("/assets/plugins/DataTables/datatables.min.css");
+        $this->addCSS("/assets/plugins/DataTables/ColReorder-1.5.5/css/colReorder.dataTables.min.css");
+        $this->addCSS("/assets/plugins/DataTables/Buttons-2.0.1/css/buttons.dataTables.min.css");
+
+        $this->addJs('/assets/plugins/select2/dist/js/select2.min.js');
+        $this->addJs('/assets/plugins/magnific-popup/jquery.magnific-popup.min.js');
+        $this->addJS("/assets/plugins/DataTables/DataTables-1.11.3/js/jquery.dataTables.min.js");
+        $this->addJS("/assets/plugins/DataTables/ColReorder-1.5.5/js/dataTables.colReorder.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/dataTables.buttons.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/buttons.colVis.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/buttons.print.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/buttons.html5.min.js");
+        $this->addJS("/assets/plugins/DataTables/JSZip-2.5.0/jszip.min.js");
+        $this->addJS("/assets/plugins/DataTables/dataRender/ellipsis.js");
+        $this->addJS("/assets/plugins/DataTables/dataRender/intl.js");
+        $this->addJS("/assets/plugins/DataTables/FixedHeader-3.2.0/js/dataTables.fixedHeader.min.js");
+
+        $this->addJS("/assets/js/gost-form2.js");
+
+        $this->view('form2');
+    }
+
 
     /**
      * @desc Страница создания ГОСТа
@@ -159,6 +193,34 @@ class GostController extends Controller
 
         $this->form();
     }
+
+    public function new2()
+    {
+        $allowedUsers = [
+            10, 222, 250, 249, 227, 239, 277, 86, 12, 33, 61
+        ];
+
+        /** @var User $user */
+        $user = $this->model('User');
+        $userId = $user->getCurrentUserId();
+        $urlBack = null;
+        if (!in_array($userId, $allowedUsers)) {
+            $this->showErrorMessage("Недостаточно прав для совершения действия.");
+            if (is_null($urlBack)) {
+                $url = $_SERVER['HTTP_REFERER'];
+                $path = parse_url($url, PHP_URL_PATH);
+                $path = str_replace("/ulab",  "", $path);
+                $this->redirect($path);
+                return;
+            }
+
+            $this->redirect($urlBack);
+        }
+        $this->data['title'] = 'Создание ГОСТа';
+
+        $this->form2();
+    }
+
 
 
     /**
@@ -180,6 +242,23 @@ class GostController extends Controller
         $this->data['methods_list'] = $methodsModel->getListByGostId($id);
 
         $this->form();
+    }
+
+    public function edit2($id)
+    {
+        $this->data['title'] = 'Редактирование ГОСТа';
+
+        /** @var Gost $gostModel */
+        $gostModel = $this->model('Gost');
+        /** @var Methods $methodsModel */
+        $methodsModel = $this->model('Methods');
+
+        $this->data['id'] = $id;
+        $this->data['form'] = $gostModel->getGost($id);
+
+        $this->data['methods_list'] = $methodsModel->getListByGostId($id);
+
+        $this->form2();
     }
 
 
@@ -251,6 +330,70 @@ class GostController extends Controller
         $this->view('method');
     }
 
+    public function method2($id)
+    {
+        $this->data['title'] = 'Редактирование Методики';
+
+        /** @var Methods $methodsModel */
+        $methodsModel = $this->model('Methods');
+        /** @var Lab $labModel */
+        $labModel = $this->model('Lab');
+        /** @var User $userModel */
+        $userModel = $this->model('User');
+        /** @var Oborud $oborudModel */
+        $oborudModel = $this->model('Oborud');
+
+        //// данные методики
+        $this->data['lab'] = $methodsModel->getLab($id);
+        $this->data['room'] = $methodsModel->getRoom($id);
+        $this->data['assigned'] = $methodsModel->getAssigned($id);
+        $this->data['uncertainty'] = $methodsModel->getUncertainty($id);
+        $this->data['method_oborud_list'] = $methodsModel->getOborudWithInterchangable($id);
+        $this->data['interchangable_method_oborud_list'] = $methodsModel->getInterchangableOborud($id);
+
+//        $oborudModel->pre($this->data['interchangable_method_oborud_list']);
+
+//        echo "<pre>";
+//        print_r($this->data['method_oborud_list']);
+//        echo "</pre>";
+//        die();
+
+        $this->data['oborud_list'] = $oborudModel->getList();
+
+        $this->data['form'] = $methodsModel->get($id);
+
+        $this->data['facts_list'] = json_decode($this->data['form']['facts_select']);
+
+        if ( !$this->data['form']['is_confirm'] ) {
+            $this->showWarningMessage('Методика не проверена отделом метрологии');
+        }
+        if ( !$this->data['form']['is_actual'] ) {
+            $this->showErrorMessage('Внимание! Методика отмечена как неактуальная');
+        }
+
+        ///\ данные методики
+
+        //// заполнение формы
+        $this->data['measurement_list'] = $methodsModel->getMeasurementList(); // листы измерений
+        $this->data['measured_properties'] = $methodsModel->getMeasuredPropertiesList();
+        $this->data['unit_list'] = $methodsModel->getUnitList();
+        $this->data['test_method_list'] = $methodsModel->getTestMethodList();
+        $this->data['lab_list'] = $labModel->getList();
+        $this->data['room_list'] = $labModel->getRoomByLabId($this->data['lab']);
+//        $this->data['assigned_list'] = $userModel->getAssignedUserListByLab($this->data['lab']);
+        $this->data['lab_user_list'] = $labModel->getLabAndUser();
+        $this->data['user_list'] = $userModel->getUsers();
+        ///\ заполение формы
+
+        $this->addCSS("/assets/plugins/select2/dist/css/select2.min.css");
+        $this->addCSS("/assets/plugins/select2/dist/css/select2-bootstrap-5-theme.min.css");
+
+        $this->addJs('/assets/plugins/select2/dist/js/select2.min.js');
+        $this->addJS("/assets/js/methods-form.js");
+
+        $this->view('method2');
+    }
+
 
     /**
      * @desc Сделать все методики в ГОСТе неактуальными
@@ -303,6 +446,73 @@ class GostController extends Controller
     public function updateMethod()
     {
         $this->checkPermission();
+        /** @var Methods $methodsModel */
+        $methodsModel = $this->model('Methods');
+
+        $location   = "/gost/method/{$_POST['id']}";
+
+        $data = $_POST['form'];
+
+        $data['is_confirm'] = 0;
+
+        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [61, 10, 11, 58, 15, 13, 32, 33, 222]) ) {
+            $data['is_confirm'] = 1;
+        }
+
+        $data['in_field'] = $_POST['form']['in_field'] ?? 0;
+        $data['is_extended_field'] = $_POST['form']['is_extended_field'] ?? 0;
+        $data['is_selection'] = $_POST['form']['is_selection'] ?? 0;
+        $data['is_not_cond_temp'] = $_POST['form']['is_not_cond_temp'] ?? 0;
+        $data['is_not_cond_wet'] = $_POST['form']['is_not_cond_wet'] ?? 0;
+        $data['is_not_cond_pressure'] = $_POST['form']['is_not_cond_pressure'] ?? 0;
+        $data['is_two_results'] = $_POST['form']['is_two_results'] ?? 0;
+        $data['is_text_norm'] = $_POST['form']['is_text_norm'] ?? 0;
+        $data['is_text_fact'] = $_POST['form']['is_text_fact'] ?? 0;
+        $data['is_select_fact'] = $_POST['form']['is_select_fact'] ?? 0;
+        $data['is_range_text'] = $_POST['form']['is_range_text'] ?? 0;
+        $data['is_match_check'] = $_POST['form']['is_match_check'] ?? 0;
+
+
+
+        $methodsModel->updateLab($_POST['id'], $data['lab']);
+        $methodsModel->updateRoom($_POST['id'], $data['room']);
+        $methodsModel->updateAssigned($_POST['id'], $data['assigned']);
+        $methodsModel->updateUncertainty($_POST['id'], $_POST['uncertainty']);
+        $methodsModel->updateOborud($_POST['id'], $_POST['oborud']);
+
+        $result = $methodsModel->update($_POST['id'], $data);
+
+        if ( empty($result) ) {
+            $this->showErrorMessage("Методику не удалось обновить");
+        } else {
+            $this->showSuccessMessage("Методика обновлена");
+        }
+
+        $this->redirect($location);
+    }
+
+    public function updateMethod2()
+    {
+        $allowedUsers = [
+            10, 222, 250, 249, 227, 239, 277, 86, 12, 33, 61
+        ];
+
+        /** @var User $user */
+        $user = $this->model('User');
+        $userId = $user->getCurrentUserId();
+        $urlBack = null;
+        if (!in_array($userId, $allowedUsers)) {
+            $this->showErrorMessage("Недостаточно прав для совершения действия.");
+            if (is_null($urlBack)) {
+                $url = $_SERVER['HTTP_REFERER'];
+                $path = parse_url($url, PHP_URL_PATH);
+                $path = str_replace("/ulab",  "", $path);
+                $this->redirect($path);
+                return;
+            }
+
+            $this->redirect($urlBack);
+        }
         /** @var Methods $methodsModel */
         $methodsModel = $this->model('Methods');
 
@@ -507,6 +717,57 @@ class GostController extends Controller
         }
     }
 
+    public function insertUpdate2()
+    {
+        $allowedUsers = [
+            10, 222, 250, 249, 227, 239, 277, 86, 12, 33, 61
+        ];
+
+        /** @var User $user */
+        $user = $this->model('User');
+        $userId = $user->getCurrentUserId();
+        $urlBack = null;
+        if (!in_array($userId, $allowedUsers)) {
+            $this->showErrorMessage("Недостаточно прав для совершения действия.");
+            if (is_null($urlBack)) {
+                $url = $_SERVER['HTTP_REFERER'];
+                $path = parse_url($url, PHP_URL_PATH);
+                $path = str_replace("/ulab",  "", $path);
+                $this->redirect($path);
+                return;
+            }
+
+            $this->redirect($urlBack);
+        }
+        /** @var Gost $gostModel */
+        $gostModel = $this->model('Gost');
+
+        $location   = empty($_POST['id'])? '/gost/new/' : "/gost/edit/{$_POST['id']}";
+        $successMsg = empty($_POST['id'])? 'ГОСТ успешно создан' : "ГОСТ успешно изменен";
+
+        // сохраним пост в сессию, что бы при ошибке не заполнять поля заново
+        $_SESSION['request_post'] = $_POST;
+
+        //// блок проверок
+
+        ///  \блок проверок
+
+        if ( !empty($_POST['id']) ) { // редактирование
+            $idGost = $_POST['id'];
+            $gostModel->updateGost($_POST['id'], $_POST['form']);
+        } else { // создание
+            $idGost = $gostModel->addGost($_POST['form']);
+        }
+
+        if ( empty($idGost) ) {
+            $this->showErrorMessage("ГОСТ не удалось сохранить");
+            $this->redirect($location);
+        } else {
+            $this->showSuccessMessage($successMsg);
+            $this->redirect("/gost/edit/{$idGost}");
+        }
+    }
+
 
     /**
      * @desc Страница журнала гостов и методик
@@ -543,6 +804,59 @@ class GostController extends Controller
         $this->addJs("/assets/js/gost-list.js?v={$r}");
 
         $this->view('list');
+    }
+
+    public function list2()
+    {
+        $this->data['title'] = 'Журнал области аккредитации (НИИ)';
+        $allowedUsers = [
+            10, 222, 250, 249, 227, 239, 277, 86, 12, 33, 61
+        ];
+
+        /** @var User $user */
+        $user = $this->model('User');
+        $userId = $user->getCurrentUserId();
+        $urlBack = null;
+        if (!in_array($userId, $allowedUsers)) {
+            $this->showErrorMessage("Недостаточно прав для совершения действия.");
+            if (is_null($urlBack)) {
+                $url = $_SERVER['HTTP_REFERER'];
+                $path = parse_url($url, PHP_URL_PATH);
+                $path = str_replace("/ulab",  "", $path);
+                $this->redirect($path);
+                return;
+            }
+
+            $this->redirect($urlBack);
+        }
+        /** @var  Lab $lab*/
+        $lab = $this->model('Lab');
+
+        $this->data['lab'] = $lab->getLabaRoom2();
+
+        $this->addCSS("/assets/plugins/DataTables/datatables.min.css");
+        $this->addCSS("/assets/plugins/DataTables/ColReorder-1.5.5/css/colReorder.dataTables.min.css");
+        $this->addCSS("/assets/plugins/DataTables/Buttons-2.0.1/css/buttons.dataTables.min.css");
+
+        $this->addJS("/assets/plugins/DataTables/DataTables-1.11.3/js/jquery.dataTables.min.js");
+        $this->addJS("/assets/plugins/DataTables/ColReorder-1.5.5/js/dataTables.colReorder.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/dataTables.buttons.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/buttons.colVis.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/buttons.print.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/buttons.html5.min.js");
+        $this->addJS("/assets/plugins/DataTables/JSZip-2.5.0/jszip.min.js");
+        $this->addJS("/assets/plugins/DataTables/dataRender/ellipsis.js");
+        $this->addJS("/assets/plugins/DataTables/dataRender/intl.js");
+        $this->addJS("/assets/plugins/DataTables/FixedHeader-3.2.0/js/dataTables.fixedHeader.min.js");
+
+        $this->addCSS("/assets/plugins/magnific-popup/magnific-popup.css");
+
+        $this->addJs('/assets/plugins/magnific-popup/jquery.magnific-popup.min.js');
+
+        $r = rand();
+        $this->addJs("/assets/js/gost-list2.js?v={$r}");
+
+        $this->view('list2');
     }
 
 
@@ -722,6 +1036,61 @@ class GostController extends Controller
         }
 
         $data = $methodsModel->getJournalList($filter);
+
+        $recordsTotal = $data['recordsTotal'];
+        $recordsFiltered = $data['recordsFiltered'];
+
+        unset($data['recordsTotal']);
+        unset($data['recordsFiltered']);
+
+        $jsonData = [
+            "draw" => $_POST['draw'],
+            "recordsTotal" => $recordsTotal,
+            "recordsFiltered" => $recordsFiltered,
+            "data" => $data,
+        ];
+
+        echo json_encode($jsonData, JSON_UNESCAPED_UNICODE);
+    }
+
+    public function getJournalAjax2()
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        /** @var Methods $methodsModel */
+        $methodsModel = $this->model('Methods');
+
+
+        $filter = [
+            'paginate' => [
+                'length'    => $_POST['length'],  // кол-во строк на страницу
+                'start'      => $_POST['start'],  // текущая страница
+            ],
+            'search' => [],
+            'order' => []
+        ];
+
+        foreach ($_POST['columns'] as $column) {
+            if ( $column['search']['value'] !== '' ) {
+                $filter['search'][$column['data']] = $column['search']['value'];
+            }
+        }
+
+        if ( isset($_POST['order']) && !empty($_POST['columns']) ) {
+            $filter['order']['by']  = $_POST['columns'][$_POST['order'][0]['column']]['data'];
+            $filter['order']['dir'] = $_POST['order'][0]['dir'];
+        }
+
+        if ( !empty($_POST['stage']) ) {
+            $filter['search']['stage'] = $_POST['stage'];
+        }
+        if ( !empty($_POST['lab']) ) {
+            $filter['search']['lab'] = $_POST['lab'];
+        }
+
+        $data = $methodsModel->getJournalList2($filter);
 
         $recordsTotal = $data['recordsTotal'];
         $recordsFiltered = $data['recordsFiltered'];

@@ -434,71 +434,6 @@ $(function ($) {
             $('.is_nds_block').removeClass('d-flex').addClass('d-none')
         }
     })
-
-    // Добавляем обработчик события для select НДС
-    $body.on('change', '.nds-select', function () {
-        const ndsValue = $(this).val();
-        updateTotalWithNds(ndsValue);
-    });
-
-    $( document ).ready(()=> {
-        updateTotalWithNds();
-    });
-
-    $body.on('change', '.nds-percent-select, .nds', function () {
-        updateTotalWithNds();
-    });
-
-// Функция для обновления суммы с НДС
-    function updateTotalWithNds() {
-        const isNdsChecked = $('.nds').prop('checked');
-        const ndsPercent = $('.nds-percent-select').val();
-
-        // Берем базовую цену БЕЗ НДС
-        const basePriceWithoutNds = parseFloat($('#base-price-without-nds').val());
-
-        let ndsMultiplier = 0;
-        let isNds = '0';
-        let isNds7 = '0';
-        let displayPrice = basePriceWithoutNds;
-        let ndsAmount = 0;
-        console.log(isNdsChecked);
-        if (isNdsChecked) {
-            switch(ndsPercent) {
-                case '5':
-                    ndsMultiplier = 0.05;
-                    isNds = '1';
-                    isNds7 = '0';
-                    break;
-                case '7':
-                    ndsMultiplier = 0.07;
-                    isNds = '1';
-                    isNds7 = '1';
-                    break;
-            }
-            ndsAmount = basePriceWithoutNds * ndsMultiplier;
-            displayPrice = basePriceWithoutNds + ndsAmount;
-            $('.is_nds_block').removeClass('d-none').addClass('d-flex');
-        } else {
-            // При выключении НДС показываем цену без НДС
-            displayPrice = basePriceWithoutNds;
-            ndsAmount = 0;
-            $('.is_nds_block').removeClass('d-flex').addClass('d-none');
-        }
-
-        // Обновляем отображение итоговой цены
-        //$strTotal.text(displayPrice.toFixed(2) + ' руб.');
-        $strTotalDns.text(round(ndsAmount, 2));
-
-        // Сохраняем итоговую цену (с НДС или без) в основное поле для сохранения в БД
-        //$('#price-total').val(displayPrice.toFixed(2));
-        //$('#price_discount').val(displayPrice.toFixed(2));
-
-        // Обновляем скрытые поля
-        $('input[name="tz[is_nds]"]').val(isNds);
-        $('input[name="tz[is_nds_7]"]').val(isNds7);
-    }
-
     $body.on('change', '.probe-check', function () {
         let materialId = $(this).data('material_id')
 
@@ -607,6 +542,9 @@ $(function ($) {
                 d.deal_id = dealId
                 d.material_id = $('#filter-material option:selected').val()
                 d.cipher = $('#filter-cipher').val()
+                d.group2 = $('#filter-group2').val()
+                d.mark = $('#filter-mark').val()
+                d.lab_id = $('#filter-lab').val()
                 d.group_id = $('#filter-group').val(); // <-- Добавлен новый фильтр по методике
             },
             url : '/ulab/requirement/getMaterialProbeJournalAjax/',
@@ -667,7 +605,6 @@ $(function ($) {
             },
             {
                 data: 'name_for_protocol',
-                className: 'act-details-control-2',
                 orderable: false,
                 render: function (data, type, item) {
                     const escapeAttr = (v) => String(v ?? '')
@@ -685,6 +622,10 @@ $(function ($) {
            value="${escapeAttr(data)}">
 `;
                 }
+            },
+            {
+                data: null,
+                defaultContent: '',
             },
             {
                 data: 'count_methods',
@@ -722,7 +663,7 @@ $(function ($) {
                             .before(
                                 `<tr>
                                     <td></td>
-                                    <td colspan="4">
+                                    <td colspan="5">
                                         <div class="form-check">
                                             <input class="form-check-input material-check" type="checkbox" data-material_id="${data[i].material_id}" id="material_name_${data[i].material_id}">
                                             <label class="form-check-label" for="material_name_${data[i].material_id}">
@@ -825,60 +766,37 @@ $(function ($) {
 
 
     // применить скидку
-    $body.on('click', '.discount-apply', function () {
-        let totalPrice = parseFloat($('#price-total').val());
-        let discountVal = parseFloat($('.discount-input').val());
-        let discountType = $('.discount-type').val();
-
-        let discountPrice = 0;
+    function applyDiscount() {
+        let totalPrice = parseFloat($('#price-total').val())
+        let discountVal = parseFloat($('.discount-input').val())
+        let discountType = $('.discount-type').val()
+        let discountPrice = 0
 
         if (discountType == 'percent') {
             if (discountVal < 0) {
-                discountVal = 0;
+                discountVal = 0
             } else if (discountVal > 100) {
-                discountVal = 100;
+                discountVal = 100
             }
-            discountPrice = totalPrice - totalPrice * discountVal / 100;
+            discountPrice = totalPrice - totalPrice * discountVal / 100
         } else if (discountType == 'rub' && discountVal >= 0) {
-            discountPrice = totalPrice - discountVal;
+            discountPrice = totalPrice - discountVal
         }
 
         if (discountPrice < 0) {
-            discountPrice = 0;
+            discountPrice = 0
         }
 
-        // Сохраняем базовую цену БЕЗ НДС в скрытое поле
-        $('#base-price-without-nds').val(discountPrice.toFixed(2));
+        $('#price_discount').val(discountPrice.toFixed(2))
+        $strTotalDns.text(round(parseFloat(discountPrice) * dnsMulti, 2))
+        $strTotal.text(discountPrice.toFixed(2) + ' руб.')
+    }
 
-        // Пересчитываем с учетом НДС
-        updateTotalWithNds();
-    });
-
-    $body.on('click', '.check_fix', function () {
-        console.log('ok')
-        const id = $(this).data('id')
-        const tzId = $(this).data('tz_id')
-        const leaderId = $(this).data('leader')
-        const $container = $(this).closest('.check_fix_container')
-
-        $container.html(`<i class="fa-solid fa-arrows-rotate spinner-animation"></i>`)
-
-        $.ajax({
-            method: 'POST',
-            url: '/ulab/requirement/setCheckFixedAjax',
-            data: {
-                id: id,
-                tz_id: tzId,
-                leader: leaderId,
-            },
-            dataType: 'json',
-            success: function (json) {
-                $container.html(`${json.data.date_fixed} ${json.data.user_name}`)
-            }
-        })
-
-        return false
+// Обработчик клика по кнопке
+    $body.on('click', '.discount-apply', function () {
+        applyDiscount()
     })
+    applyDiscount();
 
 
     $body.on('click', '.popup-edit-probe-form', function (e) {
@@ -1491,6 +1409,152 @@ $(function ($) {
     $body.on('click', '.act-details-control', function () {
         console.log($(this))
     })
+
+    function loadLabHeadIntoModal() {
+        const $block = $('#tz-confirm-block');
+        const dealId = parseInt($block.data('deal-id'), 10);
+        const $list = $block.find('.js-lab-head-list');
+        console.log(1)
+        if (!dealId) {
+            $list.html('<span class="fw-bold">Не найден deal_id</span>');
+            return;
+        }
+        console.log(2)
+        $list.html('Загрузка...');
+        console.log(3)
+        $.ajax({
+            url: '/ulab/requirement/getLabHead/',
+            type: 'GET',
+            dataType: 'json',
+            data: { deal_id: dealId }
+        }).done(function(resp) {
+            console.log(resp)
+            if (!resp || !resp.success) {
+                $list.html('<span class="fw-bold">Ошибка загрузки</span>');
+                return;
+            }
+
+            const users = (resp.lab_head && resp.lab_head.user) ? resp.lab_head.user : [];
+            if (!users.length) {
+                $list.html('<span class="fw-bold">Сохраните техническое задание</span>');
+                return;
+            }
+
+            const html = users.map(u => {
+                const duration = u.duration_str || '';
+                const checkbox =
+                    `<input class="form-check-input js-leader-check"
+                          type="checkbox"
+                          data-user-id="${parseInt(u.user_id, 10)}"
+                          checked>`
+                    ;
+
+                return `
+                <div class="head-user-block">
+                    ${checkbox}
+                    <span>${u.short_name}</span>
+                    <span><i>${duration}</i></span>
+                </div>
+            `;
+            }).join('');
+
+            $list.html(html);
+        }).fail(function() {
+            $list.html('<span class="fw-bold">Ошибка AJAX</span>');
+        });
+    }
+
+    function openConfirmModal(tzId) {
+        console.log('openConfirmModal', tzId);
+
+        if (tzId) $('#tz_id').val(tzId);
+
+        $.magnificPopup.open({
+            items: { src: '#copy-confirm-modal' },
+            type: 'inline'
+        });
+
+        // гарантированный вызов после открытия (не через callbacks)
+        setTimeout(loadLabHeadIntoModal, 0);
+    }
+
+    function ajaxSubmitAndAskConfirm(formEl) {
+        const $form = $(formEl);
+        const $btn  = $form.find('button[type="submit"]');
+
+        $btn.prop('disabled', true);
+
+        $.ajax({
+            url: $form.attr('action'),
+            type: ($form.attr('method') || 'POST').toUpperCase(),
+            dataType: 'json',
+            data: $form.serialize()
+        })
+            .always(function (resp) {
+                const tzId = resp.tz_id || $form.find('input[name="tz_id"]').val();
+                openConfirmModal(tzId);
+                $btn.prop('disabled', false);
+            })
+    }
+    let currentUserId = BX.message("USER_ID");
+    if (currentUserId == 234 || currentUserId == 220 || currentUserId == 212 || currentUserId == 83 || currentUserId == 123 || currentUserId == 61) {
+        $(document).on('submit', '#copy-count-modal-form', function (e) {
+            e.preventDefault();
+            ajaxSubmitAndAskConfirm(this);
+        });
+
+        $(document).on('submit', '#add-probe-modal-form', function (e) {
+            e.preventDefault();
+            ajaxSubmitAndAskConfirm(this);
+        });
+
+        $(document).on('submit', '#add-methods-modal-form', function (e) {
+            e.preventDefault();
+            ajaxSubmitAndAskConfirm(this);
+        });
+
+        $(document).on('submit', '#replace-method-modal-form', function (e) {
+            e.preventDefault();
+            ajaxSubmitAndAskConfirm(this);
+        });
+
+        $(document).on('change', '.method_view_name', function (e) {
+            e.preventDefault();
+            ajaxSubmitAndAskConfirm(this);
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('#confirm-copy-yes');
+        if (!btn) return;
+
+        const wrap = document.querySelector('#tz-confirm-block');
+        if (!wrap) return;
+
+        const tzId = $('#tz_id').val();
+        if (!tzId) return;
+
+        const checked = wrap.querySelectorAll('.js-leader-check:checked');
+        if (!checked.length) return;
+
+        const userIds = Array.from(checked)
+            .map(el => parseInt(el.dataset.userId, 10))
+            .filter(Boolean);
+
+        $.ajax({
+            url: '/ulab/requirement/confirmTzClearByDealAjax/',
+            type: 'POST',
+            dataType: 'json',
+            traditional: true,
+            data: {
+                tz_id: tzId,
+                user_id: userIds
+            }
+        }).done(function () {
+            window.location.reload();
+        });
+
+    }, true);
 })
 
 
@@ -1754,9 +1818,13 @@ function createChild(row) {
         },
         columns: [
             {
-                data: 'gost_number',
+                data: null,
                 orderable: false,
-                className: 'text-center gost_number grabable'
+                className: 'text-center grabable',
+                render: function (data, type, item, meta) {
+                    // учитывает пагинацию
+                    return meta.row + meta.settings._iDisplayStart + 1;
+                }
             },
             {
                 data: 'method_view_name',
@@ -1789,7 +1857,7 @@ function createChild(row) {
                 className: 'text-center',
                 render: function (data, type, item) {
                     if ( item.comment !== '' && item.comment !== null && item.comment !== undefined ) {
-                        return `<a href="#" class="cursor-pointer add_comment_modal_form"><i class="text-black fa-regular fa-message-dots icon-big"></i></a>`
+                        return `<a href="#" class="cursor-pointer add_comment_modal_form"><i class="fa-regular fa-message-dots icon-big" style="color: #22c55e;"></i></a>`
                     }
 
                     return `<a href="#" class="cursor-pointer add_comment_modal_form"><i class="text-black fa-regular fa-message-pen icon-big"></i></a>`
@@ -1900,42 +1968,39 @@ function createChild(row) {
     })
 
 
-    journal.on('click', '.add_comment_modal_form', function () {
-        let $form = $('#add-comment-modal-form')
+    journal.on('click', '.add_comment_modal_form', function (e) {
+        e.preventDefault();
 
-        $form.find('textarea').text('')
-        $form.find('.ugtp_id').val('')
+        let $form = $('#add-comment-modal-form');
+        let row = journal.row($(this).closest('tr')).data();
 
-        let data = journal.row($(this).closest('tr')).data()
+        // очищаем корректно
+        $form.find('textarea[name="form[comment]"]').val('');
+        $form.find('input[name="form[sequence]"]').val('');
+
+        // обязательно ставим id текущей строки
+        $form.find('.ugtp_id').val(row.id);
 
         $.ajax({
             url: "/ulab/requirement/getCommentGtpAjax/",
-            data: {
-                "ugtp_id": data.id,
-            },
+            data: { ugtp_id: row.id },
             dataType: "json",
             method: "POST",
             success: function (json) {
-                $form.find('textarea').text(data.comment)
-                $form.find('.ugtp_id').val(data.id)
-                $form.find('input').val(json[0]['sequence'])
+                // заполняем ТОЛЬКО нужные поля, а не все input’ы
+                $form.find('input[name="form[sequence]"]').val(json?.[0]?.sequence ?? '');
+                $form.find('textarea[name="form[comment]"]').val(json?.[0]?.comment ?? '');
 
                 $.magnificPopup.open({
-                    items: {
-                        src: '#add-comment-modal-form',
-                        type: 'inline',
-                    },
+                    items: { src: '#add-comment-modal-form', type: 'inline' },
                     closeBtnInside: true,
                     fixedContentPos: false,
                     closeOnBgClick: false,
-                    focus: '#focus-blur-loop-select',
                     midClick: true
-                })
+                });
             }
-        })
-
-        return false
-    })
+        });
+    });
 
 
     // редактируем ячейку

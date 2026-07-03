@@ -490,14 +490,31 @@
                                 <th scope="col">Проба</th>
                                 <th scope="col">Группа</th>
                                 <th scope="col">Маркировка заказчика (информация об объекте испытания)</th>
+                                <th scope="col">Лаборатория</th>
                                 <th scope="col">Кол-во методик</th>
                                 <th scope="col"></th>
                             </tr>
                             <tr class="header-search">
                                 <th scope="col"></th>
-                                <th scope="col" colspan="6">
+                                <th scope="col"></th>
+                                <th scope="col">
                                     <input id="filter-cipher" type="text" class="form-control search filter" placeholder="Фильтр по шифру">
                                 </th>
+                                <th scope="col">
+                                    <input id="filter-group2" type="text" class="form-control search filter" placeholder="Фильтр по группе">
+                                </th>
+                                <th scope="col">
+                                    <input id="filter-mark" type="text" class="form-control search filter" placeholder="Фильтр по маркировке">
+                                </th>
+                                <th scope="col">
+                                        <select id="filter-lab" class="form-control select2 filter" multiple>
+                                            <?php foreach ($this->data['tz_lab_list'] as $item): ?>
+                                                <option value="<?=$item['ID']?>"><?=$item['short_name']?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                </th>
+                                <th scope="col"></th>
+                                <th scope="col"></th>
                             </tr>
                             <tbody>
                             </tbody>
@@ -514,16 +531,12 @@
                                 <label class="form-label">Итого</label>
                             </div>
                             <div>
-                <span id="str_total" class="total">
-                    <?=$this->data['tz']['price_discount']?> руб.
-                </span>
+                                <span id="str_total" class="total">
+                                    <?=$this->data['tz']['price_discount']?> руб.
+                                </span>
                             </div>
                             <input id="price-total" type="hidden" name="tz[PRICE]" value="<?= $this->data['tz']['PRICE'] ?>">
                             <input id="price_discount" type="hidden" name="tz[price_discount]" value="<?= $this->data['tz']['price_discount'] ?? $this->data['tz']['PRICE'] ?>">
-                            <!-- Новое поле для хранения базовой цены БЕЗ НДС -->
-                            <input id="base-price-without-nds" type="hidden" value="<?= $this->data['tz']['PRICE'] ?>">
-                            <input type="hidden" name="tz[is_nds]" value="<?= $this->data['tz']['is_nds'] ?? '0' ?>">
-                            <input type="hidden" name="tz[is_nds_7]" value="<?= $this->data['tz']['is_nds_7'] ?? '0' ?>">
                         </div>
 
                         <div class="col-auto flex-column is_nds_block <?=($this->data['tz']['is_nds'] || $this->data['tz']['is_nds'] == '')? 'd-flex' : 'd-none'?>">
@@ -531,33 +544,7 @@
                                 <label class="form-label">НДС</label>
                             </div>
                             <div class="is_nds_block">
-                <span id="str_total_nds" class="total">
-                    <?php
-                    $ndsMultiplier = 0;
-                    if (($this->data['tz']['is_nds'] ?? 0) && !($this->data['tz']['is_nds_7'] ?? 0)) {
-                        $ndsMultiplier = 0.05;
-                    } elseif (($this->data['tz']['is_nds'] ?? 0) && ($this->data['tz']['is_nds_7'] ?? 0)) {
-                        $ndsMultiplier = 0.07;
-                    }
-                    echo number_format((float)$this->data['tz']['price_discount'] * $ndsMultiplier, 2, ',', '');
-                    ?> руб.
-                </span>
-                            </div>
-                        </div>
-
-                        <div class="col-auto d-flex flex-column is_nds_block">
-                            <div>
-                                <label class="form-label mb-1">%</label>
-                            </div>
-                            <div>
-                                <div class="d-flex align-items-center taken-request-wrapper">
-                                    <div>
-                                        <select class="form-control nds-percent-select w100" name="">
-                                            <option value="7" <?= (($this->data['tz']['is_nds'] ?? 0) && ($this->data['tz']['is_nds_7'] ?? 0)) ? 'selected' : '' ?>>7%</option>
-                                            <option value="5" <?= (($this->data['tz']['is_nds'] ?? 0) && !($this->data['tz']['is_nds_7'] ?? 0)) ? 'selected' : '' ?>>5%</option>
-                                        </select>
-                                    </div>
-                                </div>
+                                <span id="str_total_nds" class="total" data-nds-multi="<?=NDS_MULTIPLIER?>"><?= number_format((float)$this->data['tz']['price_discount'] * NDS_MULTIPLIER, 2, ',', '') ?></span>
                             </div>
                         </div>
 
@@ -1387,10 +1374,22 @@
     </div>
 
     <div class="line-dashed-small"></div>
-
+    <input type="hidden" id="tz_id" value="<?= (int)$this->data['tz_id'] ?>">
     <input type="hidden" class="count_umtr_id" name="umtr_id" value="">
 
     <input type="number" name="count" class="form-control bg-white mb-3" min="1" value="1" required>
 
     <button type="submit" class="btn btn-primary">Скопировать</button>
 </form>
+
+<div id="copy-confirm-modal" class="bg-light mfp-hide col-6 m-auto p-3 position-relative">
+    <div class="title mb-3 h-2">Направить на подтверждение?</div>
+
+    <input type="hidden" id="tz_id" value="<?= (int)$this->data['tz_id'] ?>">
+
+    <div class="col" id="tz-confirm-block" data-deal-id="<?= (int)$this->data['deal_id'] ?>">
+        <div class="js-lab-head-list"></div>
+
+        <button type="button" class="btn btn-primary mt-2" id="confirm-copy-yes">Направить</button>
+    </div>
+</div>

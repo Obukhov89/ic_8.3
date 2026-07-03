@@ -952,6 +952,27 @@
                         <td></td>
                         <td></td>
                     </tr>
+                    <tr>
+                        <td>
+                            <input type="button" form="" name="dont" class="btn-need-sended2 btn btn-primary" value="Отправлено вне ЛИМС / Не требуется отправка ТЗ/КП" style="max-width: 500px;">
+                        </td>
+                        <td>
+                        </td>
+                        <td>
+                        </td>
+                        <td>
+                        </td>
+                        <td>
+                        </td>
+                        <td>
+                        </td>
+                        <td>
+                        </td>
+                        <td>
+                        </td>
+                        <td></td>
+                        <td></td>
+                    </tr>
                     </tbody>
                 </table>
             </div>
@@ -1330,6 +1351,15 @@
 
             <button type="submit" class="btn btn-primary">Отправить</button>
         </form>
+
+        <div class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative" id="conditionsModalForm">
+            <div class="title mb-3 h-2">Заявка оплачена. Направить пробы в работу?</div>
+
+            <input id="oplata-full" type="hidden" value="<?= $this->data['payment']['price'] - $this->data['payment']['surcharge'] ?>">
+
+            <a href="#" class="btn btn-primary" id="transfer-probes-yes">Да</a>
+            <a href="#" onclick="$.magnificPopup.close();" class="btn btn-primary">Нет</a>
+        </div>
 
         <form id="email-check" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative" action="/mail.php"
               method="get">

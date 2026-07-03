@@ -623,7 +623,7 @@ class Methods extends Model
                     LEFT JOIN ulab_test_method as tm ON tm.id = m.test_method_id 
                     LEFT JOIN ulab_methods_room as r ON r.method_id = m.id 
                     LEFT JOIN ulab_methods_lab as l ON l.method_id = m.id 
-                    WHERE {$where}
+                    WHERE {$where} and l.`lab_id` != 19
                     ORDER BY  {$order['by']} {$order['dir']} {$limit}"
         );
 
@@ -636,7 +636,7 @@ class Methods extends Model
                     LEFT JOIN ulab_test_method tm ON tm.id = m.test_method_id 
                     LEFT JOIN ulab_methods_room as r ON r.method_id = m.id 
                     LEFT JOIN ulab_methods_lab as l ON l.method_id = m.id 
-                    WHERE m.is_actual = 1"
+                    WHERE m.is_actual = 1 and l.`lab_id` != 19"
         )->SelectedRowsCount();
         $dataFiltered = $this->DB->Query(
             "SELECT distinct *
@@ -647,7 +647,211 @@ class Methods extends Model
                     LEFT JOIN ulab_test_method tm ON tm.id = m.test_method_id 
                     LEFT JOIN ulab_methods_room as r ON r.method_id = m.id 
                     LEFT JOIN ulab_methods_lab as l ON l.method_id = m.id 
-                    WHERE {$where}"
+                    WHERE {$where} and l.`lab_id` != 19"
+        )->SelectedRowsCount();
+
+        while ($row = $data->Fetch()) {
+            $result[] = $row;
+        }
+
+        $result['recordsTotal'] = $dataTotal;
+        $result['recordsFiltered'] = $dataFiltered;
+
+        return $result;
+    }
+
+    public function getJournalList2($filter = [])
+    {
+        $where = "";
+        $limit = "";
+        $order = [
+            'by' => 'm.id',
+            'dir' => 'DESC'
+        ];
+
+        if (!empty($filter)) {
+            // из $filter собирать строку $where тут
+            // формат такой: $where .= "что-то = чему-то AND ";
+            // или такой:    $where .= "что-то LIKE '%чему-то%' AND ";
+            // слева без пробела, справа всегда AND пробел
+
+            // работа с фильтрами
+            if (!empty($filter['search'])) {
+                // № ОА
+                if ( isset($filter['search']['num_oa']) ) {
+                    $where .= "m.num_oa LIKE '%{$filter['search']['num_oa']}%' AND ";
+                }
+                // Номер документа
+                if ( isset($filter['search']['reg_doc']) ) {
+                    $where .= "g.reg_doc LIKE '%{$filter['search']['reg_doc']}%' AND ";
+                }
+                // Наименование документа
+                if ( isset($filter['search']['description']) ) {
+                    $where .= "g.description LIKE '%{$filter['search']['description']}%' AND ";
+                }
+                // Год
+                if ( isset($filter['search']['year']) ) {
+                    $where .= "g.year LIKE '%{$filter['search']['year']}%' AND ";
+                }
+                // Наименование объекта
+                if ( isset($filter['search']['materials']) ) {
+                    $where .= "g.materials LIKE '%{$filter['search']['materials']}%' AND ";
+                }
+                // Определяемая характеристика / показатель
+                if ( isset($filter['search']['name']) ) {
+                    $where .= "m.name LIKE '%{$filter['search']['name']}%' AND ";
+                }
+                // Метод
+                if ( isset($filter['search']['test_method']) ) {
+                    $where .= "tm.name LIKE '%{$filter['search']['test_method']}%' AND ";
+                }
+                // Единица измерения
+                if ( isset($filter['search']['unit_rus']) ) {
+                    $where .= "d.unit_rus LIKE '%{$filter['search']['unit_rus']}%' AND ";
+                }
+                // Единица измерения
+                if ( isset($filter['search']['in_field']) ) {
+                    $where .= "m.in_field = '%{$filter['search']['in_field']}%' AND ";
+                }
+                // Единица измерения
+                if ( isset($filter['search']['is_extended_field']) ) {
+                    $where .= "m.is_extended_field = '%{$filter['search']['is_extended_field']}%' AND ";
+                }
+                // Цена
+                if ( isset($filter['search']['price']) ) {
+                    $where .= "m.price = '{$filter['search']['price']}' AND ";
+                }
+
+                // Лаба Комната
+                if ( isset($filter['search']['lab']) ) {
+                    if ( $filter['search']['lab'] < 100 ) {
+                        $where .= "l.`lab_id` = {$filter['search']['lab']} AND ";
+                    } else if ($filter['search']['lab'] > 100) {
+                        $roomId = (int) $filter['search']['lab'] - 100;
+                        $where .= "r.`room_id` = {$roomId} AND ";
+                    }
+                }
+
+                // Статус
+                if ( isset($filter['search']['stage']) ) {
+                    if ( $filter['search']['stage'] == 1 ) { // Актуальные
+                        $where .= "m.is_actual = 1 AND ";
+                    }
+                    if ( $filter['search']['stage'] == 2 ) { // В ОА
+                        $where .= "m.in_field = 1 AND m.is_extended_field = 0 AND m.is_actual = 1 AND ";
+                    }
+                    if ( $filter['search']['stage'] == 3 ) { // РОА
+                        $where .= "m.is_extended_field = 1 AND m.is_actual = 1 AND ";
+                    }
+                    if ( $filter['search']['stage'] == 5 ) { // Вне ОА
+                        $where .= "m.in_field = 0 AND m.is_actual = 1 AND m.is_extended_field = 0 AND ";
+                    }
+                    if ( $filter['search']['stage'] == 7 ) { // Не актуальные
+                        $where .= "m.is_actual = 0 AND ";
+                    }
+                } else {
+                    $where .= "m.is_actual = 1 AND ";
+                }
+
+            }
+        }
+
+        // работа с сортировкой
+        if (!empty($filter['order'])) {
+            if ($filter['order']['dir'] === 'asc') {
+                $order['dir'] = 'ASC';
+            }
+
+            switch ($filter['order']['by']) {
+                case 'num_oa':
+                    $order['by'] = 'm.num_oa';
+                    break;
+                case 'reg_doc':
+                    $order['by'] = 'g.reg_doc';
+                    break;
+                case 'description':
+                    $order['by'] = 'g.description';
+                    break;
+                case 'year':
+                    $order['by'] = 'g.year';
+                    break;
+                case 'name':
+                    $order['by'] = 'm.name';
+                    break;
+                case 'test_method':
+                    $order['by'] = 'tm.name';
+                    break;
+                case 'unit_rus':
+                    $order['by'] = 'd.unit_rus';
+                    break;
+                case 'clause':
+                    $order['by'] = 'm.clause';
+                    break;
+                case 'gost_id':
+                    $order['by'] = 'g.id';
+                    break;
+                default:
+                    $order['by'] = 'm.num_oa';
+            }
+        }
+
+        // работа с пагинацией
+        if (isset($filter['paginate'])) {
+            $offset = 0;
+            // количество строк на страницу
+            if (isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0) {
+                $length = $filter['paginate']['length'];
+
+                if (isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0) {
+                    $offset = $filter['paginate']['start'];
+                }
+                $limit = "LIMIT {$offset}, {$length}";
+            }
+        }
+
+        $where .= "1 ";
+
+        $result = [];
+
+        $data = $this->DB->Query(
+            "SELECT distinct 
+                        m.*, m.id method_id,
+                        g.*, g.id gost_id,  
+                        tm.name test_method, 
+                        d.unit_rus,
+                        p.fsa_id mp_fsa_id, p.name mp_name
+                    FROM ulab_gost g
+                    LEFT JOIN ulab_methods as m ON g.id = m.gost_id 
+                    LEFT JOIN ulab_dimension as d ON d.id = m.unit_id 
+                    LEFT JOIN ulab_measured_properties as p ON p.id = m.measured_properties_id 
+                    LEFT JOIN ulab_test_method as tm ON tm.id = m.test_method_id 
+                    LEFT JOIN ulab_methods_room as r ON r.method_id = m.id 
+                    LEFT JOIN ulab_methods_lab as l ON l.method_id = m.id 
+                    WHERE {$where} and l.`lab_id` = 19
+                    ORDER BY  {$order['by']} {$order['dir']} {$limit}"
+        );
+
+        $dataTotal = $this->DB->Query(
+            "SELECT distinct *
+                    FROM ulab_gost g
+                    LEFT JOIN ulab_methods m ON g.id = m.gost_id 
+                    LEFT JOIN ulab_dimension d ON d.id = m.unit_id 
+                    LEFT JOIN ulab_measured_properties as p ON p.id = m.measured_properties_id 
+                    LEFT JOIN ulab_test_method tm ON tm.id = m.test_method_id 
+                    LEFT JOIN ulab_methods_room as r ON r.method_id = m.id 
+                    LEFT JOIN ulab_methods_lab as l ON l.method_id = m.id 
+                    WHERE m.is_actual = 1 and l.`lab_id` = 19"
+        )->SelectedRowsCount();
+        $dataFiltered = $this->DB->Query(
+            "SELECT distinct *
+                    FROM ulab_gost g
+                    LEFT JOIN ulab_methods m ON g.id = m.gost_id 
+                    LEFT JOIN ulab_dimension d ON d.id = m.unit_id
+                    LEFT JOIN ulab_measured_properties as p ON p.id = m.measured_properties_id 
+                    LEFT JOIN ulab_test_method tm ON tm.id = m.test_method_id 
+                    LEFT JOIN ulab_methods_room as r ON r.method_id = m.id 
+                    LEFT JOIN ulab_methods_lab as l ON l.method_id = m.id 
+                    WHERE {$where} and l.`lab_id` = 19"
         )->SelectedRowsCount();
 
         while ($row = $data->Fetch()) {

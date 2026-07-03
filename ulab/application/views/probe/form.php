@@ -28,7 +28,7 @@
 	Заявка <?= $this->data['deal_title'] ?? '' ?>
 </h2>
 
-<form action="/ulab/probe/insertUpdateActProbeNew/<?=$this->data['deal_id']?>" method="post">
+<form id="act-probes-form" action="/ulab/probe/insertUpdateActProbeNew/<?=$this->data['deal_id']?>" method="post">
     <input type="hidden" id="deal_id" value="<?=$this->data['deal_id']?>">
     <input type="hidden" name="act[deal_id]" value="<?=$this->data['deal_id']?>">
     <div class="panel panel-default">
@@ -134,7 +134,12 @@
 
 			<table id="journal_material_2" class="table">
 				<thead>
-				<th></th>
+				<th>
+                    <label class="switch">
+                        <input class="form-check-input act-in" type="checkbox">
+                        <span class="slider"></span>
+                    </label>
+                </th>
 				<th>№</th>
 				<th>Наименование проб (образцов)</th>
 				<th>Маркировка заказчика (при наличии)</th>
@@ -152,5 +157,19 @@
 
     <button class="form-control btn btn-primary mw-100 save" id="save" name="save" type="submit">Сохранить</button>
 </form>
+
+<div id="send-to-work-modal" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative">
+    <div class="title mb-3 h-5">Направить пробы в работу?</div>
+    <div class="line-dashed-small"></div>
+
+    <div class="mb-3">
+        После присвоения шифров можно автоматически отправить пробы в работу.
+    </div>
+
+    <div class="d-flex gap-2 justify-content-end">
+        <button type="button" class="btn btn-outline-secondary" id="btn-send-to-work-no">Нет</button>
+        <button type="button" class="btn btn-primary" id="btn-send-to-work-yes">Да</button>
+    </div>
+</div>
 
 

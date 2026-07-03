@@ -603,18 +603,17 @@ $companyName = $deal['COMPANY_TITLE'];
 if(empty($deal['COMPANY_TITLE'])) {
     $companyName = $DB->Query("SELECT TITLE FROM b_crm_company WHERE ID = '{$req['ENTITY_ID']}'")->Fetch()['TITLE'];
 }
-$value = mb_strtolower($req['RQ_COMPANY_FULL_NAME'], 'UTF-8');
+//$value = mb_strtolower($req['RQ_COMPANY_FULL_NAME'], 'UTF-8');
 
-// Делаем первую букву заглавной
-$value = mb_strtoupper(mb_substr($value, 0, 1, 'UTF-8'), 'UTF-8')
-    . mb_substr($value, 1, null, 'UTF-8');
+//$value = mb_strtoupper(mb_substr($value, 0, 1, 'UTF-8'), 'UTF-8')
+//    . mb_substr($value, 1, null, 'UTF-8');
+//
+//$value = preg_replace_callback('/[«"]([а-яёa-z])/ui', function($matches) {
+//    return '"' . mb_strtoupper($matches[1], 'UTF-8');
+//}, $value);
 
-// Находим кавычки и делаем следующую букву заглавной
-$value = preg_replace_callback('/"([а-яёa-z])/u', function($matches) {
-    return '"' . mb_strtoupper($matches[1], 'UTF-8');
-}, $value);
 $positionGenitive = str_replace('Генерального Директора', 'Генерального директора', $positionGenitive);
-$req['RQ_COMPANY_FULL_NAME'] = $value;
+//$req['RQ_COMPANY_FULL_NAME'] = $value;
 $document->normalizeContent();
 $document->setValues([
 

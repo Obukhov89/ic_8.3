@@ -237,7 +237,7 @@ class FsaController extends Controller
         $fsa = $this->model('Fsa');
 
         echo '<pre>';
-        var_dump(json_decode($fsa->getResultLastRequest(), true));
+        var_dump(11);
         echo '</pre>';
     }
 

@@ -42,6 +42,55 @@ class OborudController extends Controller
         $this->view('list');
     }
 
+    public function list2()
+    {
+        $this->data['title'] = 'Журнал учета оборудования (НИИ)';
+        $allowedUsers = [
+            10, 222, 250, 249, 227, 239, 277, 86, 12, 33, 61
+        ];
+
+        /** @var User $user */
+        $user = $this->model('User');
+        $userId = $user->getCurrentUserId();
+        $urlBack = null;
+        if (!in_array($userId, $allowedUsers)) {
+            $this->showErrorMessage("Недостаточно прав для совершения действия.");
+            if (is_null($urlBack)) {
+                $url = $_SERVER['HTTP_REFERER'];
+                $path = parse_url($url, PHP_URL_PATH);
+                $path = str_replace("/ulab",  "", $path);
+                $this->redirect($path);
+                return;
+            }
+
+            $this->redirect($urlBack);
+        }
+        /** @var  Lab $lab*/
+        $lab = $this->model('Lab');
+
+        $this->data['lab'] = $lab->getLabaRoom2();
+
+        $this->addCSS("/assets/plugins/DataTables/datatables.min.css");
+        $this->addCSS("/assets/plugins/DataTables/ColReorder-1.5.5/css/colReorder.dataTables.min.css");
+        $this->addCSS("/assets/plugins/DataTables/Buttons-2.0.1/css/buttons.dataTables.min.css");
+
+        $this->addJS("/assets/plugins/DataTables/DataTables-1.11.3/js/jquery.dataTables.min.js");
+        $this->addJS("/assets/plugins/DataTables/ColReorder-1.5.5/js/dataTables.colReorder.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/dataTables.buttons.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/buttons.colVis.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/buttons.print.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/buttons.html5.min.js");
+        $this->addJS("/assets/plugins/DataTables/JSZip-2.5.0/jszip.min.js");
+        $this->addJS("/assets/plugins/DataTables/dataRender/ellipsis.js");
+        $this->addJS("/assets/plugins/DataTables/dataRender/intl.js");
+        $this->addJS("/assets/plugins/DataTables/FixedHeader-3.2.0/js/dataTables.fixedHeader.min.js");
+
+        $r = rand();
+        $this->addJs("/assets/js/oborud-list2.js?v={$r}");
+
+        $this->view('list2');
+    }
+
     // закрытие доступа на создание оборудования неугодным пользователям по задаче dv-4839
     public function checkPermission($urlBack=null)
     {
@@ -81,6 +130,34 @@ class OborudController extends Controller
         $this->form();
     }
 
+    public function new2()
+    {
+        $this->data['title'] = 'Новое оборудование';
+
+        $allowedUsers = [
+            10, 222, 250, 249, 227, 239, 277, 86, 12, 33, 61
+        ];
+
+        /** @var User $user */
+        $user = $this->model('User');
+        $userId = $user->getCurrentUserId();
+        $urlBack = null;
+        if (!in_array($userId, $allowedUsers)) {
+            $this->showErrorMessage("Недостаточно прав для совершения действия.");
+            if (is_null($urlBack)) {
+                $url = $_SERVER['HTTP_REFERER'];
+                $path = parse_url($url, PHP_URL_PATH);
+                $path = str_replace("/ulab",  "", $path);
+                $this->redirect($path);
+                return;
+            }
+
+            $this->redirect($urlBack);
+        }
+
+        $this->form2();
+    }
+
 
     public function edit($oborudId)
     {
@@ -100,6 +177,26 @@ class OborudController extends Controller
         $this->data['method_list'] = $methodModel->getMethodListByOborudId($oborudId);
 
         $this->form();
+    }
+
+    public function edit2($oborudId)
+    {
+        /** @var Oborud $oborudModel */
+        $oborudModel = $this->model('Oborud');
+        /** @var Methods $methodModel */
+        $methodModel = $this->model('Methods');
+
+        $this->data['title'] = 'Редактировать оборудование';
+
+        $this->data['id'] = $oborudId;
+        $this->data['oborud'] = $oborudModel->getOborudById($oborudId);
+        $this->data['status'] = $oborudModel->getStatus($this->data['oborud']);
+        $this->data['certificate'] = $oborudModel->getCertificateByOborud($oborudId);
+        $this->data['moving'] = $oborudModel->getLastOborudMoving($oborudId);
+        $this->data['interchangeable'] = $oborudModel->getInterchangeableOborud($oborudId);
+        $this->data['method_list'] = $methodModel->getMethodListByOborudId($oborudId);
+
+        $this->form2();
     }
 
 
@@ -181,6 +278,86 @@ class OborudController extends Controller
         $this->addJs("/assets/js/oborud-form.js?v={$r}");
 
         $this->view('form');
+    }
+
+    public function form2()
+    {
+        /** @var Lab $labModel */
+        $labModel = $this->model('Lab');
+        /** @var User $user */
+        $user = $this->model('User');
+        /** @var Oborud $oborudModel */
+        $oborudModel = $this->model('Oborud');
+
+        $this->data['lab'] = $labModel->getList();
+
+        $this->data['rooms'] = $labModel->getRooms();
+        $this->data['lab_room'] = $labModel->getLabaRoom();
+
+        $this->data['users'] = $user->getUsers();
+
+        $this->data['oborud_list'] = $oborudModel->getList();
+
+
+        $this->data['commissioning_user'] = [
+            [
+                'id' => 10,
+                'short_name' => 'Е. Апанович',
+            ],
+//            [
+//                'id' => 137,
+//                'short_name' => 'Е. Байгазова',
+//            ],
+            [
+                'id' => 15,
+                'short_name' => 'В. Шингарев',
+            ],
+            [
+                'id' => 13,
+                'short_name' => 'Т. Велютич',
+            ],
+            [
+                'id' => 32,
+                'short_name' => 'М. Живцов',
+            ],
+            [
+                'id' => 11,
+                'short_name' => 'Т. Овчинникова',
+            ],
+            [
+                'id' => 58,
+                'short_name' => 'Р. Живцова',
+            ],
+            [
+                'id' => 27,
+                'short_name' => 'А. Шишкина',
+            ],
+            [
+                'id' => 95,
+                'short_name' => 'Т. Хеленюк',
+            ],
+            [
+                'id' => 123,
+                'short_name' => 'Н. Турьева',
+            ],
+            [
+                'id' => 87,
+                'short_name' => 'Е. Светогорова',
+            ],
+            [
+                'id' => 156,
+                'short_name' => 'Е. Скопина',
+            ],
+        ];
+
+        $this->addJs('/assets/plugins/select2/dist/js/select2.min.js');
+        $this->addCSS("/assets/plugins/select2/dist/css/select2.min.css");
+        $this->addCSS("/assets/plugins/select2/dist/css/select2-bootstrap-5-theme.min.css");
+
+        $r = rand();
+        $this->addJs("/assets/js/oborud-form.js?v={$r}");
+
+        $this->view('form2');
     }
 
 
@@ -430,6 +607,153 @@ class OborudController extends Controller
         $this->redirect("/oborud/edit/{$oborudId}");
     }
 
+    public function insertUpdate2()
+    {
+        $allowedUsers = [
+            10, 222, 250, 249, 227, 239, 277, 86, 12, 33, 61
+        ];
+
+        /** @var User $user */
+        $user = $this->model('User');
+        $userId = $user->getCurrentUserId();
+        $user->pre($userId);
+        $urlBack = null;
+        if (!in_array($userId, $allowedUsers)) {
+            $this->showErrorMessage("Недостаточно прав для совершения действия.");
+            if (is_null($urlBack)) {
+                $url = $_SERVER['HTTP_REFERER'];
+                $path = parse_url($url, PHP_URL_PATH);
+                $path = str_replace("/ulab",  "", $path);
+                $this->redirect($path);
+                return;
+            }
+
+            $this->redirect($urlBack);
+        }
+        $isEdit = isset($_POST['id']);
+        $oborudId = $_POST['id']?? '';
+
+        if ( $isEdit ) {
+            $redirect = "/oborud/edit/{$oborudId}";
+            $successMsg = 'Оборудование успешно изменено';
+        } else {
+            $redirect = "/oborud/new/";
+            $successMsg = 'Оборудование успешно создано';
+        }
+
+//        echo "<pre>";
+//        print_r($_POST);
+//        echo "</pre>";
+//        die();
+
+        // сохраним пост в сессию, что бы при ошибке не заполнять поля заново
+        $_SESSION['request_post'] = $_POST['oborud'];
+
+        //// блок проверок
+
+        // Наименование *
+        $valid = $this->validateField($_POST['oborud']['OBJECT'], "Наименование");
+        if ( !$valid['success'] ) {
+            $this->showErrorMessage($valid['error']);
+            $this->redirect($redirect);
+        }
+
+        // Дата ввода в эксплуатацию *
+        $valid = $this->validateField($_POST['oborud']['god_vvoda_expluatation'], "Дата ввода в эксплуатацию");
+        if ( !$valid['success'] ) {
+            $this->showErrorMessage($valid['error']);
+            $this->redirect($redirect);
+        }
+
+        // Место установки или хранения *
+        $valid = $this->validateField($_POST['oborud']['place_of_installation_or_storage'], "Место установки или хранения");
+        if ( !$valid['success'] ) {
+            $this->showErrorMessage($valid['error']);
+            $this->redirect($redirect);
+        }
+
+        //// конец блок проверок
+
+        /** @var Oborud $oborudModel */
+        $oborudModel = $this->model('Oborud');
+
+        if ( !$isEdit ) { // Добавление
+            $oborudId = $oborudModel->insertOborud($_POST['oborud']);
+
+            if (empty($oborudId)) {
+                $this->showErrorMessage("Не удалось создать оборудование");
+                $this->redirect($redirect);
+            }
+        } else { // Редактирование
+            $oborudModel->updateOborud($oborudId, $_POST['oborud']);
+
+            $oborudModel->updateCertificateArray($oborudId, $_POST['certificate'], $_FILES['certificate']);
+        }
+
+        // Описание типа оборудования
+        if ( !empty($_FILES['desc_oborud_file']['name']) ) {
+            $result = $oborudModel->saveOborudFile($oborudId, $_FILES['desc_oborud_file']);
+
+            if ( !$result['success'] ) {
+                $this->showWarningMessage("Не сохранился файл 'Описание типа оборудования'. " . $result['error']);
+            } else {
+                $oborudModel->updateFieldOborud($oborudId, 'desc_oborud', $result['data']);
+            }
+        }
+        // Фотография оборудования
+        if ( !empty($_FILES['photo_oborud_file']['name']) ) {
+            $result = $oborudModel->saveOborudFile($oborudId, $_FILES['photo_oborud_file']);
+
+            if ( !$result['success'] ) {
+                $this->showWarningMessage("Не сохранился файл 'Фотография оборудования'. " . $result['error']);
+            } else {
+                $oborudModel->updateFieldOborud($oborudId, 'photo_oborud', $result['data']);
+            }
+        }
+        // Скан-копия документа о праве собственности на оборудование
+        if ( !empty($_FILES['property_rights_file']['name']) ) {
+            $result = $oborudModel->saveOborudFile($oborudId, $_FILES['property_rights_file']);
+
+            if ( !$result['success'] ) {
+                $this->showWarningMessage("Не сохранился файл 'Скан-копия документа'. " . $result['error']);
+            } else {
+                $oborudModel->updateFieldOborud($oborudId, 'property_rights_pdf', $result['data']);
+            }
+        }
+        // Паспорт / руководство по эксплуатации
+        if ( !empty($_FILES['passport_oborud']['name']) ) {
+            $result = $oborudModel->saveOborudFile($oborudId, $_FILES['passport_oborud']);
+
+            if ( !$result['success'] ) {
+                $this->showWarningMessage("Не сохранился файл 'Скан-копия документа'. " . $result['error']);
+            } else {
+                $oborudModel->updateFieldOborud($oborudId, 'passport_pdf', $result['data']);
+            }
+        }
+
+        // Паспорт / руководство по эксплуатации 2
+        if ( !empty($_FILES['passport_oborud_2']['name']) ) {
+            $result = $oborudModel->saveOborudFile($oborudId, $_FILES['passport_oborud_2']);
+
+            if ( !$result['success'] ) {
+                $this->showWarningMessage("Не сохранился файл 'Скан-копия документа'. " . $result['error']);
+            } else {
+                $oborudModel->updateFieldOborud($oborudId, 'passport_pdf_2', $result['data']);
+            }
+        }
+
+        // обновляем взаимозаменяемое оборудование
+        $oborudModel->updateInterchangeableOborud($oborudId, $_POST['inter']);
+
+        // обновляем таблицу класс точности
+        $oborudModel->setPrecisionTable($oborudId, $_POST['precision_table']);
+
+        $this->showSuccessMessage($successMsg);
+        unset($_SESSION['request_post']);
+
+        $this->redirect("/oborud/edit/{$oborudId}");
+    }
+
 
     /**
      * @desc добавляет сертификат оборудованию
@@ -522,6 +846,63 @@ class OborudController extends Controller
         }
 
         $data = $oborud->getDataToJournal($filter);
+
+        $recordsTotal = $data['recordsTotal'];
+        $recordsFiltered = $data['recordsFiltered'];
+
+        unset($data['recordsTotal']);
+        unset($data['recordsFiltered']);
+
+        $jsonData = [
+            "draw" => $_POST['draw'],
+            "recordsTotal" => $recordsTotal,
+            "recordsFiltered" => $recordsFiltered,
+            "data" => $data,
+        ];
+
+        echo json_encode($jsonData, JSON_UNESCAPED_UNICODE);
+    }
+
+    public function getListProcessingAjax2()
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        /** @var  Oborud $oborud*/
+        $oborud = $this->model('Oborud');
+
+        $filter = [
+            'paginate' => [
+                'length'    => $_POST['length'],  // кол-во строк на страницу
+                'start'      => $_POST['start'],  // текущая страница
+            ],
+            'search' => [],
+            'order' => []
+        ];
+
+        foreach ($_POST['columns'] as $column) {
+            if ( isset($column['search']['value']) && $column['search']['value'] !== '' ) {
+                $filter['search'][$column['data']] = $column['search']['value'];
+            }
+        }
+
+        if ( isset($_POST['order']) && !empty($_POST['columns']) ) {
+            $filter['order']['by']  = $_POST['columns'][$_POST['order'][0]['column']]['data'];
+            $filter['order']['dir'] = $_POST['order'][0]['dir'];
+        }
+
+        if ( !empty($_POST['stage']) ) {
+            $filter['search']['stage'] = $_POST['stage'];
+        }
+        if ( !empty($_POST['lab']) ) {
+            $filter['search']['lab'] = $_POST['lab'];
+        }
+        if ( $_POST['everywhere'] !== '' ) {
+            $filter['search']['everywhere'] = $_POST['everywhere'];
+        }
+
+        $data = $oborud->getDataToJournal2($filter);
 
         $recordsTotal = $data['recordsTotal'];
         $recordsFiltered = $data['recordsFiltered'];

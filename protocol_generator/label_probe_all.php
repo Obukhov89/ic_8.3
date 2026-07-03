@@ -156,30 +156,29 @@ while ($arrProbe = $probeToMaterial->Fetch()) {
 		'Lab' => implode(', ', array_unique($arrLabNameByProbe))
 	];
 }
-$probe_pairs  = [];
-$probe_single = [];
+$rows = [];
 
 for ($i = 0; $i < count($probe_arr); $i += 2) {
+    $left = $probe_arr[$i];
+
+    $row = [
+        'L_Number' => $left['Number'],
+        'L_Name'   => $left['Name'],
+        'L_Lab'    => $left['Lab'],
+
+        'R_Number' => '',
+        'R_Name'   => '',
+        'R_Lab'    => '',
+    ];
+
     if (isset($probe_arr[$i + 1])) {
-        $left  = $probe_arr[$i];
         $right = $probe_arr[$i + 1];
-
-        $probe_pairs[] = [
-            'L_Number' => $left['Number'],
-            'L_Name'   => $left['Name'],
-            'L_Lab'    => $left['Lab'],
-
-            'R_Number' => $right['Number'],
-            'R_Name'   => $right['Name'],
-            'R_Lab'    => $right['Lab'],
-        ];
-    } else {
-        $probe_single[] = [
-            'S_Number' => $probe_arr[$i]['Number'],
-            'S_Name'   => $probe_arr[$i]['Name'],
-            'S_Lab'    => $probe_arr[$i]['Lab'],
-        ];
+        $row['R_Number'] = $right['Number'];
+        $row['R_Name']   = $right['Name'];
+        $row['R_Lab']    = $right['Lab'];
     }
+
+    $rows[] = $row;
 }
 //if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
 //    echo "<pre>";
@@ -205,26 +204,21 @@ $labaNumName = implode(', ', $labaNumName);
 //}
 $document->normalizeContent();
 $document->setValues([
-    'Date' => $dateCreateAct,     // заполняет {{Date}}
-    'Name' => $assigned_user,     // заполняет {{Name}}
-    'ProbePairs' => new DocumentGenerator\DataProvider\ArrayDataProvider(
-        $probe_pairs,
-        ['ITEM_NAME' => 'Item', 'ITEM_PROVIDER' => DocumentGenerator\DataProvider\HashDataProvider::class]
-    ),
-    'PairLNumber' => 'ProbePairs.Item.L_Number',
-    'PairLName'   => 'ProbePairs.Item.L_Name',
-    'PairLLab'    => 'ProbePairs.Item.L_Lab',
-    'PairRNumber' => 'ProbePairs.Item.R_Number',
-    'PairRName'   => 'ProbePairs.Item.R_Name',
-    'PairRLab'    => 'ProbePairs.Item.R_Lab',
+    'Date' => $dateCreateAct,
+    'Name' => $assigned_user,
 
-    'ProbeSingle' => new DocumentGenerator\DataProvider\ArrayDataProvider(
-        $probe_single,
-        ['ITEM_NAME' => 'Item', 'ITEM_PROVIDER' => DocumentGenerator\DataProvider\HashDataProvider::class]
+    'ProbeRows' => new DocumentGenerator\DataProvider\ArrayDataProvider(
+        $rows,
+        ['ITEM_NAME' => 'Row', 'ITEM_PROVIDER' => DocumentGenerator\DataProvider\HashDataProvider::class]
     ),
-    'SingleNumber' => 'ProbeSingle.Item.S_Number',
-    'SingleName'   => 'ProbeSingle.Item.S_Name',
-    'SingleLab'    => 'ProbeSingle.Item.S_Lab',
+
+    'PairLNumber' => 'ProbeRows.Row.L_Number',
+    'PairLName'   => 'ProbeRows.Row.L_Name',
+    'PairLLab'    => 'ProbeRows.Row.L_Lab',
+
+    'PairRNumber' => 'ProbeRows.Row.R_Number',
+    'PairRName'   => 'ProbeRows.Row.R_Name',
+    'PairRLab'    => 'ProbeRows.Row.R_Lab',
 ]);
 
 $result = $document->process();

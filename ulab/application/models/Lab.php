@@ -249,6 +249,63 @@ class Lab extends Model
         return $result;
     }
 
+    public function getLabaRoom2($labIdList = [])
+    {
+        $where = '1';
+
+        if ( !empty($labIdList) ) {
+            $str = implode(',', $labIdList);
+            $where = "l.ID IN ({$str})";
+        }
+
+        $laboratories = $this->DB->Query(
+            "SELECT
+              l.NAME AS laba_name,
+              r.LAB_ID,
+              r.NUMBER,
+              r.ID   AS room_id,
+              r.NAME AS room_name,
+              r.PLACEMENT
+            FROM ba_laba l
+            LEFT JOIN ROOMS r
+              ON r.LAB_ID = l.ID
+            WHERE l.ID = 19 AND {$where}
+            ORDER BY COALESCE(r.LAB_ID, l.ID);"
+        );
+
+        $result = [];
+
+        $lastId = 0;
+        while ($row = $laboratories->Fetch()) {
+            if ($row['laba_name'] == 'Производственная лаборатория') {
+                $row['LAB_ID'] = 18;
+            }
+            if ($row['laba_name'] == 'Производственная лаборатория НИИ') {
+                $row['LAB_ID'] = 19;
+            }
+            if ( $lastId != $row['LAB_ID'] ) {
+                $result[] = [
+                    'id' => $row['LAB_ID'],
+                    'name' => $row['laba_name'],
+                ];
+
+                $result[] = [
+                    'id' => $row['room_id'] + 100,
+                    'name' => trim($row['room_name']) . ' ' . trim($row['NUMBER']),
+                ];
+
+                $lastId = $row['LAB_ID'];
+            } else {
+                $result[] = [
+                    'id' => $row['room_id'] + 100,
+                    'name' => trim($row['room_name']) . ' ' . trim($row['NUMBER']),
+                ];
+            }
+        }
+
+        return $result;
+    }
+
 
     /**
      * @return array

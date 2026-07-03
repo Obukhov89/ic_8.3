@@ -170,6 +170,19 @@ class GeneratorController extends Controller
 		$generator->VerificationGraph($year, $type, $oa, $month);
 	}
 
+    public function getVerificationGraph2()
+    {
+        /** @var DocumentGenerator $generator */
+        $generator = $this->model('DocumentGenerator');
+
+        $year = $_POST['year'];
+        $type = (int)$_POST['type'];
+        $oa = $_POST['in_oa'];
+        $month = $_POST['month2'];
+
+        $generator->VerificationGraph2($year, $type, $oa, $month);
+    }
+
 	/**
 	 *
 	 */
@@ -188,6 +201,22 @@ class GeneratorController extends Controller
 
 		$generator->InventoryList($inform, $oa);
 	}
+
+    public function getInventoryList2()
+    {
+        /** @var DocumentGenerator $generator */
+        $generator = $this->model('DocumentGenerator');
+
+        $inform = [
+            'dateInv' => !empty($_POST['inputDateEnd']) ? $_POST['inputDateEnd'] : date('Y-m-d'),
+            'dateInvStart' => !empty($_POST['invDateStart']) ? $_POST['invDateStart'] : date('Y-m-d'),
+            'directive' => !empty($_POST['directive']) ? $_POST['directive'] : '',
+            'directive_date' => !empty($_POST['directive_date']) ? $_POST['directive_date'] : date('Y-m-d'),
+        ];
+        $oa = $_POST['in_oa'] ?: 0;
+
+        $generator->InventoryList2($inform, $oa);
+    }
 
 	/**
 	 *

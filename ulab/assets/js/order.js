@@ -205,7 +205,7 @@ $(function ($) {
 									<use xlink:href="/ulab/assets/images/icons.svg#upload"/>
 								</svg>
 							
-								<input class="d-none upload_pdf" data-tz_id="${item['ID']}"
+								<input class="d-none upload_pdf" data-act_num="${item['ACT_NUM']}" data-deal_id="${item['ID_Z']}" data-tz_id="${item['ID']}"
 									data-tz_doc_id="${item['tz_doc_id']}" type="file" name="upload_pdf">
 								</label>`
 					} else {
@@ -288,6 +288,8 @@ $(function ($) {
 		console.log('ok')
 		let docId = $(this).data('tz_doc_id')
 		let dogovorId = $(this).data('dogovor_id')
+		let dealId = $(this).data('deal_id')
+		let actNum = $(this).data('act_num')
 		let tzId = $(this).data('tz_id')
 		let file = $(this)[0].files[0]
 
@@ -304,7 +306,7 @@ $(function ($) {
 		}
 		formData.append("file", file, file.name)
 		formData.append("upload_file", true)
-
+		const conditionsModalForm = $('#conditionsModalForm');
 
 		$.ajax({
 			url: '/ulab/order/uploadTzDocPdfAjax/',
@@ -318,6 +320,22 @@ $(function ($) {
 				console.log('ok2')
 				journalDataTable.ajax.reload()
 				journalDataTable.draw()
+				let currentUserId = BX.message("USER_ID");
+				if (currentUserId == 234 || currentUserId == 212 || currentUserId == 220 || currentUserId == 83 || currentUserId == 123 || currentUserId == 61) {
+					$.magnificPopup.open({
+						items: {
+							src: conditionsModalForm,
+							type: 'inline',
+							fixedContentPos: false
+						},
+						closeOnBgClick: false
+					});
+					if (actNum) {
+						$('.submit-btn').attr('href', '/ulab/probe/card/' + dealId);
+					} else {
+						$('.submit-btn').attr('href', '/ulab/probe/new/' + dealId);
+					}
+				}
 			},
 			error: function () {
 				console.log('error')

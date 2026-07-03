@@ -367,8 +367,122 @@ class Requirement extends Model
                     $where .= "mtr.material_id = '{$filter['search']['material_id']}' AND ";
                 }
                 // шифр пробы №акт.поряд_номер/год
-                if ( isset($filter['search']['cipher']) ) {
-                    $where .= "mtr.cipher LIKE '%{$filter['search']['cipher']}%' AND ";
+                if (isset($filter['search']['cipher'])) {
+                    $input = trim((string)$filter['search']['cipher']);
+
+                    if ($input !== '') {
+                        $parts = preg_split('/\s*,\s*/', $input, -1, PREG_SPLIT_NO_EMPTY);
+
+                        $exactClauses = [];   // условия для точных совпадений
+                        $rangeClauses = [];   // условия для диапазонов
+
+                        // Парсим шифр: "277.1", "277.1/26", "277.1/25" и т.д.
+                        $parse = function(string $s): ?array {
+                            $s = trim($s);
+                            if ($s === '') return null;
+
+                            // Поддерживаем форматы: "277.1", "277.1/26", "277.1/25" и т.д.
+                            if (preg_match('~^(\d+)\.(\d+)(?:/(\d+))?$~', $s, $m)) {
+                                $num   = (int)$m[1];  // 277
+                                $party = (int)$m[2];  // 1,2,3...
+                                $suffix = isset($m[3]) ? (int)$m[3] : null; // 26, 25, 24 или null
+
+                                return [
+                                    'num'    => $num,
+                                    'party'  => $party,
+                                    'suffix' => $suffix,
+                                    'cipher' => $num . '.' . $party . ($suffix ? '/' . $suffix : ''),
+                                ];
+                            }
+                            return null;
+                        };
+
+                        foreach ($parts as $p) {
+                            $p = trim($p);
+                            if ($p === '') continue;
+
+                            // Проверяем, является ли это диапазоном "a-b"
+                            if (preg_match('/^(.+?)\s*-\s*(.+)$/u', $p, $m)) {
+                                $from = $parse($m[1]);
+                                $to   = $parse($m[2]);
+
+                                if ($from && $to) {
+                                    // Если номер одинаковый (например, 277.1-277.11)
+                                    if ($from['num'] === $to['num']) {
+                                        $num = $from['num'];
+                                        $a = $from['party'];
+                                        $b = $to['party'];
+                                        if ($a > $b) {
+                                            [$a, $b] = [$b, $a];
+                                        }
+
+                                        // Извлекаем номер и party из шифра, игнорируя суффикс
+                                        $rangeClauses[] =
+                                            "CAST(SUBSTRING_INDEX(mtr.cipher, '.', 1) AS UNSIGNED) = $num 
+                             AND CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(SUBSTRING_INDEX(mtr.cipher, '/', 1), '.', -1), ' ', 1) AS UNSIGNED) BETWEEN $a AND $b";
+                                    } else {
+                                        // Диапазон между разными номерами (например, 277.1-278.5)
+                                        // Создаём условие: номер и party в заданных пределах
+                                        $rangeClauses[] =
+                                            "(CAST(SUBSTRING_INDEX(mtr.cipher, '.', 1) AS UNSIGNED) > {$from['num']} 
+                              OR (CAST(SUBSTRING_INDEX(mtr.cipher, '.', 1) AS UNSIGNED) = {$from['num']} 
+                                  AND CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(SUBSTRING_INDEX(mtr.cipher, '/', 1), '.', -1), ' ', 1) AS UNSIGNED) >= {$from['party']}))
+                             AND
+                             (CAST(SUBSTRING_INDEX(mtr.cipher, '.', 1) AS UNSIGNED) < {$to['num']} 
+                              OR (CAST(SUBSTRING_INDEX(mtr.cipher, '.', 1) AS UNSIGNED) = {$to['num']} 
+                                  AND CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(SUBSTRING_INDEX(mtr.cipher, '/', 1), '.', -1), ' ', 1) AS UNSIGNED) <= {$to['party']}))";
+                                    }
+                                }
+                                continue;
+                            }
+
+                            // Одиночное значение
+                            $one = $parse($p);
+                            if ($one) {
+                                // Создаём условие, которое ищет шифр независимо от суффикса
+                                $num = $one['num'];
+                                $party = $one['party'];
+
+                                if ($one['suffix'] !== null) {
+                                    // Если указан конкретный суффикс (например, /26), ищем точное совпадение
+                                    $exactClauses[] = "(CAST(SUBSTRING_INDEX(mtr.cipher, '.', 1) AS UNSIGNED) = $num 
+                                       AND CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(SUBSTRING_INDEX(mtr.cipher, '/', 1), '.', -1), ' ', 1) AS UNSIGNED) = $party 
+                                       AND SUBSTRING_INDEX(mtr.cipher, '/', -1) = '{$one['suffix']}')";
+                                } else {
+                                    // Если суффикс не указан, ищем по номеру и party, игнорируя суффикс
+                                    $exactClauses[] = "(CAST(SUBSTRING_INDEX(mtr.cipher, '.', 1) AS UNSIGNED) = $num 
+                                       AND CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(SUBSTRING_INDEX(mtr.cipher, '/', 1), '.', -1), ' ', 1) AS UNSIGNED) = $party)";
+                                }
+                            }
+                        }
+
+                        $clauses = [];
+
+                        // Добавляем условия для точных совпадений
+                        if (!empty($exactClauses)) {
+                            $clauses[] = "(" . implode(" OR ", $exactClauses) . ")";
+                        }
+
+                        // Добавляем условия для диапазонов
+                        if (!empty($rangeClauses)) {
+                            $clauses[] = "(" . implode(" OR ", $rangeClauses) . ")";
+                        }
+
+                        if (!empty($clauses)) {
+                            $where .= "(" . implode(" OR ", $clauses) . ") AND ";
+                        }
+                    }
+                }
+
+                if ( isset($filter['search']['group2']) ) {
+                    $where .= "mg.name LIKE '%{$filter['search']['group2']}%' and ";
+                }
+                if ( isset($filter['search']['mark']) ) {
+                    $where .= "mtr.name_for_protocol LIKE '%{$filter['search']['mark']}%' and ";
+                }
+                if ( isset($filter['search']['lab_id']) ) {
+                    $str = implode(',', $filter['search']['lab_id']);
+                    $where .= "uml.lab_id in ({$str}) AND ";
                 }
             }
 
@@ -390,29 +504,47 @@ class Requirement extends Model
 
         $data = $this->DB->Query(
             "SELECT 
-                        mtr.*, m.NAME as material_name, count(gtp.id) as count_methods, mg.name as material_group_name
+                mtr.*,
+                m.NAME as material_name,
+               COUNT(
+                  DISTINCT CASE 
+                    WHEN gtp.method_id IS NOT NULL AND gtp.method_id <> 0 
+                    THEN gtp.id 
+                  END
+                ) AS count_methods,
+                mg.name as material_group_name
+            FROM ulab_material_to_request as mtr
+            inner join MATERIALS as m ON m.ID = mtr.material_id
+            left join materials_groups as mg ON mtr.`group` = mg.id
+            left join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
+            left join ulab_methods as method on method.id = gtp.method_id
+            left join ulab_methods_lab as uml on uml.method_id = method.id
+            WHERE mtr.deal_id = {$dealId} and {$where}
+            group by mtr.id
+            ORDER BY mtr.material_number asc, mtr.probe_number asc {$limit};"
+        );
+
+        $dataTotal = $this->DB->Query(
+            "SELECT DISTINCT 
+                        mtr.id
                     FROM ulab_material_to_request as mtr
                     inner join MATERIALS as m ON m.ID = mtr.material_id
                     left join materials_groups as mg ON mtr.group = mg.id
                     left join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
-                    WHERE mtr.deal_id = {$dealId} and {$where}
-                    group by mtr.id
-                    ORDER BY mtr.material_number asc, mtr.probe_number asc {$limit}"
-        );
-
-        $dataTotal = $this->DB->Query(
-            "SELECT 
-                        mtr.id
-                    FROM ulab_material_to_request as mtr
-                    inner join MATERIALS as m ON m.ID = mtr.material_id
+                    left join ulab_methods as method on method.id = gtp.method_id
+                    left join ulab_methods_lab as uml on uml.method_id = method.id
                     WHERE mtr.deal_id = {$dealId}"
         )->SelectedRowsCount();
 
         $dataFiltered = $this->DB->Query(
-            "SELECT 
+            "SELECT DISTINCT 
                         mtr.id
                     FROM ulab_material_to_request as mtr
                     inner join MATERIALS as m ON m.ID = mtr.material_id
+                    left join materials_groups as mg ON mtr.group = mg.id
+                    left join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
+                    left join ulab_methods as method on method.id = gtp.method_id
+                    left join ulab_methods_lab as uml on uml.method_id = method.id
                     WHERE mtr.deal_id = {$dealId} and {$where}"
         )->SelectedRowsCount();
 
@@ -1942,6 +2074,20 @@ class Requirement extends Model
                 $this->DB->Query("INSERT INTO ulab_tz_lab_duration(deal_id, lab_id, date_start, days) VALUES('{$dataForLabDuration['dealId']}', '{$labId}', '{$dateStart}', '{$dataForLabDuration['daysLeader']}')");
             }
         }
+        $y = $this->DB->Query("SELECT confirm FROM CHECK_TZ WHERE tz_id = '{$tzId}'");
+
+        $allConfirmed = true;
+
+        while ($row = $y->Fetch()) {
+            if ($row['confirm'] != 1) {
+                $allConfirmed = false;
+                break;
+            }
+        }
+
+        if ($allConfirmed) {
+            $this->DB->Query("UPDATE ba_tz SET not_need_send2 = 0 WHERE ID = '{$tzId}'");
+        }
     }
 
 
@@ -1967,6 +2113,56 @@ class Requirement extends Model
         $sqlData = $this->prepearTableData('check_tz_return', $data);
 
         $this->DB->Insert('check_tz_return', $sqlData);
+    }
+
+    public function confirmTzNotApproveByDealLeaders($tzId, array $userIds, $desc = "")
+    {
+        $requestModel = new Request();
+        $labModel = new Lab();
+        $userModel = new User();
+        $tzId = (int)$tzId;
+        $userIds = array_values(array_filter(array_map('intval', $userIds)));
+
+        if ($tzId <= 0 || empty($userIds)) {
+            return false;
+        }
+
+        $now = date('Y-m-d H:i:s');
+
+        foreach ($userIds as $userId) {
+
+            // найдём tz_id для лога
+            $row = $this->DB->Query("
+            SELECT tz_id
+            FROM CHECK_TZ
+            WHERE tz_id = {$tzId} AND leader = {$userId}
+        ")->Fetch();
+            $user = $_SESSION['SESS_AUTH']['USER_ID'];
+            if (empty($row['tz_id'])) {
+                $this->DB->Query("INSERT INTO CHECK_TZ(tz_id, user_sent_id, date_submission, leader, confirm) 
+                                    VALUES('{$tzId}', '{$user}', '{$now}', '{$userId}', 0)");
+                continue;
+            }
+
+            $tzId = (int)$row['tz_id'];
+
+            $data = [
+                'confirm' => 0,
+                'date_return' => NULL,
+                'desc_return' => NULL,
+                'tz_id' => $tzId
+            ];
+            $labInfo = $labModel->getLabByUserId($userId);
+            // UPDATE CHECK_TZ
+            $sqlData = $this->prepearTableData('CHECK_TZ', $data);
+            $this->DB->Update('CHECK_TZ', $sqlData, "where tz_id = {$tzId} and leader = {$userId}");
+            $dealInfo = $requestModel->getDealIdByTzId((int)$tzId);
+            $info111 = $this->DB->Query("SELECT * from ulab_tz_lab_duration where deal_id = {$dealInfo} and lab_id = {$labInfo['ID']}")->Fetch();
+            $this->DB->Query("delete from ulab_tz_lab_duration where deal_id = {$dealInfo} and lab_id = {$labInfo['ID']}");
+            $this->DB->Query("INSERT INTO ulab_tz_lab_duration_history(deal_id, lab_id, date_start, days) VALUES('{$info111['deal_id']}', '{$info111['lab_id']}', '{$info111['date_start']}', '{$info111['days']}')");
+        }
+
+        return true;
     }
 
 
@@ -2102,23 +2298,23 @@ class Requirement extends Model
         if ( empty($labInfo) ) {
             return;
         }
-        $info111 = $this->DB->Query("select id from ulab_tz_lab_duration where deal_id = {$dealId} and lab_id = {$labInfo['ID']}")->Fetch();
+        $info111 = $this->DB->Query("select * from ulab_tz_lab_duration where deal_id = {$dealId} and lab_id = {$labInfo['ID']}")->Fetch();
         $info2 = $this->DB->Query("select confirm from CHECK_TZ where tz_id = {$tzId} and leader = {$data['user_id']}")->Fetch();
 
         $data['lab_id'] = $labInfo['ID'];
         $data['deal_id'] = $dealId;
-
+        $dateReply = date('Y-m-d H:i:s');
         $dataSql = $this->prepearTableData('ulab_tz_lab_duration', $data);
 
         if ( !empty($info111) && $info2['confirm'] == 1 ) {
            $info = $this->DB->Query("select * from ulab_tz_lab_duration where deal_id = {$data['deal_id']}");
            $dateStart = date('Y-m-d', strtotime($data['date_start']));
-           while ($row = $info->Fetch()) {
-                $this->DB->Query("delete from ulab_tz_lab_duration where deal_id = {$row['deal_id']}");
+           //while ($row = $info->Fetch()) {
+                $this->DB->Query("delete from ulab_tz_lab_duration where deal_id = {$data['deal_id']} and lab_id = {$data['lab_id']}");
                 //$this->DB->Query("UPDATE CHECK_TZ SET confirm = 0 WHERE tz_id = '{$tzId}'");
-                //$this->DB->Query("UPDATE CHECK_TZ SET confirm = 1 WHERE tz_id = '{$tzId}' AND leader = '{$data['user_id']}'");
-                $this->DB->Query("INSERT INTO ulab_tz_lab_duration_history(deal_id, lab_id, date_start, days) VALUES('{$row['deal_id']}', '{$row['lab_id']}', '{$row['date_start']}', '{$row['days']}')");
-            }
+                //$this->DB->Query("UPDATE CHECK_TZ SET date_reply = '{$dateReply}' WHERE tz_id = '{$tzId}' AND leader = '{$data['user_id']}'");
+                $this->DB->Query("INSERT INTO ulab_tz_lab_duration_history(deal_id, lab_id, date_start, days) VALUES('{$info111['deal_id']}', '{$info111['lab_id']}', '{$info111['date_start']}', '{$info111['days']}')");
+            //}
             $this->DB->Query("INSERT INTO ulab_tz_lab_duration(deal_id, lab_id, date_start, days) VALUES('{$data['deal_id']}', '{$data['lab_id']}', '{$dateStart}', '{$data['days']}')");
             $this->DB->Update('ulab_tz_lab_duration', $dataSql, "where id = {$info111['id']}");
         } elseif($info2['confirm'] == 1) {
@@ -2791,10 +2987,12 @@ class Requirement extends Model
     {
         $data['TAKEN_SERT_ISP'] = ($data['tests_for'] == 'certification' || $data['tests_for'] == 'declaration') ? 1 : 0;
         $data['add_info'] = json_encode($data['add_info']);
-
+        if(empty($data['TAKEN_ID_DEAL'])) {
+            $data['TAKEN_ID_DEAL'] = 0;
+        }
         $sqlData = $this->prepearTableData('ba_tz', $data);
 
-//        $this->pre($data, true);
+        //$this->pre($data, true);
 
         if($data['tests_for'] == 'certification' || $data['tests_for'] == 'declaration') {
             $response = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$tzId}' AND leader = 10")->Fetch()['id'];
@@ -2934,28 +3132,54 @@ class Requirement extends Model
         $idTz = $this->getTzIdByDealId($dealId);
 
         $checkRows = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$idTz}'")->Fetch();
-
         if (!$checkRows) return;
 
+        $currentDate = date('Y-m-d H:i:s');
+        $userId = (int)$_SESSION['SESS_AUTH']['USER_ID'];
+
         foreach ($probesArray as $value) {
-            $leadersResponse = $this->DB->Query(
-                "
-                SELECT bl.HEAD_ID
-                FROM ulab_methods_lab uml   
-                INNER JOIN ba_laba bl ON bl.ID = uml.lab_id
-                WHERE uml.method_id = '{$value['new_method_id']}'
-                "
-            );
 
-            while($row = $leadersResponse->Fetch()) {
-                $checkLeader = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$idTz}' AND leader = '{$row['HEAD_ID']}'")->Fetch();
+            $methodId = $value['new_method_id'];
 
-                if ($checkLeader) continue;
+            $leadersResponse = $this->DB->Query("
+            SELECT bl.HEAD_ID
+            FROM ulab_methods_lab uml
+            INNER JOIN ba_laba bl ON bl.ID = uml.lab_id
+            WHERE uml.method_id = '{$methodId}'
+        ");
 
-                $currentDate = date('Y-m-d H:i:s');
+            while ($row = $leadersResponse->Fetch()) {
 
-                $this->DB->Query("INSERT INTO CHECK_TZ (tz_id, user_sent_id, date_submission, leader, confirm) 
-                                    VALUES('{$idTz}', '{$_SESSION['SESS_AUTH']['USER_ID']}', '{$currentDate}', '{$row['HEAD_ID']}', 0)");
+                $headId = $row['HEAD_ID'];
+
+                $checkLeaderRow = $this->DB->Query("
+                SELECT id, confirm
+                FROM CHECK_TZ
+                WHERE tz_id = '{$idTz}' AND leader = '{$headId}'
+            ")->Fetch();
+
+                // Если запись уже есть
+                if ($checkLeaderRow) {
+
+                    // НОВАЯ ЛОГИКА: если уже было подтверждено — сбрасываем подтверждение
+                    if ((int)$checkLeaderRow['confirm'] === 1) {
+                        $this->DB->Query("
+                        UPDATE CHECK_TZ
+                        SET confirm = 0,
+                            date_submission = '{$currentDate}',
+                            user_sent_id = '{$userId}'
+                        WHERE id = '{$checkLeaderRow['id']}'
+                    ");
+                    }
+
+                    continue;
+                }
+
+                // Если записи нет — создаём новую
+                $this->DB->Query("
+                INSERT INTO CHECK_TZ (tz_id, user_sent_id, date_submission, leader, confirm)
+                VALUES ('{$idTz}', '{$userId}', '{$currentDate}', '{$headId}', 0)
+            ");
             }
         }
     }
@@ -4186,5 +4410,64 @@ class Requirement extends Model
             ];
 
         return $result;
+    }
+
+    public function addNdToProbeMethod(int $tzId, int $gtpId, int $ndId): array
+    {
+        if ($tzId <= 0 || $gtpId <= 0 || $ndId <= 0) {
+            return ['success' => false, 'error' => 'Некорректные параметры'];
+        }
+
+        $dealId = (int)$this->getDealIdByTzId($tzId);
+
+        // проверяем, что строка gtp относится к этому deal/ТЗ
+        $exists = $this->DB->Query("
+        SELECT gtp.id
+        FROM ulab_gost_to_probe gtp
+        INNER JOIN ulab_material_to_request mtr ON mtr.id = gtp.material_to_request_id
+        WHERE gtp.id = {$gtpId} AND mtr.deal_id = {$dealId}
+        LIMIT 1
+    ")->Fetch();
+
+        if (empty($exists)) {
+            return ['success' => false, 'error' => 'Строка испытания не найдена'];
+        }
+
+        // важно: сделайте UNIQUE(gtp_id, tech_condition_id), тогда можно IGNORE
+        $this->DB->Query("
+        INSERT IGNORE INTO ulab_gost_to_probe_nd (gtp_id, tech_condition_id)
+        VALUES ({$gtpId}, {$ndId})
+    ");
+
+        return ['success' => true];
+    }
+
+    public function removeNdFromProbeMethod(int $tzId, int $gtpId, int $ndId): array
+    {
+        if ($tzId <= 0 || $gtpId <= 0 || $ndId <= 0) {
+            return ['success' => false, 'error' => 'Некорректные параметры'];
+        }
+
+        $dealId = (int)$this->getDealIdByTzId($tzId);
+
+        $exists = $this->DB->Query("
+        SELECT gtp.id
+        FROM ulab_gost_to_probe gtp
+        INNER JOIN ulab_material_to_request mtr ON mtr.id = gtp.material_to_request_id
+        WHERE gtp.id = {$gtpId} AND mtr.deal_id = {$dealId}
+        LIMIT 1
+    ")->Fetch();
+
+        if (empty($exists)) {
+            return ['success' => false, 'error' => 'Строка испытания не найдена'];
+        }
+
+        $this->DB->Query("
+        DELETE FROM ulab_gost_to_probe_nd
+        WHERE gtp_id = {$gtpId} AND tech_condition_id = {$ndId}
+        LIMIT 1
+    ");
+
+        return ['success' => true];
     }
 }

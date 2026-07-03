@@ -72,6 +72,46 @@ class ProbeController extends Controller
         $this->redirect("/probe/card/{$dealId}");
     }
 
+    public function transferProbeAjax()
+    {
+        /** @var Probe $probeModel */
+        $probeModel = $this->model('Probe');
+
+        $id  = (int)($_POST['id'] ?? 0);
+        $arr = $_POST['arr'] ?? [];
+
+        $ids = [];
+
+        if ($id > 0) $ids[] = $id;
+        if (is_array($arr)) $ids = array_merge($ids, $arr);
+
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+
+        foreach ($ids as $umtrId) {
+            $probeModel->transferProbe($umtrId);
+        }
+
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => true, 'ids' => $ids], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    public function transferProbesToWorkAjax()
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        $probeModel = $this->model('Probe');
+        $probeIds = $_POST['probe_ids'] ?? [];
+
+        foreach ($probeIds as $umtrId) {
+            $probeModel->transferProbe((int)$umtrId);
+        }
+
+        echo json_encode(['success' => '1'], JSON_UNESCAPED_UNICODE);
+        die();
+    }
 
     /**
      * @desc принять пробу
@@ -188,7 +228,7 @@ class ProbeController extends Controller
 
 		$this->data['title'] = "Карточка пробы";
 
-		$this->data['material_probe'] = $materialModel->getMaterialProbeToRequest($dealId);
+		//$this->data['material_probe'] = $materialModel->getMaterialProbeToRequest($dealId);
 
 //        echo "<pre>";
 //        print_r($this->data['material_probe']);
@@ -213,14 +253,14 @@ class ProbeController extends Controller
         $this->data['act_number'] = $actBase['ACT_NUM'];
         $this->data['act_date'] = $actBase['date_ru'];
 
-		$probe = $probeModel->getProbeByDealId($dealId);
+		//$probe = $probeModel->getProbeByDealId($dealId);
 
 		// отображаем кнопку Передать если менеджер
         $this->data['is_hand_over'] = in_array(GROUP_MANAGER_ID, $currUser['groups']);
         $this->data['user_id'] = $_SESSION['SESS_AUTH']['USER_ID'];
 
-		$this->data['probe'] = $probe;
-		$this->data['test'] = $probe;
+		//$this->data['probe'] = $probe;
+		//$this->data['test'] = $probe;
 
         $this->addCSS("/assets/plugins/select2/dist/css/select2.min.css");
         $this->addCSS("/assets/plugins/select2/dist/css/select2-bootstrap-5-theme.min.css");
@@ -389,7 +429,8 @@ class ProbeController extends Controller
 		$this->addJS("/assets/plugins/DataTables/FixedHeader-3.2.0/js/dataTables.fixedHeader.min.js");
 		$this->addJs('/assets/plugins/select2/dist/js/select2.min.js');
 
-		$this->addJs('/assets/js/probe_form.js');
+        $r = rand();
+		$this->addJs("/assets/js/probe_form.js?v={$r}");
 
 		$this->view('form');
 	}
@@ -482,7 +523,7 @@ class ProbeController extends Controller
         $this->data['user_id'] = $_SESSION['SESS_AUTH']['USER_ID'];
         if($_SESSION['SESS_AUTH']['USER_ID'] != 212 && $_SESSION['SESS_AUTH']['USER_ID'] != 220
             && $_SESSION['SESS_AUTH']['USER_ID'] != 234 && $_SESSION['SESS_AUTH']['USER_ID'] != 83
-            && $_SESSION['SESS_AUTH']['USER_ID'] != 61) {
+            && $_SESSION['SESS_AUTH']['USER_ID'] != 61 && $_SESSION['SESS_AUTH']['USER_ID'] != 123) {
             $this->showErrorMessage("Запрещено");
             $this->redirect("/probe/card/{$dealId}");
         }
@@ -493,8 +534,33 @@ class ProbeController extends Controller
 
         $count = $probeModel->saveActProbeChanges($dealId, $rows);
 
-        $this->showSuccessMessage("Изменения сохранены (обновлено: {$count})");
-        $this->redirect("/probe/card/{$dealId}");
+        if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) &&
+            strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {
+
+            echo json_encode([
+                'success' => true,
+                'updated' => $count
+            ]);
+            exit;
+        }
+    }
+
+    public function getProbeNotWorkAjax($dealId)
+    {
+        global $APPLICATION;
+        $APPLICATION->RestartBuffer();
+
+        $probeModel = $this->model('Probe');
+
+        // получите список umtr_id, которые "не в работе" по сделке
+        $probeIds = $probeModel->getProbeNotWorkAjax($dealId); // реализуйте/используйте свой метод
+
+        echo json_encode([
+            'need_transfer' => !empty($probeIds) ? 'y' : 'n',
+            'probe_ids' => $probeIds,
+        ], JSON_UNESCAPED_UNICODE);
+
+        die();
     }
 
 	/**
@@ -785,5 +851,70 @@ class ProbeController extends Controller
         $probeModel->sendProbe($probeId, $_POST['lab_id']);
 
         $this->showSuccessMessage('Проба успешно отмечена успешной');
+    }
+
+    public function sendAllProbesForGroup()
+    {
+        global $APPLICATION;
+        $APPLICATION->RestartBuffer();
+
+        /** @var Probe $probeModel */
+        $probeModel = $this->model('Probe');
+
+        $pairs = $_POST['pairs'] ?? [];
+
+        if (empty($pairs)) {
+            echo json_encode(['error' => 'Нет данных для отправки']);
+            exit;
+        }
+
+        $successCount = 0;
+        foreach ($pairs as $pair) {
+            $probeId = (int)$pair['probe_id'];
+            $labId   = (int)$pair['lab_id'];
+
+            if ($probeId > 0 && $labId > 0) {
+                try {
+                    $probeModel->sendProbe($probeId, $labId);
+                    $successCount++;
+                } catch (\Exception $e) {
+                    // Логирование ошибки при необходимости
+                }
+            }
+        }
+
+        echo json_encode([
+            'success' => true,
+            'processed' => $successCount,
+            'total' => count($pairs)
+        ]);
+    }
+
+    public function getNextCipherAjax()
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        /** @var  Probe $probeModel */
+        $probeModel = $this->model('Probe');
+
+        $jsonData = $probeModel->getNextCipherAjax($_POST['dealId'], $_POST['currentMax']);
+
+        echo json_encode($jsonData, JSON_UNESCAPED_UNICODE);
+    }
+
+    public function checkActNumber()
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        /** @var  Probe $probeModel */
+        $probeModel = $this->model('Probe');
+
+        $jsonData = $probeModel->checkActNumber($_POST['act_num']);
+
+        echo json_encode($jsonData, JSON_UNESCAPED_UNICODE);
     }
 }

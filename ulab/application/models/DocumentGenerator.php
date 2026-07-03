@@ -90,7 +90,7 @@ class DocumentGenerator extends Model
         $TZ_ID = $dealInformation['ID'];
 
         $res_kp = $this->DB->Query("SELECT * FROM `KP` WHERE `TZ_ID`=" . $TZ_ID)->Fetch();
-
+        $this->DB->Query("UPDATE ba_tz SET not_need_send2 = 1 WHERE ID =" . $TZ_ID);
         $date = date('Y-m-d H:i:s');
 
         $dateKP = date('d-m-Y_H-i-s', strtotime($date));
@@ -162,11 +162,7 @@ class DocumentGenerator extends Model
         $stringSum = '';
 
         if($dealInformation['is_nds']) {
-            if($dealInformation['is_nds_7']) {
-                $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * 1.07));
-            } else {
-                $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * 1.05));
-            }
+            $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * 1.07));
         }else {
             $stringSum = StringHelper::num2str($dealInformation['price_discount']);
         }
@@ -196,10 +192,7 @@ class DocumentGenerator extends Model
         $strStart = substr($strStart, 1);
 
         if ($dealInformation['is_nds']) {
-            $sumValue = number_format($dealInformation['price_discount'] * 1.05, 2, ',', ' ');
-            if ($dealInformation['is_nds_7']) {
-                $sumValue = number_format($dealInformation['price_discount'] * 1.07, 2, ',', ' ');
-            }
+            $sumValue = number_format($dealInformation['price_discount'] * 1.07, 2, ',', ' ');
         } else {
             $sumValue = number_format($dealInformation['price_discount'], 2, ',', ' ');
         }
@@ -212,7 +205,6 @@ class DocumentGenerator extends Model
             'curDateEn' => $curdateEng,
             'SUM' => $sumValue,
             'nds' => $dealInformation['is_nds'],
-            'nds_7' => $dealInformation['is_nds_7'],
             'NUM_KP' => $res_kp['ID'],
             'NUM_DATE' => date('d.m.Y', strtotime($res_kp['DATE'])),
             'NUM_REQUEST' => !empty($str_num_request) ? $str_num_request : '',
@@ -263,6 +255,7 @@ class DocumentGenerator extends Model
         $curdateEng = "TZ_" . $dealInformation['request_number'] . "_" . $dateTZ;
 
         $res_tz = $this->DB->Query("SELECT * FROM `TZ_DOC` WHERE `TZ_ID`=" . $TZ_ID)->Fetch();
+        $this->DB->Query("UPDATE ba_tz SET not_need_send2 = 1 WHERE ID =" . $TZ_ID);
         $lastNumber = 1;
         $sqlNumber = $this->DB->Query("SELECT max(`number`) as num FROM `TZ_DOC` WHERE year(`DATE`) = " . date('Y'))->Fetch();
         if ( !empty($sqlNumber['num']) ) {
@@ -340,17 +333,10 @@ class DocumentGenerator extends Model
 
         $placeDateStr = "{$placeProbe} {$dateProbe}";
         if($dealInformation['is_nds']) {
-            if($dealInformation['is_nds_7']) {
-                $sumFull = $dealInformation['price_discount'] * 1.07;
+           $sumFull = $dealInformation['price_discount'] * 1.07;
 
-                $sum_nds = $dealInformation['price_discount'] * 0.07 . ' руб.';
-                $nds_text = "(НДС 7% " . $sum_nds . ")";
-            } else {
-                $sumFull = $dealInformation['price_discount'] * 1.05;
-
-                $sum_nds = $dealInformation['price_discount'] * 0.05 . ' руб.';
-                $nds_text = "(НДС 5% " . $sum_nds . ")";
-            }
+           $sum_nds = $dealInformation['price_discount'] * 0.07 . ' руб.';
+           $nds_text = "(НДС 7% " . $sum_nds . ")";
         }else {
             $sumFull = $dealInformation['price_discount'];
         }
@@ -558,7 +544,6 @@ class DocumentGenerator extends Model
             'curDateEn' => $curdateEng,
             'SUM' => $sumPrice,
             'nds' => $dealInformation['is_nds'],
-            'nds_7' => $dealInformation['is_nds_7'],
             'NDS_TEXT' => $nds_text,
             'NUM_REQUEST' => !empty($str_num_request) ? 'ПО ЗАЯВКЕ ' . $str_num_request : '-',
             'CLIENT_NAME' => $companyInformation['NAME'],
@@ -642,7 +627,7 @@ class DocumentGenerator extends Model
 
             $res_dogovor = $this->DB->Query("SELECT * FROM `DOGOVOR` WHERE `ID`= {$res_deals['ID_CONTRACT']}")->Fetch();
         }
-
+        $this->DB->Query("UPDATE ba_tz SET not_need_send2 = 1 WHERE ID =" . $TZ_ID);
         if ($res_dogovor['ID']) {
 
             $numberAcc = explode('/', $res_dogovor['NUMBER'])[0];
@@ -742,7 +727,7 @@ class DocumentGenerator extends Model
         $price_account_1c = $dealInformation['price_discount'];
         $nds_1c = '';
         if (!empty($dealInformation['is_nds'])) {
-            $nds_1c = !empty($dealInformation['is_nds_7']) ? '7' : '5';
+            $nds_1c = '7';
         }
 
         $arr_data_1c = [
@@ -853,7 +838,7 @@ class DocumentGenerator extends Model
 
         $price_nds = $dealInformation['price_discount'];
         if (!empty($dealInformation['is_nds'])) {
-            $price_nds *= !empty($dealInformation['is_nds_7']) ? 1.07 : 1.05;
+            $price_nds *= 1.07;
         }
 
         $str = StringHelper::num2str($price_nds);
@@ -867,11 +852,7 @@ class DocumentGenerator extends Model
         $stringSum = '';
 
         if (!empty($dealInformation['is_nds'])) {
-            if (!empty($dealInformation['is_nds_7'])) {
-                $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * 1.07));
-            } else {
-                $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * 1.05));
-            }
+            $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * 1.07));
         } else {
             $stringSum = StringHelper::num2str($dealInformation['price_discount']);
         }
@@ -906,13 +887,8 @@ class DocumentGenerator extends Model
 
         //
         if (!empty($dealInformation['is_nds'])) {
-            if (!empty($dealInformation['is_nds_7'])) {
-                $end_sum = number_format($dealInformation['price_discount'] * 1.07, 2, ',', ' ');
-                $nds_t = '7%';
-            } else {
-                $end_sum = number_format($dealInformation['price_discount'] * 1.07, 2, ',', ' ');
-                $nds_t = '7%';
-            }
+            $end_sum = number_format($dealInformation['price_discount'] * 1.07, 2, ',', ' ');
+            $nds_t = '7%';
         } else {
             $end_sum = number_format($dealInformation['price_discount'], 2, ',', ' ');
             $nds_t = '7%';
@@ -941,7 +917,6 @@ class DocumentGenerator extends Model
             'SUM' => number_format($dealInformation['price_discount'], 2, ',', ' '),
             'SUMr' => $dealInformation['price_ru'],
             'nds' => $dealInformation['is_nds'],
-            'nds_7' => $dealInformation['is_nds_7'],
             'NUM_REQUEST' => !empty($str_num_request) ? 'ПО ЗАЯВКЕ ' . $str_num_request : '',
             'CLIENT_NAME' => $companyInformation['NAME'],
             'COMMENT_TZ' => !empty($dealInformation['COMMENT_TZ']) ? $dealInformation['COMMENT_TZ'] : '',
@@ -953,11 +928,7 @@ class DocumentGenerator extends Model
         ];
 
         if (!empty($dealInformation['is_nds'])) {
-            if (!empty($dealInformation['is_nds_7'])) {
-                $nds_amount = $dealInformation['price_discount'] * 0.07;
-            } else {
-                $nds_amount = $dealInformation['price_discount'] * 0.05;
-            }
+            $nds_amount = $dealInformation['price_discount'] * 0.07;
         } else {
             $nds_amount = 0;
         }
@@ -965,11 +936,7 @@ class DocumentGenerator extends Model
         $TZInformation['NDS'] = number_format($nds_amount, 2, ',', ' ');
 
         if (!empty($dealInformation['is_nds'])) {
-            if (!empty($dealInformation['is_nds_7'])) {
-                $sum_with_nds = $dealInformation['price_discount'] * 1.07;
-            } else {
-                $sum_with_nds = $dealInformation['price_discount'] * 1.05;
-            }
+            $sum_with_nds = $dealInformation['price_discount'] * 1.07;
         } else {
             $sum_with_nds = $dealInformation['price_discount'];
         }
@@ -1076,11 +1043,7 @@ class DocumentGenerator extends Model
         $price_account_1c = $dealInformation['price_discount'];
 
         if (!empty($dealInformation['is_nds'])) {
-            if (!empty($dealInformation['is_nds_7'])) {
-                $nds_1c = '7';
-            } else {
-                $nds_1c = '5';
-            }
+            $nds_1c = '7';
         } else {
             $nds_1c = '';
         }
@@ -1157,17 +1120,13 @@ class DocumentGenerator extends Model
 
         $historyModel->addHistory($history);
 
-        $price_nds = $dealInformation['price_discount'] * 1.05;
+        $price_nds = $dealInformation['price_discount'] * 1.07;
 
         $price_discount = $dealInformation['price_discount'];
 
         $resCount = count($arrGost);
         if (!empty($dealInformation['is_nds'])) {
-            if (!empty($dealInformation['is_nds_7'])) {
-                $sum_for_format = $price_discount * 1.07;
-            } else {
-                $sum_for_format = $price_discount * 1.05;
-            }
+            $sum_for_format = $price_discount * 1.07;
         } else {
             $sum_for_format = $price_discount;
         }
@@ -1176,11 +1135,7 @@ class DocumentGenerator extends Model
 
 // Расчет суммы для преобразования в строку
         if (!empty($dealInformation['is_nds'])) {
-            if (!empty($dealInformation['is_nds_7'])) {
-                $sum_for_string = $dealInformation['price_discount'] * 1.07;
-            } else {
-                $sum_for_string = $dealInformation['price_discount'] * 1.05;
-            }
+            $sum_for_string = $dealInformation['price_discount'] * 1.07;
             $stringSum = ucfirst(StringHelper::num2str($sum_for_string));
         } else {
             $stringSum = StringHelper::num2str($dealInformation['price_discount']);
@@ -1197,15 +1152,9 @@ class DocumentGenerator extends Model
         }
 
         if (!empty($dealInformation['is_nds'])) {
-            if (!empty($dealInformation['is_nds_7'])) {
                 $nds_amount = $price_discount * 0.07;
                 $sum_with_nds = $price_discount * 1.07;
                 $nds_t = '7%';
-            } else {
-                $nds_amount = $price_discount * 0.05;
-                $sum_with_nds = $price_discount * 1.05;
-                $nds_t = '5%';
-            }
         } else {
             $nds_amount = 0;
             $sum_with_nds = $price_discount;
@@ -1242,12 +1191,8 @@ class DocumentGenerator extends Model
 
         $t = 1;
 
-        $nds_t = '5%';
-        $nds_p = 1.05;
-        if (!empty($dealInfo['is_nds_7'])) {
-            $nds_t = '7%';
-            $nds_p = 1.07;
-        }
+        $nds_t = '7%';
+        $nds_p = 1.07;
         foreach ($arrGost as $key => $val) {
             if($dealInfo['group_type'] == 1 || !$dealInfo['group_type']) {
                 if (strpos($val['material_name'], 'Песок') !== false || strpos($val['material_name'], 'Щебень') !== false) {
@@ -1264,15 +1209,9 @@ class DocumentGenerator extends Model
                     $t -= $val['amount'];
                 }else {
                     if ($val['nds']) {
-                        if (!empty($val['nds_7'])) {
-                            $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
-                            $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
-                            $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
-                        } else {
-                            $nds_value = number_format($val['price'] * 0.05, 2, ',', ' ');
-                            $sum_nds = number_format($val['price'] * 1.05, 2, ',', ' ');
-                            $end_sum = number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ');
-                        }
+                        $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
+                        $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
+                        $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
                     } else {
                         $nds_value = '--';
                         $sum_nds = '--';
@@ -1304,15 +1243,9 @@ class DocumentGenerator extends Model
                     $t -= $val['amount'];
                 }else {
                     if ($val['nds']) {
-                        if (!empty($val['nds_7'])) {
-                            $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
-                            $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
-                            $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
-                        } else {
-                            $nds_value = number_format($val['price'] * 0.05, 2, ',', ' ');
-                            $sum_nds = number_format($val['price'] * 1.05, 2, ',', ' ');
-                            $end_sum = number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ');
-                        }
+                        $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
+                        $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
+                        $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
                     } else {
                         $nds_value = '--';
                         $sum_nds = '--';
@@ -1344,15 +1277,9 @@ class DocumentGenerator extends Model
                     $t -= $val['amount'];
                 }else {
                     if ($val['nds']) {
-                        if (!empty($val['nds_7'])) {
-                            $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
-                            $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
-                            $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
-                        } else {
-                            $nds_value = number_format($val['price'] * 0.05, 2, ',', ' ');
-                            $sum_nds = number_format($val['price'] * 1.05, 2, ',', ' ');
-                            $end_sum = number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ');
-                        }
+                        $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
+                        $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
+                        $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
                     } else {
                         $nds_value = '--';
                         $sum_nds = '--';
@@ -1384,15 +1311,9 @@ class DocumentGenerator extends Model
                         $t -= $val['amount'];
                     }else {
                         if ($val['nds']) {
-                            if (!empty($val['nds_7'])) {
-                                $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
-                                $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
-                                $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
-                            } else {
-                                $nds_value = number_format($val['price'] * 0.05, 2, ',', ' ');
-                                $sum_nds = number_format($val['price'] * 1.05, 2, ',', ' ');
-                                $end_sum = number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ');
-                            }
+                            $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
+                            $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
+                            $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
                         } else {
                             $nds_value = '--';
                             $sum_nds = '--';
@@ -1425,15 +1346,9 @@ class DocumentGenerator extends Model
                         $t -= $val['amount'];
                     }else {
                         if ($val['nds']) {
-                            if (!empty($val['nds_7'])) {
-                                $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
-                                $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
-                                $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
-                            } else {
-                                $nds_value = number_format($val['price'] * 0.05, 2, ',', ' ');
-                                $sum_nds = number_format($val['price'] * 1.05, 2, ',', ' ');
-                                $end_sum = number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ');
-                            }
+                            $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
+                            $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
+                            $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
                         } else {
                             $nds_value = '--';
                             $sum_nds = '--';
@@ -1469,15 +1384,9 @@ class DocumentGenerator extends Model
                         $t -= $val['amount'];
                     }else {
                         if ($val['nds']) {
-                            if (!empty($val['nds_7'])) {
-                                $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
-                                $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
-                                $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
-                            } else {
-                                $nds_value = number_format($val['price'] * 0.05, 2, ',', ' ');
-                                $sum_nds = number_format($val['price'] * 1.05, 2, ',', ' ');
-                                $end_sum = number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ');
-                            }
+                            $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
+                            $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
+                            $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
                         } else {
                             $nds_value = '--';
                             $sum_nds = '--';
@@ -1510,15 +1419,9 @@ class DocumentGenerator extends Model
                         $t -= $val['amount'];
                     }else {
                         if ($val['nds']) {
-                            if (!empty($val['nds_7'])) {
-                                $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
-                                $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
-                                $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
-                            } else {
-                                $nds_value = number_format($val['price'] * 0.05, 2, ',', ' ');
-                                $sum_nds = number_format($val['price'] * 1.05, 2, ',', ' ');
-                                $end_sum = number_format($val['price'] * $val['amount'] * 1.05, 2, ',', ' ');
-                            }
+                            $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
+                            $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
+                            $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
                         } else {
                             $nds_value = '--';
                             $sum_nds = '--';
@@ -1908,13 +1811,8 @@ class DocumentGenerator extends Model
             foreach ($itemMater['gosts'] as $k => $value) {
                 // Расчет НДС в зависимости от типа
                 if ($info['nds']) {
-                    if ($info['nds_7']) {
-                        $priceNds = $value['price'] * 0.07;
-                        $ndsMultiplier = 1.07;
-                    } else {
-                        $priceNds = $value['price'] * 0.05;
-                        $ndsMultiplier = 1.05;
-                    }
+                    $priceNds = $value['price'] * 0.07;
+                    $ndsMultiplier = 1.07;
                 } else {
                     $priceNds = 0;
                     $ndsMultiplier = 1;
@@ -2143,7 +2041,7 @@ class DocumentGenerator extends Model
                 $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»____________________{$createProtocolUserArr['Ispolnitel']}";
             } elseif ($protocol['PROTOCOL_TYPE'] == 55 || $protocol['PROTOCOL_TYPE'] == 56) {
                 $createProtocolUserStr = "\n<w:br/>Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»__________{$createProtocolUserArr['Ispolnitel']}";
-            } elseif ($protocol['PROTOCOL_TYPE'] == 57 || $protocol['PROTOCOL_TYPE'] == 58) {
+            } elseif ($protocol['PROTOCOL_TYPE'] == 57 || $protocol['PROTOCOL_TYPE'] == 58 || $protocol['PROTOCOL_TYPE'] == 70 || $protocol['PROTOCOL_TYPE'] == 71) {
                 $createProtocolUserStr = "\n<w:br/>Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром» {$createProtocolUserArr['Ispolnitel']}";
             } else {
                 $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»__________{$createProtocolUserArr['Ispolnitel']}";
@@ -2229,6 +2127,7 @@ class DocumentGenerator extends Model
         //$this->pre($protocolDesc);
         $protocolInformation = [
             'protocol_type' => htmlspecialchars($protocol['PROTOCOL_TYPE']),
+            'deal_id' => htmlspecialchars($protocol['DEAL_ID']),
             'tz_id' => htmlspecialchars($protocol['ID_TZ']),
             'protocolYear' => htmlspecialchars(date('Y', strtotime($protocol['DATE']))),
             'id' => htmlspecialchars($protocolID),
@@ -2300,6 +2199,10 @@ class DocumentGenerator extends Model
             'osk_2_norm' => $protocol['osk_2_norm'],
             'osk_2_fact' => $protocol['osk_2_fact'],
             'osk_1_place' => $protocol['osk_1_place'],
+            'osk_3_norm' => $protocol['osk_3_norm'],
+            'osk_3_fact' => $protocol['osk_3_fact'],
+            'osk_4_norm' => $protocol['osk_4_norm'],
+            'osk_4_fact' => $protocol['osk_4_fact'],
         ];
         //$this->pre($protocolInformation);
         //Таблица оборудования
@@ -3181,6 +3084,7 @@ class DocumentGenerator extends Model
      */
     public function createProtocolDocument($protocolInformation, $varify, $oborud, $results, $tableData = [], $tableZern = [], $frost = [], $deformation = [], $createProtocolUserStr, $createNormProtocolUserStr, $tableResults)
     {
+        $dealModel = new Request();
         //$this->pre($tableResults);
 //        $this->pre($results, false);
 //        $this->pre($protocolInformation);
@@ -3283,6 +3187,10 @@ class DocumentGenerator extends Model
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolECPOSK2.docx';
         } elseif ($protocolInformation['protocol_type'] == 60) {
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolStandartNk2ECP.docx';
+        } elseif ($protocolInformation['protocol_type'] == 70) {
+            $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolECPOSK3.docx';
+        } elseif ($protocolInformation['protocol_type'] == 71) {
+            $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolECPOSK4.docx';
         } else {
             // стандартный шаблон
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolStandart1.docx';
@@ -3421,26 +3329,61 @@ class DocumentGenerator extends Model
 
                     $table_zern[$k]->addRow(null, array('tblHeader' => true));
                     if (!$protocolShort) {
-                        $table_zern[$k]->addCell($countTitle <= 6 ? 2750 : 3200, ['vMerge' => 'restart'])->addText('Объект исследований и испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
+                        $cell = $table_zern[$k]->addCell(
+                            self::percentToTwips(15, true),
+                            ['vMerge' => 'restart', 'valign' => 'center']
+                        );
+
+                        $pCenter = [
+                            'align' => 'center',
+                            'alignment' => 'center',
+                            'spaceBefore' => 0,
+                            'spaceAfter' => 0,
+                        ];
+                        $cell->addText("\u{200B}", ['size' => 1], $pCenter);
+                        $cell->addText('Объект исследований', ['size' => 10], $pCenter);
+                        $cell->addText('и испытаний', ['size' => 10], $pCenter);
+                        $cell->addText('(шифр проб/образцов в ИЦ)', ['size' => 10], $pCenter);
+                        //$table_zern[$k]->addCell($countTitle <= 6 ? 2750 : 2600, ['vMerge' => 'restart'])->addText('Объект исследований и испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
                     }
-                    $table_zern[$k]->addCell($countTitle <= 6 ? 2300 : 1900, ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
-                    $table_zern[$k]->addCell(700, ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
-                    $table_zern[$k]->addCell($countTitle <= 6 ? 2100 : 2300, ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
-
-                    $table_zern[$k]->addCell(($countTitle <= 6 ? 5350 : 6500) / $countTitle, ['gridSpan' => $countTitle, 'valign' => 'center'])->addText('Размер ячейки сита, мм', $FontStyle, $paragraphStyle);
-
-                    $table_zern[$k]->addRow(null, array('tblHeader' => true));
-
                     if (!$protocolShort) {
-                        $table_zern[$k]->addCell($countTitle <= 6 ? 2750 : 2600, $cellRowContinue);
-                    }
-                    $table_zern[$k]->addCell($countTitle <= 6 ? 2100 : 1800, $cellRowContinue);
-                    $table_zern[$k]->addCell(1100, $cellRowContinue);
-                    $table_zern[$k]->addCell($countTitle <= 6 ? 2100 : 2000, $cellRowContinue);
+                        $table_zern[$k]->addCell(self::percentToTwips(10, true), ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
+                        $table_zern[$k]->addCell(self::percentToTwips(5, true), ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
+                        $table_zern[$k]->addCell(self::percentToTwips(10, true), ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
 
-                    foreach ($tableData['title'] as $title) {
-                        $table_zern[$k]->addCell(($countTitle <= 6 ? 5350 : 6900) / $countTitle)->addText(str_replace(".", ",", $title), $FontStyle, $paragraphStyle);
+                        $table_zern[$k]->addCell(self::percentToTwips(60, true), ['gridSpan' => $countTitle, 'valign' => 'center'])->addText('Размер ячейки сита, мм', $FontStyle, $paragraphStyle);
 
+                        $table_zern[$k]->addRow(null, array('tblHeader' => true));
+
+                        if (!$protocolShort) {
+                            $table_zern[$k]->addCell(self::percentToTwips(15, true), $cellRowContinue);
+                        }
+                        $table_zern[$k]->addCell(self::percentToTwips(10, true), $cellRowContinue);
+                        $table_zern[$k]->addCell(self::percentToTwips(5, true), $cellRowContinue);
+                        $table_zern[$k]->addCell(self::percentToTwips(10, true), $cellRowContinue);
+
+                        foreach ($tableData['title'] as $title) {
+                            $table_zern[$k]->addCell(self::percentToTwips(60 / $countTitle, true))->addText(str_replace(".", ",", $title), $FontStyle, $paragraphStyle);
+                        }
+                    } else {
+                        $table_zern[$k]->addCell(self::percentToTwips(20, false), ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
+                        $table_zern[$k]->addCell(self::percentToTwips(10, false), ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
+                        $table_zern[$k]->addCell(self::percentToTwips(18.5, false), ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
+
+                        $table_zern[$k]->addCell(self::percentToTwips(60, false), ['gridSpan' => $countTitle, 'valign' => 'center'])->addText('Размер ячейки сита, мм', $FontStyle, $paragraphStyle);
+
+                        $table_zern[$k]->addRow(null, array('tblHeader' => true));
+
+                        if (!$protocolShort) {
+                            $table_zern[$k]->addCell(self::percentToTwips(15, false), $cellRowContinue);
+                        }
+                        $table_zern[$k]->addCell(self::percentToTwips(20, false), $cellRowContinue);
+                        $table_zern[$k]->addCell(self::percentToTwips(10, false), $cellRowContinue);
+                        $table_zern[$k]->addCell(self::percentToTwips(18.5, false), $cellRowContinue);
+
+                        foreach ($tableData['title'] as $title) {
+                            $table_zern[$k]->addCell(self::percentToTwips(60 / $countTitle, false))->addText(str_replace(".", ",", $title), $FontStyle, $paragraphStyle);
+                        }
                     }
                     if ($tableData['a_in_protocol'] == 1) {
                         $table_zern[$k]->addRow(['exactHeight' => 500]);
@@ -4801,8 +4744,10 @@ class DocumentGenerator extends Model
 
                         $ugtp_desc_array[$topIndexNumber] = $tableRes['ugtp_desc'];
                     }
-                    $tableRes['SingleValues'] = preg_replace('/\s+/u', '', $tableRes['SingleValues']);
-                    $tableRes['SingleValues'] = trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>", "<w:br/>"], "\n<w:br/>",$tableRes['SingleValues']));
+                    if (!empty($tableRes['SingleValues'])) {
+                        $tableRes['SingleValues'] = preg_replace('/\s+/u', '', $tableRes['SingleValues']);
+                        $tableRes['SingleValues'] = trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>", "<w:br/>"], "\n<w:br/>",$tableRes['SingleValues']));
+                    }
                     $table_result->addRow('auto');
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], $FontStyle, $paragraphStyle);
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);
@@ -5409,6 +5354,249 @@ class DocumentGenerator extends Model
                 $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
                     ->addText("" . substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
             }
+        } elseif ($protocolInformation['protocol_type'] == 70) { // форма заказчика
+            $section = $phpWord->addSection();
+            $table_result = $section->addTable($styleTable);
+            $table_result->addRow(null, array('tblHeader' => true));
+//				if ($results['no_compliance'] == 1) {
+//					$table_result->addCell(3050, ['vMerge' => 'restart'])->addText('Объект испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
+//				}
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(22.5) : self::percentToTwips(27.5), ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(22) : self::percentToTwips(27), ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
+//				if ($results['no_compliance'] == 0) {
+//				}
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(22) : self::percentToTwips(27), ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(22) : self::percentToTwips(27), ['vMerge' => 'restart'])->addText('Фактические значения показателя', $FontStyle, $paragraphStyle);
+            if ($results['no_compliance'] == 0) {
+                $table_result->addCell(self::percentToTwips(20), ['vMerge' => 'restart'])->addText('Соответствие характеристики требованиям нормативной (проектной) документации', $FontStyle, $paragraphStyle);
+            }
+
+            $table_result->addRow(null, array('tblHeader' => true));
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(22.5) : self::percentToTwips(27.5), $cellRowContinue);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(22) : self::percentToTwips(27), $cellRowContinue);
+//				if ($results['no_compliance'] == 0) {
+//				}
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(22) : self::percentToTwips(27), $cellRowContinue);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(22) : self::percentToTwips(27), $cellRowContinue);
+            if ($results['no_compliance'] == 0) {
+                $table_result->addCell(self::percentToTwips(20), $cellRowContinue);
+            }
+
+            $table_result->addRow(null, array('tblHeader' => true));
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(22.5) : self::percentToTwips(27.5))->addText(1, $FontStyle, $paragraphStyle);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(22) : self::percentToTwips(27))->addText(2, $FontStyle, $paragraphStyle);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(22) : self::percentToTwips(27))->addText(3, $FontStyle, $paragraphStyle);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(22) : self::percentToTwips(27))->addText(4, $FontStyle, $paragraphStyle);
+            if ($results['no_compliance'] == 0) {
+                $table_result->addCell(self::percentToTwips(20))->addText(5, $FontStyle, $paragraphStyle);
+            }
+
+            $curSpec = '';
+            $curMeas = '';
+            $curNorm = '';
+            $curNormDoc = '';
+
+            $ugtp_desc_array = [];
+
+            $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+
+            $topIndexNumber = 0;
+
+            foreach ($results as $key => $tableRes) {
+                if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
+                    continue;
+                }
+                $curId = 0;
+
+                $additionalTopIndex = "";
+
+                if($tableRes['ugtp_desc']) {
+                    $topIndexNumber++;
+
+                    $keyString = mb_str_split(strval($topIndexNumber));
+
+                    foreach ($keyString as $keyStringValue) {
+                        $additionalTopIndex .= $topIndexesArray[intval($keyStringValue)];
+                    }
+
+                    $additionalTopIndex .= '⁾';
+
+                    $ugtp_desc_array[$topIndexNumber] = $tableRes['ugtp_desc'];
+                }
+
+                $table_result->addRow();
+
+                $oskSecondProcent = round(((float)$protocolInformation['osk_2_fact'] / (float)$protocolInformation['osk_2_norm']) * 100, 1);
+                if (is_infinite($oskSecondProcent)) {
+                    $oskSecondProcent = '...';
+                }
+                $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], $FontStyle, $paragraphStyle);
+                $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);
+//					if ($results['no_compliance'] == 0) {
+//					}
+                $table_result->addCell(null, $cellAllCentered)->addText($protocolInformation['osk_3_norm'], $FontStyle, $paragraphStyle);
+                $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Values'] ?? "...", $FontStyle, $paragraphStyle);
+                if ($results['no_compliance'] == 0) {
+                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Result'], $FontStyle, $paragraphStyle);
+                }
+            }
+
+            $indexesString = "";
+
+            foreach($ugtp_desc_array as $key => $value) {
+                if(!$value) continue;
+
+                $indexesString .= "\n<w:br/>$key. $value";
+            }
+
+            if (!empty($protocolInformation['dopInfo1'])) {
+                if (substr($protocolInformation['dopInfo1'], -1) === "\n") {
+                    $protocolInformation['dopInfo1'] = substr($protocolInformation['dopInfo1'], 0, -1);
+                }
+                $table_result->addRow();
+                $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
+                    ->addText("" .
+                        trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, $FontStyle, $paragraphStyleTableInfo);
+            }else if($indexesString){
+                $table_result->addRow();
+                $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
+                    ->addText("" . substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
+            }
+        } elseif ($protocolInformation['protocol_type'] == 71) { // форма заказчика
+            $section = $phpWord->addSection();
+            $table_result = $section->addTable($styleTable);
+            $table_result->addRow(null, array('tblHeader' => true));
+//				if ($results['no_compliance'] == 1) {
+//					$table_result->addCell(3050, ['vMerge' => 'restart'])->addText('Объект испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
+//				}
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15.5) : self::percentToTwips(18.5), ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15) : self::percentToTwips(18), ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
+//				if ($results['no_compliance'] == 0) {
+//				}
+            $table_result->addCell('auto', $cellColSpan2)->addText('Требования нормативных документов', $FontStyle, $paragraphStyle);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15) : self::percentToTwips(18), ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15) : self::percentToTwips(18), ['vMerge' => 'restart'])->addText('Фактические значения показателя', $FontStyle, $paragraphStyle);
+            if ($results['no_compliance'] == 0) {
+                $table_result->addCell(self::percentToTwips(18), ['vMerge' => 'restart'])->addText('Соответствие характеристики требованиям нормативной (проектной) документации', $FontStyle, $paragraphStyle);
+            }
+
+            $table_result->addRow(null, array('tblHeader' => true));
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15.5) : self::percentToTwips(18.5), $cellRowContinue);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15) : self::percentToTwips(18), $cellRowContinue);
+//				if ($results['no_compliance'] == 0) {
+//				}
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15) : self::percentToTwips(18))->addText('наименование показателя', $FontStyle, $paragraphStyle);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15) : self::percentToTwips(18))->addText('нормативное значение показателя', $FontStyle, $paragraphStyle);
+
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15) : self::percentToTwips(18), $cellRowContinue);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15) : self::percentToTwips(18), $cellRowContinue);
+            if ($results['no_compliance'] == 0) {
+                $table_result->addCell(self::percentToTwips(18), $cellRowContinue);
+            }
+
+            $table_result->addRow(null, array('tblHeader' => true));
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15.5) : self::percentToTwips(18.5))->addText(1, $FontStyle, $paragraphStyle);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15) : self::percentToTwips(18))->addText(2, $FontStyle, $paragraphStyle);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15) : self::percentToTwips(18))->addText(3, $FontStyle, $paragraphStyle);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15) : self::percentToTwips(18))->addText(4, $FontStyle, $paragraphStyle);
+
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15) : self::percentToTwips(18))->addText(5, $FontStyle, $paragraphStyle);
+            $table_result->addCell($results['no_compliance'] == 0 ? self::percentToTwips(15) : self::percentToTwips(18))->addText(6, $FontStyle, $paragraphStyle);
+            if ($results['no_compliance'] == 0) {
+                $table_result->addCell(self::percentToTwips(18))->addText(7, $FontStyle, $paragraphStyle);
+            }
+
+            $curSpec = '';
+            $curMeas = '';
+            $curNorm = '';
+            $curNormDoc = '';
+
+            $ugtp_desc_array = [];
+
+            $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+
+            $topIndexNumber = 0;
+
+            foreach ($results as $key => $tableRes) {
+                if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
+                    continue;
+                }
+                $curId = 0;
+
+                $additionalTopIndex = "";
+
+                if($tableRes['ugtp_desc']) {
+                    $topIndexNumber++;
+
+                    $keyString = mb_str_split(strval($topIndexNumber));
+
+                    foreach ($keyString as $keyStringValue) {
+                        $additionalTopIndex .= $topIndexesArray[intval($keyStringValue)];
+                    }
+
+                    $additionalTopIndex .= '⁾';
+
+                    $ugtp_desc_array[$topIndexNumber] = $tableRes['ugtp_desc'];
+                }
+
+                $table_result->addRow();
+
+                $oskSecondProcent = round(((float)$protocolInformation['osk_2_fact'] / (float)$protocolInformation['osk_2_norm']) * 100, 1);
+                if (is_infinite($oskSecondProcent)) {
+                    $oskSecondProcent = '...';
+                }
+                $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], $FontStyle, $paragraphStyle);
+                $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);
+//					if ($results['no_compliance'] == 0) {
+//					}
+                if (isset($protocolInformation['Description']) && $tableRes['Specification'] == 'Прочность на сжатие') {
+                    $table_result->addCell(null, $cellAllCentered)->addText('Требуемая прочность на сжатие', $FontStyle, $paragraphStyle);
+                }
+                if (isset($protocolInformation['Description']) && $tableRes['Specification'] == 'Средняя плотность') {
+                    $table_result->addCell(null, $cellAllCentered)->addText('Средняя плотность', $FontStyle, $paragraphStyle);
+                }
+                if (isset($protocolInformation['Description']) && $tableRes['Specification'] == 'Прочность на сжатие') {
+                    if($protocolInformation['osk_4_norm'] == 0) {
+                        $protocolInformation['osk_4_norm'] = '-';
+                    }
+                    $table_result->addCell(null, $cellAllCentered)->addText($protocolInformation['osk_4_norm'], $FontStyle, $paragraphStyle);
+                } elseif (isset($protocolInformation['Description']) && $tableRes['Specification'] == 'Средняя плотность') {
+                    $table_result->addCell(null, $cellAllCentered)->addText('-', $FontStyle, $paragraphStyle);
+                }
+                if (isset($protocolInformation['Description']) && strpos($protocolInformation['Description'], '100 мм') !== false && $tableRes['Specification'] == 'Прочность на сжатие') {
+                    $table_result->addCell(null, $cellAllCentered)->addText('ГОСТ 10180-2012 п.7.2', $FontStyle, $paragraphStyle);
+                } elseif(isset($protocolInformation['Description']) && $tableRes['Specification'] == 'Прочность на сжатие') {
+                    $table_result->addCell(null, $cellAllCentered)->addText('ГОСТ 5802-2024 п. 9', $FontStyle, $paragraphStyle);
+                } elseif(isset($protocolInformation['Description']) && $tableRes['Specification'] == 'Средняя плотность') {
+                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normdocmet'], $FontStyle, $paragraphStyle);
+                }
+                $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Values'] ?? "...", $FontStyle, $paragraphStyle);
+                if ($results['no_compliance'] == 0) {
+                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Result'], $FontStyle, $paragraphStyle);
+                }
+            }
+
+            $indexesString = "";
+
+            foreach($ugtp_desc_array as $key => $value) {
+                if(!$value) continue;
+
+                $indexesString .= "\n<w:br/>$key. $value";
+            }
+
+            if (!empty($protocolInformation['dopInfo1'])) {
+                if (substr($protocolInformation['dopInfo1'], -1) === "\n") {
+                    $protocolInformation['dopInfo1'] = substr($protocolInformation['dopInfo1'], 0, -1);
+                }
+                $table_result->addRow();
+                $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
+                    ->addText("" .
+                        trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, $FontStyle, $paragraphStyleTableInfo);
+            }else if($indexesString){
+                $table_result->addRow();
+                $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
+                    ->addText("" . substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
+            }
         } elseif (!empty($tableAllZern) && ($protocolInformation['protocol_type'] == 0 || $protocolInformation['protocol_type'] == 1)) { // Не сокращённый и без единичных значений протокол
             $groupedResults = [];
             foreach ($results as $key => $item) {
@@ -5804,7 +5992,7 @@ class DocumentGenerator extends Model
         $countTable = count($tableAllResult);
         $replacement = [];
         $replacementPlot = [];
-        if ($protocolShort || in_array($protocolInformation['protocol_type'], [55, 56, 57, 58])) {
+        if ($protocolShort || in_array($protocolInformation['protocol_type'], [55, 56, 57, 58, 70, 71])) {
             $numTable = 1;
         } else {
             $numTable = 2;
@@ -6026,7 +6214,7 @@ class DocumentGenerator extends Model
         $verifyStr = '';
 
         foreach ($varify as $var) {
-            if($protocolInformation['protocol_type'] == 33 || $protocolInformation['protocol_type'] == 44 || $protocolInformation['protocol_type'] == 57 || $protocolInformation['protocol_type'] == 58 || $protocolInformation['protocol_type'] == 60) {
+            if($protocolInformation['protocol_type'] == 33 || $protocolInformation['protocol_type'] == 44 || $protocolInformation['protocol_type'] == 57 || $protocolInformation['protocol_type'] == 58 || $protocolInformation['protocol_type'] == 60 || $protocolInformation['protocol_type'] == 70 || $protocolInformation['protocol_type'] == 71) {
                 $verifyStr .= " {$var['WorkPos']} ООО «УралНИИстром» {$var['Ispolnitel']}\n<w:br/>";
             } elseif($protocolInformation['protocol_type'] == 0) {
                 $verifyStr .= "{$var['WorkPos']} ООО «УралНИИстром»____________________{$var['Ispolnitel']}\n<w:br/>";
@@ -6159,7 +6347,8 @@ class DocumentGenerator extends Model
             ->addText('Основание для проведения исследований и испытаний', $FontStyle, $paragraphStyleTableInfo);
 
         if ($protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
-            && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58') {
+            && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58'
+            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71') {
             $table_information_short->addCell(5460, ['valign' => 'center'])
                 ->addText($protocolInformation['nDogovor'], $FontStyle, $paragraphStyleTableInfo);
             $table_information_short->addCell(600, ['valign' => 'center'])
@@ -6171,7 +6360,8 @@ class DocumentGenerator extends Model
 
         $table_information_short->addRow();
         if ($protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
-            && $protocolInformation['protocol_type'] !== '57'  && $protocolInformation['protocol_type'] !== '58') {
+            && $protocolInformation['protocol_type'] !== '57'  && $protocolInformation['protocol_type'] !== '58'
+            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71') {
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Заказчик', $FontStyle, $paragraphStyleTableInfo);
         } else {
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Заказчик*', $FontStyle, $paragraphStyleTableInfo);
@@ -6179,7 +6369,8 @@ class DocumentGenerator extends Model
         $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText($protocolInformation['nZakazchik'], $FontStyle, $paragraphStyleTableInfo);
 
         if ($protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
-            && $protocolInformation['protocol_type'] !== '57'  && $protocolInformation['protocol_type'] !== '58') {
+            && $protocolInformation['protocol_type'] !== '57'  && $protocolInformation['protocol_type'] !== '58'
+            && $protocolInformation['protocol_type'] !== '70') {
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Адрес Заказчика юридический/фактический*', $FontStyle, $paragraphStyleTableInfo);
             $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText($protocolInformation['aZakazchik'], $FontStyle, $paragraphStyleTableInfo);
@@ -6187,7 +6378,8 @@ class DocumentGenerator extends Model
 
         $table_information_short->addRow();
         if ($protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
-            && $protocolInformation['protocol_type'] !== '57'  && $protocolInformation['protocol_type'] !== '58') {
+            && $protocolInformation['protocol_type'] !== '57'  && $protocolInformation['protocol_type'] !== '58'
+            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71') {
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('ИНН/ОГРН', $FontStyle, $paragraphStyleTableInfo);
         } else {
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('ИНН/ОГРН Заказчика*', $FontStyle, $paragraphStyleTableInfo);
@@ -6195,7 +6387,8 @@ class DocumentGenerator extends Model
         $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['innZakazchik']}/{$protocolInformation['ogrnZakazchik']}", $FontStyle, $paragraphStyleTableInfo);
 
         if ($protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
-            && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58') {
+            && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58'
+            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71') {
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Дата поступления пробы (№ регистрации в ИЦ)', $FontStyle, $paragraphStyleTableInfo);
             $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['dProbe']} ({$protocolInformation['nProbe_reg']})", $FontStyle, $paragraphStyleTableInfo);
@@ -6203,18 +6396,25 @@ class DocumentGenerator extends Model
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Дата поступления пробы', $FontStyle, $paragraphStyleTableInfo);
             $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['dProbe']}", $FontStyle, $paragraphStyleTableInfo);
-        } elseif($protocolInformation['protocol_type'] === '58') {
+        } elseif($protocolInformation['protocol_type'] === '58' || $protocolInformation['protocol_type'] === '70' || $protocolInformation['protocol_type'] === '71') {
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Дата поступления пробы', $FontStyle, $paragraphStyleTableInfo);
             $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['dateOtborProbe']}", $FontStyle, $paragraphStyleTableInfo);
         }
 
         if ($protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
-            && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58') {
+            && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58'
+            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71') {
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Место отбора и дата отбора' . ($protocolInformation['clientTaken'] ? '*' : ''), $FontStyle, $paragraphStyleTableInfo);
             $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['mestoSboraProbe']}", $FontStyle, $paragraphStyleTableInfo);
         } elseif($protocolInformation['protocol_type'] === '57' || $protocolInformation['protocol_type'] === '58') {
+            $table_information_short->addRow();
+            $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Место и дата отбора' . ($protocolInformation['clientTaken'] ? '*' : ''), $FontStyle, $paragraphStyleTableInfo);
+            //$this->pre($protocolInformation['mestoSboraProbe2']);
+            $protocolInformation['mestoSboraProbe2'] = str_replace("\n", "\n<w:br/>", $protocolInformation['mestoSboraProbe2']);
+            $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['mestoSboraProbe2']}", $FontStyle, $paragraphStyleTableInfo);
+        } elseif($protocolInformation['protocol_type'] === '70' || $protocolInformation['protocol_type'] === '71') {
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Место и дата отбора' . ($protocolInformation['clientTaken'] ? '*' : ''), $FontStyle, $paragraphStyleTableInfo);
             //$this->pre($protocolInformation['mestoSboraProbe2']);
@@ -6239,7 +6439,8 @@ class DocumentGenerator extends Model
         }
 
         if ($protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
-            && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58') {
+            && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58'
+            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71') {
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Объект испытаний, маркировка заказчика* (Шифр пробы в ИЦ)', $FontStyle, $paragraphStyleTableInfo);
             $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['oIspit']}. {$protocolInformation['Description']}", $FontStyle, $paragraphStyleTableInfo);
@@ -6248,7 +6449,7 @@ class DocumentGenerator extends Model
                 $table_information_short->addRow();
                 $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Объект испытаний, маркировка заказчика* (Шифр пробы в ИЦ)', $FontStyle, $paragraphStyleTableInfo);
                 $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText('БСТ В45 П4 F(1)200 W12 ГОСТ 7473-2010.' . "\n<w:br/>" . 'БСТ В45 П3 F(1)200 W12 ГОСТ 7473-2010.' . "\n<w:br/>" . 'Производитель: ООО «БЕТОТЕК БЕТОН».' . "\n<w:br/>" . 'Документ о качестве бетонной смеси №... от ...', $FontStyle, $paragraphStyleTableInfo);
-            } elseif($protocolInformation['protocol_type'] == '57') {
+            } elseif($protocolInformation['protocol_type'] == '57' || $protocolInformation['protocol_type'] == '70' || $protocolInformation['protocol_type'] == '71') {
                 $protocolInformation['Description2'] = str_replace("\n", "\n<w:br/>", $protocolInformation['Description2']);
                 $table_information_short->addRow();
                 $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Объект испытаний, маркировка заказчика*', $FontStyle, $paragraphStyleTableInfo);
@@ -6258,7 +6459,26 @@ class DocumentGenerator extends Model
                 $table_information_short->addRow();
                 $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Информация об объекте испытаний', $FontStyle, $paragraphStyleTableInfo);
                 $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText($protocolInformation['Description2'], $FontStyle, $paragraphStyleTableInfo);
-            } else {
+            } elseif($protocolInformation['protocol_type'] == '70') {
+                $desc = $protocolInformation['Description2'];
+
+                // 1) нормализуем переносы строк
+                $desc = str_replace(["\r\n", "\r"], "\n<w:br/>", $desc);
+
+                // 2) вставляем перенос перед "№" (если перед ним НЕ начало строки и НЕ \n)
+                //    + съедаем пробелы перед №
+                $desc = preg_replace('/(?<!^)(?<!\n)[\h\x{00A0}]*№/u', "\n<w:br/>№", $desc);
+
+                // 3) конвертация переносов в Word-брейки
+                $desc = str_replace("\n", "\n<w:br/>", $desc);
+
+                $table_information_short->addRow();
+                $table_information_short->addCell(4540, ['valign' => 'center'])
+                    ->addText('Объект испытаний, маркировка заказчика* (Шифр пробы в ИЦ)', $FontStyle, $paragraphStyleTableInfo);
+                $table_information_short->addCell(6060, ['valign' => 'center', 'gridSpan' => 2])
+                    ->addText($desc, $FontStyle, $paragraphStyleTableInfo);
+            }
+            else {
                 $table_information_short->addRow();
                 $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Объект испытаний, маркировка заказчика* (Шифр пробы в ИЦ)', $FontStyle, $paragraphStyleTableInfo);
                 $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText('Бетонные образцы-кубы с размером ребра 100 мм в количестве двух штук.' . "\n<w:br/>" . 'Проектный класс бетона по прочности на сжатие – В45.' . "\n<w:br/>" . 'Требуемая прочность бетона на сжатие в проектном возрасте – МПа.' . "\n<w:br/>" . 'Документы о качестве бетонной смеси, партии №....' . "\n<w:br/>" . 'Возраст образцов-кубов – 7/28 суток. Акт отбора проб (образцов) б/н. от ...', $FontStyle, $paragraphStyleTableInfo);
@@ -6269,7 +6489,9 @@ class DocumentGenerator extends Model
         $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Дата проведения исследований и испытаний', $FontStyle, $paragraphStyleTableInfo);
         $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['d1Ispit']}{$protocolInformation['d2Ispit']}", $FontStyle, $paragraphStyleTableInfo);
 
-        if ($protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56' && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58') {
+        if ($protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
+            && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58'
+            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71') {
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Адрес места осуществления деятельности', $FontStyle, $paragraphStyleTableInfo);
             $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("ИЦ ООО \"УралНИИстром\", 454047, РОССИЯ, Челябинская обл, г.о. Челябинский, вн. р-н Металлургический, г. Челябинск, ул. Сталеваров, д 5, строение 5", $FontStyle, $paragraphStyleTableInfo);
@@ -6297,7 +6519,7 @@ class DocumentGenerator extends Model
         $template->setComplexBlock('table_info_short', $table_information_short);
         $template->setValues($protocolInformation);
 //		$template->setComplexBlock('tableVeryfy', $table_verify);
-        if (in_array($protocolInformation['protocol_type'], [33, 55, 56, 57, 58])) {
+        if (in_array($protocolInformation['protocol_type'], [33, 55, 56, 57, 58, 70, 71])) {
             $verifyStr = rtrim($verifyStr, "\n<w:br/>");
             if(!empty($createProtocolUserStr)) {
                 $verifyStr .= "\n<w:br/>" . $createProtocolUserStr;
@@ -6608,20 +6830,12 @@ class DocumentGenerator extends Model
         $table->addCell(self::centimeterSizeToTwips(2.61), $cellRowSpan)->addText('НД на требования к объекту испытаний', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(1.89), $cellRowSpan)->addText('Цена за пробу (образец), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         if($info['nds']) {
-            if($info['nds_7']) {
-                $table->addCell(self::centimeterSizeToTwips(2), $cellRowSpan)->addText('Цена за пробу (образец) с НДС (7%), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
-            } else {
-                $table->addCell(self::centimeterSizeToTwips(2), $cellRowSpan)->addText('Цена за пробу (образец) с НДС (5%), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
-            }
+            $table->addCell(self::centimeterSizeToTwips(2), $cellRowSpan)->addText('Цена за пробу (образец) с НДС (7%), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         }
         $table->addCell(self::centimeterSizeToTwips(1.55), $cellRowSpan)->addText('Количество проб (образцов), шт.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         $lastCellText = 'Стоимость за испытание';
         if($info['nds']) {
-            if($info['nds_7']) {
-                $lastCellText .= ' с учетом НДС (7%)';
-            } else {
-                $lastCellText .= ' с учетом НДС (5%)';
-            }
+           $lastCellText .= ' с учетом НДС (7%)';
         }
         $lastCellText .= ', руб.';
 
@@ -6646,19 +6860,11 @@ class DocumentGenerator extends Model
                 $table->addCell(self::centimeterSizeToTwips(2.61))->addText($value['tech_condition'], array('size' => 10), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(1.89))->addText(number_format($value['price'],2, ',', ' '), array('size' => 10), $cellHCentered);
                 if($info['nds']) {
-                    if($info['nds_7']) {
-                        $table->addCell(self::centimeterSizeToTwips(2))->addText(number_format($value['price'] * 1.07, 2, ',', ' '), array('size' => 10), $cellHCentered);
-                    } else {
-                        $table->addCell(self::centimeterSizeToTwips(2))->addText(number_format($value['price'] * 1.05, 2, ',', ' '), array('size' => 10), $cellHCentered);
-                    }
+                    $table->addCell(self::centimeterSizeToTwips(2))->addText(number_format($value['price'] * 1.07, 2, ',', ' '), array('size' => 10), $cellHCentered);
                 }
                 $table->addCell(self::centimeterSizeToTwips(1.55))->addText($value['amount'], array('size' => 10), $cellHCentered);
                 if($info['nds']) {
-                    if($info['nds_7']) {
-                        $table->addCell(self::centimeterSizeToTwips(2.45))->addText(number_format($value['sum'] * 1.07, 2, ',', ' '), array('size' => 10), $cellHCentered);
-                    } else {
-                        $table->addCell(self::centimeterSizeToTwips(2.45))->addText(number_format($value['sum'] * 1.05, 2, ',', ' '), array('size' => 10), $cellHCentered);
-                    }
+                    $table->addCell(self::centimeterSizeToTwips(2.45))->addText(number_format($value['sum'] * 1.07, 2, ',', ' '), array('size' => 10), $cellHCentered);
                 } else {
                     $table->addCell(self::centimeterSizeToTwips(2.45))->addText(number_format($value['sum'], 2, ',', ' '), array('size' => 10), $cellHCentered);
                 }
@@ -6681,13 +6887,8 @@ class DocumentGenerator extends Model
         if ($info['nds']) {
             $table->addRow();
 
-            if ($info['nds_7']) {
-                $ndsPercent = '7%';
-                $ndsValue = $dealInfo['price_discount'] * 0.07;
-            } else {
-                $ndsPercent = '5%';
-                $ndsValue = $dealInfo['price_discount'] * 0.05;
-            }
+            $ndsPercent = '7%';
+            $ndsValue = $dealInfo['price_discount'] * 0.07;
 
             $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText('НДС ' . $ndsPercent . ':', array('size' => 10), $cellHRight);
             $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText(number_format($ndsValue, 2, ',', ' '), array('size' => 10), $cellHRight);
@@ -6695,19 +6896,11 @@ class DocumentGenerator extends Model
         $table->addRow();
         $totalText = 'Всего к оплате с';
         if ($info['nds']) {
-            if ($info['nds_7']) {
-                $totalText .= ' НДС 7%:';
-            } else {
-                $totalText .= ' НДС 5%:';
-            }
+            $totalText .= ' НДС 7%:';
         }
 
         if ($info['nds']) {
-            if ($info['nds_7']) {
-                $totalAmount = number_format($dealInfo['price_discount'] * 1.07, 2, ',', ' ');
-            } else {
-                $totalAmount = number_format($dealInfo['price_discount'] * 1.05, 2, ',', ' ');
-            }
+            $totalAmount = number_format($dealInfo['price_discount'] * 1.07, 2, ',', ' ');
         } else {
             $totalAmount = $dealInfo['price_discount'] . ' руб.';
         }
@@ -7024,20 +7217,12 @@ class DocumentGenerator extends Model
         $table->addCell(self::centimeterSizeToTwips(1.25), $cellRowSpan)->addText('Количество проб (образцов), шт.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(2.50), $cellRowSpan)->addText('Цена за пробу (образец, партию), руб.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         if($info['nds']) {
-            if($info['nds_7']) {
-                $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText('Стоимость за пробу (образец, партию) с НДС (7%), руб.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
-            } else {
-                $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText('Стоимость за пробу (образец, партию) с НДС (5%), руб.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
-            }
+           $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText('Стоимость за пробу (образец, партию) с НДС (7%), руб.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         }
 
         $costText = 'Стоимость за испытание';
         if($info['nds']) {
-            if($info['nds_7']) {
-                $costText .= ' с учетом НДС (7%)';
-            } else {
-                $costText .= ' с учетом НДС (5%)';
-            }
+           $costText .= ' с учетом НДС (7%)';
         }
         $costText .= ', руб.';
 
@@ -7138,22 +7323,14 @@ class DocumentGenerator extends Model
                 }
                 $table->addCell(self::centimeterSizeToTwips(3))->addText($value['gost_name'], array('size' => 10), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(1.25))->addText($value['amount'], array('size' => 10), $cellHCentered);
-                $table->addCell(self::centimeterSizeToTwips(2.25))->addText(number_format($value['price'], 2, ',', ' '), array('size' => 10), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(2.25))->addText(number_format((float)str_replace(',', '.', $value['price']), 2, ',', ' '), array('size' => 10), $cellHCentered);
                 if($info['nds']) {
-                    if($info['nds_7']) {
-                        $priceWithNds = $value['price'] * 1.07;
-                    } else {
-                        $priceWithNds = $value['price'] * 1.05;
-                    }
+                    $priceWithNds = (float)str_replace(',', '.', $value['price']) * 1.07;
                     $table->addCell(self::centimeterSizeToTwips(2.25))->addText(number_format($priceWithNds, 2, ',', ' '), array('size' => 10), $cellHCentered);
                 }
 
                 if($info['nds']) {
-                    if($info['nds_7']) {
-                        $sumWithNds = $value['sum'] * 1.07;
-                    } else {
-                        $sumWithNds = $value['sum'] * 1.05;
-                    }
+                    $sumWithNds = (float)str_replace(',', '.', $value['sum']) * 1.07;
                 } else {
                     $sumWithNds = $value['sum'];
                 }
@@ -7175,13 +7352,8 @@ class DocumentGenerator extends Model
         if ($info['nds']) {
             $table->addRow();
 
-            if ($info['nds_7']) {
-                $ndsPercent = '7%';
-                $ndsAmount = $dealInfo['price_discount'] * 0.07;
-            } else {
-                $ndsPercent = '5%';
-                $ndsAmount = $dealInfo['price_discount'] * 0.05;
-            }
+            $ndsPercent = '7%';
+            $ndsAmount = $dealInfo['price_discount'] * 0.07;
 
             $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center'))->addText('Сумма НДС (' . $ndsPercent . ')', array('size' => 10), $cellHRight);
             $table->addCell('auto', array('valign' => 'center'))->addText(number_format($ndsAmount, 2, ',', ' '), array('size' => 10), $cellHRight);
@@ -7191,13 +7363,8 @@ class DocumentGenerator extends Model
 
         $totalText = 'Итоговая стоимость услуг(работ)';
         if ($info['nds']) {
-            if ($info['nds_7']) {
-                $totalText .= ' с учетом НДС (7%)';
-                $totalAmount = number_format($dealInfo['price_discount'] * 1.07, 2, ',', ' ');
-            } else {
-                $totalText .= ' с учетом НДС (5%)';
-                $totalAmount = number_format($dealInfo['price_discount'] * 1.05, 2, ',', ' ');
-            }
+            $totalText .= ' с учетом НДС (7%)';
+            $totalAmount = number_format($dealInfo['price_discount'] * 1.07, 2, ',', ' ');
         } else {
             $totalAmount = $dealInfo['price_discount'] . ' руб.';
         }
@@ -7701,6 +7868,101 @@ class DocumentGenerator extends Model
 
     }
 
+    public function VerificationGraph2($year, $type, $oa = null, $month = null)
+    {
+        $oborudModel = new Oborud();
+//		$spreadsheet = new Spreadsheet();
+
+
+        switch ($type) {
+            case '1':
+                $type_control = 'POVERKA';
+                $type_oborud = 'SI';
+                $doc_name = "План графика поверки, калибровки СИ за {$year} год.docx";
+                $pathDoc = $_SERVER['DOCUMENT_ROOT'] . '/poverkaSINew.docx';
+                $fileDoc = $_SERVER['DOCUMENT_ROOT'] . '/poverkaSINewTest.docx';
+                break;
+            case '2':
+                $type_control = 'TECH_CHAR';
+                $type_oborud = 'VO';
+                $doc_name = "План графика проверки ВО за {$year}.docx";
+                $pathDoc = $_SERVER['DOCUMENT_ROOT'] . '/poverkaVONew.docx';
+                $fileDoc = $_SERVER['DOCUMENT_ROOT'] . '/poverkaVONewTest.docx';
+                break;
+            case '3':
+                $type_control = 'ATTESTATION';
+                $type_oborud = 'IO';
+                $doc_name = "План графика атестации ИО за {$year}.docx";
+                $pathDoc = $_SERVER['DOCUMENT_ROOT'] . '/attestatIONew.docx';
+                $fileDoc = $_SERVER['DOCUMENT_ROOT'] . '/attestatIONewTest.docx';
+                break;
+            case '4':
+                $type_control = 'TECH_CHAR';
+                $type_oborud = 'TS';
+                $doc_name = 'Проведения измерений значений нормированных параметров технических средств (вспомогательное оборудование)';
+                break;
+        }
+
+        $where = '';
+
+        if ($oa) {
+            $where .= "bo.IN_AREA = 1 and ";
+        }
+
+        if ($month) {
+            $where .= "(boc.date_end - interval 2 month) <= NOW() and ";
+        }
+
+        $where .= 1;
+
+        $newTemplate = new \PhpOffice\PhpWord\Template($pathDoc);
+
+        $result = [];
+        $k = 1;
+
+        $res = $this->DB->Query("SELECT bo.*, r.NAME as rName, r.Number as rNumber, 
+       						boc.date_end as pLast, boc.date_start as pNow FROM `ba_oborud` as bo 
+							left join ROOMS as r on bo.roomnumber = r.ID
+							left join ba_oborud_certificate as boc on boc.oborud_id = bo.ID and boc.is_actual = 1
+							where `IDENT`='{$type_oborud}' AND `METR_CONTROL`='{$type_control}'
+                            AND `roomnumber` != '9' AND `roomnumber` != '10' AND `roomnumber` != '11'
+                            AND LONG_STORAGE = 0 AND is_decommissioned = 0 and NO_METR_CONTROL != 1
+                            and place_of_installation_or_storage = 19
+                            /*AND `is_vagon` != 1*/ and year(boc.date_end/* - interval 2 month*/) = {$year} 
+							and {$where}
+							order by boc.date_end");
+
+
+        while ($row = $res->fetch()) {
+            $result[] = [
+                'num' => $k,
+                'object' => $row['OBJECT'],
+                'type_oborud' => $row['TYPE_OBORUD'],
+                'gosreestr' => $row['GOSREESTR'],
+                'reg_num' => $row['REG_NUM'],
+                'factory_number' => $row['FACTORY_NUMBER'],
+                'year' => $row['YEAR'],
+                'class' => $row['сlass_precision_and_accuracy'],
+                'measuring_range' => $row['measuring_range'],
+                'mc_interval' => $row['MC_INTERVAL'],
+                'poverka_last' => date('d.m.Y', strtotime($row['pNow'])),
+                'poverka_place' => $row['POVERKA_PLACE'],
+                'poverka' => date("d.m.Y", strtotime($row['pLast'])),
+                'place' => "{$row['rName']} {$row['rNumber']}"
+            ];
+            $k++;
+        }
+
+        $newTemplate->cloneRowAndSetValues('num', $result);
+        $newTemplate->setValue('year_graph', $year);
+        $newTemplate->saveAs($fileDoc);
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        header('Content-Disposition: attachment; filename="' . $doc_name . '"');
+        readfile($fileDoc);
+
+    }
+
     /**
      * @param $year
      * @param $type
@@ -7839,6 +8101,138 @@ class DocumentGenerator extends Model
 
     }
 
+    public function InventoryList2($inform, $oa = '0')
+    {
+        $oborudModel = new Oborud();
+//		$spreadsheet = new Spreadsheet();
+        $pathDoc = $_SERVER['DOCUMENT_ROOT'] . '/testBD/inventoryList.docx';
+        $fileDoc = $_SERVER['DOCUMENT_ROOT'] . '/testBD/inventoryListDoc.docx';
+
+
+        $styleTable = array('borderSize' => 3, 'cellMarginLeft' => 0, 'cellMarginRight' => 0, 'borderColor' => '000000', 'leftFromText' => 0, 'rightFromText' => 0, 'bottomFromText' => 0);
+        $cellRowSpan = array('vMerge' => 'restart', 'valign' => 'center');
+        $cellRowContinue = array('vMerge' => 'continue');
+        $cellColSpan2 = array('gridSpan' => 2, 'valign' => 'center');
+        $cellColSpan3 = array('gridSpan' => 3, 'valign' => 'center');
+        $cellColSpan4 = array('gridSpan' => 4, 'valign' => 'center');
+        $cellColSpan6 = array('gridSpan' => 6, 'valign' => 'center');
+        $cellColSpan5 = array('gridSpan' => 5, 'valign' => 'center');
+        $cellColSpan8 = array('gridSpan' => 8, 'valign' => 'center');
+        $cellColSpan9 = array('gridSpan' => 9, 'valign' => 'center');
+        $FontStyle = ['size' => 10,
+            'name' => 'Times New Roman'
+        ];
+        $FontStyleTitle = ['size' => 10,
+            'name' => 'Times New Roman',
+            'bold' => true
+        ];
+        $paragraphStyle = [
+            'spaceAfter' => 0,
+            'spaceBefore' => 0,
+            'space' => ['after' => 0],
+            'spacing' => 10,
+            'lineHeight' => 1,
+            'align' => 'center',
+            'indentation' => ['left' => 0, 'right' => 0]
+        ];
+        $paragraphStyleText = [
+            'indentation' => ['left' => 700]
+        ];
+        $paragraphStyleText1 = [
+            'indentation' => ['left' => 825]
+        ];
+
+        $cellHCentered = array('align' => 'center');
+        $cellAllCentered = array('align' => 'center', 'valign' => 'center');
+        $cellVCentered = array('valign' => 'center');
+
+        $phpWord = new \PhpOffice\PhpWord\PhpWord();
+        $template = new \PhpOffice\PhpWord\Template($pathDoc);
+
+        $result = [];
+        $k = 1;
+
+        $info = [
+            'date_inv' => date('d.m.Y', strtotime($inform['dateInv'])),
+            'dateStart' => date('d.m.Y', strtotime($inform['dateInvStart'])),
+            'directive_date' => date('d.m.Y', strtotime($inform['directive_date'])),
+            'directive' => $inform['directive'],
+            'date' => date('d.m.Y')
+        ];
+
+        $in_oa = $oa == 1 ? 'and bo.IN_AREA = 1' : '';
+
+
+        $res = $this->DB->Query("SELECT bo.id, bo.NAME, bo.IDENT, FACTORY_NUMBER, REG_NUM, OBJECT, TYPE_OBORUD, place_of_installation_or_storage as lab_id, 
+										ID_ASSIGN1, bl.short_name,concat(u.LAST_NAME, ' ', left(u.NAME, 1), '.', left(u.SECOND_NAME, 1)) as assigna, u.WORK_POSITION,
+										bo.roomnumber,
+                                        r.NAME as room_name,
+                                        r.NUMBER as room_number
+       									from ba_oborud as bo
+										left join ba_laba as bl on bo.place_of_installation_or_storage = bl.ID
+										left join b_uts_iblock_5_section as lab on lab.VALUE_ID = bl.id_dep
+										left join b_user as u on lab.UF_HEAD = u.ID
+       									left join ROOMS as r on r.ID = bo.roomnumber
+										where `IDENT` IN ('SI','VO','IO') and (SPISANIE is null or SPISANIE = '') and
+										LONG_STORAGE = 0 and bo.place_of_installation_or_storage = '19' {$in_oa} 
+										and bo.is_vagon = 0
+ 										ORDER BY `place_of_installation_or_storage`");
+        $i = 1;
+        while ($row = $res->fetch()) {
+            $result[$row['lab_id']]['lab_name'] = $row['short_name'];
+            $result[$row['lab_id']]['boss_name'] = $row['assigna'];
+            $result[$row['lab_id']]['boss_position'] = $row['WORK_POSITION'];
+            $result[$row['lab_id']][] = $row;
+        }
+//		$this->pre($result);
+        $styleTable = array('alignment' => 'center', 'borderSize' => 5, 'borderColor' => '000000', 'width' => '100%');
+        $section = $phpWord->addSection();
+        $table_oborud = $section->addTable($styleTable);
+
+        $table_oborud->addRow(null, array('tblHeader' => true));
+        $table_oborud->addCell(self::percentToTwips(5), $cellAllCentered)->addText('№п/п', array('bold' => true, 'size' => 12), $cellHCentered);
+        $table_oborud->addCell(self::percentToTwips(40), $cellAllCentered)->addText('Наименование', array('bold' => true,'size' => 12), $cellHCentered);
+        $table_oborud->addCell(self::percentToTwips(15), $cellAllCentered)->addText('Зав. №', array('bold' => true,'size' => 12), $cellHCentered);
+        $table_oborud->addCell(self::percentToTwips(15), $cellAllCentered)->addText('Инв.№', array('bold' => true,'size' => 12), $cellHCentered);
+        $table_oborud->addCell(self::percentToTwips(25), $cellAllCentered)->addText('Место установки или хранения', array('bold' => true,'size' => 12), $cellHCentered);
+
+        foreach ($result as $val) {
+            $table_oborud->addRow();
+            $table_oborud->addCell(null, $cellColSpan5)->addText($val['lab_name'], array('bold' => true, 'size' => 11), $cellHCentered);
+            foreach ($val as $key=>$oborud) {
+                if (in_array($key, ['lab_name', 'boss_name', 'boss_position'])) {continue;}
+
+                $roomText = trim((string)($oborud['room_name'] ?? '') . ' ' . (string)($oborud['room_number'] ?? ''));
+                if ($roomText === '') { $roomText = ''; }
+
+                $table_oborud->addRow();
+                $table_oborud->addCell(self::percentToTwips(5))->addText($i, array('size' => 11), $cellHCentered);
+                $table_oborud->addCell(self::percentToTwips(40))->addText("{$oborud['OBJECT']} {$oborud['TYPE_OBORUD']}", array('size' => 11));
+                $table_oborud->addCell(self::percentToTwips(15))->addText($oborud['FACTORY_NUMBER'], array('size' => 11), $cellHCentered);
+                $table_oborud->addCell(self::percentToTwips(15))->addText($oborud['REG_NUM'], array('size' => 11), $cellHCentered);
+                $table_oborud->addCell(self::percentToTwips(25))->addText($roomText, array('size' => 11), $cellHCentered);
+                $i++;
+            }
+            $table_oborud->addRow();
+            $table_oborud->addCell(null, $cellColSpan5)->addText("Материально ответственное лицо: {$val['boss_position']} <w:br/>
+			<w:br/>{$val['boss_name']}", array('bold' => true, 'size' => 11));
+        }
+
+        $countStr = StringHelper::numberToRussian($i-1);
+
+        $info['countStr'] = $countStr;
+
+        $template->setComplexBlock('table_oborud', $table_oborud);
+        $template->setValues($info);
+
+        $template->saveAs($fileDoc);
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        header('Content-Disposition: attachment; filename=Инвентарная ведомость.docx');
+        readfile($fileDoc);
+
+    }
+
     /**
      * @param $protocolId
      * @return array
@@ -7868,7 +8262,7 @@ class DocumentGenerator extends Model
         $qrPath = $protocolInfo['full_protocol_path'] . 'qrNEW.png';
         QRcode::png("https://niistrom.pro/check/index.php?NUMP=" . $protocolInfo['NUMBER'] . "&DATE=" . $protocolInfo['DATE'], $qrPath);
         $pathDoc = $protocolInfo['full_protocol_path'] . 'forsign.docx';
-
+        $this->pre($pathDoc);
         try {
             $template = new \PhpOffice\PhpWord\TemplateProcessor($pathDoc);
             $template->setValue('work_position', $userInfo['work_position']);

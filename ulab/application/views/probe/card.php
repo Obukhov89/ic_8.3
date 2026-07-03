@@ -229,3 +229,17 @@ if ((int)$this->data['user_id'] === 61)  { $colspan++; }
     <div class="line-dashed-small"></div>
     <div class="history-info"></div>
 </div>
+
+<div id="send-to-work-modal" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative">
+    <div class="title mb-3 h-5">Направить пробы в работу?</div>
+    <div class="line-dashed-small"></div>
+
+    <div class="mb-3">
+        После присвоения шифров можно автоматически отправить пробы в работу.
+    </div>
+
+    <div class="d-flex gap-2 justify-content-end">
+        <button type="button" class="btn btn-outline-secondary" id="btn-send-to-work-no">Нет</button>
+        <button type="button" class="btn btn-primary" id="btn-send-to-work-yes">Да</button>
+    </div>
+</div>

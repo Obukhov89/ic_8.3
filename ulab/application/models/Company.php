@@ -82,20 +82,54 @@ class Company extends Model
     public function getRequisiteByCompanyId($id)
     {
         $requisite = new EntityRequisite();
-        $bankObj = new EntityBankDetail();
+        $bankObj   = new EntityBankDetail();
 
         $reqArr = $requisite->getList(["filter" => ["ENTITY_ID" => $id]])->fetch();
 
         $params = [
             'filter' => [
-                'ENTITY_ID' => $reqArr['ID'],
-                'ENTITY_TYPE_ID' => CCrmOwnerType::Requisite]
+                'ENTITY_ID'      => $reqArr['ID'],
+                'ENTITY_TYPE_ID' => CCrmOwnerType::Requisite
+            ]
         ];
 
         $bankReq = $bankObj->getList($params)->fetch();
-        $address['address'] = EntityRequisite::getAddresses($reqArr['ID']);
 
-        if ( empty($bankReq) ) {
+        $address = ['address' => EntityRequisite::getAddresses($reqArr['ID'])];
+
+        // ===== addMail =====
+        $row = $this->DB->Query("
+        SELECT SAVE_MAIL
+        FROM ba_tz
+        WHERE company_id = '{$id}'
+        ORDER BY ID DESC
+        LIMIT 1
+    ")->Fetch();
+
+        $emails = [];
+        $saveMail = $row['SAVE_MAIL'] ?? '';
+
+        if (!empty($saveMail)) {
+            $tmp = @unserialize($saveMail, ['allowed_classes' => false]);
+
+            // если строка реально сериализована, то $tmp будет массивом
+            if ($tmp !== false || $saveMail === 'b:0;') {
+                if (is_array($tmp)) {
+                    $emails = $tmp;
+                }
+            } else {
+                // на всякий случай: если вдруг будет не serialize, а строка "a@a.ru,b@b.ru"
+                $emails = preg_split('/[,\s;]+/', $saveMail, -1, PREG_SPLIT_NO_EMPTY);
+            }
+        }
+
+        // чистим пустые, пробелы, дубликаты и переиндексируем
+        $emails = array_values(array_unique(array_filter(array_map('trim', (array)$emails))));
+
+        $reqArr['addMail'] = $emails;
+        // ===================
+
+        if (empty($bankReq)) {
             return array_merge($reqArr, $address);
         }
 

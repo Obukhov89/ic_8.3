@@ -479,7 +479,7 @@ class RequirementController extends Controller
         $this->data['comment'] = $request->getComment($dealId);
         $this->data['comment_history'] = $request->getCommentsHistoryByDealId($dealId);
         $this->data['changes_history_duration'] = $request->getChangesHistoryDurationByDealId($dealId);
-
+        $this->data['tz_lab_list'] = $requirementModel->getLabFromTz($dealId);
         if (empty($tzData)) {
             $this->showErrorMessage("Технического задания с ИД {$tzId} не существует");
             $this->redirect('/request/list/');
@@ -938,9 +938,10 @@ class RequirementController extends Controller
         $tzId = $_POST['tz_id'];
         $dealId = $_POST['deal_id'];
         $dataTz = $_POST['tz'];
+        $dataTz['is_nds'] = ($dataTz['is_nds'] == 'on') ? 1 : 0;
         $requestData = $request->getTzByDealId($dealId);
         $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
-        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212 && $_SESSION['SESS_AUTH']['USER_ID'] != 61) {
             $this->showErrorMessage("Запрещено");
             $this->redirect("/requirement/card_new/{$tzId}");
         }
@@ -1337,6 +1338,34 @@ class RequirementController extends Controller
         $requirementModel->confirmTzNotApprove($_POST['tz_id'], $_SESSION['SESS_AUTH']['USER_ID']);
     }
 
+    public function confirmTzClearByDealAjax()
+    {
+        global $APPLICATION;
+        $APPLICATION->RestartBuffer();
+
+        /** @var Requirement $requirementModel */
+        $requirementModel = $this->model('Requirement');
+
+        $tzId = (int)($_POST['tz_id'] ?? 0);
+        $userIds = $_POST['user_id'] ?? [];
+
+        // нормализуем в массив int
+        if (!is_array($userIds)) {
+            $userIds = [$userIds];
+        }
+        $userIds = array_values(array_filter(array_map('intval', $userIds)));
+
+        if ($tzId <= 0 || empty($userIds)) {
+            echo json_encode(['success' => false, 'error' => 'bad_params']);
+            die();
+        }
+
+        $ok = $requirementModel->confirmTzNotApproveByDealLeaders($tzId, $userIds);
+
+        echo json_encode(['success' => (bool)$ok]);
+        die();
+    }
+
 
     public function getMethodListAjax()
     {
@@ -1728,7 +1757,15 @@ class RequirementController extends Controller
         if ( $_POST['cipher'] !== '' ) {
             $filter['search']['cipher'] = $_POST['cipher'];
         }
-
+        if ( $_POST['group2'] !== '' ) {
+            $filter['search']['group2'] = $_POST['group2'];
+        }
+        if ( $_POST['mark'] !== '' ) {
+            $filter['search']['mark'] = $_POST['mark'];
+        }
+        if ( !empty($_POST['lab_id']) ) {
+            $filter['search']['lab_id'] = $_POST['lab_id'];
+        }
         if ( isset($_POST['order']) && !empty($_POST['columns']) ) {
             $filter['order']['by']  = $_POST['columns'][$_POST['order'][0]['column']]['data'];
             $filter['order']['dir'] = $_POST['order'][0]['dir'];
@@ -1805,6 +1842,64 @@ class RequirementController extends Controller
         ];
 
         echo json_encode($jsonData, JSON_UNESCAPED_UNICODE);
+    }
+
+    public function addNdToJournalRowAjax()
+    {
+        global $APPLICATION;
+        $APPLICATION->RestartBuffer();
+
+        /** @var Requirement $requirementModel */
+        $requirementModel = $this->model('Requirement');
+        /** @var Request $request */
+        $request = $this->model('Request');
+
+        $tzId  = (int)($_POST['tz_id'] ?? 0);
+        $gtpId = (int)($_POST['journal_row_id'] ?? 0);
+        $ndId  = (int)($_POST['nd_id'] ?? 0);
+
+        $dealId = $requirementModel->getDealIdByTzId($tzId);
+        $requestData = $request->getTzByDealId($dealId);
+
+        $isEndTest = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+        if ($isEndTest && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+            echo json_encode(['success' => false, 'error' => 'Запрещено'], JSON_UNESCAPED_UNICODE);
+            die();
+        }
+
+        $result = $requirementModel->addNdToProbeMethod($tzId, $gtpId, $ndId);
+
+        echo json_encode($result, JSON_UNESCAPED_UNICODE);
+        die();
+    }
+
+    public function removeNdFromJournalRowAjax()
+    {
+        global $APPLICATION;
+        $APPLICATION->RestartBuffer();
+
+        /** @var Requirement $requirementModel */
+        $requirementModel = $this->model('Requirement');
+        /** @var Request $request */
+        $request = $this->model('Request');
+
+        $tzId  = (int)($_POST['tz_id'] ?? 0);
+        $gtpId = (int)($_POST['journal_row_id'] ?? 0);
+        $ndId  = (int)($_POST['nd_id'] ?? 0);
+
+        $dealId = $requirementModel->getDealIdByTzId($tzId);
+        $requestData = $request->getTzByDealId($dealId);
+
+        $isEndTest = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+        if ($isEndTest && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+            echo json_encode(['success' => false, 'error' => 'Запрещено'], JSON_UNESCAPED_UNICODE);
+            die();
+        }
+
+        $result = $requirementModel->removeNdFromProbeMethod($tzId, $gtpId, $ndId);
+
+        echo json_encode($result, JSON_UNESCAPED_UNICODE);
+        die();
     }
 
 
@@ -2169,5 +2264,46 @@ class RequirementController extends Controller
         $requirementModel->importProbesFromExcel($data);
 
         $this->redirect("/ulab/requirement/card_new_new/{$_POST['tz_id']}");
+    }
+
+    public function getLabHead()
+    {
+        global $APPLICATION;
+        $APPLICATION->RestartBuffer();
+
+        header('Content-Type: application/json; charset=utf-8');
+
+        $dealId = (int)($_REQUEST['deal_id'] ?? 0);
+        if ($dealId <= 0) {
+            echo json_encode([
+                'success' => false,
+                'message' => 'deal_id is required'
+            ]);
+            die();
+        }
+
+        $requirementModel = $this->model("Requirement");
+        $labHead = $requirementModel->getLabHead($dealId); // модель НЕ меняем
+
+        // Нормализуем user (в модели он key=>user, а на фронт удобнее массивом)
+        $users = [];
+        if (!empty($labHead['user']) && is_array($labHead['user'])) {
+            foreach ($labHead['user'] as $labId => $user) {
+                if (empty($user) || empty($user['user_id'])) continue;
+                $user['lab_id'] = (int)$labId;
+                $users[] = $user;
+            }
+        }
+
+        echo json_encode([
+            'success' => true,
+            'lab_head' => [
+                'user' => $users,
+                'check_state' => $labHead['check_state'] ?? null,
+                'is_curr_user' => $labHead['is_curr_user'] ?? 0,
+                'curr_user_status' => $labHead['curr_user_status'] ?? 0,
+            ]
+        ]);
+        die();
     }
 }

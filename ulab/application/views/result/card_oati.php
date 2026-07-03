@@ -838,6 +838,8 @@
                                 <option value="56">Упрощенный ОСК-2 (ГОСТ 10180 п.7.2.)</option>
                                 <option value="57">Упрощенный ОСК-1 (ЭЦП)</option>
                                 <option value="58">Упрощенный ОСК-2 (ЭЦП)</option>
+                                <option value="70">Тампонаж (16 управление) ЭЦП</option>
+                                <option value="71">Тампонаж (МП-3) ЭЦП</option>
                                 <option value="2" <?= $_SESSION['SESS_AUTH']['USER_ID'] == 61 ? '' : 'class="d-none"'?>>Тестовый! Не нажимать</option>
                             </select>
                         </div>
@@ -1005,7 +1007,8 @@
                     <div class="row">
                         <div class="form-group col">
                             <lable for="objectDescription">Описание объекта</lable>
-                            <lable class="osk2" style="margin-left: 20px; display: none">Возраст</lable>
+                            <lable class="osk2 osk3" style="margin-left: 20px; display: none">Возраст</lable>
+                            <lable class="osk4" style="margin-left: 20px; display: none">Проектный класс бетона</lable>
                             <div class="d-flex">
                                 <div class="form-check osk1" style="display: none;">
                                     <input class="form-check-input" type="radio" name="objectProbePreset"
@@ -1027,6 +1030,26 @@
                                            data-full="Бетонные образцы-кубы с размером ребра 100 мм в количестве четырех штук.\nПроектный класс бетона по прочности на сжатие – В45.\nТребуемая прочность бетона на сжатие в проектном возрасте – ... МПа.\nДокументы о качестве бетонной смеси, партии № от ... ООО &quot;БЕТОТЕК БЕТОН&quot;\nВозраст образцов-кубов – 7/28 сутки. Акт отбора проб (образцов) б/н от ...">
                                     <lable class="form-check-label">4</lable>
                                 </div>
+                                <div class="form-check osk3" style="display: none;">
+                                    <input class="form-check-input" type="radio" name="descObjectProbePreset2"
+                                           data-full="Бетонные образцы-кубы с размером ребра 100 мм в количестве двух штук.\nВозраст образцов-кубов – 1/28 суток. Требуемый класс тампонажного камня по прочности на сжатие\nв возрасте 1/28 суток: 10 МПа\nАкт отбора проб (образцов) б/н от ...">
+                                    <lable class="form-check-label">2</lable>
+                                </div>
+                                <div class="form-check osk3" style="margin-left: 10px; display: none;">
+                                    <input class="form-check-input" type="radio" name="descObjectProbePreset2"
+                                           data-full="Бетонные образцы-кубы с размером ребра 70 мм в количестве трех штук.\nВозраст образцов-кубов – 1/28 суток. Требуемый класс тампонажного камня по прочности на сжатие\nв возрасте 1/28 суток: 10 МПа\nАкт отбора проб (образцов) б/н от ...">
+                                    <lable class="form-check-label">3</lable>
+                                </div>
+                                <div class="form-check osk4" style="display: none;">
+                                    <input class="form-check-input" type="radio" name="descObjectProbePreset3"
+                                           data-full="Образцы-кубы с размером ребра 100 мм в количестве двух штук.\nПроектный класс бетона по прочности на сжатие — В 15/B 7,5/B 35/M 500.\nДокумент о качестве бетонной смеси заданного качества партии №... от .... Возраст образцов-кубов – 28 суток. Акт отбора проб (образцов) б/н от ....">
+                                    <lable class="form-check-label">2</lable>
+                                </div>
+                                <div class="form-check osk4" style="margin-left: 10px; display: none;">
+                                    <input class="form-check-input" type="radio" name="descObjectProbePreset3"
+                                           data-full="Образцы-кубы с размером ребра 70 мм в количестве трех штук.\nПроектный класс бетона по прочности на сжатие — В 15/B 7,5/B 35/M 500.\nДокумент о качестве бетонной смеси заданного качества партии №... от .... Возраст образцов-кубов – 28 суток. Акт отбора проб (образцов) б/н от ....">
+                                    <lable class="form-check-label">3</lable>
+                                </div>
                                 <div class="form-check osk2" style="margin-left: 87px; display: none;">
                                     <input class="form-check-input" type="radio" name="dayObjectProbePreset"
                                            data-full="7">
@@ -1036,6 +1059,36 @@
                                     <input class="form-check-input" type="radio" name="dayObjectProbePreset"
                                            data-full="28">
                                     <lable class="form-check-label">28</lable>
+                                </div>
+                                <div class="form-check osk3" style="margin-left: 87px; display: none;">
+                                    <input class="form-check-input" type="radio" name="dayObjectProbePreset2"
+                                           data-full="1">
+                                    <lable class="form-check-label">1</lable>
+                                </div>
+                                <div class="form-check osk3" style="margin-left: 10px; display: none;">
+                                    <input class="form-check-input" type="radio" name="dayObjectProbePreset2"
+                                           data-full="28">
+                                    <lable class="form-check-label">28</lable>
+                                </div>
+                                <div class="form-check osk4" style="margin-left: 23px; display: none;">
+                                    <input class="form-check-input" type="radio" name="dayObjectProbePreset3"
+                                           data-full="B 15">
+                                    <lable class="form-check-label">B 15</lable>
+                                </div>
+                                <div class="form-check osk4" style="margin-left: 5px; display: none;">
+                                    <input class="form-check-input" type="radio" name="dayObjectProbePreset3"
+                                           data-full="B 7,5">
+                                    <lable class="form-check-label">B 7,5</lable>
+                                </div>
+                                <div class="form-check osk4" style="margin-left: 5px; display: none;">
+                                    <input class="form-check-input" type="radio" name="dayObjectProbePreset3"
+                                           data-full="B 35">
+                                    <lable class="form-check-label">B 35</lable>
+                                </div>
+                                <div class="form-check osk4" style="margin-left: 5px; display: none;">
+                                    <input class="form-check-input" type="radio" name="dayObjectProbePreset3"
+                                           data-full="M 500">
+                                    <lable class="form-check-label">M 500</lable>
                                 </div>
                             </div>
                             <textarea class="form-control mw-100 object-description"
@@ -1133,6 +1186,26 @@
                             <lable>Фактическое значение показателя</lable>
                             <input type="number" step="0.1" class="form-control osk-2-fact" id="osk2Fact"
                                    name="protocol[osk_2_fact]">
+                        </div>
+                        <div class="form-group col osk3" style="display: none;">
+                            <lable>Нормативное значение показателя</lable>
+                            <input type="text" class="form-control osk-3-norm" id="osk3Norm"
+                                   name="protocol[osk_3_norm]">
+                        </div>
+                        <div class="form-group col osk3" style="display: none;">
+                            <lable>Фактическое значение показателя</lable>
+                            <input type="number" step="0.1" class="form-control osk-3-fact" id="osk3Fact"
+                                   name="protocol[osk_3_fact]">
+                        </div>
+                        <div class="form-group col osk4" style="display: none;">
+                            <lable>Нормативное значение показателя</lable>
+                            <input type="number" step="0.1" class="form-control osk-4-norm" id="osk4Norm"
+                                   name="protocol[osk_4_norm]">
+                        </div>
+                        <div class="form-group col osk4" style="display: none;">
+                            <lable>Фактическое значение показателя</lable>
+                            <input type="number" step="0.1" class="form-control osk-4-fact" id="osk4Fact"
+                                   name="protocol[osk_4_fact]">
                         </div>
                     </div>
                     <div class="row">

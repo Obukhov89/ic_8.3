@@ -932,7 +932,7 @@ class Order extends Model {
             "SELECT 
                         dtc.`ID_DEAL`, dtc.ID_CONTRACT, 
                         b.`REQUEST_TITLE`, b.`DATE_CREATE`, b.`PRICE`, b.ACCOUNT, b.DISCOUNT, b.price_discount, b.OPLATA, b.STAGE_ID, b.`ID`, b.discount_type, b.ID_Z,
-                        tz.ACTUAL_VER, tz.ID as tz_doc_id, tz.pdf as tz_pdf
+                        tz.ACTUAL_VER, tz.ID as tz_doc_id, tz.pdf as tz_pdf, b.ACT_NUM
                     FROM `DEALS_TO_CONTRACTS` dtc, `ba_tz` b
                     LEFT JOIN TZ_DOC tz ON b.ID = tz.TZ_ID
                     WHERE b.ID_Z = dtc.`ID_DEAL` and {$where}

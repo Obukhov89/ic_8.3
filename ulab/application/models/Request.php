@@ -403,7 +403,7 @@ class Request extends Model
 		CModule::IncludeModule('im');
 		$ar = Array(
 			"TO_CHAT_ID" => 855, // ID чата
-			"FROM_USER_ID" => 278, // ID пользователя состоящего в чате
+			"FROM_USER_ID" => 300, // ID пользователя состоящего в чате
 			"MESSAGE"     => "По заявке [URL=/ulab/request/card/{$dealId}]{$res['REQUEST_TITLE']} {$res['COMPANY_TITLE']}[/URL] внесена оплата в размере {$amount} рублей", // Произвольный текст
 		);
 		CIMChat::AddMessage($ar);
@@ -413,7 +413,7 @@ class Request extends Model
 			$notify = [
 				"NOTIFY_TITLE" => 'что-то там',
 				"TO_USER_ID" => $a,
-				"FROM_USER_ID" => 278,
+				"FROM_USER_ID" => 300,
 				"NOTIFY_TYPE" => IM_NOTIFY_FROM,
 				"NOTIFY_MESSAGE" => "По заявке <a href='/ulab/request/card/{$dealId}'>{$res['REQUEST_TITLE']} {$res['COMPANY_TITLE']}</a> внесена оплата в размере {$amount} рублей",
 			];
@@ -740,6 +740,68 @@ class Request extends Model
      */
     public function tzUnderConsideration($userId)
     {
+        $labModel = new Lab();
+        $year = (int) date("Y", time())%10 ? substr(date("Y", time()), -2) : date("Y", time());
+        $yearLast = $year - 1;
+        $labInfo = $labModel->getLabByUserId($userId);
+        //TODO: почему account not null?
+        /*$stmp = $this->DB->Query(
+            "SELECT DISTINCT
+                        ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, ba.`NUM_P`,
+                        ba.`ACCOUNT`, ch.`tz_id`, ch.`date_reply`, ch.`date_return`, ch.`confirm`
+                    FROM
+                        `CHECK_TZ` ch, `ba_tz` ba
+                    WHERE
+                        ba.`ACCOUNT` is NULL AND ch.`leader` = {$userId} AND ch.confirm = 0 AND ch.date_return IS NULL
+                        AND ch.`tz_id` = ba.`ID` AND (ba.REQUEST_TITLE LIKE '%/{$year}' or ba.REQUEST_TITLE LIKE '%/{$yearLast}')
+                    ORDER BY ch.`date_submission` DESC"
+        );*/
+        if($userId == 282) {
+            $userId = 87;
+        }
+		$stmp = $this->DB->Query(
+			"SELECT DISTINCT 
+                        ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, ba.`NUM_P`, ba.`tests_for`,
+                        ba.`ACCOUNT`, ch.`tz_id`, ch.`date_reply`, ch.`date_return`, ch.`confirm`, ba.`STAGE_ID`, utld.id as utldid,
+                        (
+                        SELECT tsh.status_id 
+                        FROM tz_status_history tsh 
+                        WHERE tsh.deal_id = ba.ID_Z 
+                            AND tsh.status_id IN (5,6,7) 
+                        ORDER BY tsh.id ASC 
+                        LIMIT 1
+                    ) AS status_id
+                    FROM 
+                        `CHECK_TZ` ch, `ba_tz` ba
+                    left join ulab_tz_lab_duration utld ON utld.deal_id = ba.ID_Z AND utld.lab_id = {$labInfo['ID']}
+                    WHERE 
+                        ch.`leader` = '{$userId}' AND ch.confirm = 0 AND ch.date_return IS NULL
+                        AND ch.`tz_id` = ba.`ID` AND (ba.REQUEST_TITLE LIKE '%/{$year}' or ba.REQUEST_TITLE LIKE '%/{$yearLast}')
+                    ORDER BY ch.`date_submission` DESC"
+		);
+
+        $result = [];
+
+        while ($row = $stmp->Fetch()) {
+            if($row['STAGE_ID'] == 2 || $row['STAGE_ID'] == 4 || $row['STAGE_ID'] == 'WON' || $row['STAGE_ID'] == 'LOSE') {
+                continue;
+            }
+            if (!empty($row['utldid']) || !empty($row['status_id'])) {
+                continue;
+            }
+            if ($userId == 10) {
+                if ($row['tests_for'] != 'certification' && $row['tests_for'] != 'declaration') {
+                    continue;
+                }
+            }
+            $result[] = $row;
+        }
+
+        return $result;
+    }
+
+    public function tzUnderConsideration2($userId)
+    {
         $year = (int) date("Y", time())%10 ? substr(date("Y", time()), -2) : date("Y", time());
         $yearLast = $year - 1;
 
@@ -756,17 +818,25 @@ class Request extends Model
                     ORDER BY ch.`date_submission` DESC"
         );*/
 
-		$stmp = $this->DB->Query(
-			"SELECT DISTINCT 
-                        ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, ba.`NUM_P`, 
-                        ba.`ACCOUNT`, ch.`tz_id`, ch.`date_reply`, ch.`date_return`, ch.`confirm`, ba.`STAGE_ID`
-                    FROM 
-                        `CHECK_TZ` ch, `ba_tz` ba 
-                    WHERE 
-                        ba.`ACCOUNT` is NULL AND ch.`leader` = {$userId} AND ch.confirm = 0 AND ch.date_return IS NULL 
-                        AND ch.`tz_id` = ba.`ID` AND (ba.REQUEST_TITLE LIKE '%/{$year}' or ba.REQUEST_TITLE LIKE '%/{$yearLast}')
-                    ORDER BY ch.`date_submission` DESC"
-		);
+        $stmp = $this->DB->Query(
+            "SELECT DISTINCT
+    ba.REQUEST_TITLE,
+    ba.COMPANY_TITLE,
+    ba.ID_Z,
+    ba.NUM_P,
+    ba.ACCOUNT,
+    ch.tz_id,
+    ch.confirm,
+    ba.STAGE_ID
+FROM CHECK_TZ ch
+JOIN ba_tz ba
+  ON ch.tz_id = ba.ID
+WHERE
+    ch.confirm = 0
+    AND ch.date_return IS NULL
+    AND (ba.REQUEST_TITLE LIKE '%/26')
+ORDER BY ch.date_submission DESC;"
+        );
 
         $result = [];
 
@@ -780,6 +850,75 @@ class Request extends Model
         return $result;
     }
 
+    public function tzUnderConsideration3($userId)
+    {
+        $year = (int) date("Y", time())%10 ? substr(date("Y", time()), -2) : date("Y", time());
+        $yearLast = $year - 1;
+
+        //TODO: почему account not null?
+        /*$stmp = $this->DB->Query(
+            "SELECT DISTINCT
+                        ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, ba.`NUM_P`,
+                        ba.`ACCOUNT`, ch.`tz_id`, ch.`date_reply`, ch.`date_return`, ch.`confirm`
+                    FROM
+                        `CHECK_TZ` ch, `ba_tz` ba
+                    WHERE
+                        ba.`ACCOUNT` is NULL AND ch.`leader` = {$userId} AND ch.confirm = 0 AND ch.date_return IS NULL
+                        AND ch.`tz_id` = ba.`ID` AND (ba.REQUEST_TITLE LIKE '%/{$year}' or ba.REQUEST_TITLE LIKE '%/{$yearLast}')
+                    ORDER BY ch.`date_submission` DESC"
+        );*/
+
+        $stmp = $this->DB->Query(
+            "SELECT DISTINCT 
+    umtr.*, 
+    ba.`REQUEST_TITLE`, 
+    ba.`COMPANY_TITLE`, 
+    ba.`ID_Z`, ba.`ID` as TZID,
+    ba.OPLATA, ba.RESULTS,
+    DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
+FROM 
+    ulab_material_to_request umtr
+LEFT JOIN 
+    probe_to_lab ptl ON ptl.umtr_id = umtr.id
+JOIN 
+    `ba_tz` ba ON umtr.deal_id = ba.`ID_Z`
+LEFT JOIN 
+    CHECK_TZ ctz ON ctz.tz_id = ba.ID
+LEFT JOIN 
+    sended_probes sp ON sp.probe_id = umtr.id
+WHERE 
+    ptl.umtr_id IS NULL  -- пробы НЕ переданы
+    and umtr.cipher != ''
+    AND ba.`NUM_ACT_TABLE` != ''
+    AND (ba.REQUEST_TITLE LIKE '%/{$year}')
+    ORDER BY umtr.`update_date` DESC"
+        );
+
+        $result = [];
+        while ($row = $stmp->Fetch()) {
+            if(!empty($row['RESULTS'])) {
+                continue;
+            }
+            $test = $this->getProtocolsByTzId($row['TZID']);
+            if(!empty($test)) {
+                continue;
+            }
+            $result[$row['ID_Z']]['data'][] = $row;
+
+            if($row['date_send']) {
+                $result[$row['ID_Z']]['sended_count'] = !empty($result[$row['ID_Z']]['sended_count']) ? $result[$row['ID_Z']]['sended_count'] + 1 : 1;
+            }
+        }
+//        while ($row = $stmp->Fetch()) {
+//            if ($row['STAGE_ID'] == 'LOSE') {
+//                continue;
+//            }
+//            $result[] = $row;
+//        }
+
+        return $result;
+    }
+
 
     /**
      * @param $userId
@@ -787,6 +926,9 @@ class Request extends Model
      */
     public function probeInLab($userId)
     {
+        if($userId == 282) {
+            $userId = 87;
+        }
 //        $stmp = $this->DB->Query(
 //            "SELECT DISTINCT
 //                    ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`
@@ -796,18 +938,75 @@ class Request extends Model
 //                    ba.`ID_Z` = atr.deal_id AND atr.user_id = {$userId} AND ba.`PROBE_IN_LAB` = '1'
 //                    AND (ba.RESULTS IS NULL OR ba.RESULTS = '') AND ba.ACT_NUM IS NOT NULL AND ba.ACT_NUM <> ''");
         $stmp = $this->DB->Query(
-            "SELECT ptl.*, ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, umtr.cipher, DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
+            "SELECT DISTINCT ptl.umtr_id, ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, umtr.cipher, DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
                 FROM probe_to_lab ptl
                 join ulab_material_to_request as umtr on umtr.id = ptl.umtr_id
 				join ba_tz as ba on umtr.deal_id = ba.ID_Z
-                inner join CHECK_TZ ct ON ct.tz_id = ba.ID AND ct.leader = '{$userId}'
-                left join ba_laba bl ON bl.HEAD_ID = '{$userId}'
+                inner join CHECK_TZ ct ON ct.tz_id = ba.ID AND ct.leader = 15
+                left join ba_laba bl ON bl.HEAD_ID = 15
                 left join sended_probes sp ON sp.probe_id = umtr.id AND sp.lab_id = bl.ID
-                WHERE ptl.user_id = {$userId} AND ptl.accept_probe = 0 and ba.OPLATA <= 0 and umtr.cipher != '' AND ba.STAGE_ID <> 'LOSE'");
+                WHERE ptl.accept_probe = 0 and ba.OPLATA <= 0 and umtr.cipher != '' AND ba.STAGE_ID <> 'LOSE'");
 
         $result = [];
 
         while ($row = $stmp->Fetch()) {
+            if($row['date_send']) {
+                continue;
+                //$result[$row['ID_Z']]['sended_count'] = !empty($result[$row['ID_Z']]['sended_count']) ? $result[$row['ID_Z']]['sended_count'] + 1 : 1;
+            }
+            $result[$row['ID_Z']]['data'][] = $row;
+        }
+
+        return $result;
+    }
+
+    public function probeInLabScop($userId)
+    {
+        $year = (int) date("Y", time())%10 ? substr(date("Y", time()), -2) : date("Y", time());
+        $yearLast = $year - 1;
+//        $stmp = $this->DB->Query(
+//            "SELECT DISTINCT
+//                    ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`
+//                FROM
+//                    `ba_tz` as ba, assigned_to_request as atr
+//                WHERE
+//                    ba.`ID_Z` = atr.deal_id AND atr.user_id = {$userId} AND ba.`PROBE_IN_LAB` = '1'
+//                    AND (ba.RESULTS IS NULL OR ba.RESULTS = '') AND ba.ACT_NUM IS NOT NULL AND ba.ACT_NUM <> ''");
+        $stmp = $this->DB->Query("
+    SELECT DISTINCT
+        umtr.id AS umtr_id,
+        ba.REQUEST_TITLE,
+        ba.COMPANY_TITLE,
+        ba.ID_Z,
+        umtr.cipher,
+        DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') AS date_send
+    FROM ulab_material_to_request umtr
+    JOIN ba_tz ba ON umtr.deal_id = ba.ID_Z
+    INNER JOIN CHECK_TZ ct ON ct.tz_id = ba.ID AND ct.leader = '{$userId}'
+    LEFT JOIN ba_laba bl ON bl.HEAD_ID = '{$userId}'
+    LEFT JOIN sended_probes sp ON sp.probe_id = umtr.id AND sp.lab_id = bl.ID
+    WHERE
+        umtr.cipher <> ''
+        AND ba.STAGE_ID <> 'LOSE'
+        AND NOT EXISTS (
+            SELECT 1
+            FROM probe_to_lab ptl
+            WHERE ptl.umtr_id = umtr.id
+        )
+        AND (ba.REQUEST_TITLE LIKE '%/{$year}' OR ba.REQUEST_TITLE LIKE '%/{$yearLast}')
+    ORDER BY umtr.update_date DESC, umtr.id DESC
+");
+
+        $result = [];
+
+        while ($row = $stmp->Fetch()) {
+            if($row['ID_Z'] == '16510' || $row['ID_Z'] == '16292' || $row['ID_Z'] == '16130'
+                || $row['ID_Z'] == '16073' || $row['ID_Z'] == '16067' || $row['ID_Z'] == '15926'
+                || $row['ID_Z'] == '15914' || $row['ID_Z'] == '15826' || $row['ID_Z'] == '15811'
+                || $row['ID_Z'] == '15737' || $row['ID_Z'] == '15648' || $row['ID_Z'] == '15667'
+                || $row['ID_Z'] == '15473') {
+                continue;
+            }
             $result[$row['ID_Z']]['data'][] = $row;
 
             if($row['date_send']) {
@@ -825,8 +1024,11 @@ class Request extends Model
      */
     public function probeInLabPayed($userId)
     {
+        if($userId == 282) {
+            $userId = 87;
+        }
         $stmp = $this->DB->Query(
-            "SELECT ptl.*, ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, umtr.cipher, DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
+            "SELECT DISTINCT ptl.*, ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, umtr.cipher, DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
                 FROM probe_to_lab ptl
                 join ulab_material_to_request as umtr on umtr.id = ptl.umtr_id
 				join ba_tz as ba on umtr.deal_id = ba.ID_Z
@@ -834,7 +1036,7 @@ class Request extends Model
                 left join CHECK_TZ ctz ON ctz.tz_id = ba.ID
                 left join ba_laba bl ON bl.HEAD_ID = '{$userId}'
                 left join sended_probes sp ON sp.probe_id = umtr.id AND sp.lab_id = bl.ID
-                WHERE ptl.user_id = {$userId} and ctz.leader = {$userId} AND ptl.accept_probe = 0 and ba.OPLATA > 0 and umtr.cipher != '' ");
+                WHERE ptl.user_id = {$userId} and ctz.leader = {$userId} AND ptl.accept_probe = 0 and umtr.cipher != '' ORDER BY sp.date_send IS NULL, sp.date_send DESC ");
 
 //        $stmp = $this->DB->Query(
 //            "SELECT DISTINCT
@@ -848,7 +1050,9 @@ class Request extends Model
         $result = [];
 
         while ($row = $stmp->Fetch()) {
-            $result[$row['ID_Z']]['data'][] = $row;
+            if($row['date_send']) {
+                $result[$row['ID_Z']]['data'][] = $row;
+            }
 
             if($row['date_send']) {
                 $result[$row['ID_Z']]['sended_count'] = !empty($result[$row['ID_Z']]['sended_count']) ? $result[$row['ID_Z']]['sended_count'] + 1 : 1;
@@ -866,6 +1070,9 @@ class Request extends Model
      */
     public function getRequestListNoSetAssigned($userId)
     {
+        if($userId == 282) {
+            $userId = 87;
+        }
         $labModel = new Lab();
 
         $labInfo = $labModel->getLabByUserId($userId);
@@ -887,6 +1094,92 @@ class Request extends Model
 
         return $result;
     }
+
+    public function probeScop($userId)
+    {
+        $labModel = new Material();
+        $userId = (int)$userId;
+
+        $stmp = $this->DB->Query("
+        SELECT DISTINCT
+            ptl.umtr_id,
+
+            umtr.id AS probe_id,   -- id пробы (umtr.id) (для sendProbe / getLabsForProbeWithCheckTz)
+            umtr.cipher,
+
+            ba.REQUEST_TITLE,
+            ba.COMPANY_TITLE,
+            ba.ID_Z
+        FROM probe_to_lab ptl
+            INNER JOIN ulab_material_to_request umtr ON umtr.id = ptl.umtr_id
+            INNER JOIN ba_tz ba ON ba.ID_Z = umtr.deal_id
+            INNER JOIN CHECK_TZ ctz ON ctz.tz_id = ba.ID
+        WHERE
+            ptl.accept_probe = 0
+            AND ba.OPLATA <= 0
+            AND ba.STAGE_ID <> 'LOSE'
+            AND umtr.cipher <> ''
+
+            AND EXISTS (
+                SELECT 1
+                FROM ulab_gost_to_probe ugtp
+                    INNER JOIN ulab_methods_lab uml ON uml.method_id = ugtp.method_id
+                    INNER JOIN ba_laba bl ON bl.ID = uml.lab_id
+                WHERE
+                    ugtp.material_to_request_id = umtr.id
+            ) ORDER BY umtr.`update_date` DESC, umtr.`id` DESC
+    ");
+
+    $result = [];
+    $labsCache = [];
+
+    while ($row = $stmp->Fetch()) {
+        $dealId  = $row['ID_Z'];
+        $probeId = (int)$row['probe_id'];
+
+        // Подтягиваем lab_info (как у тебя работает во фронте)
+        if (!isset($labsCache[$probeId])) {
+            $labsCache[$probeId] = $labModel->getLabsForProbeWithCheckTz($probeId);
+        }
+        $labs = $labsCache[$probeId];
+
+        // На всякий случай (если данные кривые) — не показываем такие пробы
+        if (empty($labs)) {
+            continue;
+        }
+
+        // Счётчики "всего/готовы" считаем по пробам, у которых есть лабы
+        $result[$dealId]['total_count'] = ($result[$dealId]['total_count'] ?? 0) + 1;
+
+        // Определяем: есть ли хотя бы 1 лаборатория без date_send (тогда есть кнопка "Отметить готовность")
+        $hasNotReadyLab = false;
+        foreach ($labs as $lab) {
+            if (empty($lab['date_send'])) {
+                $hasNotReadyLab = true;
+                break;
+            }
+        }
+
+        if (!$hasNotReadyLab) {
+            // все лабы уже готовы → в список не выводим, но считаем в "готовы"
+            $result[$dealId]['sended_count'] = ($result[$dealId]['sended_count'] ?? 0) + 1;
+            continue;
+        }
+
+        // выводим только те, где есть что нажать
+        $row['lab_info'] = $labs;
+        $result[$dealId]['data'][] = $row;
+    }
+
+    // Нормализуем структуру, чтобы шаблон не падал на undefined
+    foreach ($result as $dealId => $block) {
+        $result[$dealId]['data'] = $result[$dealId]['data'] ?? [];
+        $result[$dealId]['sended_count'] = $result[$dealId]['sended_count'] ?? 0;
+        $result[$dealId]['total_count'] = $result[$dealId]['total_count'] ?? count($result[$dealId]['data']);
+    }
+
+    return $result;
+}
 
 
     /**
@@ -1142,7 +1435,7 @@ class Request extends Model
         $baTzIds = [];
 
         $data = $this->DB->Query(
-            "SELECT DISTINCT b.ID b_id, b.TZ, b.STAGE_ID, b.ID_Z, b.ACT_NUM, b.REQUEST_TITLE, b.TAKEN_SERT_ISP, b.RESULTS, b.TAKEN_ID_DEAL, b.TYPE_ID, b.is_nds, b.is_nds_7,
+            "SELECT DISTINCT b.ID b_id, b.TZ, b.STAGE_ID, b.ID_Z, b.ACT_NUM, b.REQUEST_TITLE, b.TAKEN_SERT_ISP, b.RESULTS, b.TAKEN_ID_DEAL, b.TYPE_ID, b.is_nds,
                         CONVERT(substring_index(substring_index(b.REQUEST_TITLE, '№', -1), '/', 1 ),UNSIGNED INTEGER) request,
                         b.DATE_CREATE_TIMESTAMP, b.COMPANY_TITLE, b.DEADLINE,  b.DEADLINE_TABLE, b.ACCOUNT, b.COMPANY_ID,
                         b.ASSIGNED, b.NUM_ACT_TABLE, b.PRICE, b.price_discount, b.OPLATA, b.DATE_OPLATA, b.PDF,
@@ -1285,8 +1578,12 @@ class Request extends Model
             }
 
             if ($row['is_nds']) {
-                if ($row['is_nds_7']) {
-                    $row['price_discount'] = $row['price_discount'] * (1 + 0.07);
+                // Извлекаем год из DATE_CREATE_TIMESTAMP
+                $year = date('Y', strtotime($row['DATE_CREATE_TIMESTAMP']));
+
+                // Если год 2026 и is_nds_7 включен
+                if ($row['is_nds_7'] || $year == 2026) {
+                    $row['price_discount'] *= (1 + 0.07);
                 } else {
                     $row['price_discount'] *= (1 + 0.05);
                 }
@@ -1294,12 +1591,16 @@ class Request extends Model
 
             $row['price_ru'] = StringHelper::priceFormatRus($row['price_discount']);
 
-            if ($row['TAKEN_ID_DEAL'] || $row['TYPE_ID'] == 7) {
+//            if ($row['TAKEN_ID_DEAL'] || $row['TYPE_ID'] == 7) {
+//                $row['bgPrice'] = 'bg-green-transp';
+//            } else
+            if (round($row['price_discount'], 2) && round($row['OPLATA'], 2) >= round($row['price_discount'], 2) || !$row['price_discount']) {
                 $row['bgPrice'] = 'bg-green-transp';
-            } elseif (round($row['price_discount'], 2) && round($row['OPLATA'], 2) >= round($row['price_discount'], 2) || !$row['price_discount']) {
-                $row['bgPrice'] = 'bg-transparent';
-            } else {
+            } elseif(!$row['TAKEN_ID_DEAL']) {
                 $row['bgPrice'] = 'bg-light-red';
+            }
+            if($row['TAKEN_ID_DEAL']) {
+                $row['bgPrice'] = 'bg-green-transp';
             }
 
             //Название компании
@@ -2102,7 +2403,7 @@ class Request extends Model
             $row['DATE'] = !empty($row['DATE']) ? date('d.m.Y',  strtotime($row['DATE'])) : '';
             $row['DATE_ACT_VR'] = !empty($row['DATE_ACT_VR']) ? date('d.m.Y',  strtotime($row['DATE_ACT_VR'])) : '';
             $row['SEND_DATE_ACT_VR'] = !empty($row['SEND_DATE_ACT_VR']) ? date('d.m.Y',  strtotime($row['SEND_DATE_ACT_VR'])) : '';
-            
+
             $assigned = $this->getAssignedByDealId($row['ID_Z']);
             $arrAss = [];
             foreach ($assigned as $item) {
@@ -2165,7 +2466,7 @@ class Request extends Model
         $smtp = $this->DB->Query(
             "SELECT b.ID_Z, b.ID, b.REQUEST_TITLE, b.COMPANY_TITLE 
                     FROM ba_tz b, `CHECK_TZ` ch 
-                    WHERE b.ACCOUNT IS NULL AND ch.tz_id = b.ID AND ch.confirm = 1 AND (b.REQUEST_TITLE LIKE '%/{$year}' or b.REQUEST_TITLE LIKE '%/{$lastYear}') GROUP BY b.ID ORDER BY b.ID DESC");
+                    WHERE ch.tz_id = b.ID AND ch.confirm = 1 AND (b.REQUEST_TITLE LIKE '%/{$year}' or b.REQUEST_TITLE LIKE '%/{$lastYear}') GROUP BY b.ID ORDER BY b.ID DESC");
 
         $result = [];
 
@@ -2182,39 +2483,152 @@ class Request extends Model
      */
     public function getConfirmedTz()
     {
-        $year = date("Y", time())%10 ? substr(date("Y", time()), -2) : date("Y", time());
-
+        $resultModel = new Result();
+        $year = date("Y") % 10 ? substr(date("Y"), -2) : date("Y");
         $lastYear = (int)$year - 1;
 
         $smtp = $this->DB->Query(
-            "SELECT b.ID_Z, b.ID, b.REQUEST_TITLE, b.COMPANY_TITLE, ch.confirm, b.not_need_send
-                    FROM ba_tz b, `CHECK_TZ` ch 
-                    WHERE ch.tz_id = b.ID AND (b.REQUEST_TITLE LIKE '%/{$year}' or b.REQUEST_TITLE LIKE '%/{$lastYear}') ORDER BY b.ID DESC");
+            "SELECT
+        b.ID_Z, b.ID, b.REQUEST_TITLE, b.COMPANY_TITLE, b.OPLATA,
+        ch.confirm,
+        ch.date_reply AS chDate,
+        b.not_need_send, b.not_need_send2,
+        kp.tz_id AS kpId,
+        kp.`DATE` AS kpDate,
+        td.tz_id AS tdId,
+        td.`DATE` AS tzDate,
+        IF(lh.deal_id IS NULL, 0, 1) AS hasHistory
+     FROM ba_tz b
+     INNER JOIN `CHECK_TZ` ch ON ch.tz_id = b.ID
+     LEFT JOIN KP kp ON kp.tz_id = b.ID
+     LEFT JOIN TZ_DOC td ON td.tz_id = b.ID
+     LEFT JOIN (SELECT DISTINCT deal_id FROM ulab_tz_lab_duration_history) lh
+        ON lh.deal_id = b.ID_Z
+     WHERE (b.REQUEST_TITLE LIKE '%/{$year}')
+     ORDER BY ch.date_reply DESC"
+        );
 
         $result = [];
         while ($row = $smtp->Fetch()) {
-            if($row['not_need_send']) {
+            if($row['STAGE_ID'] == 2 || $row['STAGE_ID'] == 4 || $row['STAGE_ID'] == 'WON' || $row['STAGE_ID'] == 'LOSE') {
+                continue;
+            }
+            $idz4 = $row['ID_Z'];
+            $hasInvalidStatus = $this->DB->Query(
+                "SELECT 1 FROM tz_status_history WHERE deal_id = {$idz4} AND status_id IN (5, 6, 7)"
+            )->Fetch();
+
+            if ($hasInvalidStatus) {
+                continue;
+            }
+            if ($row['not_need_send'] || $row['not_need_send2']) {
+                continue;
+            }
+            $isResults = $resultModel->isResultNotEmpty($row['ID_Z']);
+            if ($isResults) {
+                continue;
+            }
+            $idZ = $row['ID_Z'];
+
+            if (empty($result[$idZ])) {
+                $result[$idZ] = $row;
+                $result[$idZ]['check'] = [];
+                $result[$idZ]['hasDocs'] = false;
+                $result[$idZ]['maxReplyTs'] = 0;
+                $result[$idZ]['maxDocTs'] = 0;
+
+                // новый флаг приоритета
+                $result[$idZ]['hasHistory'] = (int)$row['hasHistory'];
+            } else {
+                // на всякий случай, если вдруг придёт 1 в одной из строк
+                $result[$idZ]['hasHistory'] = max($result[$idZ]['hasHistory'], (int)$row['hasHistory']);
+            }
+
+            // confirm
+            $result[$idZ]['check'][] = (int)$row['confirm'];
+
+            // max reply date (ch.date_reply может быть несколько)
+            if (!empty($row['chDate'])) {
+                $ts = strtotime($row['chDate']);
+                if ($ts && $ts > $result[$idZ]['maxReplyTs']) {
+                    $result[$idZ]['maxReplyTs'] = $ts;
+                }
+            }
+
+            // max doc date (KP.DATE / TZ_DOC.DATE)
+            if (!empty($row['kpId']) || !empty($row['tdId'])) {
+                $result[$idZ]['hasDocs'] = true;
+            }
+
+            if (!empty($row['kpDate'])) {
+                $ts = strtotime($row['kpDate']);
+                if ($ts && $ts > $result[$idZ]['maxDocTs']) {
+                    $result[$idZ]['maxDocTs'] = $ts;
+                }
+            }
+
+            if (!empty($row['tzDate'])) {
+                $ts = strtotime($row['tzDate']);
+                if ($ts && $ts > $result[$idZ]['maxDocTs']) {
+                    $result[$idZ]['maxDocTs'] = $ts;
+                }
+            }
+        }
+
+        foreach ($result as $key => $value) {
+            $checks = $value['check'] ?? [];
+
+            // "все confirm = 1" (строго)
+            $allConfirmed = !empty($checks);
+            foreach ($checks as $c) {
+                if ((int)$c !== 1) {
+                    $allConfirmed = false;
+                    break;
+                }
+            }
+
+            // старая логика (если где-то есть 0 — удаляем)
+            if (in_array(0, $checks, true)) {
+                unset($result[$key]);
                 continue;
             }
 
-            if(empty($result[$row['ID_Z']])) {
-                $result[$row['ID_Z']] = $row;
-            }
+            // НОВОЕ УСЛОВИЕ:
+            // если есть документы и их дата "младше" (новее), чем последняя date_reply,
+            // значит документы были сформированы после ответов -> такую заявку исключаем
+//            if (!empty($value['hasDocs'])
+//                && !empty($value['maxDocTs'])
+//                && !empty($value['maxReplyTs'])
+//                && $value['maxDocTs'] > $value['maxReplyTs']
+//            ) {
+//                unset($result[$key]);
+//                continue;
+//            }
 
-            $result[$row['ID_Z']]['check'][] = $row['confirm'];
-        }
-
-//        echo "<pre>";
-//        print_r($result);
-//        echo "</pre>";
-//        die();
-
-        foreach ($result as $key => $value) {
-            if(in_array(0, $value['check'])) {
+            // текущая логика про документы:
+            // если есть KP/TZ_DOC — не добавляем, но если все confirm = 1 — исключение (оставляем)
+            if (!empty($value['hasDocs'])) {
                 unset($result[$key]);
+                continue;
             }
-        }
 
+            // служебные поля наружу не отдаем
+            unset($result[$key]['hasDocs'], $result[$key]['maxReplyTs'], $result[$key]['maxDocTs']);
+        }
+        uasort($result, function ($a, $b) {
+            // 1) приоритет: hasHistory=1 выше
+//            if ((int)$a['hasHistory'] !== (int)$b['hasHistory']) {
+//                return (int)$b['hasHistory'] <=> (int)$a['hasHistory'];
+//            }
+
+            // 2) далее как раньше: по b.ID DESC
+            return strtotime($b['chDate']) <=> strtotime($a['chDate']);
+        });
+
+// наружу служебное поле тоже можно не отдавать
+        foreach ($result as $k => $v) {
+            unset($result[$k]['hasHistory']);
+        }
         return $result;
     }
 
@@ -2233,11 +2647,11 @@ class Request extends Model
             FROM CHECK_TZ ct  
             INNER JOIN ba_tz bt ON bt.ID = ct.tz_id
             INNER JOIN ba_laba bl ON bl.HEAD_ID = ct.leader
-            WHERE bt.ACCOUNT IS NULL AND (bt.REQUEST_TITLE LIKE '%/{$year}' or bt.REQUEST_TITLE LIKE '%/{$lastYear}')
+            WHERE (bt.REQUEST_TITLE LIKE '%/{$year}')
               AND ct.date_return IS NOT NULL AND IFNULL(ct.date_return, '') <> ''
               AND bl.short_name <> '' AND bl.short_name IS NOT NULL AND ct.confirm <> 1
             GROUP BY ct.tz_id 
-            ORDER BY bt.ID DESC
+            ORDER BY ct.date_return DESC
             "
         );
 
@@ -2250,6 +2664,9 @@ class Request extends Model
 
         while ($row = $smtp->Fetch()) {
             if ($row['STAGE_ID'] == 'LOSE') {
+                continue;
+            }
+            if ($row['ID'] == '18649') {
                 continue;
             }
             $result[$row['ID_Z']] = $row;
@@ -2291,39 +2708,47 @@ class Request extends Model
      */
     public function getNotSendedTz()
     {
-        $year = date("Y", time())%10 ? substr(date("Y", time()), -2) : date("Y", time());
-
+        $year = date("Y", time()) % 10 ? substr(date("Y", time()), -2) : date("Y", time());
         $lastYear = (int)$year - 1;
 
         $smtp = $this->DB->Query(
             "
-            SELECT bt.ID_Z, bt.ID, bt.REQUEST_TITLE, bt.COMPANY_TITLE, bt.not_need_send
-            FROM ba_tz bt
-            LEFT JOIN CHECK_TZ ct ON ct.tz_id = bt.ID
-            WHERE bt.ACCOUNT IS NULL AND (bt.REQUEST_TITLE LIKE '%/{$year}' or bt.REQUEST_TITLE LIKE '%/{$lastYear}') 
-            AND (ct.id IS NULL OR ct.id = '') 
-            AND bt.REQUEST_TITLE IS NOT NULL AND bt.REQUEST_TITLE <> ''
-            AND bt.TYPE_ID <> 7
-            AND bt.sent_out_lims <> 1
-            ORDER BY bt.ID DESC
-            "
+       SELECT bt.ID_Z, bt.ID, bt.REQUEST_TITLE, bt.COMPANY_TITLE, bt.STAGE_ID, bt.not_need_send2
+FROM ba_tz bt
+WHERE (bt.REQUEST_TITLE LIKE '%/{$year}')
+  AND bt.REQUEST_TITLE IS NOT NULL
+  AND bt.REQUEST_TITLE <> ''
+  AND bt.TYPE_ID <> 7
+  AND bt.sent_out_lims <> 1
+  AND NOT EXISTS (
+      SELECT 1
+      FROM CHECK_TZ ct
+      WHERE ct.tz_id = bt.ID
+  )
+  AND NOT EXISTS (
+      SELECT 1
+      FROM PROTOCOLS p
+      WHERE p.ID_TZ = bt.ID
+  )
+ORDER BY bt.ID DESC;
+        "
         );
-
-//        $smtp = $this->DB->Query(
-//            "SELECT b.ID_Z, b.ID, b.REQUEST_TITLE, b.COMPANY_TITLE
-//                    FROM ba_tz b, `CHECK_TZ` ch
-//                    WHERE b.ACCOUNT IS NULL AND ch.tz_id = b.ID AND ch.confirm = 1 AND (b.REQUEST_TITLE LIKE '%/{$year}' or b.REQUEST_TITLE LIKE '%/{$lastYear}') GROUP BY b.ID ORDER BY b.ID DESC");
-
+        //$this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
         $result = [];
-
         while ($row = $smtp->Fetch()) {
-            if($row['not_need_send']) {
+            if($_SESSION['SESS_AUTH']['USER_ID'] == 212 || $_SESSION['SESS_AUTH']['USER_ID'] == 220 || $_SESSION['SESS_AUTH']['USER_ID'] == 234) {
+                if (mb_stripos($row['REQUEST_TITLE'], 'ОСК') !== false) {
+                    continue;
+                }
+            }
+            if ($row['not_need_send2']) {
                 continue;
             }
-
+            if($row['STAGE_ID'] == 2 || $row['STAGE_ID'] == 4 || $row['STAGE_ID'] == 'WON' || $row['STAGE_ID'] == 'LOSE') {
+                continue;
+            }
             $result[] = $row;
         }
-
         return $result;
     }
 
@@ -2885,6 +3310,11 @@ class Request extends Model
     public function updateNeedleSend($dealId, $newNeedle)
     {
         $this->DB->Query("UPDATE ba_tz SET not_need_send = '{$newNeedle}' WHERE ID_Z = '{$dealId}'");
+    }
+
+    public function updateNeedleSend2($dealId, $newNeedle)
+    {
+        $this->DB->Query("UPDATE ba_tz SET not_need_send2 = '{$newNeedle}' WHERE ID_Z = '{$dealId}'");
     }
 
     public function getActArray($dealId)

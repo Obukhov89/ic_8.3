@@ -14,7 +14,7 @@ function env($key, $default = null) {
 // множитель НДС (price * NDS_MULTIPLIER == НДС)
 // 5% = (5 / 105) = 0.04761904761
 // 10% = (10 / 110) = 0.0909090909
-define("NDS_MULTIPLIER", (float) env('NDS_MULTIPLIER', 0.05));
+define("NDS_MULTIPLIER", (float) env('NDS_MULTIPLIER', 0.07));
 define("IN_NDS_MULTIPLIER", (float) env('IN_NDS_MULTIPLIER', 0.04761904761));
 
 

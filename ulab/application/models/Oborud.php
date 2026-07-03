@@ -212,7 +212,7 @@ class Oborud extends Model {
                     FROM ba_oborud as b
                     LEFT JOIN ba_laba as l ON l.ID = b.place_of_installation_or_storage
                     left join ba_oborud_certificate as c on c.oborud_id = b.ID and c.is_actual = 1
-                    WHERE {$where}
+                    WHERE {$where} AND l.ID != 19
                     group by b.ID
                     ORDER BY {$order['by']} {$order['dir']} {$limit}"
         );
@@ -222,7 +222,7 @@ class Oborud extends Model {
                     FROM ba_oborud b
                     LEFT JOIN ba_laba l ON l.ID = b.place_of_installation_or_storage
                     left join ba_oborud_certificate as c on c.oborud_id = b.ID
-                    WHERE 1
+                    WHERE 1 AND l.ID != 19
                     group by b.ID"
         )->SelectedRowsCount();
 
@@ -231,7 +231,255 @@ class Oborud extends Model {
                     FROM ba_oborud b
                     LEFT JOIN ba_laba l ON l.ID = b.place_of_installation_or_storage
                     left join ba_oborud_certificate as c on c.oborud_id = b.ID
-                    WHERE {$where}
+                    WHERE {$where} AND l.ID != 19
+                    group by b.ID"
+        )->SelectedRowsCount();
+
+        $result = [];
+
+
+        while ($row = $data->Fetch()) {
+            $status = $this->getStatus($row);
+
+            $row = array_merge($row, $status);
+
+            switch ($row['IDENT']) {
+                case 'SI':
+                    $ident = "СИ";
+                    break;
+                case 'IO':
+                    $ident = "ИО";
+                    break;
+                case 'VO':
+                    $ident = "ВО";
+                    break;
+                case 'SO':
+                    $ident = "СО";
+                    break;
+                case 'KO':
+                    $ident = "КО";
+                    break;
+                case 'TS':
+                    $ident = "ТС";
+                    break;
+                case 'REACT':
+                    $ident = "Реактивы";
+                    break;
+                case 'OOPP':
+                    $ident = "ООПП";
+                    break;
+                default:
+                    $ident = $row['IDENT'];
+            }
+
+            $row['IDENT'] = $ident;
+
+            $row['POVERKA_LAST'] = date('d.m.Y',  strtotime($row['POVERKA_LAST']));
+            $row['POVERKA'] = date('d.m.Y',  strtotime($row['POVERKA']));
+
+            $row['date_start'] = date('d.m.Y',  strtotime($row['date_start']));
+            $row['date_end'] = date('d.m.Y',  strtotime($row['date_end']));
+
+            $row['certificate'] = '';
+            $row['god_vvoda_expluatation'] = date("d.m.Y", strtotime($row['god_vvoda_expluatation']));
+
+            $room = $labModel->getRoomById($row['roomnumber']);
+            $row['room'] = $room['name'];
+
+            $result[] = $row;
+        }
+
+        $result['recordsTotal'] = $dataTotal;
+        $result['recordsFiltered'] = $dataFiltered;
+
+        return $result;
+    }
+
+    public function getDataToJournal2($filter)
+    {
+        $currentDate = date('Y-m-d');
+
+        $labModel = new Lab();
+
+        $where = "";
+        $limit = "";
+        $order = [
+            'by' => 'b.ID',
+            'dir' => 'DESC'
+        ];
+
+        if ( !empty($filter) ) {
+            // из $filter собирать строку $where тут
+            // формат такой: $where .= "что-то = чему-то AND ";
+            // или такой:    $where .= "что-то LIKE '%чему-то%' AND ";
+            // слева без пробела, справа всегда AND пробел
+
+            // работа с фильтрами
+            if ( !empty($filter['search']) ) {
+                // Измеряемая харак-ка
+                if ( isset($filter['search']['NAME']) ) {
+                    $where .= "b.NAME LIKE '%{$filter['search']['NAME']}%' AND ";
+                }
+                // Наименование
+                if ( isset($filter['search']['OBJECT']) ) {
+                    $where .= "b.OBJECT LIKE '%{$filter['search']['OBJECT']}%' AND ";
+                }
+                // Тип
+                if ( isset($filter['search']['TYPE_OBORUD']) ) {
+                    $where .= "b.TYPE_OBORUD LIKE '%{$filter['search']['TYPE_OBORUD']}%' AND ";
+                }
+                // Идентификация оборудования
+                if ( isset($filter['search']['IDENT']) ) {
+                    $where .= "b.IDENT LIKE '%{$filter['search']['IDENT']}%' AND ";
+                }
+                // Заводской номер
+                if ( isset($filter['search']['FACTORY_NUMBER']) ) {
+                    $where .= "b.FACTORY_NUMBER LIKE '%{$filter['search']['FACTORY_NUMBER']}%' AND ";
+                }
+                // Инв. номер
+                if ( isset($filter['search']['REG_NUM']) ) {
+                    $where .= "b.REG_NUM LIKE '%{$filter['search']['REG_NUM']}%' AND ";
+                }
+                // В области акредитации
+                if ( isset($filter['search']['IN_AREA']) && $filter['search']['IN_AREA'] !== '' ) {
+                    $where .= "b.IN_AREA = {$filter['search']['IN_AREA']} AND ";
+                }
+                // Ввод в экспл.
+                if ( isset($filter['search']['god_vvoda_expluatation']) ) {
+                    $where .= "LOCATE('{$filter['search']['god_vvoda_expluatation']}', DATE_FORMAT(b.god_vvoda_expluatation, '%d.%m.%Y')) > 0 AND ";
+                }
+                // Статус
+                if ( isset($filter['search']['stage']) ) {
+                    $stage = [
+                        // Все статусы
+                        'all' => "b.`REG_NUM` NOT LIKE '%В%' and b.LONG_STORAGE = 0 AND b.`is_decommissioned` = 0 AND ",
+                        // Нет замечаний
+                        'norm' => "b.CHECKED = 1 and b.LONG_STORAGE = 0 and (b.NO_METR_CONTROL = 1 or (c.is_actual = 1 and (c.date_end - interval 90 day) > '{$currentDate}')) and b.is_decommissioned = 0 and ",
+                        // Не заполнено
+                        'unnorm' => "1 AND ",
+                        // Не проверено
+                        'unchecked' => "b.`CHECKED` = 0 AND b.`LONG_STORAGE` = 0 AND b.`is_decommissioned` = 0 AND ",
+                        // Истекает срок поверки
+                        'poverka' => "b.LONG_STORAGE = 0 and b.is_decommissioned = 0 and NO_METR_CONTROL <> 1 and c.is_actual = 1 and (c.date_end - interval 90 day) <= '{$currentDate}' and c.date_end > '{$currentDate}' AND ",
+                        // Истек срок поверки
+                        'poverka_alarm' => "NO_METR_CONTROL <> 1 and c.is_actual = 1 and b.LONG_STORAGE = 0 and b.is_decommissioned = 0 and c.date_end < '{$currentDate}' AND ",
+                        // Нет сертификатов
+                        'no_certificate' => "NO_METR_CONTROL <> 1 and c.id is null and b.LONG_STORAGE = 0 and b.is_decommissioned = 0 AND ",
+                        // Архив
+                        'archive' => "b.`is_decommissioned` = 1 and ",
+                        // На длительном
+                        'longstorage' => "b.LONG_STORAGE <> 0 AND b.`is_decommissioned` = 0 AND ",
+                        // Вагоны
+                        'vagon' => "b.`REG_NUM` LIKE '%В%' AND b.`LONG_STORAGE` = 0 AND b.`is_decommissioned` = 0 AND ",
+                        'in_poverka' => "b.IN_POVERKA = 1 AND ",
+                    ];
+
+                    $where .= $stage[$filter['search']['stage']];
+                }
+
+                // везде
+                if ( isset($filter['search']['everywhere']) ) {
+                    $where .=
+                        "(
+                        b.NAME LIKE '%{$filter['search']['everywhere']}%' 
+                        OR b.OBJECT LIKE '%{$filter['search']['everywhere']}%' 
+                        OR b.TYPE_OBORUD LIKE '%{$filter['search']['everywhere']}%' 
+                        OR b.IDENT LIKE '%{$filter['search']['everywhere']}%' 
+                        OR b.FACTORY_NUMBER LIKE '%{$filter['search']['everywhere']}%' 
+                        OR b.REG_NUM LIKE '%{$filter['search']['everywhere']}%' 
+                        ) AND ";
+                }
+
+                // Лаба Комната
+                if ( isset($filter['search']['lab']) ) {
+                    if ( (int)$filter['search']['lab'] == -1 ) {
+                        $where .= "b.`place_of_installation_or_storage` = 0 AND ";
+                    } else if ( $filter['search']['lab'] < 100 ) {
+                        $where .= "b.`place_of_installation_or_storage` = {$filter['search']['lab']} AND ";
+                    } else if ($filter['search']['lab'] > 100) {
+                        $roomId = (int) $filter['search']['lab'] - 100;
+                        $where .= "b.`roomnumber` = {$roomId} AND ";
+                    }
+                }
+
+            }
+
+            // работа с сортировкой
+            if ( !empty($filter['order']) ) {
+                if ( $filter['order']['dir'] === 'asc' ) {
+                    $order['dir'] = 'ASC';
+                }
+                switch ($filter['order']['by']) {
+                    case 'NAME':
+                        $order['by'] = 'b.NAME';
+                        break;
+                    case 'OBJECT':
+                        $order['by'] = 'b.OBJECT';
+                        break;
+                    case 'TYPE_OBORUD':
+                        $order['by'] = 'b.TYPE_OBORUD';
+                        break;
+                    case 'FACTORY_NUMBER':
+                        $order['by'] = 'b.FACTORY_NUMBER';
+                        break;
+                    case 'REG_NUM':
+                        $order['by'] = 'b.REG_NUM';
+                        break;
+                    case 'god_vvoda_expluatation':
+                        $order['by'] = 'b.god_vvoda_expluatation';
+                        break;
+                    case 'date_start':
+                        $order['by'] = 'c.date_start';
+                        break;
+                    case 'date_end':
+                        $order['by'] = 'c.date_end';
+                        break;
+                    default:
+                        $order['by'] = 'b.ID';
+                }
+            }
+
+            // работа с пагинацией
+            if ( isset($filter['paginate']) ) {
+                $offset = 0;
+                // количество строк на страницу
+                if ( isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0 ) {
+                    $length = $filter['paginate']['length'];
+
+                    if ( isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0 ) {
+                        $offset = $filter['paginate']['start'];
+                    }
+                    $limit = "LIMIT {$offset}, {$length}";
+                }
+            }
+        }
+        $where .= "1 ";
+
+        $data = $this->DB->Query(
+            "SELECT b.*, l.NAME laba_name, c.name as certificate_name, c.date_start, c.date_end
+                    FROM ba_oborud as b
+                    LEFT JOIN ba_laba as l ON l.ID = b.place_of_installation_or_storage
+                    left join ba_oborud_certificate as c on c.oborud_id = b.ID and c.is_actual = 1
+                    WHERE {$where} AND l.ID = 19
+                    group by b.ID
+                    ORDER BY {$order['by']} {$order['dir']} {$limit}"
+        );
+
+        $dataTotal = $this->DB->Query(
+            "SELECT b.ID
+                    FROM ba_oborud b
+                    LEFT JOIN ba_laba l ON l.ID = b.place_of_installation_or_storage
+                    left join ba_oborud_certificate as c on c.oborud_id = b.ID
+                    WHERE 1 AND l.ID = 19
+                    group by b.ID"
+        )->SelectedRowsCount();
+
+        $dataFiltered = $this->DB->Query(
+            "SELECT b.ID
+                    FROM ba_oborud b
+                    LEFT JOIN ba_laba l ON l.ID = b.place_of_installation_or_storage
+                    left join ba_oborud_certificate as c on c.oborud_id = b.ID
+                    WHERE {$where} AND l.ID = 19
                     group by b.ID"
         )->SelectedRowsCount();
 
@@ -601,6 +849,8 @@ class Oborud extends Model {
             $labFind = 5;
         } else if ( $lab == 18) {
             $lab = 8;
+        } else if ( $lab == 19) {
+            $lab = 9;
         }
 
         if ( $lab == 5 ) {
@@ -1253,6 +1503,14 @@ class Oborud extends Model {
         $rows = [];
 
         while ($row = $result->Fetch()) {
+            $reg = trim((string)$row['REG_NUM']);
+
+            // формат типа "№ 26.9-2" (№ опционально)
+            if (preg_match('/^№?\s*\d+\.(\d+)-\d+$/u', $reg, $m)) {
+                if ($m[1] === '9') {
+                    continue; // после точки 9 -> пропускаем строку
+                }
+            }
             $oborudIds[] = $row['b_o_id'];
             $rows[$row['b_o_id']] = $row;
         }

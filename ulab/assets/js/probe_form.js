@@ -1,11 +1,5 @@
 let quarryList = null
 
-/**
- *
- * @param quarryList
- * @param defaultId
- * @returns {string}
- */
 function getHtmlOptionsQuarry(quarryList, defaultId = 0) {
 	let options = '<option value="">--/--</option>'
 
@@ -85,7 +79,7 @@ $(function ($) {
 					return `
 					<div>
 						<label class="switch">
-							<input class="form-check-input" name="act[probe][umtr_id][]" type="checkbox" value="${item.umtr_id}">
+							<input class="form-check-input act-probe" name="act[probe][umtr_id][]" type="checkbox" value="${item.umtr_id}">
 							<span class="slider"></span>
 						</label>
 					</div>
@@ -145,8 +139,6 @@ $(function ($) {
 		let data = journalDataTable.row($thisRow.closest('tr')).data()
 		let cellName = ''
 
-		console.log(data)
-
 		if ( $thisCell.hasClass('name_for_protocol') ) {
 			cellName = 'name_for_protocol'
 		} else if ( $thisCell.hasClass('place') ) {
@@ -179,27 +171,106 @@ $(function ($) {
 		})
 	})
 
-	journalDataTable.columns().every( function () {
-		$(this.header()).closest('thead').find('.search:eq('+ this.index() +')').on( 'keyup change clear', function () {
-			journalDataTable
-				.column( $(this).parent().index() )
-				.search( this.value )
-				.draw();
-		})
+	$('.act-in').on('change', function (){
+		$('.act-probe').prop("checked", $(this).prop("checked"))
 	})
 
-	/*journal filters*/
-	$('.filter-btn-search').on('click', function () {
-		$('#journal_filter').addClass('is-open')
-		$('.filter-btn-search').hide()
-	})
+	function getSelectedProbeIds() {
+		const ids = [];
 
-	$('.filter').on('change', function () {
-		journalDataTable.ajax.reload()
-		journalDataTable.draw()
-	})
+		$('.act-probe:checked').each(function () {
+			ids.push($(this).val());
+		});
 
-	$('.filter-btn-reset').on('click', function () {
-		location.reload()
-	})
+		return ids;
+	}
+
+	function askSendToWork() {
+		const dfd = $.Deferred();
+
+		$.magnificPopup.open({
+			items: { src: '#send-to-work-modal' },
+			type: 'inline',
+			closeOnBgClick: false,
+			callbacks: {
+				open: function () {
+					$('#btn-send-to-work-yes').off('click').on('click', function () {
+						dfd.resolve(true);
+						$.magnificPopup.close();
+					});
+
+					$('#btn-send-to-work-no').off('click').on('click', function () {
+						dfd.resolve(false);
+						$.magnificPopup.close();
+					});
+				}
+			}
+		});
+
+		return dfd.promise();
+	}
+
+	$('#act-probes-form').on('submit', function (e) {
+		e.preventDefault();
+		const dealid2 = $('#deal_id').val()
+		const $form = $(this);
+		const actNum = $form.find('input[name="act[ACT_NUM]"]').val();
+
+		if (!actNum) {
+			alert('Введите номер акта');
+			return;
+		}
+
+		$.ajax({
+			url: '/ulab/probe/checkActNumber',
+			type: 'POST',
+			data: {
+				act_num: actNum,
+			},
+			dataType: 'json',
+			success: function(response) {
+
+				if (response.exists) {
+					alert('Акт с номером "' + actNum + '" уже существует в текущем году');
+					return;
+				}
+
+				$.ajax({
+					url: $form.attr('action'),
+					method: 'POST',
+					data: $form.serialize(),
+				}).done(function () {
+
+					const ids = getSelectedProbeIds();
+					console.log(ids)
+					if (ids.length === 0) return;
+
+					askSendToWork().then(function (send) {
+						if (!send) {
+							window.location.href = '/ulab/probe/card/' + dealid2;
+							return;
+						}
+
+						return $.ajax({
+							url: '/ulab/probe/transferProbesToWorkAjax', // <-- проверь имя
+							method: 'POST',
+							dataType: 'json',
+							data: {
+								deal_id: $('#deal_id').val(),
+								probe_ids: ids,
+							}
+						}).always(function () {
+							window.location.href = '/ulab/probe/card/' + dealid2;
+						});
+					});
+
+				});
+
+			},
+			error: function() {
+				alert('Ошибка при проверке номера акта. Попробуйте еще раз.');
+			}
+		});
+	});
+
 })

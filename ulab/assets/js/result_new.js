@@ -162,6 +162,83 @@ $(function ($) {
         theme: 'bootstrap-5',
     })
 
+    function parseRangeExpr(expr) {
+        expr = (expr || '').replace(/\s+/g, '');
+        if (!expr) return [];
+
+        const out = new Set();
+
+        for (const part of expr.split(',')) {
+            if (!part) continue;
+
+            if (part.includes('-')) {
+                const [aStr, bStr] = part.split('-');
+                const a = parseInt(aStr, 10);
+                const b = parseInt(bStr, 10);
+                if (!Number.isInteger(a) || !Number.isInteger(b)) continue;
+
+                const from = Math.min(a, b);
+                const to   = Math.max(a, b);
+                for (let i = from; i <= to; i++) out.add(i);
+            } else {
+                const n = parseInt(part, 10);
+                if (Number.isInteger(n)) out.add(n);
+            }
+        }
+        return [...out];
+    }
+
+    function extractNumFromCipher(cipher) {
+        // берем число после точки и до слэша: 44.71/2024 => 71
+        const m = String(cipher).match(/\.(\d+)\s*\//);
+        return m ? parseInt(m[1], 10) : null;
+    }
+
+    function isRangeLikeTerm(term) {
+        // Разрешаем только цифры/пробелы/запятая/дефис (в т.ч. одиночное "71")
+        return /^[\d\s,\-]+$/.test(term.trim());
+    }
+
+    $('#filter-probe').on('select2:open', function () {
+        const $search = $('.select2-container--open .select2-search__field');
+
+        $search.off('keydown.probeRange').on('keydown.probeRange', function (e) {
+            if (e.key !== 'Enter') return;
+
+            const term = $search.val();
+            if (!isRangeLikeTerm(term)) return; // если это обычный текст — пусть работает стандартный поиск
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            const wanted = new Set(parseRangeExpr(term));
+            const idsToSelect = [];
+            const notFound = new Set(wanted);
+
+            $('#filter-probe option').each(function () {
+                if (this.disabled) return;
+
+                const cipherText = $(this).text(); // у вас это <?=$item['cipher']?>
+                const n = extractNumFromCipher(cipherText);
+                if (n !== null && wanted.has(n)) {
+                    idsToSelect.push(this.value);
+                    notFound.delete(n);
+                }
+            });
+
+            // Если нужно ДОБАВЛЯТЬ к текущим выбранным — раскомментируйте 2 строки ниже и замените idsToSelect на merged
+            // const current = $('#filter-probe').val() || [];
+            // const merged = [...new Set(current.concat(idsToSelect))];
+
+            $('#filter-probe').val(idsToSelect).trigger('change'); // сработает ваш .filter => перезагрузка таблицы
+            $('#filter-probe').select2('close');
+
+            if (notFound.size) {
+                console.warn('Не найдены пробы по номерам:', [...notFound].join(', '));
+            }
+        });
+    });
+
     let journalDataTable = $journalMethods.DataTable({
         bAutoWidth: false,
         autoWidth: false,
@@ -278,7 +355,7 @@ $(function ($) {
                 orderable: false,
                 className: 'text-center',
                 render: function (data, type, item) {
-                    if ( item.tech_condition_id > 0 ) {
+                    if (item.tech_condition_id > 0) {
                         return `<a href="/ulab/techCondition/edit/${item.tech_condition_id}" class="text-decoration-none">${item.tech.reg_doc} ${item.tech.measured_properties_name}</a>`
                     }
 
@@ -290,7 +367,7 @@ $(function ($) {
                 orderable: false,
                 className: 'text-center',
                 render: function (data, type, item) {
-                    let html = `<div class="form-text text-start aa">${item.normative_text?? ''}</div>`
+                    let html = `<div class="form-text text-start aa">${item.normative_text ?? ''}</div>`
 
                     if (item.readonly_normative_value) {
                         html += `<div class="normative-value w-100 border p-2 like-input text-start bg-light-secondary like-input"
@@ -299,9 +376,9 @@ $(function ($) {
                                     </div>`
                     } else {
                         html += `<textarea class="form-control normative-value bg-white w-100"
-                                           name="normative_value[${item.mtr_id}][${item.ugtp_id}]">${item.normative_value?? ''}</textarea>`
+                                           name="normative_value[${item.mtr_id}][${item.ugtp_id}]">${item.normative_value ?? ''}</textarea>`
                     }
-                    html += `<div class="form-text text-start">${item.normative_message?? ''}</div>`
+                    html += `<div class="form-text text-start">${item.normative_message ?? ''}</div>`
 
                     return html
                 }
@@ -503,26 +580,31 @@ $(function ($) {
         $body.find('.all-check').prop({indeterminate: false,checked: false})
     })
 
-    $('.filter, .selected-probe').on('input', function () {
-        journalDataTable.ajax.reload()
-        journalDataTable.draw()
-    })
+    function reloadJournal() {
+        journalDataTable.ajax.reload(null, false);
+    }
+
+    $('.filter').on('change', reloadJournal);
+    $('.selected-probe').on('change', reloadJournal);
+
+// на всякий случай именно для select2:
+    $('#filter-probe').on('select2:select select2:unselect', reloadJournal);
 
     // сохраняем фильтры
-    $(window).bind('unload', function () {
-        let filterMethod = $('#filter-methods').val()
-        let filterMaterial = $('#filter-material').val()
-        let filterProbe = $('#filter-probe').val()
-
-        // $.cookie('filters', {filter_method : filterMethod, filter_material: filterMaterial, filter_probe: filterProbe})
-        $.cookie('filter_method', filterMethod)
-        $.cookie('filter_material', filterMaterial)
-        $.cookie('filter_probe', filterProbe)
-    })
-
-    setFilterFromCookie($('#filter-methods'), 'filter_method')
-    setFilterFromCookie($('#filter-material'), 'filter_material')
-    setFilterFromCookie($('#filter-probe'), 'filter_probe')
+    // $(window).bind('unload', function () {
+    //     let filterMethod = $('#filter-methods').val()
+    //     let filterMaterial = $('#filter-material').val()
+    //     let filterProbe = $('#filter-probe').val()
+    //
+    //     // $.cookie('filters', {filter_method : filterMethod, filter_material: filterMaterial, filter_probe: filterProbe})
+    //     $.cookie('filter_method', filterMethod)
+    //     $.cookie('filter_material', filterMaterial)
+    //     $.cookie('filter_probe', filterProbe)
+    // })
+    //
+    // setFilterFromCookie($('#filter-methods'), 'filter_method')
+    // setFilterFromCookie($('#filter-material'), 'filter_material')
+    // setFilterFromCookie($('#filter-probe'), 'filter_probe')
 
 
     $body.on('click', '.btn_start', function () {
@@ -1212,6 +1294,10 @@ $(function ($) {
                     verify.append(`<option value="263">Алена Ширлянова</option>`);
                     verify.append(`<option value="266">Евгений Панарин</option>`);
                     verify.append(`<option value="272">Сергей Трусов</option>`);
+                    verify.append(`<option value="296">Александр Боков</option>`);
+                    verify.append(`<option value="291">Александр Минченков</option>`);
+                    verify.append(`<option value="274">Михаил Глекин</option>`);
+                    verify.append(`<option value="275">Раиль Ижбулатов</option>`);
 
                     let userCreateProtocol = protocolInformation.find('.user-create-protocol')
                     userCreateProtocol.append(`<option value=""></option>`);
@@ -1221,6 +1307,7 @@ $(function ($) {
                     userCreateProtocol.append(`<option value="291">Александр Минченков</option>`);
                     userCreateProtocol.append(`<option value="274">Михаил Глекин</option>`);
                     userCreateProtocol.append(`<option value="275">Раиль Ижбулатов</option>`);
+                    userCreateProtocol.append(`<option value="296">Александр Боков</option>`);
 
                     let userNormProtocol = protocolInformation.find('.user-norm-protocol')
                     userNormProtocol.append(`<option value=""></option>`);
@@ -1333,12 +1420,25 @@ $(function ($) {
                         protocolInformation.find('.osk-1-place').val(valuepl);
                     }
                     if(protocolType == 58) {
-                        console.log(data)
                         protocolInformation.find('.osk2').show();
                         var value2norm = data['protocol']['osk_2_norm'] ? data['protocol']['osk_2_norm'] : '49.2';
                         protocolInformation.find('.osk-2-norm').val(value2norm);
                         var value2fact = data['object_data']['ACTUAL_VALUE'];
                         protocolInformation.find('.osk-2-fact').val(value2fact);
+                    }
+                    if(protocolType == 70) {
+                        protocolInformation.find('.osk3').show();
+                        var value3norm = data['protocol']['osk_3_norm']
+                        protocolInformation.find('.osk-3-norm').val(value3norm)
+                        var value3fact = data['object_data']['ACTUAL_VALUE']
+                        protocolInformation.find('.osk-3-fact').val(value3fact)
+                    }
+                    if(protocolType == 71) {
+                        protocolInformation.find('.osk4').show();
+                        var value4norm = data['protocol']['osk_4_norm']
+                        protocolInformation.find('.osk-4-norm').val(value4norm)
+                        var value4fact = data['object_data']['ACTUAL_VALUE']
+                        protocolInformation.find('.osk-4-fact').val(value4fact)
                     }
                     protocolInformation.find('.user-create-protocol').val(data['protocol']['user_create_protocol']);
                     protocolInformation.find('.user-norm-protocol').val(data['protocol']['user_norm_protocol']);
@@ -1417,7 +1517,30 @@ $(function ($) {
                     } else {
                         protocolInformation.find('.object').val(data['object_data']['OBJECT']);
                     }
-                    protocolInformation.find('.place-probe').val(data['object_data']['PLACE_PROBE']);
+                    if (protocolType == 70) {
+                        let text2 = 'Бетонные образцы-кубы с размером ребра 100 мм в количестве двух штук.\nВозраст образцов-кубов – 1/28 суток. Требуемый класс тампонажного камня по прочности на сжатие\nв возрасте 1/28 суток: 10 МПа\nАкт отбора проб (образцов) б/н от ...';
+                        text2 = String(text2).replace(/\\n/g, "\n"); // важно: \\n -> \n
+                        text2 = data['object_data']['DESCRIPTION'] ? data['object_data']['DESCRIPTION'] : text2;
+                        protocolInformation.find('.object-description').val(text2);
+                        let text = data['object_data']['PLACE_PROBE'] ? data['object_data']['PLACE_PROBE'] : 'Бетонные образцы-кубы предоставлены Заказчиком\n' +
+                            'Номер кольца ...\n' +
+                            'Поставщик: ООО "Промкомплекс"\n' +
+                            'Дата отбора проб – ...\n';
+                        protocolInformation.find('.place-probe').val(text);
+                        protocolInformation.find('.object').val('');
+                    } else {
+                        protocolInformation.find('.place-probe').val(data['object_data']['PLACE_PROBE']);
+                    }
+                    if (protocolType == 71) {
+                        let text3 = 'Образцы-кубы с размером ребра 100 мм в количестве двух штук.\nПроектный класс бетона по прочности на сжатие — В 15/B 7,5/B 35/M 500.\nДокумент о качестве бетонной смеси заданного качества партии №... от .... Возраст образцов-кубов – 28 суток. Акт отбора проб (образцов) б/н от ....';
+                        text3 = String(text3).replace(/\\n/g, "\n"); // важно: \\n -> \n
+                        text3 = data['object_data']['DESCRIPTION'] ? data['object_data']['DESCRIPTION'] : text3;
+                        protocolInformation.find('.object-description').val(text3);
+                        let text2 = data['object_data']['PLACE_PROBE'] ? data['object_data']['PLACE_PROBE'] : 'Ствол 252. Первичное нагнетание – забутовка ОП «ТЦ»\nКольцо 8740-8747 лпт; 8739-8746 ППТ от 27.02.2026';
+                        protocolInformation.find('.place-probe').val(text2);
+                        let text = data['object_data']['OBJECT'] ? data['object_data']['OBJECT'] : '«Строительство линии скоростного транспорта в городе Челябинске. Линия «Север-Юг» (далее – «Объект»)»';
+                    }
+                    //protocolInformation.find('.place-probe').val(data['object_data']['PLACE_PROBE']);
                     protocolInformation.find('.date-probe').val(data['object_data']['DATE_PROBE']);
                     protocolInformation.find('.additional-information').val(data['protocol']['DOP_INFO']);
                     protocolInformation.find('.additional-information2').val(data['protocol']['DOP_INFO2']);
@@ -1494,6 +1617,33 @@ $(function ($) {
         } else {
             $('.osk2').hide()
         }
+        if (selectedValue == '70') {
+            $('.osk3').show()
+            let text = 'Бетонные образцы-кубы предоставлены Заказчиком\n' +
+                'Номер кольца ...\n' +
+                'Поставщик: ООО "Промкомплекс"\n' +
+                'Дата отбора проб – ...\n';
+            let text2 = 'Бетонные образцы-кубы с размером ребра 100 мм в количестве двух штук.\nВозраст образцов-кубов – 1/28 суток. Требуемый класс тампонажного камня по прочности на сжатие\nв возрасте 1/28 суток: 10 МПа\nАкт отбора проб (образцов) б/н от ...';
+            text2 = String(text2).replace(/\\n/g, "\n"); // важно: \\n -> \n
+            $('.object-description').val(text2);
+            text = String(text).replace(/\\n/g, "\n"); // важно: \\n -> \n
+            $('.place-probe').val(text);
+            $('.object').val('');
+        } else {
+            $('.osk3').hide()
+        }
+        if (selectedValue == '71') {
+            $('.osk4').show()
+            $('.object').val('«Строительство линии скоростного транспорта в городе Челябинске. Линия «Север-Юг» (далее – «Объект»)»')
+            let text = 'Ствол 252. Первичное нагнетание – забутовка ОП «ТЦ»\nКольцо 8740-8747 лпт; 8739-8746 ППТ от 27.02.2026';
+            text = String(text).replace(/\\n/g, "\n"); // важно: \\n -> \n
+            $('.place-probe').val(text);
+            let text2 = 'Образцы-кубы с размером ребра 100 мм в количестве двух штук.\nПроектный класс бетона по прочности на сжатие — В 15/B 7,5/B 35/M 500.\nДокумент о качестве бетонной смеси заданного качества партии №... от .... Возраст образцов-кубов – 28 суток. Акт отбора проб (образцов) б/н от ....';
+            text2 = String(text2).replace(/\\n/g, "\n"); // важно: \\n -> \n
+            $('.object-description').val(text2);
+        } else {
+            $('.osk4').hide()
+        }
         if (selectedValue == '57' || selectedValue == '58') {
             $('.osk12').show()
         } else {
@@ -1517,6 +1667,21 @@ $(function ($) {
         text = String(text).replace(/\\n/g, "\n"); // важно: \\n -> \n
         $('#objectDescription').val(text);
     });
+    $(document).on('change', 'input[name="descObjectProbePreset2"]', function () {
+        let text = $(this).data('full') || '';
+        text = String(text).replace(/\\n/g, "\n"); // важно: \\n -> \n
+        $('#objectDescription').val(text);
+        if (text.includes('100')) {
+            $('.osk-3-norm').val('ГОСТ 10180-2012 п.7.2');
+        } else {
+            $('.osk-3-norm').val('ГОСТ 5802-2024 п. 9');
+        }
+    });
+    $(document).on('change', 'input[name="descObjectProbePreset3"]', function () {
+        let text = $(this).data('full') || '';
+        text = String(text).replace(/\\n/g, "\n"); // важно: \\n -> \n
+        $('#objectDescription').val(text);
+    });
     $(document).on('change', 'input[name="dayObjectProbePreset"]', function () {
         const full = String($(this).data('full') ?? '');
         const $desc = $('#objectDescription');
@@ -1527,6 +1692,40 @@ $(function ($) {
         }
         const result = template.replace(/7\/28/g, full);
         $desc.val(result);
+    });
+    $(document).on('change', 'input[name="dayObjectProbePreset2"]', function () {
+        const full = String($(this).data('full') ?? '');
+        const $desc = $('#objectDescription');
+        let template = $desc.data('template');
+        if (template == null) {
+            template = $desc.val() || '';
+            $desc.data('template', template);
+        }
+        let replacement;
+        if (full === '1') {
+            replacement = '1 сутки';
+        } else if (full === '28') {
+            replacement = '28 суток';
+        }
+        const result = template.replace(/1\/28 суток/g, replacement);
+        $desc.val(result);
+    });
+    $(document).on('change', 'input[name="dayObjectProbePreset3"]', function () {
+        const full = String($(this).data('full') ?? '').trim();
+        const $desc = $('#objectDescription');
+
+        let template = $desc.data('template');
+        if (template == null) {
+            template = $desc.val() || '';
+            $desc.data('template', template);
+        }
+
+        if (full.includes('M 500')) {
+            $desc.val('Образцы-кубы с размером ребра 100 мм в количестве двух штук. Возраст образцов-кубов – 28 суток. Акт отбора проб (образцов) б/н от ....');
+        } else {
+            const result = template.replace(/В 15\/B 7,5\/B 35\/M 500/g, full);
+            $desc.val(result);
+        }
     });
     $(document).on('change', 'input[name="OSK1NamePreset"]', function () {
         const text = $(this).data('full') || '';
@@ -1543,6 +1742,10 @@ $(function ($) {
     $('input[name="dayObjectProbePreset"]:checked').trigger('change');
     $('input[name="OSK1NamePreset"]:checked').trigger('change');
     $('input[name="OSK1NormPreset"]:checked').trigger('change');
+    $('input[name="dayObjectProbePreset2"]:checked').trigger('change');
+    $('input[name="dayObjectProbePreset3"]:checked').trigger('change');
+    $('input[name="descObjectProbePreset2"]:checked').trigger('change');
+    $('input[name="descObjectProbePreset3"]:checked').trigger('change');
 })
 
 

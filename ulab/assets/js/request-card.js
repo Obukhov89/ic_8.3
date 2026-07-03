@@ -94,7 +94,25 @@ $(function ($) {
                 .appendTo('#group-email-check');
         });
     });
+    $('.btn-need-sended2').on('click', function () {
+        let dealId = $('input[name=deal_id]').val()
+        let numberValue = 1 // всегда отправляем 1 при клике на кнопку
 
+        $.ajax({
+            method: 'POST',
+            url: '/ulab/request/updateNeedleSend2',
+            data: {
+                value: numberValue,
+                id: dealId
+            },
+            success: function (textContent) {
+                location.reload()
+            },
+            error: function (jqXHR, exception) {
+                location.reload()
+            }
+        })
+    })
     $('.check-need-sended').on('change', function () {
         let val = $(this).is(':checked')
         let numberValue = 0
@@ -377,6 +395,79 @@ $(function ($) {
 
         openDocumentModal(filePath)
     })
+    let currentUserId = BX.message("USER_ID");
+    let oplataFull = Math.round(parseFloat($('#oplata-full').val()) || 0);
+    console.log(oplataFull)
+    if ([234,212,220,83,123,61].includes(Number(currentUserId)) && Number(oplataFull) !== 0) {
+
+        let dealId = $('input[name=deal_id]').val();
+
+        $.ajax({
+            method: 'POST',
+            dataType: 'json',
+            url: `/ulab/probe/getProbeNotWorkAjax/${dealId}`,
+            data: {
+                deal_id: dealId,
+                sessid: BX.bitrix_sessid(), // если проверяете сессию
+            },
+            success: function (data) {
+
+                // на всякий случай: всегда проставим редирект
+                const redirectUrl = '/ulab/probe/card/' + dealId;
+
+                if (data && data.need_transfer === 'y' && Array.isArray(data.probe_ids) && data.probe_ids.length) {
+
+                    // сохраним ids на кнопке
+                    $('#transfer-probes-yes').data('probeIds', data.probe_ids);
+                    $('#transfer-probes-yes').data('redirectUrl', redirectUrl);
+
+                    $.magnificPopup.open({
+                        items: { src: '#conditionsModalForm', fixedContentPos: false },
+                        type: 'inline'
+                    });
+
+                } else {
+                    // если нечего переводить — просто уводим в карточку (по вашему желанию)
+                    // window.location.href = redirectUrl;
+                }
+            },
+            error: function (jqXHR, textStatus, errorThrown) {
+                console.log('Статус:', textStatus);
+                console.log('Текст ошибки:', errorThrown);
+                console.log('Код ответа:', jqXHR.status);
+                console.log('Тело ответа:', jqXHR.responseText);
+            }
+        });
+    }
+
+// обработчик "Да"
+    $(document).on('click', '#transfer-probes-yes', function (e) {
+        e.preventDefault();
+
+        const probeIds = $(this).data('probeIds') || [];
+        const redirectUrl = $(this).data('redirectUrl');
+
+        $.ajax({
+            method: 'POST',
+            dataType: 'json',
+            url: '/ulab/probe/transferProbesToWorkAjax',
+            data: {
+                probe_ids: probeIds,
+                sessid: BX.bitrix_sessid(),
+            },
+            success: function(resp){
+                if (resp && resp.success === '1') {
+                    $.magnificPopup.close();
+                    window.location.href = redirectUrl;
+                } else {
+                    console.log('Неуспешный ответ:', resp);
+                }
+            },
+            error: function (jqXHR, textStatus, errorThrown) {
+                console.log('Ошибка transferProbesToWorkAjax:', textStatus, errorThrown, jqXHR.responseText);
+            }
+        });
+    });
 
     function openDocumentModal(filePath) {
         const modalTitle = $('#documentModalLabel');
