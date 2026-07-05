@@ -1217,7 +1217,7 @@ class RequestController extends Controller
         $this->data['complete']['may_return'] = in_array($permissionInfo['id'],  [2, 3, 4]) && !$hasEndChecks && $_SESSION['SESS_AUTH']['USER_ID'] != 88;
         $this->data['complete']['may_complete'] = in_array($permissionInfo['id'],  [2, 3, 4]) &&
             ($deal['STAGE_ID'] == 'PREPARATION' || $deal['STAGE_ID'] == 'PREPAYMENT_INVOICE' ||
-                $deal['STAGE_ID'] == 'EXECUTING'|| $deal['STAGE_ID'] == 'FINAL_INVOICE' || $deal['STAGE_ID'] == 1 || $deal['STAGE_ID'] == 'WON-NO-ACT' || $hasNotNew && !$hasEndChecks);
+                $deal['STAGE_ID'] == 'EXECUTING'|| $deal['STAGE_ID'] == 'FINAL_INVOICE'  || $deal['STAGE_ID'] == 1 || $deal['STAGE_ID'] == 'WON-NO-ACT' || $hasNotNew && !$hasEndChecks);
         if (!empty($this->data['is_deal_pr'])) {
             $this->data['complete']['may_complete'] = 1;
         }

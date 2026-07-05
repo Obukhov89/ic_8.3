@@ -1374,22 +1374,10 @@
     </div>
 
     <div class="line-dashed-small"></div>
-    <input type="hidden" id="tz_id" value="<?= (int)$this->data['tz_id'] ?>">
+
     <input type="hidden" class="count_umtr_id" name="umtr_id" value="">
 
     <input type="number" name="count" class="form-control bg-white mb-3" min="1" value="1" required>
 
     <button type="submit" class="btn btn-primary">Скопировать</button>
 </form>
-
-<div id="copy-confirm-modal" class="bg-light mfp-hide col-6 m-auto p-3 position-relative">
-    <div class="title mb-3 h-2">Направить на подтверждение?</div>
-
-    <input type="hidden" id="tz_id" value="<?= (int)$this->data['tz_id'] ?>">
-
-    <div class="col" id="tz-confirm-block" data-deal-id="<?= (int)$this->data['deal_id'] ?>">
-        <div class="js-lab-head-list"></div>
-
-        <button type="button" class="btn btn-primary mt-2" id="confirm-copy-yes">Направить</button>
-    </div>
-</div>

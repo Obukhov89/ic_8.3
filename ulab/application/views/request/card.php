@@ -905,13 +905,13 @@
                                 </a>
                             </span>
                         <?php endif; ?>
-                    <?php elseif($this->data['complete']['is_disabled'] && $this->data['deal_id'] != 18309): ?>
+                    <?php elseif($this->data['complete']['is_disabled'] && $_SESSION['SESS_AUTH']['USER_ID'] != 61): ?>
                         <span title="Отсутсвует протокол или недостаточно прав, невозможно завершить испытание">
                             <a class="no-decoration me-1 disabled" href="#">
                                 <i class="fa-light fa-lock-open text-black font-size-35"></i>
                             </a>
                         </span>
-                    <?php elseif($this->data['complete']['may_complete']): ?>
+                    <?php elseif($this->data['complete']['may_complete'] || $_SESSION['SESS_AUTH']['USER_ID'] == 61): ?>
                         <a class="no-decoration me-1" href="<?=URI?>/request/complete/<?=$this->data['deal_id']?>" title="Завершить испытание">
                             <i class="fa-light fa-lock-open text-black font-size-35"></i>
                         </a>

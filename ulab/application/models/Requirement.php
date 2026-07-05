@@ -2994,17 +2994,18 @@ class Requirement extends Model
 
         //$this->pre($data, true);
 
-        if($data['tests_for'] == 'certification' || $data['tests_for'] == 'declaration') {
-            $response = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$tzId}' AND leader = 10")->Fetch()['id'];
-
-            if(!$response) {
-                $userId = $_SESSION['SESS_AUTH']['USER_ID'];
-                $currentDate = date('Y-m-d H:i:s');
-
-                $this->DB->Query("INSERT INTO CHECK_TZ(tz_id, user_sent_id, date_submission, leader, confirm) 
-                                    VALUES('{$tzId}', '{$userId}', '{$currentDate}', 10, 0)");
-            }
-        }else if($data['test_for'] == 'own') {
+//        if($data['tests_for'] == 'certification' || $data['tests_for'] == 'declaration') {
+//            $response = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$tzId}' AND leader = 10")->Fetch()['id'];
+//
+//            if(!$response) {
+//                $userId = $_SESSION['SESS_AUTH']['USER_ID'];
+//                $currentDate = date('Y-m-d H:i:s');
+//
+//                $this->DB->Query("INSERT INTO CHECK_TZ(tz_id, user_sent_id, date_submission, leader, confirm)
+//                                    VALUES('{$tzId}', '{$userId}', '{$currentDate}', 10, 0)");
+//            }
+//        }else
+            if($data['test_for'] == 'own') {
             $response = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$tzId}' AND leader = 10")->Fetch()['id'];
 
             if($response) {
