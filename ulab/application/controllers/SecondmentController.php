@@ -15,38 +15,63 @@ class SecondmentController extends Controller
     //  const USERS_CREATE_SECONDMENT = [84, 1, 8, 77, 98, 99, 76, 7, 26, 27, 43];
 
     // const USERS_CONFIRM_SECONDMENT = [84, 26, 27, 43, 8, 1, 77, 7]; //Подтвердить, Вернуть на доработку, Отклонить командировку
-   // const USERS_PREPARE_DOCUMENTS = [1, 98, 99, 68]; //пользователи подготавливают документы "приказ и служебное задание"(уведомление) (25 - Екатерина Горшкова, 57 - Анастасия Кокозашвили, 89 - Полина Сербинова, 88 - Анастасия Серебренникова)
-  //  const USERS_CONFIRM_REPORT = [84, 26, 27, 43, 8, 1, 99, 77, 7]; //пользователи подтверждающие отчёт
+    // const USERS_PREPARE_DOCUMENTS = [1, 98, 99, 68]; //пользователи подготавливают документы "приказ и служебное задание"(уведомление) (25 - Екатерина Горшкова, 57 - Анастасия Кокозашвили, 89 - Полина Сербинова, 88 - Анастасия Серебренникова)
+    //  const USERS_CONFIRM_REPORT = [84, 26, 27, 43, 8, 1, 99, 77, 7]; //пользователи подтверждающие отчёт
 
-  //  const USERS_SAVE_FILES = [84, 98, 99, 43, 8, 1 ,77]; //пользователи сохраняют приказ и СЗ
-  //  const USER_NOTIFICATION_OVERSPENDING = 8; //уведомление пользователя о перерасходе средств //8
+    //  const USERS_SAVE_FILES = [84, 98, 99, 43, 8, 1 ,77]; //пользователи сохраняют приказ и СЗ
+    //  const USER_NOTIFICATION_OVERSPENDING = 8; //уведомление пользователя о перерасходе средств //8
 
- //   private $usersSaveInfo = [84, 26, 27, 43, 8, 1, 77, 7, 76]; //пользователи + выбранный пользователь, которые могут сохранять общую информацию
-  //  private $usersSaveSecondment = [84, 26, 27, 43, 8, 1, 77, 7, 76, 99]; //пользователи + выбранный пользователь, которые могут сохранять общую информацию
+    //   private $usersSaveInfo = [84, 26, 27, 43, 8, 1, 77, 7, 76]; //пользователи + выбранный пользователь, которые могут сохранять общую информацию
+    //  private $usersSaveSecondment = [84, 26, 27, 43, 8, 1, 77, 7, 76, 99]; //пользователи + выбранный пользователь, которые могут сохранять общую информацию
 
-  //  private $usersChangeReportPreparation = [84, 26, 27, 43, 8, 1, 99, 77, 1]; //пользователи меняют стадию на "Подготовка итчёта" или "В комендеровке"
-  //  private $usersSaveReport = [84, 26, 27, 43, 8, 1, 99, 77, 7]; //пользователи сохраняют отчёт
+    //  private $usersChangeReportPreparation = [84, 26, 27, 43, 8, 1, 99, 77, 1]; //пользователи меняют стадию на "Подготовка итчёта" или "В комендеровке"
+    //  private $usersSaveReport = [84, 26, 27, 43, 8, 1, 99, 77, 7]; //пользователи сохраняют отчёт
     //private $usersSendApprove = [7, 1, 43]; //пользователи которые могут отправить на согласование + выбранный пользователь
 
-    const USERS_ROOT = [84, 1, 8, 77, 98, 99, 76, 7, 80, 109, 219, 233, 61, 123, 83, 269, 88, 33];
-    public $usersSaveSecondment = [61, 212, 84, 1, 8, 77, 98, 99, 76, 7,
-        26, 27, 29, 43, 45,32, 33, 73, 69, 18, 80, 109,
-        219, 233, 123, 83]; //пользователи + выбранный пользователь, которые могут сохранять общую информацию
+    const USERS_ROOT = [84, 1, 8, 77, 98, 99, 76, 7, 80, 109, 219, 233, 61, 123, 83, 269, 88, 33, 287];
+    public $usersSaveSecondment = [
+        61,
+        212,
+        84,
+        1,
+        8,
+        77,
+        98,
+        99,
+        76,
+        7,
+        26,
+        27,
+        29,
+        43,
+        45,
+        32,
+        33,
+        73,
+        69,
+        18,
+        80,
+        109,
+        219,
+        233,
+        123,
+        83
+    ]; //пользователи + выбранный пользователь, которые могут сохранять общую информацию
     const USERS_VERIFY_REPORT = [48, 8, 99, 219, 233]; //Пользователи проверяют отчёт(уведомление)
 
     // Структура управления (Начальник - подчиненный) устарело
-//    const MANAGEMENT_STRUCTURE = [
-//        26 => [30, 60, 45, 36, 28, 59, 67, 82, 105, 68, 18, 69],
-//        27 => [32, 29, 39, 92, 102, 103, 104, 18, 69, 13, 111, 160],
-//        43 => [30, 60, 45, 36, 28, 59, 67, 82, 105, 68, 26, 18, 69, 114, 115, 116, 95, 124, 8, 134, 135, 136, 218, 53],
-//        33 => [73, 58, 12],
-//        69 => [69],
-//        18 => [...[18], ...[22, 23]],
-//        9 => [212]
-//      //  84 => [1]
-//   //     68 => [32, 29, 39, 92, 102, 103, 104]
-//        //    1 => [75, 12]
-//    ];
+    //    const MANAGEMENT_STRUCTURE = [
+    //        26 => [30, 60, 45, 36, 28, 59, 67, 82, 105, 68, 18, 69],
+    //        27 => [32, 29, 39, 92, 102, 103, 104, 18, 69, 13, 111, 160],
+    //        43 => [30, 60, 45, 36, 28, 59, 67, 82, 105, 68, 26, 18, 69, 114, 115, 116, 95, 124, 8, 134, 135, 136, 218, 53],
+    //        33 => [73, 58, 12],
+    //        69 => [69],
+    //        18 => [...[18], ...[22, 23]],
+    //        9 => [212]
+    //      //  84 => [1]
+    //   //     68 => [32, 29, 39, 92, 102, 103, 104]
+    //        //    1 => [75, 12]
+    //    ];
 
     const DEPT_ARR = [
         58 => ["manager_id" => 26, "name" => "ОСК"],
@@ -61,24 +86,24 @@ class SecondmentController extends Controller
         27 => [32, 29, 39, 92, 102, 103, 104, 18, 69, 13, 111, 160],
         43 => [30, 60, 45, 36, 28, 59, 67, 68, 82, 105, 68, 26, 18, 69, 114, 115, 116, 95, 124, 8, 134, 135, 136, 104, 162, 163, 53, 213, 214, 218, 223, 123, 224, 66, 238],
         123 => [30, 60, 45, 36, 28, 59, 67, 68, 82, 105, 68, 26, 18, 69, 114, 115, 116, 95, 124, 8, 134, 135, 136, 104, 162, 163, 53, 213, 214, 218, 223, 123, 224, 66, 238],
-//        123 => [30, 60, 45, 36, 28, 59, 67, 68, 82, 105, 68, 26, 18, 69, 114, 115, 116, 95, 124, 8, 134, 135, 136, 104, 162, 163, 53, 213, 214, 218, 223, 123, 224],
+        //        123 => [30, 60, 45, 36, 28, 59, 67, 68, 82, 105, 68, 26, 18, 69, 114, 115, 116, 95, 124, 8, 134, 135, 136, 104, 162, 163, 53, 213, 214, 218, 223, 123, 224],
         33 => [73, 58, 12],
         69 => [69],
         18 => [18],
         9 => [33],
-		222 => [10, 239]
+        222 => [10, 239]
     ];
 
-    static array $test = [1, 2 ,3];
+    static array $test = [1, 2, 3];
 
-//    public function __construct()
-//    {
-//        $secondment = $this->model('Secondment');
-//
-//        foreach (self::DEPT_ARR as $id => $dept) {
-//            self::$managementStructure[$dept["manager_id"]] =  array_unique(array_merge(self::$managementStructure[$dept["manager_id"]], $secondment->getDeptUsers($id, $dept["manager_id"])));
-//        }
-//    }
+    //    public function __construct()
+    //    {
+    //        $secondment = $this->model('Secondment');
+    //
+    //        foreach (self::DEPT_ARR as $id => $dept) {
+    //            self::$managementStructure[$dept["manager_id"]] =  array_unique(array_merge(self::$managementStructure[$dept["manager_id"]], $secondment->getDeptUsers($id, $dept["manager_id"])));
+    //        }
+    //    }
 
     public static function getManagementStructure()
     {
@@ -122,7 +147,8 @@ class SecondmentController extends Controller
     const STAGES = [
         "Новая",
         "Ожидает подтверждения",
-        "Отклонена", "Нужна доработка",
+        "Отклонена",
+        "Нужна доработка",
         "Подготовка приказа и СЗ",
         "Согласована",
         "В командировке",
@@ -173,7 +199,7 @@ class SecondmentController extends Controller
         $this->data['companies'] = $company->getList();
         $this->data['user_id'] = $user->getCurrentUser()["ID"];
 
-       // $this->data['check_user'] = in_array($this->data['user_id'], self::USERS_ROOT) + key_exists($this->data['user_id'], self::MANAGEMENT_STRUCTURE);
+        // $this->data['check_user'] = in_array($this->data['user_id'], self::USERS_ROOT) + key_exists($this->data['user_id'], self::MANAGEMENT_STRUCTURE);
         $this->data['check_user'] = in_array($this->data['user_id'], self::USERS_ROOT) + key_exists($this->data['user_id'], $this->getManagementStructure());
 
         $this->data['users_create_secondment'] = $this->usersSaveSecondment;
@@ -209,9 +235,9 @@ class SecondmentController extends Controller
         if ($_GET["admin"]) {
             var_dump($this->data["user_id"]);
         }
-       // var_dump(count($this->data['companies']));
+        // var_dump(count($this->data['companies']));
         //var_dump(in_array($this->data['user_id'], $this->data['users_create_secondment']));
-       // var_dump(join(",", self::MANAGEMENT_STRUCTURE[1]));
+        // var_dump(join(",", self::MANAGEMENT_STRUCTURE[1]));
         echo "</pre>";
 
         $this->view('list');
@@ -263,12 +289,12 @@ class SecondmentController extends Controller
             $filter['search']['stage_filter'] = $_POST['stage_filter'];
         }
 
-       // $userId = $_SESSION['SESS_AUTH']['USER_ID'];
+        // $userId = $_SESSION['SESS_AUTH']['USER_ID'];
         $userId = $user->getCurrentUser()["ID"];
 
         if (in_array($userId, self::USERS_ROOT)) {
 
-      //  } else if (key_exists($userId, self::MANAGEMENT_STRUCTURE)) {
+            //  } else if (key_exists($userId, self::MANAGEMENT_STRUCTURE)) {
         } else if (key_exists($userId, $this->getManagementStructure())) {
             //$userArr = self::MANAGEMENT_STRUCTURE[$userId];
             $userArr = $this->getManagementStructure()[$userId];
@@ -332,7 +358,7 @@ class SecondmentController extends Controller
 
         $viewer->deleteView($secondmentId, "secondmentCard");
 
-//
+        //
 
         //Общая информация
         if (isset($_POST['user_id'])) {
@@ -359,13 +385,13 @@ class SecondmentController extends Controller
             }
         }
 
-//        if (isset($_POST['contract_id'])) {
-//            $valid = $this->validateNumber($_POST['contract_id'], 'Договор', false);
-//            if (!$valid['success']) {
-//                $this->showErrorMessage($valid['error']);
-//                $this->redirect($location);
-//            }
-//        }
+        //        if (isset($_POST['contract_id'])) {
+        //            $valid = $this->validateNumber($_POST['contract_id'], 'Договор', false);
+        //            if (!$valid['success']) {
+        //                $this->showErrorMessage($valid['error']);
+        //                $this->redirect($location);
+        //            }
+        //        }
 
         if (isset($_POST['date_begin'])) {
             $valid = $this->validateDate($_POST['date_begin'], 'Дата начала командировки', true);
@@ -457,8 +483,10 @@ class SecondmentController extends Controller
                 $this->redirect($location);
             }
 
-            if (!empty($secondmentData['stage']) && !in_array($secondmentData['stage'],
-                    ['Новая', 'Нужна доработка'])) {
+            if (!empty($secondmentData['stage']) && !in_array(
+                $secondmentData['stage'],
+                ['Новая', 'Нужна доработка']
+            )) {
                 $this->showErrorMessage("Запрещено сохранение данных общей информации на стадии - {$secondmentData['stage']}");
                 $this->redirect("/secondment/card/{$secondmentId}");
             }
@@ -515,8 +543,6 @@ class SecondmentController extends Controller
                     $secondment->create($otherData, 'secondment_other');
                 } else {
                     $secondment->update($otherData, 'secondment_other', $otherId);
-
-
                 }
 
                 for ($j = 0; $j < count($_FILES["other"]["name"][$i]); $j++) {
@@ -589,7 +615,7 @@ class SecondmentController extends Controller
                 'project_id' => $_POST['project_id'] ?? 0,
                 'creator_user_id' => $currentUserId
             ];
-            
+
             $secondmentId = $secondment->create($data, 'secondment');
 
             if ($secondmentId) {
@@ -656,7 +682,6 @@ class SecondmentController extends Controller
         }
 
         $this->redirect("/secondment/card/{$secondmentId}");
-
     }
 
     /**
@@ -687,7 +712,7 @@ class SecondmentController extends Controller
         $currentUserId = $user->getCurrentUserId();
 
         $data = [
-           "edict_number" => $_POST["edict_number"]
+            "edict_number" => $_POST["edict_number"]
         ];
 
         $secondment->update($data, "secondment", $secondmentId);
@@ -751,30 +776,30 @@ class SecondmentController extends Controller
                 }
             }
 
-//            if (!empty($_FILES['edict']['tmp_name'])) {
-//                $edict = $secondment->saveAnyFile("secondment/edict/{$secondmentId}", $_FILES['edict'], $_FILES['edict']["name"]);
-//
-//                if (!empty($edict['success'])) {
-//                    $successMsg .= 'Приказ успешно загружен.';
-//                }
-//
-//                if (!empty($edict['error'])) {
-//                    $errorMsg .= $edict['error'];
-//                }
-//            }
-//
-//
-//            if (!empty($_FILES['service_assignment']['tmp_name'])) {
-//                $serviceAssignment = $secondment->saveAnyFile("secondment/service_assignment/{$secondmentId}", $_FILES['service_assignment'], 'service_assignment');
-//
-//                if (!empty($serviceAssignment['success'])) {
-//                    $successMsg .= 'Служебное задание успешно загружено.';
-//                }
-//
-//                if (!empty($serviceAssignment['error'])) {
-//                    $errorMsg .= $serviceAssignment['error'];
-//                }
-//            }
+            //            if (!empty($_FILES['edict']['tmp_name'])) {
+            //                $edict = $secondment->saveAnyFile("secondment/edict/{$secondmentId}", $_FILES['edict'], $_FILES['edict']["name"]);
+            //
+            //                if (!empty($edict['success'])) {
+            //                    $successMsg .= 'Приказ успешно загружен.';
+            //                }
+            //
+            //                if (!empty($edict['error'])) {
+            //                    $errorMsg .= $edict['error'];
+            //                }
+            //            }
+            //
+            //
+            //            if (!empty($_FILES['service_assignment']['tmp_name'])) {
+            //                $serviceAssignment = $secondment->saveAnyFile("secondment/service_assignment/{$secondmentId}", $_FILES['service_assignment'], 'service_assignment');
+            //
+            //                if (!empty($serviceAssignment['success'])) {
+            //                    $successMsg .= 'Служебное задание успешно загружено.';
+            //                }
+            //
+            //                if (!empty($serviceAssignment['error'])) {
+            //                    $errorMsg .= $serviceAssignment['error'];
+            //                }
+            //            }
 
             $filesEdict = $request->getFilesFromDir($dirEdict);
             $filesServiceAssignment = $request->getFilesFromDir($dirServiceAssignment);
@@ -816,7 +841,6 @@ class SecondmentController extends Controller
 
             $this->showSuccessMessage("Успешно изменено!");
             $this->redirect("/secondment/card/{$secondmentId}");
-
         }
     }
 
@@ -825,7 +849,7 @@ class SecondmentController extends Controller
      */
     public function insertUpdateReport()
     {
-       // setlocale(LC_ALL, 'ru_RU.utf8');
+        // setlocale(LC_ALL, 'ru_RU.utf8');
         $location = "/secondment/list/";
         $successMsg = 'Отчет успешно сохранён';
         $errorMsg = '';
@@ -896,8 +920,10 @@ class SecondmentController extends Controller
                 $this->redirect($location);
             }
 
-            if (!empty($secondmentData['stage']) && !in_array($secondmentData['stage'],
-                    ['Подготовка отчета', 'Затраты не подтверждены'])) {
+            if (!empty($secondmentData['stage']) && !in_array(
+                $secondmentData['stage'],
+                ['Подготовка отчета', 'Затраты не подтверждены']
+            )) {
                 $this->showErrorMessage("Запрещено сохранение данных отчёта на стадии - {$secondmentData['stage']}");
                 $this->redirect("/secondment/card/{$secondmentId}");
             }
@@ -927,7 +953,7 @@ class SecondmentController extends Controller
 
             ];
 
-           // $secondment->create($compensationData, "secondment_compensations");
+            // $secondment->create($compensationData, "secondment_compensations");
             if ($transportData["personal"] == 1) {
                 $secondment->insertUpdateCompensation($compensationData["sum"], $compensationData["secondment_id"]);
             }
@@ -935,7 +961,7 @@ class SecondmentController extends Controller
 
             $secondmentUpdate = $secondment->update($data, 'secondment', $secondmentId);
 
-//            $secondment->pre($_POST, true);
+            //            $secondment->pre($_POST, true);
 
             for ($i = 0; $i < count($_POST["additional"]); $i++) {
                 $additionalId = $_POST["additional_id"][$i];
@@ -1008,7 +1034,7 @@ class SecondmentController extends Controller
                 for ($i = 0; $i < count($files["name"]); $i++) {
                     if (in_array($category, self::SECONDMENT_FILE_CATEGORIES)) {
                         $dir = "upload/secondment/$category/{$secondmentId}";
-                      //  $secondment->saveFile($dir, $files["name"][$i], $files["tmp_name"][$i]);
+                        //  $secondment->saveFile($dir, $files["name"][$i], $files["tmp_name"][$i]);
                         $secondment->saveFile($dir, $files["name"][$i], $files["tmp_name"][$i]);
                     }
                 }
@@ -1032,7 +1058,6 @@ class SecondmentController extends Controller
 
 
             echo "</pre>";
-
         }
     }
 
@@ -1063,8 +1088,6 @@ class SecondmentController extends Controller
 
             echo json_encode("Ошибка! Заявку можно удалить только на стадии \"Новая\"");
         }
-
-
     }
 
     /**
@@ -1120,13 +1143,13 @@ class SecondmentController extends Controller
 
         $currentUserId = $user->getCurrentUserId();
         $this->data['users'] = $user->getUsersForSecondment();
-       // $this->data['settlements'] = $secondment->getSettlementsData();
+        // $this->data['settlements'] = $secondment->getSettlementsData();
         $this->data['objects'] = $secondment->getObjectDataByCompanyId($companyId);
         $this->data['object'] = isset($objectId) ? $secondment->getObjectDataById($objectId) : null;
         $this->data['company'] = $company->getCompanyDataByCompanyId($companyId);
         $arFilter = ["=ID" => $companyId];
-      //  $this->data['company'] = $company->getList($arFilter)[0];
-     //   $this->data['organization'] = $company->getCompanyDataByCompanyId($companyId);
+        //  $this->data['company'] = $company->getList($arFilter)[0];
+        //   $this->data['organization'] = $company->getCompanyDataByCompanyId($companyId);
         $this->data['contracts'] = $request->getContractsByCompanyId($companyId);
 
         $this->data['secondmentContracts'] = $secondment->getContractsByCompanyId($companyId);
@@ -1144,14 +1167,14 @@ class SecondmentController extends Controller
 
         $this->data["archiveList"] = $secondment->getArchiveListBySecondmentId($id);
 
-       // $this->data["fuel_consumption"] = round($fuelConsumption / 100 * $km * $fuelPrice, 2);
+        // $this->data["fuel_consumption"] = round($fuelConsumption / 100 * $km * $fuelPrice, 2);
 
         $this->data["compensationItem"] = $secondment->getCompensationBySecondmentId($id);
 
         $this->data['stage_border_color'] = $stageColor['border_color'] ?? '';
         $this->data['title'] = $this->data['secondment']['title'] ?? '';
         $this->data['work_position'] = $selectedUser['WORK_POSITION'] ?? '';
-     //   $this->data['settlement_id'] = $this->data['object']['CITY_ID'] ?? null;
+        //   $this->data['settlement_id'] = $this->data['object']['CITY_ID'] ?? null;
 
         $this->data['settlement_title'] = $this->data['object']['settlement'] ?? null;
         $this->data['other_fields'] = $secondment->getOtherFieldsById($id);
@@ -1173,7 +1196,7 @@ class SecondmentController extends Controller
         $this->data['comment_gasoline_consumption'] = $this->data['secondment']['comment_gasoline_consumption'] ?: '';
         $this->data['gasoline_consumption_object'] = $this->data['secondment']['gasoline_consumption_object'] ?: null;
         $this->data['comment_gasoline_consumption_object'] = $this->data['secondment']['comment_gasoline_consumption_object'] ?: '';
-    //    $this->data['per_diem'] = $this->data['secondment']['per_diem'] ?: null;
+        //    $this->data['per_diem'] = $this->data['secondment']['per_diem'] ?: null;
         if ($this->data['total_days'] == 1) {
             $this->data['per_diem'] = 0;
         } else {
@@ -1204,12 +1227,11 @@ class SecondmentController extends Controller
             }
 
             $this->data["archiveSum"] += $this->data["archiveList"][$index]["extraPayment"];
-
         }
 
         $secondmentOborud = $oborud->getListBySecondmentId($id);
         $this->data["secondmentOborudArr"] = array_keys($secondmentOborud);
-       // $this->data["oborudList"] = $oborud->getList();
+        // $this->data["oborudList"] = $oborud->getList();
 
 
         $confirmReport = $secondment->getConfirmRejectReport($id);
@@ -1266,44 +1288,43 @@ class SecondmentController extends Controller
                         $this->data[$category]['dir'] = $pathEdict;
                         $this->data[$category]['file'] = $fileEdict;
                     }
-
                 }
             }
         }
 
 
-//        // Загрузить приказ
-//        $this->data['file']['edict']['files'] = [];
-//        $dirEdict = $_SERVER["DOCUMENT_ROOT"] . "/ulab/upload/secondment/edict/{$id}/";
-//        $pathEdict = "/ulab/upload/secondment/edict/{$id}/";
-//        $filesEdict = $request->getFilesFromDir($dirEdict);
-//        $fileEdict = end($filesEdict);
-//
-//        $this->data['edict']['dir'] = $pathEdict;
-//        $this->data['edict']['file'] = $fileEdict;
-//
-//        // Загрузить служебное задание
-//        $this->data['file']['service_assignment']['files'] = [];
-//        $dirServiceAssignment = "/home/bitrix/www/ulab/upload/secondment/service_assignment/{$id}/";
-//        $pathServiceAssignment = "/ulab/upload/secondment/service_assignment/{$id}/";
-//        $filesServiceAssignment = $request->getFilesFromDir($dirServiceAssignment);
-//        $fileServiceAssignment = end($filesServiceAssignment);
-//
-//        $this->data['service_assignment']['dir'] = $pathServiceAssignment;
-//        $this->data['service_assignment']['file'] = $fileServiceAssignment;
+        //        // Загрузить приказ
+        //        $this->data['file']['edict']['files'] = [];
+        //        $dirEdict = $_SERVER["DOCUMENT_ROOT"] . "/ulab/upload/secondment/edict/{$id}/";
+        //        $pathEdict = "/ulab/upload/secondment/edict/{$id}/";
+        //        $filesEdict = $request->getFilesFromDir($dirEdict);
+        //        $fileEdict = end($filesEdict);
+        //
+        //        $this->data['edict']['dir'] = $pathEdict;
+        //        $this->data['edict']['file'] = $fileEdict;
+        //
+        //        // Загрузить служебное задание
+        //        $this->data['file']['service_assignment']['files'] = [];
+        //        $dirServiceAssignment = "/home/bitrix/www/ulab/upload/secondment/service_assignment/{$id}/";
+        //        $pathServiceAssignment = "/ulab/upload/secondment/service_assignment/{$id}/";
+        //        $filesServiceAssignment = $request->getFilesFromDir($dirServiceAssignment);
+        //        $fileServiceAssignment = end($filesServiceAssignment);
+        //
+        //        $this->data['service_assignment']['dir'] = $pathServiceAssignment;
+        //        $this->data['service_assignment']['file'] = $fileServiceAssignment;
 
 
         // Загрузить служебную записку
-//        $this->data['file']['memo']['files'] = [];
-//        $dirServiceAssignment  = "/home/bitrix/www/ulab/upload/secondment/memo/{$id}/";
-//        $pathServiceAssignment = "/ulab/upload/secondment/memo/{$id}/";
-//        $filesServiceAssignment = $request->getFilesFromDir($dirServiceAssignment);
-//        $fileServiceAssignment = end($filesServiceAssignment);
-//
-//        $this->data['memo']['dir'] = $pathServiceAssignment;
-//        $this->data['memo']['file'] = $fileServiceAssignment;
+        //        $this->data['file']['memo']['files'] = [];
+        //        $dirServiceAssignment  = "/home/bitrix/www/ulab/upload/secondment/memo/{$id}/";
+        //        $pathServiceAssignment = "/ulab/upload/secondment/memo/{$id}/";
+        //        $filesServiceAssignment = $request->getFilesFromDir($dirServiceAssignment);
+        //        $fileServiceAssignment = end($filesServiceAssignment);
+        //
+        //        $this->data['memo']['dir'] = $pathServiceAssignment;
+        //        $this->data['memo']['file'] = $fileServiceAssignment;
 
-     //   $fileArr = $request->getFilesFromDir(UPLOAD_DIR . "/secondment/ticket_payment/{$id}");;
+        //   $fileArr = $request->getFilesFromDir(UPLOAD_DIR . "/secondment/ticket_payment/{$id}");;
 
         foreach (self::SECONDMENT_FILE_CATEGORIES as $category) {
             $this->data["fileArr"][$category] = $request->getFilesFromDir(UPLOAD_DIR . "/secondment/{$category}/{$id}");
@@ -1369,7 +1390,7 @@ class SecondmentController extends Controller
         $this->data["is_root"] = in_array($userId, self::USERS_ROOT) || in_array($userId, [123]);
 
         // Добавляет запись "просмотрено"
-//        $viewer->insertUpdateView($currentUserId, $id, "secondmentCard");
+        //        $viewer->insertUpdateView($currentUserId, $id, "secondmentCard");
 
         $this->addJs('/assets/plugins/select2/dist/js/select2.min.js');
         $this->addCSS("/assets/plugins/select2/dist/css/select2.min.css");
@@ -1393,7 +1414,7 @@ class SecondmentController extends Controller
 
         $this->addJS("/assets/plugins/dropzone/dropzone3.js");
         $this->addJs('/assets/plugins/magnific-popup/jquery.magnific-popup.min.js');
-       // $this->addJs("/assets/js/methods.js?v=" . rand());
+        // $this->addJs("/assets/js/methods.js?v=" . rand());
         $this->addJs("/assets/js/secondment-card.js?v=" . rand());
         $this->addJs("/assets/js/journals/secondment-list.js?v=" . rand());
 
@@ -1446,8 +1467,10 @@ class SecondmentController extends Controller
         // проверяем, если департамент пользователя есть в списке и авторизованный пользователь - руководитель отдела -
         // даем возможность подтверждать заявку
         foreach ($departments as $department) {
-            if (in_array($employeeDepartment, $department['departments'])
-                && $currentUserId == $department['head_id']) {
+            if (
+                in_array($employeeDepartment, $department['departments'])
+                && $currentUserId == $department['head_id']
+            ) {
                 return true;
             }
         }
@@ -1794,8 +1817,7 @@ class SecondmentController extends Controller
 
             echo json_encode($response, JSON_UNESCAPED_UNICODE);
             return;
-        }
-        else {
+        } else {
             $this->showErrorMessage('Не указан, или указан неверно ИД заявки или стадии');
 
             $response = [
@@ -1829,7 +1851,7 @@ class SecondmentController extends Controller
         $result = $secondment->getCityArr($_POST['searchTerm']);
 
         echo json_encode($result, JSON_UNESCAPED_UNICODE);
-       // echo json_encode([["id" => 1, "text" => "test"], ["id" =>2, "text" => "errr"]]);
+        // echo json_encode([["id" => 1, "text" => "test"], ["id" =>2, "text" => "errr"]]);
     }
 
     public function changeStage()
@@ -1936,10 +1958,10 @@ class SecondmentController extends Controller
     // Продлить командировку
     public function extend()
     {
-      //  setlocale(LC_ALL, 'ru_RU.utf8');
-//        global $APPLICATION;
-//
-//        $APPLICATION->RestartBuffer();
+        //  setlocale(LC_ALL, 'ru_RU.utf8');
+        //        global $APPLICATION;
+        //
+        //        $APPLICATION->RestartBuffer();
 
         $secondment = $this->model('Secondment');
         $viewer = $this->model('Viewer');
@@ -1969,10 +1991,10 @@ class SecondmentController extends Controller
             $originalDir = $_SERVER["DOCUMENT_ROOT"] . "/ulab/upload/secondment/{$category}/{$secondmentId}";
             $dir = $_SERVER["DOCUMENT_ROOT"] . "/ulab/upload/secondment/archive/{$category}/{$archiveId}";
 
-            if ( !is_dir($dir) ) {
+            if (!is_dir($dir)) {
                 $mkdirResult = mkdir($dir, 0766, true);
 
-                if ( !$mkdirResult ) {
+                if (!$mkdirResult) {
                     return [
                         'success' => false,
                         'error' => [
@@ -1995,10 +2017,10 @@ class SecondmentController extends Controller
             $originalDir = $_SERVER["DOCUMENT_ROOT"] . "/ulab/upload/secondment/other/{$secondmentId}/{$otherId}";
             $dir = $_SERVER["DOCUMENT_ROOT"] . "/ulab/upload/secondment/archive/other/{$archiveId}/{$otherId}";
 
-            if ( !is_dir($dir) ) {
+            if (!is_dir($dir)) {
                 $mkdirResult = mkdir($dir, 0766, true);
 
-                if ( !$mkdirResult ) {
+                if (!$mkdirResult) {
                     return [
                         'success' => false,
                         'error' => [
@@ -2098,8 +2120,8 @@ class SecondmentController extends Controller
         echo "</pre>";
 
         $this->redirect("/ulab/secondment/card/{$secondmentId}");
-      //  echo json_encode($secondmentData, JSON_UNESCAPED_UNICODE);
-     //   echo json_encode($_FILES, JSON_UNESCAPED_UNICODE);
+        //  echo json_encode($secondmentData, JSON_UNESCAPED_UNICODE);
+        //   echo json_encode($_FILES, JSON_UNESCAPED_UNICODE);
     }
 
     /**
@@ -2144,7 +2166,6 @@ class SecondmentController extends Controller
         $this->addJs("/assets/js/secondment-card.js?v=" . rand());
 
         $this->view('archiveCard');
-
     }
 
     public function generateCompensationAjax()
@@ -2191,19 +2212,19 @@ class SecondmentController extends Controller
             . "." . mb_substr($userData["SECOND_NAME"], 0, 1) . ".";
         $fields["work_position"] = $userData["WORK_POSITION"];
         $fields["date"] = date("d.m.Y");
-     //   $fields["currency_text"] = StringHelper::numDeclension($fields["compensation"], ['рубль', 'рубля', 'рублей']);
-     //   $fields["currency_text"] = morphos\Russian\MoneySpeller::spell($fields["compensation"], morphos\Russian\MoneySpeller::RUBLE);
+        //   $fields["currency_text"] = StringHelper::numDeclension($fields["compensation"], ['рубль', 'рубля', 'рублей']);
+        //   $fields["currency_text"] = morphos\Russian\MoneySpeller::spell($fields["compensation"], morphos\Russian\MoneySpeller::RUBLE);
 
         $docTempalate = new \PhpOffice\PhpWord\TemplateProcessor('./upload/docTemplates/fuelCompensationTemplate.docx');
         $docTempalate->setValues($fields);
-        $outputFile = "./upload/secondment/compensation/{$id}/" .  trim($fields["fio"]) . "№ " . $fields["id"] ." от " . $fields["date"] .".docx";
+        $outputFile = "./upload/secondment/compensation/{$id}/" .  trim($fields["fio"]) . "№ " . $fields["id"] . " от " . $fields["date"] . ".docx";
         $dir = $_SERVER["DOCUMENT_ROOT"] . "/ulab/upload/secondment/compensation/{$id}/";
-        if ( !is_dir($dir) ) {
+        if (!is_dir($dir)) {
             $mkdirResult = mkdir($dir, 0766, true);
         }
         $docTempalate->saveAs($outputFile);
 
-        $href = "/ulab/upload/secondment/compensation/{$id}/" . trim($fields["fio"]) . "№ " . $fields["id"] ." от " . $fields["date"] .".docx";
+        $href = "/ulab/upload/secondment/compensation/{$id}/" . trim($fields["fio"]) . "№ " . $fields["id"] . " от " . $fields["date"] . ".docx";
 
         echo json_encode(["href" => $href], JSON_UNESCAPED_UNICODE);
     }
@@ -2213,14 +2234,11 @@ class SecondmentController extends Controller
         /** @var Request $request */
         $request = $this->model('Request');
 
-      //  $result = $request->getCountDeal();
+        //  $result = $request->getCountDeal();
 
         $result = morphos\Russian\LastNamesInflection::getCase('Мухина', 'родительный');
 
-        var_dump($result );
-
-
-
+        var_dump($result);
     }
 
     public function createMemoDocAjax()
@@ -2252,20 +2270,20 @@ class SecondmentController extends Controller
         if (isset($_POST["reportText"])) {
             foreach ($_POST["reportText"] as $item) {
                 $date = date_format(date_create($item['travel_date']), "d.m.Y");
-              //  $currencyText = StringHelper::numDeclension($item['travel_sum'], ["рубль", "рубля", "рублей"]);
+                //  $currencyText = StringHelper::numDeclension($item['travel_sum'], ["рубль", "рубля", "рублей"]);
                 $sumText = StringHelper::setTextMoneyFormat($item['travel_sum']);
                 $transportText .= "- Кассовый чек № {$item['check_number']} с {$item['destination']} от {$date} на сумму {$sumText};<w:br/>";
                 $fullSum += floatval($item["travel_sum"]);
             }
         }
 
-//        $fullSum = number_format($fullSum, 2, '.', '');
-//
-//        $fullSumArr = explode(".", $fullSum);
-//        $fullSumRub = $fullSumArr[0];
-//        $fullSumCop = $fullSumArr[1];
+        //        $fullSum = number_format($fullSum, 2, '.', '');
+        //
+        //        $fullSumArr = explode(".", $fullSum);
+        //        $fullSumRub = $fullSumArr[0];
+        //        $fullSumCop = $fullSumArr[1];
 
-       // $fields["fullSumText"] = $fullSumRub . " " . StringHelper::numDeclension($fullSumRub, ["рубль", "рубля", "рублей"]) . " " . $fullSumCop . " коп.";
+        // $fields["fullSumText"] = $fullSumRub . " " . StringHelper::numDeclension($fullSumRub, ["рубль", "рубля", "рублей"]) . " " . $fullSumCop . " коп.";
         $fields["fullSumText"] = StringHelper::setTextMoneyFormat($fullSum);
         $fields["id"] = $id;
         $fields["transportText"] = $transportText;
@@ -2280,8 +2298,8 @@ class SecondmentController extends Controller
         $fields["transportModel"] = $transportData["model"];
         $fields["transportNumber"] = $transportData["number"];
 
-        $dateStartMonth = date("m",strtotime($secondmentData["date_begin"]));
-        $dateEndMonth = date("m",strtotime($secondmentData["date_end"]));
+        $dateStartMonth = date("m", strtotime($secondmentData["date_begin"]));
+        $dateEndMonth = date("m", strtotime($secondmentData["date_end"]));
 
         if ($dateStartMonth == $dateEndMonth) {
             $fields["monthPeriod"] = StringHelper::getMonthTitle($dateStartMonth);
@@ -2289,14 +2307,14 @@ class SecondmentController extends Controller
             $fields["monthPeriod"] = StringHelper::getMonthTitle($dateStartMonth) . "-" . StringHelper::getMonthTitle($dateEndMonth);
         }
 
-     //   $fields["fullSumText"] = "1085 рублей 88 коп.";
+        //   $fields["fullSumText"] = "1085 рублей 88 коп.";
 
         $fields["todayTextDate"] = date("d.m.Y");
 
         $docTempalate = new \PhpOffice\PhpWord\TemplateProcessor('./upload/docTemplates/memoDocTemplate.docx');
         $dirName = "/upload/secondment/memo_doc";
 
-       // $file->createWordDoc($docTempalate, $dirName, $fields);
+        // $file->createWordDoc($docTempalate, $dirName, $fields);
 
         $docTempalate = new \PhpOffice\PhpWord\TemplateProcessor('./upload/docTemplates/memoDocTemplate.docx');
 
@@ -2311,17 +2329,17 @@ class SecondmentController extends Controller
             $fullSum += $tableArr[$i]["sum"];
         }
 
-//        if ($id === 2) {
-//            $fullSum = 100.2;
-//        }
+        //        if ($id === 2) {
+        //            $fullSum = 100.2;
+        //        }
 
         $fields["fullSumText"] = StringHelper::setTextMoneyFormat($fullSum);
         $docTempalate->setValues($fields);
 
-//        $tableArr = [
-//            ['n' => 1, 'km' => '40', 'gsm' => '50', 'price' => '100', 'sum' => '250', 'object' => "«УралНИИстром», Сталеваров 5, кор.2  - Свердловский тракт, 38- «УралНИИстром», Сталеваров 5, кор.2"],
-//            ['n' => 2, 'km' => '50', 'gsm' => '60', 'price' => '200', 'sum' => '350', 'object' => "«УралНИИстром», Сталеваров 5, кор.2  - Свердловский тракт, 38- «УралНИИстром», Сталеваров 5, кор.2"]
-//        ];
+        //        $tableArr = [
+        //            ['n' => 1, 'km' => '40', 'gsm' => '50', 'price' => '100', 'sum' => '250', 'object' => "«УралНИИстром», Сталеваров 5, кор.2  - Свердловский тракт, 38- «УралНИИстром», Сталеваров 5, кор.2"],
+        //            ['n' => 2, 'km' => '50', 'gsm' => '60', 'price' => '200', 'sum' => '350', 'object' => "«УралНИИстром», Сталеваров 5, кор.2  - Свердловский тракт, 38- «УралНИИстром», Сталеваров 5, кор.2"]
+        //        ];
 
         $docTempalate->cloneRowAndSetValues('n', $tableArr);
 
@@ -2330,7 +2348,7 @@ class SecondmentController extends Controller
 
         $outputFile = "./upload/secondment/memo_doc/{$id}/Служебная записка №{$id} ({$lastname}).docx";
         $dir = $_SERVER["DOCUMENT_ROOT"] . "/ulab/upload/secondment/memo_doc/{$id}/";
-        if ( !is_dir($dir) ) {
+        if (!is_dir($dir)) {
             $mkdirResult = mkdir($dir, 0766, true);
         }
         $docTempalate->saveAs($outputFile);
@@ -2352,17 +2370,14 @@ class SecondmentController extends Controller
 
         $secondment = $this->model('Secondment');
 
-        $data = [
-
-        ];
+        $data = [];
         $secondment->update($data, 'secondment', $secondmentId);
 
         echo "<pre>";
         var_dump($this->getManagementStructure());
-      //  var_dump(self::MANAGEMENT_STRUCTURE[18]);
+        //  var_dump(self::MANAGEMENT_STRUCTURE[18]);
 
         echo "</pre>";
-
     }
 
     public function bytePdfToServerAjax()
@@ -2385,7 +2400,7 @@ class SecondmentController extends Controller
     {
         $version = rand();
         $this->addCSS("/assets/css/style.css" . $version);
-      //  $this->addCSS("/assets/css/shipmentCard.css" . $version);
+        //  $this->addCSS("/assets/css/shipmentCard.css" . $version);
 
         $this->addCSS("/assets/plugins/DataTables/datatables.min.css");
         $this->addCSS("/assets/plugins/DataTables/ColReorder-1.5.5/css/colReorder.dataTables.min.css");
@@ -2411,7 +2426,7 @@ class SecondmentController extends Controller
         $this->addJs('/assets/plugins/select2/dist/js/select2.min.js');
         $this->addCSS("/assets/plugins/select2/dist/css/select2.min.css");
 
-     //   $this->addJS("/assets/js/laboratory/dashboard.js" . $version);
+        //   $this->addJS("/assets/js/laboratory/dashboard.js" . $version);
 
         $this->view('dashboard');
     }
@@ -2447,5 +2462,4 @@ class SecondmentController extends Controller
         $secondment->addOrder($_POST);
         echo json_encode(true);
     }
-
 }
