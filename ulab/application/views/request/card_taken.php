@@ -150,7 +150,31 @@
 
             </div>
         </div>
+        <?php
+        $contactsView = [];
 
+        // main (legacy): ФИО/телефон/почта как есть, должность/коммент из новой таблицы
+        $contactsView[] = [
+                'name'     => (string)($this->data['contact'] ?? ''),
+                'position' => (string)($this->data['contact_position'] ?? ''),
+                'phone'    => (string)($this->data['phone'] ?? ''),
+                'email'    => (string)($this->data['email'] ?? ''), // ВАЖНО: здесь первый email, НЕ head_email
+                'comment'  => (string)($this->data['contact_comment'] ?? ''),
+        ];
+
+        // extra rows (new table)
+        if (!empty($this->data['contacts_extra']) && is_array($this->data['contacts_extra'])) {
+            foreach ($this->data['contacts_extra'] as $c) {
+                $contactsView[] = [
+                        'name'     => (string)($c['CONTACT_NAME'] ?? ''),
+                        'position' => (string)($c['POSITION'] ?? ''),
+                        'phone'    => (string)($c['PHONE'] ?? ''),
+                        'email'    => (string)($c['EMAIL'] ?? ''),
+                        'comment'  => (string)($c['COMMENT'] ?? ''),
+                ];
+            }
+        }
+        ?>
         <div class="panel panel-default">
             <header class="panel-heading">
                 Общая информация
@@ -188,20 +212,57 @@
                     </div>
                 </div>
 
-                <div class="row">
-                    <div class="col-4">
-                        <div>Контактное лицо</div>
-                        <div><strong><?=$this->data['contact']?></strong></div>
+                <?php if($this->data['deal_id'] > 19894): ?>
+                    <?php $rows = $this->data['contacts_info'] ?? []; ?>
+
+                    <?php if (!empty($rows)): ?>
+                        <table class="table table-sm table-borderless mb-0">
+                            <thead>
+                            <tr class="text-muted" style="font-size:12px;">
+                                <th class="py-1">Контактное лицо</th>
+                                <th class="py-1">Должность</th>
+                                <th class="py-1">Телефон</th>
+                                <th class="py-1">Эл. почта</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <?php foreach ($rows as $r): ?>
+                                <tr class="align-middle">
+                                    <td class="py-1"><strong><?=htmlspecialcharsbx($r['name'] ?? '')?></strong></td>
+                                    <td class="py-1"><?=htmlspecialcharsbx($r['position'] ?? '')?></td>
+                                    <td class="py-1 text-nowrap"><?=htmlspecialcharsbx($r['phone'] ?? '')?></td>
+                                    <td class="py-1 text-nowrap"><?=htmlspecialcharsbx($r['email'] ?? '')?></td>
+                                </tr>
+
+                                <?php if (!empty(trim($r['comment'] ?? ''))): ?>
+                                    <tr>
+                                        <td colspan="4" class="pt-0 pb-1">
+                                            <small class="text-muted d-block" style="line-height:1.2;">
+                                                <strong>Комментарий:</strong> <?=htmlspecialcharsbx($r['comment'])?>
+                                            </small>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <div class="row">
+                        <div class="col-4">
+                            <div>Контактное лицо</div>
+                            <div><strong><?=$this->data['contact']?></strong></div>
+                        </div>
+                        <div class="col-4">
+                            <div>Телефон</div>
+                            <div><strong><?=$this->data['phone']?></strong></div>
+                        </div>
+                        <div class="col-4">
+                            <div>Почта</div>
+                            <div><strong><?=$this->data['head_email']?></strong></div>
+                        </div>
                     </div>
-                    <div class="col-4">
-                        <div>Телефон</div>
-                        <div><strong><?=$this->data['phone']?></strong></div>
-                    </div>
-                    <div class="col-4">
-                        <div>Почта</div>
-                        <div><strong><?=$this->data['head_email']?></strong></div>
-                    </div>
-                </div>
+                <?php endif;?>
                 <?php if (!empty($this->data['taken'])):?>
                     <div class="row">
                         <div class="col-4">
@@ -634,7 +695,7 @@
                         </tr>
                     <?php else: ?>
                         <?php foreach ($this->data['protocol'] as $protocol): ?>
-                            <tr class="<?=$protocol['check']? 'table-green' : ''?>">
+                            <tr class="<?= $protocol['check'] ? ($protocol['inv'] ? 'table-gray' : 'table-green') : '' ?>">
                                 <td><strong>Протокол</strong></td>
                                 <td>
                                     <?=$protocol['title']?>
@@ -690,14 +751,26 @@
                                             </svg>
                                         </a>
                                     <?php else: ?>
-                                        <a class="no-decoration me-1"
-                                           href="/ulab/protocol/sig/<?=$protocol['id']?>"
-                                           title="ЭЦП"
-                                        >
-                                            <svg class="icon" width="35" height="35">
-                                                <use xlink:href="<?=URI?>/assets/images/icons.svg#ecp"/>
-                                            </svg>
-                                        </a>
+                                        <?php if (!empty($protocol['sig'])): ?>
+                                            <a class="no-decoration me-1"
+                                               href="/ulab/protocol/sig/<?=$protocol['id']?>"
+                                               title="ЭЦП" style="color: #000; border: 2px solid black; padding: 2px; width: 100% !important; display: flex; align-items: center; justify-content: space-between;"
+                                            >
+                                                <svg class="icon" width="35" height="35">
+                                                    <use xlink:href="<?=URI?>/assets/images/icons.svg#ecp"/>
+                                                </svg>
+                                                <div class="fa fa-chevron-down"></div>
+                                            </a>
+                                        <?php else: ?>
+                                            <a class="no-decoration me-1"
+                                               href="/ulab/protocol/sig/<?=$protocol['id']?>"
+                                               title="ЭЦП"
+                                            >
+                                                <svg class="icon" width="35" height="35">
+                                                    <use xlink:href="<?=URI?>/assets/images/icons.svg#ecp"/>
+                                                </svg>
+                                            </a>
+                                        <?php endif; ?>
                                     <?php endif; ?>
 
                                 </td>
@@ -717,7 +790,7 @@
                         <td>--</td>
                         <td>
                             <?php if ($this->data['is_end_test']): ?>
-                                <?php if ($this->data['complete']['may_return'] || $this->data['deal_id'] == 18614  || $this->data['deal_id'] == 19054): ?>
+                                <?php if ($this->data['complete']['may_return'] || $_SESSION['SESS_AUTH']['USER_ID'] == 61): ?>
                                     <a class="no-decoration me-1" href="<?=URI?>/request/setStage/<?=$this->data['deal_id']?>?stage=0" title="Вернуть испытание на стадию формирования ТЗ">
                                         <i class="fa-light fa-lock text-black font-size-35"></i>
                                     </a>
@@ -728,13 +801,13 @@
                                 </a>
                             </span>
                                 <?php endif; ?>
-                            <?php elseif($this->data['complete']['is_disabled']): ?>
+                            <?php elseif($this->data['complete']['is_disabled'] && $_SESSION['SESS_AUTH']['USER_ID'] != 61): ?>
                                 <span title="Отсутсвует протокол или недостаточно прав, невозможно завершить испытание">
                             <a class="no-decoration me-1 disabled" href="#">
                                 <i class="fa-light fa-lock-open text-black font-size-35"></i>
                             </a>
                         </span>
-                            <?php elseif($this->data['complete']['may_complete']): ?>
+                            <?php elseif($this->data['complete']['may_complete'] || $_SESSION['SESS_AUTH']['USER_ID'] == 61): ?>
                                 <a class="no-decoration me-1" href="<?=URI?>/request/complete/<?=$this->data['deal_id']?>" title="Завершить испытание">
                                     <i class="fa-light fa-lock-open text-black font-size-35"></i>
                                 </a>
@@ -1207,21 +1280,48 @@
                           placeholder="Ваш текст..."></textarea>
             </div>
 
-            <?php
-            $hideMailList = count($this->data['mail_list']) <= 1 ? 'd-none' : '';
-            ?>
-            <div class="mail-list <?= $hideMailList ?>">
-                <div class="mb-3">
-                    <input type="checkbox" name="EMAIL[]" value='<?= $this->data['email'] ?>' checked>
-                    <label class="form-label"><?= $this->data['email'] ?></label>
+            <?php if($this->data['deal_id'] > 19894): ?>
+                <?php
+                $mailList = $this->data['mail_list'] ?? [];
+                $checkedMap = $this->data['checked_email_map'] ?? [];
+                $hideMailList = count($mailList) < 1 ? 'd-none' : '';
+                ?>
+
+                <div class="mail-list <?= $hideMailList ?>">
+                    <?php foreach ($mailList as $email): ?>
+                        <?php
+                        $email = trim((string)$email);
+                        if ($email === '') continue;
+                        $key = mb_strtolower($email);
+                        $checked = !empty($checkedMap[$key]);
+                        ?>
+                        <div class="mb-2 d-flex align-items-center gap-2">
+                            <input type="checkbox" name="EMAIL[]" value="<?= htmlspecialcharsbx($email) ?>" <?= $checked ? 'checked' : '' ?>>
+                            <label class="form-label m-0"><?= htmlspecialcharsbx($email) ?></label>
+
+                            <?php if ($checked): ?>
+                                <small class="text-muted">(ТЗ/протокол)</small>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
                 </div>
-                <?php foreach ($this->data['mail_list'] as $key => $email): ?>
+            <?php else: ?>
+                <?php
+                $hideMailList = count($this->data['mail_list']) < 1 ? 'd-none' : '';
+                ?>
+                <div class="mail-list <?= $hideMailList ?>">
                     <div class="mb-3">
-                        <input type="checkbox" name="EMAIL[]" value='<?= $email ?>'>
-                        <label class="form-label"><?= $email ?></label>
+                        <input type="checkbox" name="EMAIL[]" value='<?= $this->data['email'] ?>' checked>
+                        <label class="form-label"><?= $this->data['email'] ?></label>
                     </div>
-                <?php endforeach; ?>
-            </div>
+                    <?php foreach ($this->data['mail_list'] as $key => $email): ?>
+                        <div class="mb-3">
+                            <input type="checkbox" name="EMAIL[]" value='<?= $email ?>'>
+                            <label class="form-label"><?= $email ?></label>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
             <input name="TZ_ID" value="<?=$this->data['tz_id']?>" type="hidden">
             <input name="NAME" value="<?=$this->data['user']['name']?>" type="hidden">
             <input name="ID" id="ID" value="" type="hidden">

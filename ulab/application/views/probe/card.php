@@ -39,6 +39,9 @@
             <a href="javascript:;" class="fa fa-star-of-life bg-transparent text-danger d-none"></a>
             <a href="#" class="fa fa-chevron-up"></a>
         </span>
+        <div style="margin-left: auto">
+        <?= htmlspecialchars($this->data['act_date']) ?>
+        </div>
     </header>
     <div class="panel-body">
         <div class="wrapper-add-info mt-2 flex-column">
@@ -65,7 +68,19 @@
 
                 <div class="col-4">
                     <div>Дата поступления проб в ИЦ (дата доставки проб)</div>
-                    <div><strong><?= htmlspecialchars($this->data['act_date']) ?></strong></div>
+
+                    <?php if (!empty($this->data['probe_dates'])): ?>
+                        <?php foreach ($this->data['probe_dates'] as $item): ?>
+                            <div>
+                                <strong>
+                                    <?= htmlspecialchars(date('d.m.Y', strtotime($item['date_probe_ic']))) ?>
+                                </strong>
+                                (<?= htmlspecialchars($item['cipher']) ?>)
+                            </div>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <div><strong>—</strong></div>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -100,7 +115,7 @@ if ((int)$this->data['user_id'] === 61)  { $colspan++; }
 
             <input type="hidden" id="deal_id" name="deal_id" value="<?=$this->data['deal_id']?>">
             <input type="hidden" name="tz_id" value="<?=$this->data['tz_id']?>">
-
+            <input type="hidden" name="date_probe_ic" id="date_probe_ic">
             <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
                 <button type="button" class="btn btn-outline-secondary" id="toggle-extra-cols">
                     Дата/Место/Карьер (свернуть/развернуть)
@@ -243,3 +258,20 @@ if ((int)$this->data['user_id'] === 61)  { $colspan++; }
         <button type="button" class="btn btn-primary" id="btn-send-to-work-yes">Да</button>
     </div>
 </div>
+
+<div id="probe-ic-date-modal" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative">
+    <div class="title mb-3 h-5">Дата поступления проб в ИЦ</div>
+    <div class="line-dashed-small"></div>
+
+    <div class="mb-3 mt-3">
+        <input type="date" id="probeIcDateInput" class="form-control">
+        <div id="probeIcDateError" class="text-danger small mt-2 d-none">Укажите дату</div>
+    </div>
+
+    <div class="d-flex gap-2 justify-content-end">
+        <button type="button" class="btn btn-outline-secondary" id="btn-probeIcDate-cancel">Отмена</button>
+        <button type="button" class="btn btn-primary" id="btn-probeIcDate-ok">ОК</button>
+    </div>
+</div>
+
+<input type="hidden" name="date_probe_ic" id="date_probe_ic" value="">

@@ -13,7 +13,7 @@ $(function ($) {
         fixedHeader: false,
         colReorder: false,
         responsive: true,
-        stateSave: false,
+        stateSave: true,
         stateDuration: -1,
 
         initComplete: function () {
@@ -1122,53 +1122,106 @@ $(function ($) {
 
         return dfd.promise();
     }
+    function askProbeIcDate() {
+        const dfd = $.Deferred();
 
-// Submit формы: сохранить -> спросить -> отправить в работу
+        $.magnificPopup.open({
+            items: { src: '#probe-ic-date-modal' },
+            type: 'inline',
+            closeOnBgClick: false,
+            callbacks: {
+                open: function () {
+                    const $input = $('#probeIcDateInput');
+                    const $err   = $('#probeIcDateError');
+
+                    $input.val('');
+                    $err.addClass('d-none');
+
+                    $('#btn-probeIcDate-ok')
+                        .off('click.askDate')
+                        .on('click.askDate', function () {
+                            const date = ($input.val() || '').trim();
+                            if (!date) {
+                                $err.removeClass('d-none');
+                                $input.focus();
+                                return;
+                            }
+                            dfd.resolve(date);
+                            $.magnificPopup.close();
+                        });
+
+                    $('#btn-probeIcDate-cancel')
+                        .off('click.askDate')
+                        .on('click.askDate', function () {
+                            dfd.resolve(null);
+                            $.magnificPopup.close();
+                        });
+                },
+                close: function () {
+                    if (dfd.state() === 'pending') dfd.resolve(null);
+                }
+            }
+        });
+
+        return dfd.promise();
+    }
     $(document)
         .off('submit.sendToWork', '#act-probes-form')
         .on('submit.sendToWork', '#act-probes-form', function (e) {
             e.preventDefault();
 
             const $form = $(this);
+            const ids = Array.from(changedCipherProbeIds);
 
-            // 1) сохраняем изменения формы
-            $.ajax({
-                url: $form.attr('action'),
-                method: 'POST',
-                data: $form.serialize(),
-            }).done(function () {
+            $('#date_probe_ic').val('');
 
-                const ids = Array.from(changedCipherProbeIds);
+            const needAskDate = ids.length > 0;
 
-                // если шифры не назначались/не менялись — ничего не спрашиваем
-                if (ids.length === 0) return;
+            const datePromise = needAskDate
+                ? askProbeIcDate()
+                : $.Deferred().resolve(null).promise();
 
-                // 2) спрашиваем
-                askSendToWork().then(function (send) {
-                    if (!send) {
-                        // чтобы не спрашивало снова при следующем submit, если пользователь нажал "Нет"
-                        changedCipherProbeIds.clear();
-                        return;
-                    }
+            datePromise
+                .then(function (date) {
+                    // если нужно было спросить дату, но отменили — выходим, ничего не сохраняем
+                    if (needAskDate && !date) return $.Deferred().reject('cancel').promise();
 
-                    // 3) отправляем в работу
+                    if (date) $('#date_probe_ic').val(date);
+
+                    // 1) сохраняем изменения
                     return $.ajax({
-                        url: '/ulab/probe/transferProbesToWorkAjax/',
+                        url: $form.attr('action'),
                         method: 'POST',
-                        dataType: 'json',
-                        data: {
-                            probe_ids: ids,
-                        }
-                    }).done(function () {
-                        changedCipherProbeIds.clear();
-                        journalDataTable.ajax.reload(null, false);
-                    }).fail(function (xhr) {
-                        console.log('transfer failed:', xhr.status, xhr.responseText);
+                        data: $form.serialize(),
                     });
-                });
+                })
+                .then(function () {
+                    // если шифров не было — больше ничего не делаем
+                    if (ids.length === 0) return;
 
-            }).fail(function (xhr) {
-                console.log('save failed:', xhr.status, xhr.responseText);
-            });
+                    // 2) ваше существующее окно (оно уже jQuery deferred)
+                    return askSendToWork().then(function (send) {
+                        if (!send) {
+                            changedCipherProbeIds.clear();
+                            return;
+                        }
+
+                        // 3) отправляем в работу
+                        return $.ajax({
+                            url: '/ulab/probe/transferProbesToWorkAjax/',
+                            method: 'POST',
+                            dataType: 'json',
+                            data: { probe_ids: ids }
+                        }).done(function () {
+                            changedCipherProbeIds.clear();
+                            journalDataTable.ajax.reload(null, false);
+                        });
+                    });
+                })
+                .fail(function (err) {
+                    if (err === 'cancel') return; // пользователь отменил дату — это не ошибка
+                    console.log('save/flow failed:', err);
+                });
         });
+
 })

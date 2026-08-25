@@ -351,36 +351,46 @@ $(function ($) {
                 className: 'text-center'
             },
             {
-                data: 'ewq3',
+                data: 'nd_list',
                 orderable: false,
                 className: 'text-center',
                 render: function (data, type, item) {
-                    if (item.tech_condition_id > 0) {
-                        return `<a href="/ulab/techCondition/edit/${item.tech_condition_id}" class="text-decoration-none">${item.tech.reg_doc} ${item.tech.measured_properties_name}</a>`
-                    }
+                    const list = Array.isArray(item.nd_list) ? item.nd_list : [];
+                    if (!list.length) return '-';
 
-                    return `-`
+                    return list.map(nd => `
+      <div class="nd-row nd-row-link border rounded p-2 mb-2 d-flex align-items-center justify-content-center">
+        <a href="/ulab/techCondition/edit/${nd.tu_id}" class="text-decoration-none">
+          ${nd.view_name ?? ''}
+        </a>
+      </div>
+    `).join('');
                 }
             },
             {
-                data: 'ewq3',
+                data: 'nd_list',
                 orderable: false,
                 className: 'text-center',
                 render: function (data, type, item) {
-                    let html = `<div class="form-text text-start aa">${item.normative_text ?? ''}</div>`
+                    const list = Array.isArray(item.nd_list) ? item.nd_list : [];
 
-                    if (item.readonly_normative_value) {
-                        html += `<div class="normative-value w-100 border p-2 like-input text-start bg-light-secondary like-input"
-                                         title="Доступно для редактирования если ТУ выбрано при формировании ТЗ и ТУ не нормируемое и нет номера протокола или есть номер но протокол разблокирован">
-                                        ${item.normative_value}
-                                    </div>`
-                    } else {
-                        html += `<textarea class="form-control normative-value bg-white w-100"
-                                           name="normative_value[${item.mtr_id}][${item.ugtp_id}]">${item.normative_value ?? ''}</textarea>`
-                    }
-                    html += `<div class="form-text text-start">${item.normative_message ?? ''}</div>`
+                    return list.map(nd => {
+                        let html = `<div class="nd-row nd-row-data border rounded p-2 mb-2 text-start">`;
+                        html += `<div class="form-text aa">${nd.normative_text ?? ''}</div>`;
 
-                    return html
+                        if (nd.readonly_normative_value) {
+                            html += `<div class="normative-value w-100 border p-2 like-input text-start bg-light-secondary">
+                  ${nd.normative_value ?? ''}
+                 </div>`;
+                        } else {
+                            html += `<textarea class="form-control normative-value bg-white w-100"
+                  name="normative_value[${item.mtr_id}][${item.ugtp_id}][${nd.link_id}]">${nd.normative_value ?? ''}</textarea>`;
+                        }
+
+                        html += `<div class="form-text">${nd.normative_message ?? ''}</div>`;
+                        html += `</div>`;
+                        return html;
+                    }).join('');
                 }
             },
             {
@@ -392,7 +402,7 @@ $(function ($) {
                     let readonly = item.confirm_oa_readonly ? 'readonly' : ''
 
                     if ( item.readonly_actual_value ) {
-                        html += `<input ${item.actual_value_type}
+                        html += `<input type="text"
                                     class="me-2 actual-value actual-value-${item.ugtp_id} w-100 border p-2 bg-light-secondary"
                                     name="actual_value[${item.mtr_id}][${item.ugtp_id}]"
                                     value="${item.actual_value}"
@@ -400,7 +410,7 @@ $(function ($) {
                                     readonly>`
                     } else {
                         html += `<div class="d-flex actual-value-wrapper mb-1">
-                                    <input ${item.actual_value_type}
+                                    <input type="text"
                                             class="me-2 actual-value actual-value-${item.ugtp_id} w-100 border p-2 "
                                             name="actual_value[${item.mtr_id}][${item.ugtp_id}]"
                                             value="${item.actual_value}" ${readonly}>
@@ -416,60 +426,65 @@ $(function ($) {
                 orderable: false,
                 className: '',
                 render: function (data, type, item) {
-                    let html = `<button class="btn bg-transparent border-0 mt-0 p-0 edit-description" type="button" data-ugtp="${item.ugtp_id}">
+                    if ( item.gtp_desc ) {
+                        let html = `<button class="btn bg-transparent border-0 mt-0 p-0 edit-description" type="button" data-ugtp="${item.ugtp_id}">
+                                    <svg width="45px" height="45px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path d="M8 9.00006H6.2C5.0799 9.00006 4.51984 9.00006 4.09202 9.21805C3.71569 9.40979 3.40973 9.71575 3.21799 10.0921C3 10.5199 3 11.08 3 12.2001V17.8001C3 18.9202 3 19.4802 3.21799 19.908C3.40973 20.2844 3.71569 20.5903 4.09202 20.7821C4.51984 21.0001 5.07989 21.0001 6.2 21.0001H17.787C18.9071 21.0001 19.4671 21.0001 19.895 20.7821C20.2713 20.5903 20.5772 20.2844 20.769 19.908C20.987 19.4802 20.987 18.9202 20.987 17.8001V12.0001M6 15.0001H6.01M10 15H10.01M11.5189 12.8946L12.8337 12.6347C13.5432 12.4945 13.8979 12.4244 14.2287 12.2953C14.5223 12.1807 14.8013 12.0318 15.06 11.8516C15.3514 11.6487 15.607 11.393 16.1184 10.8816L21.2668 5.73321C21.9541 5.04596 21.9541 3.9317 21.2668 3.24444C20.5796 2.55719 19.4653 2.55719 18.7781 3.24445L13.5416 8.48088C13.0625 8.96004 12.8229 9.19963 12.6294 9.47121C12.4576 9.71232 12.3131 9.97174 12.1986 10.2447C12.0696 10.5522 11.9921 10.8821 11.837 11.5417L11.5189 12.8946Z" stroke="#198754" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg>
+                                </button>`
+                        return html
+                    } else {
+                        let html = `<button class="btn bg-transparent border-0 mt-0 p-0 edit-description" type="button" data-ugtp="${item.ugtp_id}">
                                     <svg width="45px" height="45px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path d="M8 9.00006H6.2C5.0799 9.00006 4.51984 9.00006 4.09202 9.21805C3.71569 9.40979 3.40973 9.71575 3.21799 10.0921C3 10.5199 3 11.08 3 12.2001V17.8001C3 18.9202 3 19.4802 3.21799 19.908C3.40973 20.2844 3.71569 20.5903 4.09202 20.7821C4.51984 21.0001 5.07989 21.0001 6.2 21.0001H17.787C18.9071 21.0001 19.4671 21.0001 19.895 20.7821C20.2713 20.5903 20.5772 20.2844 20.769 19.908C20.987 19.4802 20.987 18.9202 20.987 17.8001V12.0001M6 15.0001H6.01M10 15H10.01M11.5189 12.8946L12.8337 12.6347C13.5432 12.4945 13.8979 12.4244 14.2287 12.2953C14.5223 12.1807 14.8013 12.0318 15.06 11.8516C15.3514 11.6487 15.607 11.393 16.1184 10.8816L21.2668 5.73321C21.9541 5.04596 21.9541 3.9317 21.2668 3.24444C20.5796 2.55719 19.4653 2.55719 18.7781 3.24445L13.5416 8.48088C13.0625 8.96004 12.8229 9.19963 12.6294 9.47121C12.4576 9.71232 12.3131 9.97174 12.1986 10.2447C12.0696 10.5522 11.9921 10.8821 11.837 11.5417L11.5189 12.8946Z" stroke="#000000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg>
                                 </button>`
-
-                    return html
+                        return html
+                    }
                 }
             },
             {
-                data: 'ewq3',
+                data: 'nd_list',
                 orderable: false,
                 className: '',
                 render: function (data, type, item) {
-                    let html = ``
-                    let isInvalid = item.match_message? 'is-invalid' : ''
 
-                    if ( item.readonly_match ) {
-                        html += `<div class="form-control match w-100 p-2 text-start bg-light-secondary text-start like-input ${isInvalid}"
-                                     aria-describedby="match_${item.mtr_id}_${item.ugtp_id}"
-                                     title="Доступно для редактирования если нет номера протокола или есть номер но протокол на редактировании и ТУ не нормируемое или в ТУ ручное управление 'соотв/не соотв' или фактических значений более 1">
-                                    ${item.match_view?? ''}
-                                </div>
-                                <div id="match_${item.mtr_id}_${item.ugtp_id}"
-                                     class="invalid-feedback">
-                                    ${item.match_message?? ''}
-                                </div>`
-                    } else {
-                        html += `<select class="form-select match ${isInvalid}"
-                                        name="match[${item.mtr_id}][${item.ugtp_id}]"
-                                        aria-describedby="match_${item.mtr_id}_${item.ugtp_id}">
-                                    <option value="0"
-                                        ${item.match == 0? 'selected' : ''}>
-                                        Не соответствует
-                                    </option>
-                                    <option value="1"
-                                        ${item.match == 1? 'selected' : ''}>
-                                        Соответствует
-                                    </option>
-                                    <option value="2"
-                                        ${item.match == 2? 'selected' : ''}>
-                                        -
-                                    </option>
-                                    <option value="3"
-                                        ${item.match == 3? 'selected' : ''}>
-                                        Не нормируется
-                                    </option>
-                                </select>
-                                <div id="match_${item.mtr_id}_${item.ugtp_id}"
-                                     class="invalid-feedback">
-                                    ${item.match_message?? ''}
-                                </div>`
-                    }
-                    html += `<div class="form-text">${item.match_text?? ''}</div>`
+                    const list = Array.isArray(item.nd_list) ? item.nd_list : [];
+                    if (!list.length) return '';
 
-                    return html
+                    return list.map(nd => {
+                        const isInvalid = nd.match_message ? 'is-invalid' : '';
+                        const aid = `match_${item.mtr_id}_${item.ugtp_id}_${nd.link_id}`;
+
+                        let html = `<div class="mb-2">`;
+
+                        if (nd.readonly_match) {
+                            html += `
+          <div class="form-control match w-100 p-2 text-start bg-light-secondary like-input ${isInvalid}"
+               aria-describedby="${aid}">
+              ${nd.match_view ?? ''}
+          </div>
+          <div id="${aid}" class="invalid-feedback">
+              ${nd.match_message ?? ''}
+          </div>
+        `;
+                        } else {
+                            html += `
+          <select class="form-select match ${isInvalid}"
+                  name="match[${item.mtr_id}][${item.ugtp_id}][${nd.link_id}]"
+                  aria-describedby="${aid}">
+              <option value="0" ${nd.match == 0 ? 'selected' : ''}>Не соответствует</option>
+              <option value="1" ${nd.match == 1 ? 'selected' : ''}>Соответствует</option>
+              <option value="2" ${nd.match == 2 ? 'selected' : ''}>-</option>
+              <option value="3" ${nd.match == 3 ? 'selected' : ''}>Не нормируется</option>
+          </select>
+          <div id="${aid}" class="invalid-feedback">
+              ${nd.match_message ?? ''}
+          </div>
+        `;
+                        }
+
+                        html += `<div class="form-text">${nd.match_text ?? ''}</div>`;
+                        html += `</div>`;
+
+                        return html;
+                    }).join('');
                 }
             },
             {
@@ -1317,7 +1332,11 @@ $(function ($) {
                     userNormProtocol.append(`<option value="9">Алия Габдрахманова</option>`);
                     userNormProtocol.append(`<option value="10">Елена Апанович</option>`);
                     userNormProtocol.append(`<option value="222">Ирина Алексеева</option>`);
-
+                    let numberUser = protocolInformation.find('.number-user')
+                    numberUser.append(`<option value=""></option>`);
+                    $.each(data['appr_users'], function(key, value) {
+                        numberUser.append(`<option value="${value['ID']}">${value['FULL_NAME']}</option>`);
+                    });
                     equipmentUsed.empty();
                     const ids = [];
 
@@ -1412,6 +1431,10 @@ $(function ($) {
                     if(protocolType == 0 || protocolType == 43) {
                         protocolInformation.find('.norm-control').show()
                     }
+                    let protocolAppr = data['protocol']['user_appr_protocol'] ? data['protocol']['user_appr_protocol'] : 0;
+                    if(protocolAppr == -1) {
+                        protocolInformation.find('.appr-dis').show()
+                    }
                     if(protocolType == 57) {
                         protocolInformation.find('.osk1').show();
                         protocolInformation.find('.osk-1-name').val(data['protocol']['osk_1_name']);
@@ -1442,6 +1465,11 @@ $(function ($) {
                     }
                     protocolInformation.find('.user-create-protocol').val(data['protocol']['user_create_protocol']);
                     protocolInformation.find('.user-norm-protocol').val(data['protocol']['user_norm_protocol']);
+                    protocolInformation.find('.user-appr-protocol').val(data['protocol']['user_appr_protocol']);
+                    protocolInformation.find('.user-appr-to-protocol').val(data['protocol']['user_appr_to_protocol']);
+                    protocolInformation.find('.number-user').val(data['protocol']['number_user']);
+                    protocolInformation.find('.number-command').val(data['protocol']['number_command']);
+                    protocolInformation.find('.number-date').val(data['protocol']['number_date']);
                     protocolInformation.find('.no-evaluate').prop('checked', +data['protocol']['NO_COMPLIANCE']);
 
                     //Информация об испытаниях
@@ -1540,9 +1568,21 @@ $(function ($) {
                         protocolInformation.find('.place-probe').val(text2);
                         let text = data['object_data']['OBJECT'] ? data['object_data']['OBJECT'] : '«Строительство линии скоростного транспорта в городе Челябинске. Линия «Север-Юг» (далее – «Объект»)»';
                     }
+                    if (protocolType == 72) {
+                        let text72 = 'Монолитный фундамент ФМ1 (Здание 1, ПЧ) в осях 5-11/В-М с отм. -1,600 до отм. -0,000';
+                        protocolInformation.find('.object-description').val(text72);
+                        let text722 = '«Строительство центра коллективного пользования...» в г. Ахтубинск';
+                        protocolInformation.find('.object').val(text722);
+                        let text7222 = '';
+                        protocolInformation.find('.place-probe').val(text7222);
+                        let text72222 = 'Монолитный фундамент ФМІ (Здание 1, ПЧ) в осях 5-11/B-М с отм. -1,600 до отм. -0,000 от 02.03.2026г. (возраст бетона 30 суток). Проектный класс бетона по прочности на сжатие ...';
+                        protocolInformation.find('.additional-information').val(text72222);
+                    }
                     //protocolInformation.find('.place-probe').val(data['object_data']['PLACE_PROBE']);
                     protocolInformation.find('.date-probe').val(data['object_data']['DATE_PROBE']);
-                    protocolInformation.find('.additional-information').val(data['protocol']['DOP_INFO']);
+                    if (protocolType != 72) {
+                        protocolInformation.find('.additional-information').val(data['protocol']['DOP_INFO']);
+                    }
                     protocolInformation.find('.additional-information2').val(data['protocol']['DOP_INFO2']);
                     protocolInformation.find('.protocol-outside-lis').prop('checked', +data['protocol']['PROTOCOL_OUTSIDE_LIS']);
                     protocolInformation.find('.automatic-comments').prop('checked', +data['protocol']['automatic_comments']);
@@ -1591,7 +1631,14 @@ $(function ($) {
             }
         })
     })
-
+    $body.on('change', '.user-appr-protocol', function () {
+        let selectedValue = $(this).val();
+        if (selectedValue == '-1') {
+            $('.appr-dis').show();
+        } else {
+            $('.appr-dis').hide();
+        }
+    })
     $body.on('change', '.protocol-type', function () {
         let selectedValue = $(this).val();
         if (selectedValue == '0' || selectedValue == '43') {

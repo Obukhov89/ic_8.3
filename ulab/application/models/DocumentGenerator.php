@@ -524,64 +524,148 @@ class DocumentGenerator extends Model
             $reqInfo = $dealInformation['req_inf'];
             $sevenArray[3] = '☒';
         }
+        if ($dealInformation['ID'] > 19894) {
+            $contactModel = new Contact();
+            $marked = $contactModel->getMarkedForDoc(
+                (int)$dealID,
+                $companyInformation,
+                $requestData['addMail'] ?? []
+            );
 
-        $TZInformation = [
-            'id' => $TZ_ID,
-            'num_request' => !empty($str_num_request) ? $str_num_request . ' от ' . date('d.m.Y', strtotime($res_tz['DATE'])) : '-',
-            'nDogovor' => $dogovor_num,
-            'nZakazchik' => preg_replace('/"([^"]*)"/', "«$1»", $companyInformation['NAME']),
-            'innZakazchik' => $companyInformation['RQ_INN'],
-            'ogrnZakazchik' => $companyInformation['RQ_OGRN'],
-            'aZakazchik' => $companyInformation['RQ_ACCOUNTANT'],
-            'Phone' => 'тел: ' . $companyInformation['RQ_PHONE'],
-            'Email' => 'E-mail: ' . $companyInformation['RQ_FIRST_NAME'],
-            'oStroit' => !empty($dealInformation['OBJECT']) ? $dealInformation['OBJECT'] : '-',
-            'DAY_TO_TEST_TEXT' => $day_to_test_text,
-            'DAY_TO_TEST_NOTE' => $day_to_test_note,
-            'dProbe' => ($dealInformation['DATE_ACT'] ? date("d.m.Y", strtotime($dealInformation['DATE_ACT'])) : '-'),
-            'date' => $res_tz['DATE'],
-            'curDate' => $curdate,
-            'curDateEn' => $curdateEng,
-            'SUM' => $sumPrice,
-            'nds' => $dealInformation['is_nds'],
-            'NDS_TEXT' => $nds_text,
-            'NUM_REQUEST' => !empty($str_num_request) ? 'ПО ЗАЯВКЕ ' . $str_num_request : '-',
-            'CLIENT_NAME' => $companyInformation['NAME'],
-            'COMMENT_TZ' => !empty($dealInformation['COMMENT_TZ']) ? $dealInformation['COMMENT_TZ'] : '-',
-            'mestoSboraProbe' => $placeDateStr,
-            'tests_for' => $test_for,
-            'compliance' => $compliance,
-            'presented_as' => $protocol_as,
-            'add_info' => !empty($addInfoResult) ? $addInfoResult : '-',
-            'contact' => $companyInformation['RQ_NAME'],
-            'phone' => $companyInformation['RQ_PHONE'],
-            'mail' => $companyInformation['RQ_EMAIL'],
-            'oIspit' => $materialsString ? $materialsString : '-',
-            'location' => $currentLocation,
-            'threeOne' => $threeArray[0],
-            'threeTwo' => $threeArray[1],
-            'threeThree' => $threeArray[2],
-            'threeFour' => $threeArray[3],
-            'fourOne' => $fourArray[0],
-            'fourTwo' => $fourArray[1],
-            'fourThree' => $fourArray[2],
-            'normativeGost' => $normativeGost,
-            'normativeSTO' => $normativeSTO,
-            'fiveOne' => $fiveArray[0],
-            'fiveTwo' => $fiveArray[1],
-            'sixOne' => $sixArray[0],
-            'sixTwo' => $sixArray[1],
-            'sewenTwo' => $sevenArray[1],
-            'sewenThree' => $sevenArray[2],
-            'sewenFour' => $sevenArray[3],
-            'reqInf' => $reqInfo,
-            'icProbe' => $dealInformation['probes_to_ic'] ? $dealInformation['probes_to_ic'] : '-',
-            'icAddServices' => $dealInformation['additional_services'] ? $dealInformation['additional_services'] : '-',
-            'dayStart' => $dayStart ? $dayStart : '__',
-            'monthStart' => $monthStart ? $monthStart : '__',
-            'yearStart' => $yearStart ? $yearStart : '__',
-            'daysCount' => $current_day ? $current_day : '__'
-        ];
+            $lines = [];
+            foreach ($marked as $c) {
+                $name = trim((string)$c['name']);
+                $pos = trim((string)$c['position']);
+                $phone = trim((string)$c['phone']);
+                $mail = trim((string)$c['mail']);
+
+                $parts = array_values(array_filter([$name, $pos, $phone, $mail], fn($v) => $v !== ''));
+                if (!empty($parts)) {
+                    $lines[] = htmlspecialchars(implode(', ', $parts));
+                }
+            }
+
+            if (empty($lines)) {
+                $contactsHtml = '-';
+            } else {
+                // Используем <w:br/> для переноса строк
+                $contactsHtml = implode('</w:t><w:br/><w:t>', $lines);
+            }
+
+            $TZInformation = [
+                'id' => $TZ_ID,
+                'num_request' => !empty($str_num_request) ? $str_num_request . ' от ' . date('d.m.Y', strtotime($res_tz['DATE'])) : '-',
+                'nDogovor' => $dogovor_num,
+                'nZakazchik' => preg_replace('/"([^"]*)"/', "«$1»", $companyInformation['NAME']),
+                'innZakazchik' => $companyInformation['RQ_INN'],
+                'ogrnZakazchik' => $companyInformation['RQ_OGRN'],
+                'aZakazchik' => $companyInformation['RQ_ACCOUNTANT'],
+                'Phone' => 'тел: ' . $companyInformation['RQ_PHONE'],
+                'Email' => 'E-mail: ' . $companyInformation['RQ_FIRST_NAME'],
+                'oStroit' => !empty($dealInformation['OBJECT']) ? $dealInformation['OBJECT'] : '-',
+                'DAY_TO_TEST_TEXT' => $day_to_test_text,
+                'DAY_TO_TEST_NOTE' => $day_to_test_note,
+                'dProbe' => ($dealInformation['DATE_ACT'] ? date("d.m.Y", strtotime($dealInformation['DATE_ACT'])) : '-'),
+                'date' => $res_tz['DATE'],
+                'curDate' => $curdate,
+                'curDateEn' => $curdateEng,
+                'SUM' => $sumPrice,
+                'nds' => $dealInformation['is_nds'],
+                'NDS_TEXT' => $nds_text,
+                'NUM_REQUEST' => !empty($str_num_request) ? 'ПО ЗАЯВКЕ ' . $str_num_request : '-',
+                'CLIENT_NAME' => $companyInformation['NAME'],
+                'COMMENT_TZ' => !empty($dealInformation['COMMENT_TZ']) ? $dealInformation['COMMENT_TZ'] : '-',
+                'mestoSboraProbe' => $placeDateStr,
+                'tests_for' => $test_for,
+                'compliance' => $compliance,
+                'presented_as' => $protocol_as,
+                'add_info' => !empty($addInfoResult) ? $addInfoResult : '-',
+                'TZ_CONTACTS_DOC' => $contactsHtml,
+                'oIspit' => $materialsString ? $materialsString : '-',
+                'location' => $currentLocation,
+                'threeOne' => $threeArray[0],
+                'threeTwo' => $threeArray[1],
+                'threeThree' => $threeArray[2],
+                'threeFour' => $threeArray[3],
+                'fourOne' => $fourArray[0],
+                'fourTwo' => $fourArray[1],
+                'fourThree' => $fourArray[2],
+                'normativeGost' => $normativeGost,
+                'normativeSTO' => $normativeSTO,
+                'fiveOne' => $fiveArray[0],
+                'fiveTwo' => $fiveArray[1],
+                'sixOne' => $sixArray[0],
+                'sixTwo' => $sixArray[1],
+                'sewenTwo' => $sevenArray[1],
+                'sewenThree' => $sevenArray[2],
+                'sewenFour' => $sevenArray[3],
+                'reqInf' => $reqInfo,
+                'icProbe' => $dealInformation['probes_to_ic'] ? $dealInformation['probes_to_ic'] : '-',
+                'icAddServices' => $dealInformation['additional_services'] ? $dealInformation['additional_services'] : '-',
+                'dayStart' => $dayStart ? $dayStart : '__',
+                'monthStart' => $monthStart ? $monthStart : '__',
+                'yearStart' => $yearStart ? $yearStart : '__',
+                'daysCount' => $current_day ? $current_day : '__'
+            ];
+        } else {
+            $TZInformation = [
+                'id' => $TZ_ID,
+                'num_request' => !empty($str_num_request) ? $str_num_request . ' от ' . date('d.m.Y', strtotime($res_tz['DATE'])) : '-',
+                'nDogovor' => $dogovor_num,
+                'nZakazchik' => preg_replace('/"([^"]*)"/', "«$1»", $companyInformation['NAME']),
+                'innZakazchik' => $companyInformation['RQ_INN'],
+                'ogrnZakazchik' => $companyInformation['RQ_OGRN'],
+                'aZakazchik' => $companyInformation['RQ_ACCOUNTANT'],
+                'Phone' => 'тел: ' . $companyInformation['RQ_PHONE'],
+                'Email' => 'E-mail: ' . $companyInformation['RQ_FIRST_NAME'],
+                'oStroit' => !empty($dealInformation['OBJECT']) ? $dealInformation['OBJECT'] : '-',
+                'DAY_TO_TEST_TEXT' => $day_to_test_text,
+                'DAY_TO_TEST_NOTE' => $day_to_test_note,
+                'dProbe' => ($dealInformation['DATE_ACT'] ? date("d.m.Y", strtotime($dealInformation['DATE_ACT'])) : '-'),
+                'date' => $res_tz['DATE'],
+                'curDate' => $curdate,
+                'curDateEn' => $curdateEng,
+                'SUM' => $sumPrice,
+                'nds' => $dealInformation['is_nds'],
+                'NDS_TEXT' => $nds_text,
+                'NUM_REQUEST' => !empty($str_num_request) ? 'ПО ЗАЯВКЕ ' . $str_num_request : '-',
+                'CLIENT_NAME' => $companyInformation['NAME'],
+                'COMMENT_TZ' => !empty($dealInformation['COMMENT_TZ']) ? $dealInformation['COMMENT_TZ'] : '-',
+                'mestoSboraProbe' => $placeDateStr,
+                'tests_for' => $test_for,
+                'compliance' => $compliance,
+                'presented_as' => $protocol_as,
+                'add_info' => !empty($addInfoResult) ? $addInfoResult : '-',
+                'contact' => $companyInformation['RQ_NAME'],
+                'phone' => $companyInformation['RQ_PHONE'],
+                'mail' => $companyInformation['RQ_EMAIL'],
+                'oIspit' => $materialsString ? $materialsString : '-',
+                'location' => $currentLocation,
+                'threeOne' => $threeArray[0],
+                'threeTwo' => $threeArray[1],
+                'threeThree' => $threeArray[2],
+                'threeFour' => $threeArray[3],
+                'fourOne' => $fourArray[0],
+                'fourTwo' => $fourArray[1],
+                'fourThree' => $fourArray[2],
+                'normativeGost' => $normativeGost,
+                'normativeSTO' => $normativeSTO,
+                'fiveOne' => $fiveArray[0],
+                'fiveTwo' => $fiveArray[1],
+                'sixOne' => $sixArray[0],
+                'sixTwo' => $sixArray[1],
+                'sewenTwo' => $sevenArray[1],
+                'sewenThree' => $sevenArray[2],
+                'sewenFour' => $sevenArray[3],
+                'reqInf' => $reqInfo,
+                'icProbe' => $dealInformation['probes_to_ic'] ? $dealInformation['probes_to_ic'] : '-',
+                'icAddServices' => $dealInformation['additional_services'] ? $dealInformation['additional_services'] : '-',
+                'dayStart' => $dayStart ? $dayStart : '__',
+                'monthStart' => $monthStart ? $monthStart : '__',
+                'yearStart' => $yearStart ? $yearStart : '__',
+                'daysCount' => $current_day ? $current_day : '__'
+            ];
+        }
 
         $TZInformation['sign_verify'] = $dealInformation['TYPE_ID'] == 'COMPLEX' ? 'Шишкина А.С.' : 'Габдрахманова А. А.';
 
@@ -1857,6 +1941,7 @@ class DocumentGenerator extends Model
         $gostModel = new Gost();
         $labModel = new Lab();
         $requirementModel = new Requirement();
+        $probeModel = new Probe();
         $nkModel = new Nk;
         $generatorController = new GeneratorController();
 
@@ -1865,7 +1950,7 @@ class DocumentGenerator extends Model
         $dealInformation = $requestModel->getTzByDealId($protocol['DEAL_ID']);
         $companyInformation = $companyModel->getRequisiteByDealId($protocol['DEAL_ID']);
         $probeResults = $ProtocolModel->getDataForDoc((int)$protocolID);
-
+        //$this->pre($probeResults);
         //Данные для сохранения протокола
         $curdate = "Протокол_" . ($protocol['NUMBER'] ? $protocol['NUMBER'] : '') . "_" . date("d-m-Y_H-i-s");
 
@@ -1896,7 +1981,20 @@ class DocumentGenerator extends Model
             $header['work_position'] = $header['WORK_POSITION'];
         } else {
             //Руководитель на подпись
-            $header = $userModel->checkHeader(53);
+            if (!empty($protocol['user_appr_protocol'])) {
+                if ($protocol['user_appr_protocol'] == '-1') {
+                    $header = $userModel->getUserData($protocol['number_user']);
+                } else {
+                    $header = $userModel->getUserData($protocol['user_appr_protocol']);
+                }
+                $name = trim($header['NAME']);
+                $lastName = trim($header['LAST_NAME']);
+                $secondName = trim($header['SECOND_NAME']);
+                $header['short_name'] = StringHelper::getInitials($name) . ' ' . StringHelper::getInitials($secondName) . ' ' . $lastName;
+                $header['work_position'] = $header['WORK_POSITION'];
+            } else {
+                $header = $userModel->checkHeader(53);
+            }
         }
 
 
@@ -2101,7 +2199,11 @@ class DocumentGenerator extends Model
 
         for ($i = 1; $i < count($lines); $i++) {
             if (trim($lines[$i]) !== '') {
-                $protocolDesc .= '<w:br/><w:r><w:rPr>' . $styles . '</w:rPr><w:tab/></w:r><w:r><w:rPr>' . $styles . '</w:rPr><w:t>' . $lines[$i] . '</w:t></w:r>';
+                // Заменяем неразрывные пробелы на обычные
+                $lineText = str_replace("\xC2\xA0", ' ', $lines[$i]); // для UTF-8
+                // или можно использовать: str_replace('&nbsp;', ' ', $lines[$i])
+
+                $protocolDesc .= '<w:br/><w:r><w:rPr>' . $styles . '</w:rPr><w:tab/></w:r><w:r><w:rPr>' . $styles . '</w:rPr><w:t>' . $lineText . '</w:t></w:r>';
             } else {
                 $protocolDesc .= '<w:br/>';
             }
@@ -2117,6 +2219,33 @@ class DocumentGenerator extends Model
         //            $protocolDesc = trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>', html_entity_decode($protocol['DESCRIPTION'])));
         //        }
         //$this->pre($protocolDesc);
+        $ttttt = $probeModel->getCipherAndDateInActGrouped($protocol['DEAL_ID']);
+
+        $lines = [];
+        foreach ($ttttt as $row) {
+            $date = date('d.m.Y', strtotime($row['date_probe_ic']));
+
+            // row['cipher'] может быть:
+            // 813.22/26-813.25/26  или  813.5/26
+            $cipherRaw = (string)$row['cipher'];
+
+            // убираем "/26" (точнее всё после "/") у каждой части диапазона
+            $rangeParts = explode('-', $cipherRaw);
+            $cleanParts = [];
+
+            foreach ($rangeParts as $p) {
+                $p = trim($p);
+                $cleanParts[] = explode('/', $p, 2)[0]; // 813.22/26 -> 813.22
+            }
+
+            $cipherOut = implode('-', $cleanParts); // 813.22-813.25 или 813.5
+
+            $lines[] = $date . ' (' . $cipherOut . ')';
+        }
+
+        $finalText = implode("\n<w:br/>", $lines);
+
+        $finalText = implode("\n<w:br/>", $lines);
         $protocolInformation = [
             'protocol_type' => htmlspecialchars($protocol['PROTOCOL_TYPE']),
             'deal_id' => htmlspecialchars($protocol['DEAL_ID']),
@@ -2141,8 +2270,9 @@ class DocumentGenerator extends Model
             'header' => htmlspecialchars($header['short_name']),
             'work_position' => htmlspecialchars($header['work_position']),
             //			'date_sign' => '111',
-            'date_sign' => '${date_sign}',
+            'date_sign' => date("d.m.Y", strtotime($protocol['DATE'])),
             'dProbe' => $dealInformation['DATE_ACT'] ? date("d.m.Y", strtotime($dealInformation['DATE_ACT'])) : '',
+            'dProbe2' => $finalText,
             'nProbe_reg' => htmlspecialchars($dealInformation['NUM_ACT_TABLE']),
             'oStroit' => !empty($protocol['OBJECT']) ? htmlspecialchars($protocol['OBJECT']) : '',
             'oIspit' => htmlspecialchars($number_probe),
@@ -2195,6 +2325,11 @@ class DocumentGenerator extends Model
             'osk_3_fact' => $protocol['osk_3_fact'],
             'osk_4_norm' => $protocol['osk_4_norm'],
             'osk_4_fact' => $protocol['osk_4_fact'],
+            'user_appr_protocol' => $protocol['user_appr_protocol'],
+            'user_appr_to_protocol' => $protocol['user_appr_to_protocol'],
+            'number_command' => $protocol['number_command'],
+            'number_date' => $protocol['number_date'],
+            'number_user' => $protocol['number_user'],
         ];
         //$this->pre($protocolInformation);
         //Таблица оборудования
@@ -2341,6 +2476,15 @@ class DocumentGenerator extends Model
                 $actualValue = htmlentities($actualValue);
 
                 // если есть лист измерений
+                $oneOrMany = static function ($v, $default = '-') {
+                    if ($v === null || $v === '') return $default;
+
+                    if (!is_array($v)) return $v;
+
+                    $v = array_values(array_filter($v, static fn($x) => $x !== null && $x !== ''));
+                    if (count($v) === 0) return $default;
+                    return (count($v) === 1) ? $v[0] : $v;
+                };
                 if (isset($measuringSheet)) {
                     if ($measuringSheet['type'] == 'grain' && $measuringSheet['checkbox'] != 1) {
                         //                        $this->pre(111);
@@ -2349,26 +2493,33 @@ class DocumentGenerator extends Model
 
                         if ($measuringSheet['fineness_module'] != '') {
                             $results[] = [
-                                'Object' => $object,
-                                'cipher' => $val['cipher'],
-                                'custom_cipher' => $val['name_for_protocol'],
-                                'Specification' => 'Модуль крупности',
-                                //'Specification' => $method['name'],
-                                'SpecificationTU' => !empty($measuringSheet['spec_fineness_module']) ? $measuringSheet['spec_fineness_module'] : '-',
-                                'Ed' => '-',
-                                //'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
-                                'Normdoc' => !empty($measuringSheet['tech_fineness_module']) ? $measuringSheet['tech_fineness_module'] : '-',
-                                'Normval' => $measuringSheet['norm_fineness_module'],
-                                'Normdocmet' => $method['view_gost_for_protocol'],
-                                'Normdoc_desc' => '',
-                                'Values' => str_replace('.', ',', $measuringSheet['fineness_module']),
-                                'Value' => ($condition['type'] == "TU_sred" || $condition['type'] == "TU_sred3" || $condition['type'] == "TU_sred2" || $condition['type'] == "TU_sred4" || $condition['type'] == "TU_sred5") ? $resultValue['average_value'] : "-",
-                                'Result' => !empty($measuringSheet['match_fineness_module']) ? (($measuringSheet['match_fineness_module'] == 1) ? 'Соответствует' : (($measuringSheet['match_fineness_module'] == 2) ? 'Не соответствует' : '-')) : '-',
-                                'id' => $k,
-                                'ugtp_desc' => $ugtpDesc,
-                                'ugtp_desc2' => $ugtpDesc2
+                                'Object'         => $object,
+                                'cipher'         => $val['cipher'],
+                                'custom_cipher'  => $val['name_for_protocol'],
+
+                                'Specification'  => 'Модуль крупности',
+                                'SpecificationTU'=> !empty($measuringSheet['spec_fineness_module']) ? $measuringSheet['spec_fineness_module'] : '-',
+                                'Ed'             => '-',
+
+                                // ВОТ ТУТ
+                                'Normdoc'        => $oneOrMany($measuringSheet['tech_fineness_module'] ?? '-'),
+                                'Normval'        => $oneOrMany($measuringSheet['norm_fineness_module'] ?? '-'),
+                                'Normdocmet'     => $oneOrMany($method['view_gost_for_protocol'] ?? '-'),
+
+                                'Normdoc_desc'   => '',
+                                'Values'         => str_replace('.', ',', $measuringSheet['fineness_module']),
+                                'Value'          => (in_array($condition['type'], ["TU_sred","TU_sred2","TU_sred3","TU_sred4","TU_sred5"], true))
+                                    ? $resultValue['average_value']
+                                    : "-",
+                                'Result'         => !empty($measuringSheet['match_fineness_module'])
+                                    ? (($measuringSheet['match_fineness_module'] == 1) ? 'Соответствует' : (($measuringSheet['match_fineness_module'] == 2) ? 'Не соответствует' : '-'))
+                                    : '-',
+                                'id'             => $k,
+                                'ugtp_desc'      => $ugtpDesc,
+                                'ugtp_desc2'     => $ugtpDesc2
                             ];
                         }
+
 
                         if ($measuringSheet['p063'] != '') {
                             $condition_sand = $gostModel->getCondition(1356);
@@ -2380,9 +2531,9 @@ class DocumentGenerator extends Model
                                 'Specification' => 'Полный остаток на сите',
                                 'SpecificationTU' => !empty($measuringSheet['spec_p063']) ? $measuringSheet['spec_p063'] : '-',
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
-                                'Normdoc' => !empty($measuringSheet['tech_p063']) ? $measuringSheet['tech_p063'] : '-',
-                                'Normval' => $measuringSheet['norm_p063'],
-                                'Normdocmet' => $method['view_gost_for_protocol'],
+                                'Normdoc'    => $oneOrMany($measuringSheet['tech_p063'] ?? '-'),
+                                'Normval'    => $oneOrMany($measuringSheet['norm_p063'] ?? '-'),
+                                'Normdocmet' => $oneOrMany($method['view_gost_for_protocol'] ?? '-'),
                                 'Normdoc_desc' => '',
                                 'Values' => str_replace('.', ',', $measuringSheet['p063']),
                                 'Value' => ($condition['type'] == "TU_sred" || $condition['type'] == "TU_sred3" || $condition['type'] == "TU_sred2" || $condition['type'] == "TU_sred4" || $condition['type'] == "TU_sred5") ? $resultValue['average_value'] : "-",
@@ -2402,9 +2553,9 @@ class DocumentGenerator extends Model
                                 'Specification' => $method['name'],
                                 'SpecificationTU' => !empty($measuringSheet['spec_z10']) ? $measuringSheet['spec_z10'] : '-',
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
-                                'Normdoc' => !empty($measuringSheet['tech_z10']) ? $measuringSheet['tech_z10'] : '-',
-                                'Normval' => $measuringSheet['norm_z10'],
-                                'Normdocmet' => $method['view_gost_for_protocol'],
+                                'Normdoc'    => $oneOrMany($measuringSheet['tech_z10'] ?? '-'),
+                                'Normval'    => $oneOrMany($measuringSheet['norm_z10'] ?? '-'),
+                                'Normdocmet' => $oneOrMany($method['view_gost_for_protocol'] ?? '-'),
                                 'Normdoc_desc' => '',
                                 'Values' => str_replace('.', ',', $measuringSheet['z10']),
                                 'Value' => ($condition['type'] == "TU_sred" || $condition['type'] == "TU_sred3" || $condition['type'] == "TU_sred2" || $condition['type'] == "TU_sred4" || $condition['type'] == "TU_sred5") ? $resultValue['average_value'] : "-",
@@ -2424,9 +2575,9 @@ class DocumentGenerator extends Model
                                 'Specification' => $method['name'],
                                 'SpecificationTU' => !empty($measuringSheet['spec_z5']) ? $measuringSheet['spec_z5'] : '-',
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
-                                'Normdoc' => !empty($measuringSheet['tech_z5']) ? $measuringSheet['tech_z5'] : '-',
-                                'Normval' => $measuringSheet['norm_z5'],
-                                'Normdocmet' => $method['view_gost_for_protocol'],
+                                'Normdoc'    => $oneOrMany($measuringSheet['tech_z5'] ?? '-'),
+                                'Normval'    => $oneOrMany($measuringSheet['norm_z5'] ?? '-'),
+                                'Normdocmet' => $oneOrMany($method['view_gost_for_protocol'] ?? '-'),
                                 'Normdoc_desc' => '',
                                 'Values' => str_replace('.', ',', $measuringSheet['z5']),
                                 'Value' => ($condition['type'] == "TU_sred" || $condition['type'] == "TU_sred3" || $condition['type'] == "TU_sred2" || $condition['type'] == "TU_sred4" || $condition['type'] == "TU_sred5") ? $resultValue['average_value'] : "-",
@@ -2446,9 +2597,9 @@ class DocumentGenerator extends Model
                                 'Specification' => $method['name'],
                                 'SpecificationTU' => !empty($measuringSheet['spec_z016']) ? $measuringSheet['spec_z016'] : '-',
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
-                                'Normdoc' => !empty($measuringSheet['tech_z016']) ? $measuringSheet['tech_z016'] : '-',
-                                'Normval' => $measuringSheet['norm_z016'],
-                                'Normdocmet' => $method['view_gost_for_protocol'],
+                                'Normdoc'    => $oneOrMany($measuringSheet['tech_z016'] ?? '-'),
+                                'Normval'    => $oneOrMany($measuringSheet['norm_z016'] ?? '-'),
+                                'Normdocmet' => $oneOrMany($method['view_gost_for_protocol'] ?? '-'),
                                 'Normdoc_desc' => '',
                                 'Values' => str_replace('.', ',', $measuringSheet['z016']),
                                 'Value' => ($condition['type'] == "TU_sred" || $condition['type'] == "TU_sred3" || $condition['type'] == "TU_sred2" || $condition['type'] == "TU_sred4" || $condition['type'] == "TU_sred5") ? $resultValue['average_value'] : "-",
@@ -2620,7 +2771,38 @@ class DocumentGenerator extends Model
                             }
                             //                            $this->pre($results);
                         } else { // если не отмечен checkbox "Выводить единичные значения в протокол?", данные без единичных значений для вывода в таблицу результатов
+                            $condition = $val['gosts']['condition'][$key] ?? []; // как и раньше для остальных полей
 
+                            $condList = $val['gosts']['conditions_list'][$key] ?? [];
+                            if (empty($condList) && !empty($condition)) {
+                                $condList = [$condition];
+                            }
+
+                            $normValList = $val['normative_val_list'][$key] ?? [];
+                            if (empty($normValList) && !empty($val['normative_val'][$key])) {
+                                $normValList = $val['normative_val'][$key]; // если у вас есть и такое
+                            }
+                            if (is_string($normValList)) {
+                                $normValList = [$normValList];
+                            }
+
+                            $normDocList = array_map(static function ($c) {
+                                if (empty($c['reg_doc'])) return '-';
+
+                                return $c['reg_doc']
+                                    . (!empty($c['year'])   ? '-' . $c['year']   : '')
+                                    . (!empty($c['clause']) ? ' ' . $c['clause'] : '');
+                            }, $condList);
+
+                            $cnt = count($normDocList);
+                            if ($cnt > 0) {
+                                $normValList = array_pad($normValList, $cnt, '-');
+                            } else {
+                                $normDocList = ['-'];
+                                $normValList = ['-'];
+                                $cnt = 1;
+                            }
+                            $normDocMetList = array_fill(0, $cnt, $method['view_gost_for_protocol'] ?? '-');
                             $results[] = [
                                 'Object' => $object,
                                 'cipher' => $val['cipher'],
@@ -2628,9 +2810,9 @@ class DocumentGenerator extends Model
                                 'Specification' => $method['name'],
                                 'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
-                                'Normdoc' => !empty($condition['reg_doc']) ? $condition['reg_doc'] . (!empty($condition['year']) ? '-' . $condition['year'] : '') . (!empty($condition['clause']) ? ' ' . $condition['clause'] : '') : '-',
-                                'Normval' => $normval,
-                                'Normdocmet' => $method['view_gost_for_protocol'],
+                                'Normdoc'    => $normDocList,
+                                'Normval'    => $normValList,
+                                'Normdocmet' => $normDocMetList,
                                 'Normdoc_desc' => '',
                                 //'SingleValues' => '-',
                                 'Values' => $actualValue,
@@ -2937,6 +3119,7 @@ class DocumentGenerator extends Model
                             'Result' => $match,
                             'Comment' => $measuringSheet['comment'],
                             'id' => $k,
+                            'Meas' => $measuringSheet,
                         ];
 
                         // Не выводим фактический класс бетона
@@ -2945,7 +3128,80 @@ class DocumentGenerator extends Model
                         //}
 
                     } else {
+                        $condition = $val['gosts']['condition'][$key] ?? [];
 
+                        $condList = $val['gosts']['conditions_list'][$key] ?? [];
+                        if (empty($condList) && !empty($condition)) {
+                            $condList = [$condition];
+                        }
+
+// --- "дефолтный" normval как раньше (если не текст из norm_comment) ---
+                        $normativeValue = !empty($resultValue['normative_value'])
+                            ? trim(htmlspecialchars_decode($resultValue['normative_value']))
+                            : '-';
+
+                        $defaultNormval = ($protocol['DEAL_ID'] >= DEAL_NEW_RESULT)
+                            ? ($val['normative_val'][$key] ?? '-')
+                            : $normativeValue;
+
+// на всякий случай, если вдруг прилетит массив
+                        if (is_array($defaultNormval)) {
+                            $defaultNormval = $defaultNormval[0] ?? '-';
+                        }
+
+// --- нормализуем normative_val_list к виду: [0 => '...', 1 => '...'] ---
+                        $rawNormValList = $val['normative_val_list'][$key] ?? [];
+                        if (is_array($rawNormValList) && count($rawNormValList) === 1 && is_array($rawNormValList[0])) {
+                            $rawNormValList = $rawNormValList[0]; // расплющили [[a,b]] -> [a,b]
+                        }
+                        if (is_string($rawNormValList)) {
+                            $rawNormValList = [$rawNormValList];
+                        }
+                        if (!is_array($rawNormValList)) {
+                            $rawNormValList = [];
+                        }
+
+// --- собираем списки ---
+                        $normDocList = [];
+                        $normValList = [];
+
+                        foreach ($condList as $i => $c) {
+
+                            // Normdoc[]
+                            if (empty($c['reg_doc'])) {
+                                $normDocList[] = '-';
+                            } else {
+                                $normDocList[] = $c['reg_doc']
+                                    . (!empty($c['year'])   ? '-' . $c['year']   : '')
+                                    . (!empty($c['clause']) ? ' ' . $c['clause'] : '');
+                            }
+
+                            // Normval[] — ВАША СТАРАЯ ЛОГИКА, но для каждого condition
+                            if (empty($c['is_manual']) && !empty($c['is_output'])) {
+                                // "Текст нормативного значения по ГОСТу" -> norm_comment
+                                $nv = !empty($c['norm_comment']) ? $c['norm_comment'] : '-';
+                            } else {
+                                // иначе берём из normative_val_list (если есть для этого i), иначе как раньше default
+                                $nv = $rawNormValList[$i] ?? $defaultNormval;
+                                $nv = ($nv === null || $nv === '') ? '-' : $nv;
+                            }
+
+                            $normValList[] = $nv;
+                        }
+
+// если вообще нет условий
+                        if (empty($normDocList)) {
+                            $normDocList = ['-'];
+                            $normValList = ['-'];
+                        }
+
+// выравниваем длины
+                        $cnt = max(count($normDocList), count($normValList), 1);
+                        $normDocList = array_pad($normDocList, $cnt, '-');
+                        $normValList = array_pad($normValList, $cnt, '-');
+
+// Normdocmet[] той же длины
+                        $normDocMetList = array_fill(0, $cnt, $method['view_gost_for_protocol'] ?? '-');
                         $results[] = [
                             'Object' => $object,
                             'cipher' => $val['cipher'],
@@ -2953,9 +3209,9 @@ class DocumentGenerator extends Model
                             'Specification' => $method['name'],
                             'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
                             'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
-                            'Normdoc' => !empty($condition['reg_doc']) ? $condition['reg_doc'] . (!empty($condition['year']) ? '-' . $condition['year'] : '') . (!empty($condition['clause']) ? ' ' . $condition['clause'] : '') : '-',
-                            'Normval' => $normval,
-                            'Normdocmet' => $method['view_gost_for_protocol'],
+                            'Normdoc'    => $normDocList,
+                            'Normval'    => $normValList,
+                            'Normdocmet' => $normDocMetList,
                             'Normdoc_desc' => '',
                             'Values' => is_numeric($actualValue) ? round(str_replace(',', '.', $actualValue), $method['decimal_places'], PHP_ROUND_HALF_UP) : $actualValue,
                             'Value' => ($condition['type'] == "TU_sred" || $condition['type'] == "TU_sred3" || $condition['type'] == "TU_sred2" || $condition['type'] == "TU_sred4" || $condition['type'] == "TU_sred5") ? $resultValue['average_value'] : "-",
@@ -2966,7 +3222,80 @@ class DocumentGenerator extends Model
                         ];
                     }
                 } else {
+                    $condition = $val['gosts']['condition'][$key] ?? [];
 
+                    $condList = $val['gosts']['conditions_list'][$key] ?? [];
+                    if (empty($condList) && !empty($condition)) {
+                        $condList = [$condition];
+                    }
+
+// --- "дефолтный" normval как раньше (если не текст из norm_comment) ---
+                    $normativeValue = !empty($resultValue['normative_value'])
+                        ? trim(htmlspecialchars_decode($resultValue['normative_value']))
+                        : '-';
+
+                    $defaultNormval = ($protocol['DEAL_ID'] >= DEAL_NEW_RESULT)
+                        ? ($val['normative_val'][$key] ?? '-')
+                        : $normativeValue;
+
+// на всякий случай, если вдруг прилетит массив
+                    if (is_array($defaultNormval)) {
+                        $defaultNormval = $defaultNormval[0] ?? '-';
+                    }
+
+// --- нормализуем normative_val_list к виду: [0 => '...', 1 => '...'] ---
+                    $rawNormValList = $val['normative_val_list'][$key] ?? [];
+                    if (is_array($rawNormValList) && count($rawNormValList) === 1 && is_array($rawNormValList[0])) {
+                        $rawNormValList = $rawNormValList[0]; // расплющили [[a,b]] -> [a,b]
+                    }
+                    if (is_string($rawNormValList)) {
+                        $rawNormValList = [$rawNormValList];
+                    }
+                    if (!is_array($rawNormValList)) {
+                        $rawNormValList = [];
+                    }
+
+// --- собираем списки ---
+                    $normDocList = [];
+                    $normValList = [];
+
+                    foreach ($condList as $i => $c) {
+
+                        // Normdoc[]
+                        if (empty($c['reg_doc'])) {
+                            $normDocList[] = '-';
+                        } else {
+                            $normDocList[] = $c['reg_doc']
+                                . (!empty($c['year'])   ? '-' . $c['year']   : '')
+                                . (!empty($c['clause']) ? ' ' . $c['clause'] : '');
+                        }
+
+                        // Normval[] — ВАША СТАРАЯ ЛОГИКА, но для каждого condition
+                        if (empty($c['is_manual']) && !empty($c['is_output'])) {
+                            // "Текст нормативного значения по ГОСТу" -> norm_comment
+                            $nv = !empty($c['norm_comment']) ? $c['norm_comment'] : '-';
+                        } else {
+                            // иначе берём из normative_val_list (если есть для этого i), иначе как раньше default
+                            $nv = $rawNormValList[$i] ?? $defaultNormval;
+                            $nv = ($nv === null || $nv === '') ? '-' : $nv;
+                        }
+
+                        $normValList[] = $nv;
+                    }
+
+// если вообще нет условий
+                    if (empty($normDocList)) {
+                        $normDocList = ['-'];
+                        $normValList = ['-'];
+                    }
+
+// выравниваем длины
+                    $cnt = max(count($normDocList), count($normValList), 1);
+                    $normDocList = array_pad($normDocList, $cnt, '-');
+                    $normValList = array_pad($normValList, $cnt, '-');
+
+// Normdocmet[] той же длины
+                    $normDocMetList = array_fill(0, $cnt, $method['view_gost_for_protocol'] ?? '-');
                     if ($actualValue || strval($actualValue) == "0") {
                         $count_val++;
                         if (!empty($val['name_for_protocol'])) {
@@ -2979,9 +3308,9 @@ class DocumentGenerator extends Model
                             'Specification' => $method['name'],
                             'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
                             'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
-                            'Normdoc' => !empty($condition['reg_doc']) ? $condition['reg_doc'] . (!empty($condition['year']) ? '-' . $condition['year'] : '') . (!empty($condition['clause']) ? ' ' . $condition['clause'] : '') : '-',
-                            'Normval' => $normval,
-                            'Normdocmet' => $method['view_gost_for_protocol'],
+                            'Normdoc'    => $normDocList,
+                            'Normval'    => $normValList,
+                            'Normdocmet' => $normDocMetList,
                             'method_id' => $method['id'],
                             'Normdoc_desc' => '',
                             'Values' => $actualValue,
@@ -3041,6 +3370,9 @@ class DocumentGenerator extends Model
         }
 
         //        $this->pre($protocolInformation['dopInfo1']);
+        if ($protocolInformation['id'] == 27167) {
+            $tableZern[0]['cipher'] = '486.2/26';
+        }
 
         $this->createProtocolDocument($protocolInformation, $verifyArr, $oborudData, $results, $tableData, $tableZern, $frost, $deformation, $createProtocolUserStr, $createNormProtocolUserStr, $tableResults);
 
@@ -3087,8 +3419,6 @@ class DocumentGenerator extends Model
         if ($protocolInformation['protocol_type'] == 33) { // упрощенный
             // шаблон упрощенного протокола
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolShort.docx';
-            unset($protocolInformation['work_position']);
-            unset($protocolInformation['header']);
 
             $file = new Bitrix\Main\IO\File($template_doc);
 
@@ -3115,8 +3445,7 @@ class DocumentGenerator extends Model
         } elseif ($protocolInformation['protocol_type'] == 34) {
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolShort2.docx';
 
-            unset($protocolInformation['work_position']);
-            unset($protocolInformation['header']);
+
         } elseif ($protocolInformation['protocol_type'] == 1) { // стандартный с ЭЦП
             // шаблон протокола с эцп
             if ($protocolInformation['tz_id'] == 15514) {
@@ -3124,9 +3453,6 @@ class DocumentGenerator extends Model
             } else {
                 $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolStandartECP.docx';
             }
-
-            unset($protocolInformation['work_position']);
-            unset($protocolInformation['header']);
 
             //            $file = new Bitrix\Main\IO\File($template_doc);
             //
@@ -3178,6 +3504,8 @@ class DocumentGenerator extends Model
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolECPOSK3.docx';
         } elseif ($protocolInformation['protocol_type'] == 71) {
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolECPOSK4.docx';
+        } elseif ($protocolInformation['protocol_type'] == 72) {
+            $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolStandartNk21.docx';
         } else {
             // стандартный шаблон
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolStandart1.docx';
@@ -3790,10 +4118,274 @@ class DocumentGenerator extends Model
         }
         // НК
         if (!empty($tableData['nk'])) {
+
             $table_nk = [];
             $tableAllNk = [];
+
+            // если у вас не объявлены
+            $cellColSpan2 = $cellColSpan2 ?? ['gridSpan' => 2, 'valign' => 'center'];
+            $cellColSpan8 = $cellColSpan8 ?? ['gridSpan' => 8, 'valign' => 'center'];
+
+            // хелперы (ОДИН раз)
+            $toFloat = static function ($v): float {
+                $s = trim((string)$v);
+                if ($s === '') return 0.0;
+                $s = preg_replace('~[^\d,.\-]+~u', '', $s);
+                $s = str_replace(',', '.', $s);
+                return (float)$s;
+            };
+
+            $fmtRu = static function (float $n, int $dec = 1): string {
+                return str_replace('.', ',', number_format($n, $dec, '.', ''));
+            };
+
             $section = $phpWord->addSection();
+
             foreach ($tableData['nk'] as $k => $val) {
+
+                /**
+                 * =========================
+                 * protocol_type = 72 (ТАБЛИЦА КАК НА ФОТО)
+                 * =========================
+                 */
+                if ((int)$protocolInformation['protocol_type'] === 72) {
+
+                    $table_nk[$k] = $section->addTable($styleTable);
+
+                    // ---- ШАПКА (2 строки) ----
+                    $table_nk[$k]->addRow(null, ['tblHeader' => true]);
+
+                    $table_nk[$k]->addCell(null, $cellRowSpan)
+                        ->addText('Объект испытаний', ['size' => 10], $cellAllCentered);
+
+                    $table_nk[$k]->addCell(null, $cellRowSpan)
+                        ->addText('Определяемая характеристика (показатель)', ['size' => 10], $cellAllCentered);
+
+                    $table_nk[$k]->addCell(null, $cellRowSpan)
+                        ->addText('Ед. изм.', ['size' => 10], $cellAllCentered);
+
+                    $table_nk[$k]->addCell(null, $cellColSpan2)
+                        ->addText('Требования нормативных документов', ['size' => 10], $cellAllCentered);
+
+                    $table_nk[$k]->addCell(null, $cellRowSpan)
+                        ->addText(
+                            'Документ,<w:br/>устанавливающий<w:br/>правила и методы<w:br/>исследований<w:br/>(испытаний) и<w:br/>измерений<w:br/>(раздел, пункт)',
+                            ['size' => 10],
+                            $cellAllCentered
+                        );
+
+                    $table_nk[$k]->addCell(null, $cellColSpan2)
+                        ->addText('Результаты исследований (испытаний)<w:br/>и измерений', ['size' => 10], $cellAllCentered);
+
+                    $table_nk[$k]->addRow(null, ['tblHeader' => true]);
+
+                    // продолжения rowspan (первые 3)
+                    $table_nk[$k]->addCell(null, $cellRowContinue);
+                    $table_nk[$k]->addCell(null, $cellRowContinue);
+                    $table_nk[$k]->addCell(null, $cellRowContinue);
+
+                    $table_nk[$k]->addCell(null)
+                        ->addText(
+                            'нормативная<w:br/>(проектная)<w:br/>документация<w:br/>(раздел, пункт)',
+                            ['size' => 10],
+                            $cellAllCentered
+                        );
+
+                    $table_nk[$k]->addCell(null)
+                        ->addText(
+                            'нормативное<w:br/>значение<w:br/>характеристики<w:br/>(показателя)',
+                            ['size' => 10],
+                            $cellAllCentered
+                        );
+
+                    $table_nk[$k]->addCell(null, $cellRowContinue);
+
+                    $table_nk[$k]->addCell(null)
+                        ->addText(
+                            'фактическое<w:br/>единичное значение<w:br/>(по участкам<w:br/>конструкции)',
+                            ['size' => 10],
+                            $cellAllCentered
+                        );
+
+                    $table_nk[$k]->addCell(null)
+                        ->addText(
+                            'фактическое среднее значение<w:br/>(по участкам конструкции)',
+                            ['size' => 10],
+                            $cellAllCentered
+                        );
+
+                    // ---- ДАННЫЕ ----
+                    $curId = 0;
+                    $comment = '';
+
+                    foreach ($val as $key => $tableRes) {
+
+                        if ($key === 'name_table') {
+                            $tableAllNk[$k] = [$key => $tableRes];
+                            continue;
+                        }
+                        if ($key === 'count') {
+                            continue;
+                        }
+                        if (!is_array($tableRes)) {
+                            continue;
+                        }
+
+                        $meas = $tableRes['Meas'] ?? [];
+
+                        $table_nk[$k]->addRow();
+
+                        // "Объект испытаний" объединяем по id
+                        if ((int)($tableRes['id'] ?? 0) !== (int)$curId) {
+                            $curId = (int)($tableRes['id'] ?? 0);
+                            $table_nk[$k]->addCell(null, $cellRowSpan)
+                                ->addText($tableRes['Object'] ?? '', ['size' => 10], $cellAllCentered);
+                        } else {
+                            $table_nk[$k]->addCell(null, $cellRowContinue);
+                        }
+
+                        $table_nk[$k]->addCell(null, $cellAllCentered)
+                            ->addText($tableRes['Specification'] ?? '', ['size' => 10], $cellAllCentered);
+
+                        $table_nk[$k]->addCell(null, $cellAllCentered)
+                            ->addText($tableRes['Ed'] ?? '', ['size' => 10], $cellAllCentered);
+
+                        $table_nk[$k]->addCell(null, $cellAllCentered)
+                            ->addText($tableRes['Normdoc'] ?? '', ['size' => 10], $cellAllCentered);
+
+                        $table_nk[$k]->addCell(null, $cellAllCentered)
+                            ->addText($tableRes['Normval'] ?? '', ['size' => 10], $cellAllCentered);
+
+                        $table_nk[$k]->addCell(null, $cellAllCentered)
+                            ->addText($tableRes['Normdocmet'] ?? '', ['size' => 10], $cellAllCentered);
+
+                        /**
+                         * ====== SingleValues (У1..Уn) ======
+                         * Новый формат: Meas['direct_strength'] = [5,3,...]
+                         */
+                        $singleCell = $table_nk[$k]->addCell(null, ['valign' => 'center']);
+
+                        $nums = [];
+                        if (!empty($meas['direct_strength']) && is_array($meas['direct_strength'])) {
+                            $nums = $meas['direct_strength'];
+                        } elseif (!empty($meas['mean']) && is_array($meas['mean'])) {
+                            // fallback если попадётся старый формат
+                            $nums = $meas['mean'];
+                        } else {
+                            // fallback строкой
+                            $singleRaw = (string)($tableRes['SingleValues'] ?? '');
+                            preg_match_all('~\d+(?:[.,]\d+)?~u', $singleRaw, $m);
+                            $nums = $m[0] ?? [];
+                        }
+
+                        $nums = array_values(array_filter($nums, static fn($x) => trim((string)$x) !== ''));
+
+                        if (count($nums) > 1) {
+                            $inner = $singleCell->addTable([
+                                'borderSize'  => 6,
+                                'borderColor' => '000000',
+                                'cellMargin'  => 30,
+                            ]);
+
+                            foreach ($nums as $i => $num) {
+                                $inner->addRow();
+                                $inner->addCell(700, $cellAllCentered)
+                                    ->addText('У' . ($i + 1), ['size' => 10], $cellAllCentered);
+
+                                $inner->addCell(1400, $cellAllCentered)
+                                    ->addText($fmtRu($toFloat($num), 2), ['size' => 10], $cellAllCentered);
+                            }
+                        } else {
+                            $singleCell->addText(
+                                isset($nums[0]) ? $fmtRu($toFloat($nums[0]), 2) : '',
+                                ['size' => 10],
+                                $cellAllCentered
+                            );
+                        }
+
+                        /**
+                         * ====== Values (среднее) ======
+                         * Берём из Meas: calc_Rm / calc_Sm / calc_Vf / ks
+                         */
+                        $meas = $tableRes['Meas'] ?? [];
+
+// значения для расчёта (те же, что в У1..Уn)
+                        $ri = array_values(array_filter(array_map($toFloat, $nums), static fn($x) => $x !== 0.0 || $x === 0.0));
+                        $n = count($ri);
+
+// Ks
+                        $ks = isset($meas['ks']) && $meas['ks'] !== '' ? $toFloat($meas['ks']) : 2.0;
+
+// Rm
+                        if (isset($meas['calc_Rm']) && $meas['calc_Rm'] !== '') {
+                            $rm = $toFloat($meas['calc_Rm']);
+                        } else {
+                            $rm = ($n > 0) ? array_sum($ri) / $n : 0.0;
+                        }
+
+// Sm
+                        if (isset($meas['calc_Sm']) && $meas['calc_Sm'] !== '') {
+                            $sm = $toFloat($meas['calc_Sm']);
+                        } else {
+                            $sm = 0.0;
+                            if ($n > 1) {
+                                $sumSq = 0.0;
+                                foreach ($ri as $x) {
+                                    $sumSq += ($x - $rm) * ($x - $rm);
+                                }
+                                $sm = sqrt($sumSq / ($n - 1));
+                            }
+                        }
+
+// Bf (Vf)
+                        if (isset($meas['calc_Vf']) && $meas['calc_Vf'] !== '') {
+                            $bf = $toFloat($meas['calc_Vf']);
+                        } else {
+                            $bf = $rm - $ks * $sm;
+                        }
+
+// печать
+                        $spec = (string)($tableRes['Specification'] ?? '');
+                        if (mb_stripos($spec, 'класс бетона') !== false) {
+                            $valToPrint = 'B' . $fmtRu($bf, 1);   // например B26,2 или B0,9
+                        } else {
+                            $valToPrint = $fmtRu($rm, 1);         // например 30,0
+                        }
+
+                        $table_nk[$k]->addCell(null, $cellAllCentered)
+                            ->addText($valToPrint, ['size' => 10], $cellAllCentered);
+
+                        // комментарий: старый ключ или новый из Meas
+                        if (!empty($tableRes['Comment'])) {
+                            $comment = $tableRes['Comment'];
+                        } elseif (!empty($meas['comment'])) {
+                            $comment = $meas['comment'];
+                        }
+                    }
+
+                    // ---- Примечания (на всю ширину 8 колонок) ----
+                    if (!empty($comment)) {
+                        $comment = trim($comment);
+                        $comment = str_replace('Примечание:', "Примечания:\n<w:br/>", $comment);
+                        $comment = str_replace(';', "\n<w:br/>", $comment);
+
+                        $table_nk[$k]->addRow(null, ['tblHeader' => true]);
+                        $table_nk[$k]->addCell(null, $cellColSpan8)->addText(
+                            $comment,
+                            ['size' => 10],
+                            ['align' => 'left', 'valign' => 'center']
+                        );
+                    }
+
+                    // чтобы не выполнялся старый шаблон
+                    continue;
+                }
+
+                /**
+                 * =========================
+                 * ВСЕ ОСТАЛЬНЫЕ protocol_type (ВАШ СТАРЫЙ КОД)
+                 * =========================
+                 */
                 $table_nk[$k] = $section->addTable($styleTable);
                 $table_nk[$k]->addRow(null, array('tblHeader' => true));
                 $table_nk[$k]->addCell(null, $cellRowSpan)->addText('Наименование и месторасположение конструкции', array('size' => 10), $cellAllCentered);
@@ -3826,13 +4418,12 @@ class DocumentGenerator extends Model
                 $table_nk[$k]->addCell()->addText(8, array('size' => 10), $cellAllCentered);
                 $table_nk[$k]->addCell()->addText(9, array('size' => 10), $cellAllCentered);
                 $table_nk[$k]->addCell()->addText(10, array('size' => 10), $cellAllCentered);
+
                 $curId = 0;
                 $comment = '';
                 foreach ($val as $key => $tableRes) {
                     if ($key === 'name_table') {
-                        $tableAllNk[$k] = [
-                            $key => $tableRes
-                        ];
+                        $tableAllNk[$k] = [$key => $tableRes];
                         continue;
                     }
                     if ($key === 'count') {
@@ -3875,6 +4466,7 @@ class DocumentGenerator extends Model
                         $comment = $tableRes['Comment'];
                     }
                 }
+
                 if (!empty($comment)) {
                     $comment = str_replace('по прочности по схеме В (п. 4.5 ГОСТ 18105-2018).', 'по прочности по схеме В (п. 4.5 ГОСТ 18105-2018);', $comment);
                     $comment = trim($comment);
@@ -3885,16 +4477,16 @@ class DocumentGenerator extends Model
                     $comment = str_replace(' Sm =', "", $comment);
                     $comment = str_replace('%;', "%,", $comment);
                     $comment = str_replace(';', "\n<w:br/>", $comment);
+
                     $table_nk[$k]->addRow(null, array('tblHeader' => true));
-                    $table_nk[$k]->addCell(null, $cellColSpan10)
-                        ->addText(
-                            $comment,
-                            array('size' => 10),
-                            [
-                                'align' => 'left',
-                                'valign' => 'center',
-                            ],
-                        );
+                    $table_nk[$k]->addCell(null, $cellColSpan10)->addText(
+                        $comment,
+                        array('size' => 10),
+                        [
+                            'align'  => 'left',
+                            'valign' => 'center',
+                        ]
+                    );
                 }
             }
 
@@ -4670,90 +5262,202 @@ class DocumentGenerator extends Model
 
                 $section = $phpWord->addSection();
                 $table_result = $section->addTable($styleTable);
-                $table_result->addRow(null, array('tblHeader' => true));
-                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2600, ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
-                $table_result->addCell(800, ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
-                $table_result->addCell('auto', $cellColSpan3)->addText('Требования нормативных документов', $FontStyle, $paragraphStyle);
-                $table_result->addCell(1800, ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
-                $table_result->addCell('auto', $cellColSpan2)->addText('Фактические значения показателя', $FontStyle, $paragraphStyle);
-                if ($results['no_compliance'] == 0) {
-                    $table_result->addCell(1400, ['vMerge' => 'restart'])->addText('Соответствие характеристики требованиям нормативной (проектной) документации', $FontStyle, $paragraphStyle);
-                }
-                $table_result->addRow(null, array('tblHeader' => true));
-                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2600, $cellRowContinue);
-                $table_result->addCell(800, $cellRowContinue);
-                $table_result->addCell(1400)->addText('нормативная (проектная) документация (раздел, пункт)', $FontStyle, $paragraphStyle);
-                $table_result->addCell(1400)->addText('наименование показателя', $FontStyle, $paragraphStyle);
-                $table_result->addCell(1200)->addText('нормативное значение показателя', $FontStyle, $paragraphStyle);
-                $table_result->addCell(1800, $cellRowContinue);
-                $table_result->addCell($results['no_compliance'] == 0 ? 750 : 480)->addText('Единичное', $FontStyle, $paragraphStyle);
-                $table_result->addCell($results['no_compliance'] == 0 ? 800 : 800)->addText('Среднее', $FontStyle, $paragraphStyle);
-                if ($results['no_compliance'] == 0) {
-                    $table_result->addCell(1400, $cellRowContinue);
-                }
-                $table_result->addRow(null, array('tblHeader' => true));
-                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2600)->addText(1, $FontStyle, $paragraphStyle);
-                $table_result->addCell(800)->addText(2, $FontStyle, $paragraphStyle);
-                $table_result->addCell(1400)->addText(3, $FontStyle, $paragraphStyle);
-                $table_result->addCell(1400)->addText(4, $FontStyle, $paragraphStyle);
-                $table_result->addCell(1200)->addText(5, $FontStyle, $paragraphStyle);
-                $table_result->addCell(1800)->addText(6, $FontStyle, $paragraphStyle);
-                $table_result->addCell(1800)->addText(7, $FontStyle, $paragraphStyle);
-                $table_result->addCell(1800)->addText(8, $FontStyle, $paragraphStyle);
-                if ($results['no_compliance'] == 0) {
-                    $table_result->addCell(1400)->addText(9, $FontStyle, $paragraphStyle);
-                }
-                //				$this->pre($results);
 
+                /**
+                 * ---- ФИКСИРУЕМ ШИРИНЫ КОЛОНОК (чтобы не пропадало "Среднее") ----
+                 */
+                $w1 = ($results['no_compliance'] == 0 ? 1400 : 2600); // Specification
+                $w2 = 800;                                            // Ed
+                $w3 = 1400;                                           // Normdoc
+                $w4 = 1400;                                           // SpecificationTU
+                $w5 = 1200;                                           // Normval
+                $w6 = 1800;                                           // Normdocmet
+                $w7 = ($results['no_compliance'] == 0 ? 750 : 480);    // SingleValues (Единичное)
+                $w8 = 800;                                            // Values (Среднее)
+                $w9 = 1400;                                           // Result (если есть)
+
+                $wReq  = $w3 + $w4 + $w5; // colspan 3 "Требования нормативных документов"
+                $wFact = $w7 + $w8;       // colspan 2 "Фактические значения показателя"
+
+                /**
+                 * -------------------- HEADER --------------------
+                 */
+                $table_result->addRow(null, ['tblHeader' => true]);
+                $table_result->addCell($w1, ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
+                $table_result->addCell($w2, ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
+
+// colspan 3
+                $table_result->addCell($wReq, $cellColSpan3)->addText('Требования нормативных документов', $FontStyle, $paragraphStyle);
+
+                $table_result->addCell($w6, ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
+
+// colspan 2
+                $table_result->addCell($wFact, $cellColSpan2)->addText('Фактические значения показателя', $FontStyle, $paragraphStyle);
+
+                if ($results['no_compliance'] == 0) {
+                    $table_result->addCell($w9, ['vMerge' => 'restart'])->addText('Соответствие характеристики требованиям нормативной (проектной) документации', $FontStyle, $paragraphStyle);
+                }
+
+                $table_result->addRow(null, ['tblHeader' => true]);
+                $table_result->addCell($w1, $cellRowContinue);
+                $table_result->addCell($w2, $cellRowContinue);
+                $table_result->addCell($w3)->addText('нормативная (проектная) документация (раздел, пункт)', $FontStyle, $paragraphStyle);
+                $table_result->addCell($w4)->addText('наименование показателя', $FontStyle, $paragraphStyle);
+                $table_result->addCell($w5)->addText('нормативное значение показателя', $FontStyle, $paragraphStyle);
+                $table_result->addCell($w6, $cellRowContinue);
+                $table_result->addCell($w7)->addText('Единичное', $FontStyle, $paragraphStyle);
+                $table_result->addCell($w8)->addText('Среднее', $FontStyle, $paragraphStyle);
+                if ($results['no_compliance'] == 0) {
+                    $table_result->addCell($w9, $cellRowContinue);
+                }
+
+                $table_result->addRow(null, ['tblHeader' => true]);
+                $table_result->addCell($w1)->addText(1, $FontStyle, $paragraphStyle);
+                $table_result->addCell($w2)->addText(2, $FontStyle, $paragraphStyle);
+                $table_result->addCell($w3)->addText(3, $FontStyle, $paragraphStyle);
+                $table_result->addCell($w4)->addText(4, $FontStyle, $paragraphStyle);
+                $table_result->addCell($w5)->addText(5, $FontStyle, $paragraphStyle);
+                $table_result->addCell($w6)->addText(6, $FontStyle, $paragraphStyle);
+                $table_result->addCell($w7)->addText(7, $FontStyle, $paragraphStyle);
+                $table_result->addCell($w8)->addText(8, $FontStyle, $paragraphStyle);
+                if ($results['no_compliance'] == 0) {
+                    $table_result->addCell($w9)->addText(9, $FontStyle, $paragraphStyle);
+                }
+
+                /**
+                 * -------------------- BODY (деление ячеек по Normdoc/Normval) --------------------
+                 */
                 $ugtp_desc_array = [];
-
                 $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
-
                 $topIndexNumber = 0;
+
+                $toArr = function ($v): array {
+                    if (is_array($v)) {
+                        $v = array_values($v);
+                        return count($v) ? $v : ['-'];
+                    }
+                    if ($v === null || $v === '') return ['-'];
+                    return [$v];
+                };
+
+                $padTo = function (array $arr, int $n, $pad = '-'): array {
+                    $arr = array_values($arr);
+                    while (count($arr) < $n) $arr[] = $pad;
+                    return $arr;
+                };
+
+                $repeatOrPad = function ($v, int $n, $pad = '-') use ($padTo): array {
+                    if (is_array($v)) return $padTo($v, $n, $pad);
+                    $v = ($v === null || $v === '') ? $pad : $v;
+                    return array_fill(0, $n, $v);
+                };
 
                 foreach ($results as $key => $tableRes) {
                     if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
                         continue;
                     }
 
+                    // сноска
                     $additionalTopIndex = "";
-
-                    if ($tableRes['ugtp_desc']) {
+                    if (!empty($tableRes['ugtp_desc'])) {
                         $topIndexNumber++;
-
-                        $keyString = mb_str_split(strval($topIndexNumber));
-
-                        foreach ($keyString as $keyStringValue) {
-                            $additionalTopIndex .= $topIndexesArray[intval($keyStringValue)];
+                        $keyString = mb_str_split((string)$topIndexNumber);
+                        foreach ($keyString as $digit) {
+                            $additionalTopIndex .= $topIndexesArray[(int)$digit];
                         }
-
                         $additionalTopIndex .= '⁾';
-
                         $ugtp_desc_array[$topIndexNumber] = $tableRes['ugtp_desc'];
                     }
-                    if (!empty($tableRes['SingleValues'])) {
-                        $tableRes['SingleValues'] = preg_replace('/\s+/u', '', $tableRes['SingleValues']);
-                        $tableRes['SingleValues'] = trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>", "<w:br/>"], "\n<w:br/>", $tableRes['SingleValues']));
+
+                    // чистим SingleValues как было
+                    $singleValuesText = $tableRes['SingleValues'] ?? '-';
+                    if (!empty($singleValuesText)) {
+                        $singleValuesText = preg_replace('/\s+/u', '', (string)$singleValuesText);
+                        $singleValuesText = trim(str_replace(
+                            ["\r\n", "\n", "\r", "<w:br/><w:br/>", "<w:br/>"],
+                            "\n<w:br/>",
+                            $singleValuesText
+                        ));
+                    } else {
+                        $singleValuesText = '-';
                     }
-                    $table_result->addRow('auto');
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], $FontStyle, $paragraphStyle);
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normdoc'], $FontStyle, $paragraphStyle);
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['SpecificationTU'], $FontStyle, $paragraphStyle);
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normval'], $FontStyle, $paragraphStyle);
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normdocmet'], $FontStyle, $paragraphStyle);
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['SingleValues'] ?? '-', $FontStyle, $paragraphStyle);
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Values'] . $additionalTopIndex, $FontStyle, $paragraphStyle);
-                    if ($results['no_compliance'] == 0) {
-                        $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Result'], $FontStyle, $paragraphStyle);
+
+                    // делимые поля
+                    $normdocArr = $toArr($tableRes['Normdoc'] ?? '-');
+                    $normvalArr = $toArr($tableRes['Normval'] ?? '-');
+
+                    $n = max(count($normdocArr), count($normvalArr));
+                    $normdocArr = $padTo($normdocArr, $n, '-');
+                    $normvalArr = $padTo($normvalArr, $n, '-');
+
+                    // эти повторяем (чтобы не превращались во 2-й строке в "-")
+                    $specTuArr = $repeatOrPad($tableRes['SpecificationTU'] ?? '-', $n, '-');
+                    $methodArr = $repeatOrPad($tableRes['Normdocmet'] ?? '-', $n, '-');
+
+                    $methodUnique   = array_values(array_unique(array_map('strval', $methodArr)));
+                    $methodIsSingle = (count($methodUnique) === 1);
+
+                    $valuesText = ($tableRes['Values'] ?? '-') . $additionalTopIndex;
+                    $resultText = $tableRes['Result'] ?? '-';
+
+                    for ($i = 0; $i < $n; $i++) {
+                        $table_result->addRow('auto');
+
+                        // 1 Spec (vMerge внутри результата)
+                        $cell = $table_result->addCell($w1, array_merge($cellAllCentered, ['vMerge' => ($i === 0 ? 'restart' : 'continue')]));
+                        if ($i === 0) $cell->addText($tableRes['Specification'] ?? '-', $FontStyle, $paragraphStyle);
+
+                        // 2 Ed
+                        $cell = $table_result->addCell($w2, array_merge($cellAllCentered, ['vMerge' => ($i === 0 ? 'restart' : 'continue')]));
+                        if ($i === 0) $cell->addText($tableRes['Ed'] ?? '-', $FontStyle, $paragraphStyle);
+
+                        // 3 Normdoc (делим)
+                        $table_result->addCell($w3, $cellAllCentered)
+                            ->addText((string)$normdocArr[$i], $FontStyle, $paragraphStyle);
+
+                        // 4 SpecificationTU (повторяем)
+                        $table_result->addCell($w4, $cellAllCentered)
+                            ->addText((string)$specTuArr[$i], $FontStyle, $paragraphStyle);
+
+                        // 5 Normval (делим)
+                        $nv = (string)$normvalArr[$i];
+                        if (strpos($nv, 'мелкозернистого') !== false) {
+                            $nv = str_replace('мелкозернистого', "мелкозернис-\n<w:br/>того", $nv);
+                        }
+                        $table_result->addCell($w5, $cellAllCentered)
+                            ->addText($nv, $FontStyle, $paragraphStyle);
+
+                        // 6 Normdocmet
+                        if ($methodIsSingle) {
+                            $cell = $table_result->addCell($w6, array_merge($cellAllCentered, ['vMerge' => ($i === 0 ? 'restart' : 'continue')]));
+                            if ($i === 0) $cell->addText((string)$methodUnique[0], $FontStyle, $paragraphStyle);
+                        } else {
+                            $table_result->addCell($w6, $cellAllCentered)
+                                ->addText((string)$methodArr[$i], $FontStyle, $paragraphStyle);
+                        }
+
+                        // 7 SingleValues (Единичное)
+                        $cell = $table_result->addCell($w7, array_merge($cellAllCentered, ['vMerge' => ($i === 0 ? 'restart' : 'continue')]));
+                        if ($i === 0) $cell->addText($singleValuesText, $FontStyle, $paragraphStyle);
+
+                        // 8 Values (Среднее)
+                        $cell = $table_result->addCell($w8, array_merge($cellAllCentered, ['vMerge' => ($i === 0 ? 'restart' : 'continue')]));
+                        if ($i === 0) $cell->addText($valuesText, $FontStyle, $paragraphStyle);
+
+                        // 9 Result
+                        if ($results['no_compliance'] == 0) {
+                            $cell = $table_result->addCell($w9, array_merge($cellAllCentered, ['vMerge' => ($i === 0 ? 'restart' : 'continue')]));
+                            if ($i === 0) $cell->addText($resultText, $FontStyle, $paragraphStyle);
+                        }
                     }
                 }
 
+                /**
+                 * -------------------- FOOTNOTES --------------------
+                 */
                 $indexesString = "";
-
                 foreach ($ugtp_desc_array as $key => $value) {
                     if (!$value) continue;
-
                     $indexesString .= "\n<w:br/>$key. $value";
                 }
 
@@ -4763,190 +5467,265 @@ class DocumentGenerator extends Model
                     }
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                        ->addText("" .
-                            trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, $FontStyle, $paragraphStyleTableInfo);
+                        ->addText(
+                            trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString,
+                            $FontStyle,
+                            $paragraphStyleTableInfo
+                        );
                 } else if ($indexesString) {
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
                         ->addText("" . substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
                 }
             } else { // Сокращённый протокол без единичных значений
+
                 $section = $phpWord->addSection();
-                $table_result = $section->addTable(array('borderSize' => 3, 'borderColor' => '000000'));
-                $table_result->addRow(null, array('tblHeader' => true));
-                //				if ($results['no_compliance'] == 1) {
-                //					$table_result->addCell(3050, ['vMerge' => 'restart'])->addText('Объект испытаний (шифр проб/образцов в ИЦ)', $FontStyle, $paragraphStyle);
-                //				}
-                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2150, ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
-                $table_result->addCell(800, ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
-                //				if ($results['no_compliance'] == 0) {
-                $table_result->addCell(4250, $cellColSpan3)->addText('Требования нормативных документов', $FontStyle, $paragraphStyle);
-                //				}
-                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2000, ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
-                $table_result->addCell(1400, ['vMerge' => 'restart'])->addText('Фактические значения показателя', $FontStyle, $paragraphStyle);
+                $table_result = $section->addTable(['borderSize' => 3, 'borderColor' => '000000']);
+
+                /**
+                 * -------------------- HEADER (как у вас) --------------------
+                 */
+                $table_result->addRow(null, ['tblHeader' => true]);
+
+                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2150, ['vMerge' => 'restart'])
+                    ->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
+
+                $table_result->addCell(800, ['vMerge' => 'restart'])
+                    ->addText('Ед. изм.', $FontStyle, $paragraphStyle);
+
+                $table_result->addCell(4250, $cellColSpan3)
+                    ->addText('Требования нормативных документов', $FontStyle, $paragraphStyle);
+
+                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2000, ['vMerge' => 'restart'])
+                    ->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
+
+                $table_result->addCell(1400, ['vMerge' => 'restart'])
+                    ->addText('Фактические значения показателя', $FontStyle, $paragraphStyle);
+
                 if ($results['no_compliance'] == 0) {
-                    $table_result->addCell(1400, ['vMerge' => 'restart'])->addText('Соответствие характеристики требованиям нормативной (проектной) документации', $FontStyle, $paragraphStyle);
+                    $table_result->addCell(1400, ['vMerge' => 'restart'])
+                        ->addText('Соответствие характеристики требованиям нормативной (проектной) документации', $FontStyle, $paragraphStyle);
                 }
 
-                $table_result->addRow(null, array('tblHeader' => true));
+                $table_result->addRow(null, ['tblHeader' => true]);
+
                 $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2150, $cellRowContinue);
                 $table_result->addCell(800, $cellRowContinue);
-                //				if ($results['no_compliance'] == 0) {
+
                 $table_result->addCell(1425)->addText('нормативная (проектная) документация (раздел, пункт)', $FontStyle, $paragraphStyle);
                 $table_result->addCell(1475)->addText('наименование показателя', $FontStyle, $paragraphStyle);
                 $table_result->addCell(1350)->addText('нормативное значение показателя', $FontStyle, $paragraphStyle);
-                //				}
+
                 $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2000, $cellRowContinue);
                 $table_result->addCell(1400, $cellRowContinue);
+
                 if ($results['no_compliance'] == 0) {
                     $table_result->addCell(1400, $cellRowContinue);
                 }
 
-                $table_result->addRow(null, array('tblHeader' => true));
+                $table_result->addRow(null, ['tblHeader' => true]);
                 $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2150)->addText(1, $FontStyle, $paragraphStyle);
                 $table_result->addCell(800)->addText(2, $FontStyle, $paragraphStyle);
                 $table_result->addCell(1425)->addText(3, $FontStyle, $paragraphStyle);
                 $table_result->addCell(1475)->addText(4, $FontStyle, $paragraphStyle);
                 $table_result->addCell(1350)->addText(5, $FontStyle, $paragraphStyle);
-                //				if ($results['no_compliance'] == 0) {
                 $table_result->addCell(2100)->addText(6, $FontStyle, $paragraphStyle);
                 $table_result->addCell(1400)->addText(7, $FontStyle, $paragraphStyle);
                 if ($results['no_compliance'] == 0) {
                     $table_result->addCell(1400)->addText(8, $FontStyle, $paragraphStyle);
                 }
 
-                $curSpec = '';
-                $curMeas = '';
-                $curNorm = '';
-                $curNormDoc = '';
+                /**
+                 * -------------------- BODY (переделано: "ячейки делились") --------------------
+                 * Теперь если Normdoc/Normval (и при желании Normdocmet) массивы => делаем несколько строк.
+                 * При этом колонки 1,2,4,6,7,8 объединяем вертикально (vMerge) внутри этих строк.
+                 */
 
                 $ugtp_desc_array = [];
-
                 $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
-
                 $topIndexNumber = 0;
+
+                $toArr = static function ($v): array {
+                    if (is_array($v)) return $v;
+                    if ($v === null || $v === '') return ['-'];
+                    return [$v];
+                };
+
+                $padTo = static function (array $arr, int $n, $pad = '-'): array {
+                    $arr = array_values($arr);
+                    while (count($arr) < $n) $arr[] = $pad;
+                    return $arr;
+                };
+
+// prevCol оставляем для "сквозной" группировки по Specification / Ed / Normdocmet
                 $prevCol = [
-                    'Specification' => null, // 1 столбец
-                    'Ed'            => null, // 2 столбец
-                    'Normdoc'       => null, // 3 столбец
-                    'Normdocmet'    => null, // 6 столбец
+                    'Specification' => null,
+                    'Ed'            => null,
+                    'Normdocmet'    => null,
                 ];
+
+                $hasPrevRow = false; // <-- чтобы первая строка ВСЕГДА была restart
+
                 foreach ($results as $key => $tableRes) {
                     if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
                         continue;
                     }
-                    $curId = 0;
 
+                    // --- ugtp_desc (примечание) ---
                     $additionalTopIndex = "";
+                    $ugtpDesc = $tableRes['ugtp_desc'] ?? '';
 
-                    if ($tableRes['ugtp_desc']) {
+                    // ugtp_desc может быть массивом/строкой
+                    if (is_array($ugtpDesc)) {
+                        $ugtpDesc = implode("\n", array_filter(array_map('strval', $ugtpDesc)));
+                    } else {
+                        $ugtpDesc = (string)$ugtpDesc;
+                    }
+
+                    if (trim($ugtpDesc) !== '') {
                         $topIndexNumber++;
-
-                        $keyString = mb_str_split(strval($topIndexNumber));
-
+                        $keyString = mb_str_split((string)$topIndexNumber);
                         foreach ($keyString as $keyStringValue) {
-                            $additionalTopIndex .= $topIndexesArray[intval($keyStringValue)];
+                            $additionalTopIndex .= $topIndexesArray[(int)$keyStringValue];
+                        }
+                        $additionalTopIndex .= '⁾';
+                        $ugtp_desc_array[$topIndexNumber] = $ugtpDesc;
+                    }
+
+                    // --- массивы для "деления" строк ---
+                    $normdocArr    = $toArr($tableRes['Normdoc'] ?? '-');
+                    $normvalArr    = $toArr($tableRes['Normval'] ?? '-');
+                    $normdocmetArr = $toArr($tableRes['Normdocmet'] ?? '-');
+
+                    // если вы НЕ хотите делить по Normdocmet, а только показывать 1 значение на все строки:
+                    // оставьте как есть; ниже оно будет объединено vMerge
+                    // (если всё-таки Normdocmet реально разный по строкам — будет показан поэлементно)
+
+                    $specTuArr = $toArr($tableRes['SpecificationTU'] ?? '-'); // на всякий случай тоже поддержим массив
+
+                    $n = max(count($normdocArr), count($normvalArr), count($normdocmetArr), count($specTuArr));
+                    $normdocArr    = $padTo($normdocArr, $n, '-');
+                    $normvalArr    = $padTo($normvalArr, $n, '-');
+                    $normdocmetArr = $padTo($normdocmetArr, $n, '-');
+                    $specTuArr     = $padTo($specTuArr, $n, '-');
+
+                    // определяем: можно ли объединять метод (6 колонка) вертикально
+                    $uniqueMethods = array_values(array_unique(array_map('strval', $normdocmetArr)));
+                    $mergeMethodVert = (count($uniqueMethods) === 1); // если разные — не объединяем, печатаем построчно
+
+                    for ($i = 0; $i < $n; $i++) {
+                        $isFirst = ($i === 0);
+
+                        $table_result->addRow();
+
+                        // 1) Specification — как раньше: сквозная группировка + внутри блока тоже будет continue
+                        $sameSpec = ($tableRes['Specification'] === $prevCol['Specification']);
+                        $styleSpec = array_merge($cellAllCentered, ['vMerge' => $sameSpec ? 'continue' : 'restart']);
+
+                        $cell = $table_result->addCell(null, $styleSpec);
+                        if (!$sameSpec) {
+                            $cell->addText($tableRes['Specification'], $FontStyle, $paragraphStyle);
                         }
 
-                        $additionalTopIndex .= '⁾';
+                        // 2) Ed — как раньше: сквозная группировка
+                        $sameEd = ($tableRes['Ed'] === $prevCol['Ed']);
+                        $styleEd = array_merge($cellAllCentered, ['vMerge' => $sameEd ? 'continue' : 'restart']);
 
-                        $ugtp_desc_array[$topIndexNumber] = $tableRes['ugtp_desc'];
-                    }
-                    $tableRes['SingleValues2'] = str_replace(';', "\n<w:br/>", $tableRes['SingleValues2']) . "\n<w:br/>";
-                    $table_result->addRow();
-                    $sameSpec   = ($tableRes['Specification'] === $prevCol['Specification']);
-                    $sameEd     = ($tableRes['Ed']            === $prevCol['Ed']);
-                    $sameNormdoc = ($tableRes['Normdoc']       === $prevCol['Normdoc']);
-                    $sameMethod = ($tableRes['Normdocmet']    === $prevCol['Normdocmet']);
+                        $cell = $table_result->addCell(null, $styleEd);
+                        if (!$sameEd) {
+                            $cell->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);
+                        }
 
-                    $styleSpec   = array_merge($cellAllCentered, ['vMerge' => $sameSpec    ? 'continue' : 'restart']);
-                    $styleEd     = array_merge($cellAllCentered, ['vMerge' => $sameEd      ? 'continue' : 'restart']);
-                    $styleNormdoc = array_merge($cellAllCentered, ['vMerge' => $sameNormdoc ? 'continue' : 'restart']);
-                    $styleMethod = array_merge($cellAllCentered, ['vMerge' => $sameMethod  ? 'continue' : 'restart']);
-
-                    // 1) Specification (группируем независимо)
-                    $cell = $table_result->addCell(null, $styleSpec);
-                    if (!$sameSpec) {
-                        $cell->addText($tableRes['Specification'], $FontStyle, $paragraphStyle);
-                    }
-
-                    // 2) Ed (группируем независимо)
-                    $cell = $table_result->addCell(null, $styleEd);
-                    if (!$sameEd) {
-                        $cell->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);
-                    }
-
-                    // 3) Normdoc (группируем независимо)
-                    $cell = $table_result->addCell(null, $styleNormdoc);
-                    if (!$sameNormdoc) {
-                        $cell->addText($tableRes['Normdoc'], $FontStyle, $paragraphStyle);
-                    }
-
-                    // 4) SpecificationTU (без группировки)
-                    $table_result->addCell(null, $cellAllCentered)
-                        ->addText($tableRes['SpecificationTU'], $FontStyle, $paragraphStyle);
-                    if (strpos($tableRes['Normval'], 'мелкозернистого') !== false) {
-                        $tableRes['Normval'] = str_replace('мелкозернистого', "мелкозернис-\n<w:br/>того", $tableRes['Normval']);
-                    }
-                    // 5) Normval (без группировки)
-                    $table_result->addCell(null, $cellAllCentered)
-                        ->addText($tableRes['Normval'], $FontStyle, $paragraphStyle);
-
-                    // 6) Normdocmet (группируем независимо)
-                    $cell = $table_result->addCell(null, $styleMethod);
-                    if (!$sameMethod) {
-                        $cell->addText($tableRes['Normdocmet'], $FontStyle, $paragraphStyle);
-                    }
-
-                    // 7) Values (как было)
-                    $table_result->addCell(null, $cellAllCentered)
-                        ->addText($tableRes['Values'] . $additionalTopIndex, $FontStyle, $paragraphStyle);
-
-                    // 8) Result (если нужен)
-                    if ($results['no_compliance'] == 0) {
+                        // 3) Normdoc — ДЕЛИМ (без vMerge): каждая строка своё значение
                         $table_result->addCell(null, $cellAllCentered)
-                            ->addText($tableRes['Result'], $FontStyle, $paragraphStyle);
-                    }
+                            ->addText((string)$normdocArr[$i], $FontStyle, $paragraphStyle);
 
-                    // обновляем "предыдущее" по каждому столбцу
-                    $prevCol['Specification'] = $tableRes['Specification'];
-                    $prevCol['Ed']            = $tableRes['Ed'];
-                    $prevCol['Normdoc']       = $tableRes['Normdoc'];
-                    $prevCol['Normdocmet']    = $tableRes['Normdocmet'];
-                    //                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], $FontStyle, $paragraphStyle);
-                    //                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);
-                    ////					if ($results['no_compliance'] == 0) {
-                    //                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normdoc'], $FontStyle, $paragraphStyle);
-                    //                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['SpecificationTU'], $FontStyle, $paragraphStyle);
-                    //                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normval'], $FontStyle, $paragraphStyle);
-                    ////					}
-                    //                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normdocmet'], $FontStyle, $paragraphStyle);
-                    //                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Values'] . $additionalTopIndex, $FontStyle, $paragraphStyle);
-                    //                    if ($results['no_compliance'] == 0) {
-                    //                        $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Result'], $FontStyle, $paragraphStyle);
-                    //                    }
+                        // 4) SpecificationTU — обычно одно и то же, поэтому объединяем ТОЛЬКО внутри блока (не сквозняком)
+                        $styleSpecTU = array_merge($cellAllCentered, ['vMerge' => $isFirst ? 'restart' : 'continue']);
+                        $cell = $table_result->addCell(null, $styleSpecTU);
+                        if ($isFirst) {
+                            $cell->addText((string)$specTuArr[$i], $FontStyle, $paragraphStyle);
+                        }
+
+                        // 5) Normval — ДЕЛИМ (без vMerge)
+                        $normValText = (string)$normvalArr[$i];
+                        if (strpos($normValText, 'мелкозернистого') !== false) {
+                            $normValText = str_replace('мелкозернистого', "мелкозернис-\n<w:br/>того", $normValText);
+                        }
+
+                        $table_result->addCell(null, $cellAllCentered)
+                            ->addText($normValText, $FontStyle, $paragraphStyle);
+
+                        // 6) Normdocmet — обычно одно значение, поэтому объединяем (и сквозняком как раньше)
+                        if ($mergeMethodVert) {
+                            $methodText = (string)$uniqueMethods[0];
+                            $sameMethod = ($methodText === $prevCol['Normdocmet']);
+                            $styleMethod = array_merge($cellAllCentered, ['vMerge' => $sameMethod ? 'continue' : 'restart']);
+
+                            $cell = $table_result->addCell(null, $styleMethod);
+                            if (!$sameMethod) {
+                                $cell->addText($methodText, $FontStyle, $paragraphStyle);
+                            }
+                        } else {
+                            // методы разные — просто печатаем построчно (без vMerge)
+                            $table_result->addCell(null, $cellAllCentered)
+                                ->addText((string)$normdocmetArr[$i], $FontStyle, $paragraphStyle);
+                        }
+
+                        // 7) Values — объединяем ТОЛЬКО внутри блока
+                        $styleValues = array_merge($cellAllCentered, ['vMerge' => $isFirst ? 'restart' : 'continue']);
+                        $cell = $table_result->addCell(null, $styleValues);
+                        if ($isFirst) {
+                            $tableRes['Values'] = str_replace('&plusmn;', '±', $tableRes['Values']);
+                            $cell->addText(($tableRes['Values'] ?? '-') . $additionalTopIndex, $FontStyle, $paragraphStyle);
+                        }
+
+                        // 8) Result — объединяем ТОЛЬКО внутри блока
+                        if ($results['no_compliance'] == 0) {
+                            $styleResult = array_merge($cellAllCentered, ['vMerge' => $isFirst ? 'restart' : 'continue']);
+                            $cell = $table_result->addCell(null, $styleResult);
+                            if ($isFirst) {
+                                $cell->addText($tableRes['Result'] ?? '-', $FontStyle, $paragraphStyle);
+                            }
+                        }
+
+                        // обновляем prevCol (после каждой фактической строки таблицы)
+                        $prevCol['Specification'] = $tableRes['Specification'];
+                        $prevCol['Ed']            = $tableRes['Ed'];
+                        if ($mergeMethodVert) {
+                            $prevCol['Normdocmet'] = (string)$uniqueMethods[0];
+                        } else {
+                            // если методы разные, сквозную группировку не используем
+                            $prevCol['Normdocmet'] = null;
+                        }
+                    }
                 }
 
+                /**
+                 * -------------------- FOOTNOTES (как у вас) --------------------
+                 */
                 $indexesString = "";
-
-                foreach ($ugtp_desc_array as $key => $value) {
+                foreach ($ugtp_desc_array as $k2 => $value) {
                     if (!$value) continue;
-
-                    $indexesString .= "\n<w:br/>$key. $value";
+                    $indexesString .= "\n<w:br/>$k2. $value";
                 }
 
                 if (!empty($protocolInformation['dopInfo1'])) {
                     if (substr($protocolInformation['dopInfo1'], -1) === "\n") {
                         $protocolInformation['dopInfo1'] = substr($protocolInformation['dopInfo1'], 0, -1);
                     }
+
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                        ->addText("" .
-                            trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, $FontStyle, $paragraphStyleTableInfo);
-                } else if ($indexesString) {
+                        ->addText(
+                            trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString,
+                            $FontStyle,
+                            $paragraphStyleTableInfo
+                        );
+                } elseif ($indexesString) {
                     $table_result->addRow();
                     $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                        ->addText("" . substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
+                        ->addText(substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
                 }
                 //			}
             }
@@ -5027,6 +5806,7 @@ class DocumentGenerator extends Model
                     ->addText('' . trim(str_replace(["\r\n", "\n", "\r", "\n<w:br/><w:br/>"], '<w:br/>', htmlspecialchars($protocolInformation['dopInfo1']))), $FontStyle);
             }
         } elseif ($protocolInformation['protocol_type'] == 44) { // форма заказчика
+
             $gosts = [];
             foreach ($results as $key => $tableRes) {
                 if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
@@ -5075,7 +5855,20 @@ class DocumentGenerator extends Model
             $table_result->addCell(self::centimeterSizeToTwips(2), $cellRowContinue);
             $table_result->addCell(self::centimeterSizeToTwips(2), $cellRowContinue);
             foreach ($gosts as $key => $tableRes) {
-                $table_result->addCell((self::WIDTH_DOC_ALBUM_TWIP - self::centimeterSizeToTwips(4)) / $countMethods, $cellRowSpan)->addText($tableRes['Normdocmet'], array('size' => 10), $cellAllCentered);
+
+                $normdocmet = $tableRes['Normdocmet'] ?? '-';
+
+                if (is_array($normdocmet)) {
+                    $normdocmet = array_values(array_filter(array_map('strval', $normdocmet)));
+                    $normdocmet = $normdocmet ? implode("\n", array_unique($normdocmet)) : '-'; // переносы строк
+                } else {
+                    $normdocmet = ($normdocmet === null || $normdocmet === '') ? '-' : (string)$normdocmet;
+                }
+
+                $width = (self::WIDTH_DOC_ALBUM_TWIP - self::centimeterSizeToTwips(4)) / $countMethods;
+
+                $table_result->addCell($width, $cellRowSpan)
+                    ->addText($normdocmet, ['size' => 10], $cellAllCentered);
             }
 
             $table_result->addRow(null, array('tblHeader' => true));
@@ -5598,6 +6391,28 @@ class DocumentGenerator extends Model
                 $groupedResults[$cipher][] = $item;
             }
             $cipherOrder = [];
+            $toArr = function ($v): array {
+                if (is_array($v)) {
+                    $v = array_values($v);
+                    return count($v) ? $v : ['-'];
+                }
+                if ($v === null || $v === '') return ['-'];
+                return [$v];
+            };
+
+            $padTo = function (array $arr, int $n, $pad = '-'): array {
+                $arr = array_values($arr);
+                while (count($arr) < $n) $arr[] = $pad;
+                return $arr;
+            };
+
+            $repeatOrPad = function ($v, int $n, $pad = '-') use ($padTo): array {
+                if (is_array($v)) {
+                    return $padTo($v, $n, $pad);
+                }
+                $v = ($v === null || $v === '') ? $pad : $v;
+                return array_fill(0, $n, $v);
+            };
             foreach ($groupedResults as $cipher => $groupItems) {
                 $cipherOrder[] = $cipher;
                 $section = $phpWord->addSection();
@@ -5659,81 +6474,161 @@ class DocumentGenerator extends Model
                 }
 
                 $curId = 0;
-                $curSpec = '';
-                $curMeas = '';
-                $curNorm = '';
+                $curSpec    = '';
+                $curMeas    = '';
                 $curNormDoc = '';
 
-                $ugtp_desc_array = [];
-                $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
-                $topIndexNumber = 0;
+                $ugtp_desc_array  = [];
+                $topIndexesArray  = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+                $topIndexNumber   = 0;
 
                 $firstRowObject = true;
 
+                /** helpers */
+
                 foreach ($groupItems as $item) {
+
+                    // ---- ugtp_desc сносочки (только 1 раз на item) ----
                     $additionalTopIndex = '';
 
-                    if ($item['ugtp_desc']) {
-                        $topIndexNumber++;
-                        $keyString = mb_str_split(strval($topIndexNumber));
+                    $ugtpDescText = $item['ugtp_desc'] ?? '';
+                    if (is_array($ugtpDescText)) {
+                        $ugtpDescText = implode("\n", array_filter(array_map('strval', $ugtpDescText)));
+                    } else {
+                        $ugtpDescText = (string)$ugtpDescText;
+                    }
 
-                        foreach ($keyString as $keyStringValue) {
-                            $additionalTopIndex .= $topIndexesArray[intval($keyStringValue)];
+                    if (trim($ugtpDescText) !== '') {
+                        $topIndexNumber++;
+                        $keyString = mb_str_split((string)$topIndexNumber);
+                        foreach ($keyString as $digit) {
+                            $additionalTopIndex .= $topIndexesArray[(int)$digit];
+                        }
+                        $additionalTopIndex .= '⁾';
+                        $ugtp_desc_array[$topIndexNumber] = $ugtpDescText;
+                    }
+
+                    // ---- делимые колонки ----
+                    $normdocArr = $toArr($item['Normdoc'] ?? '-');
+                    $normvalArr = $toArr($item['Normval'] ?? '-');
+
+                    // сколько строк рисуем (по факту требований)
+                    $n = max(count($normdocArr), count($normvalArr));
+                    $normdocArr = $padTo($normdocArr, $n, '-');
+                    $normvalArr = $padTo($normvalArr, $n, '-');
+
+                    // ВАЖНО: SpecificationTU НЕ паддим "-": повторяем на каждую строку
+                    $specTuArr = $repeatOrPad($item['SpecificationTU'] ?? '-', $n, '-');
+
+                    // Метод: если массив из 1 — повторяем; если массив из N — выравниваем
+                    $methodArr = $repeatOrPad($item['Normdocmet'] ?? '-', $n, '-');
+                    $methodUnique = array_values(array_unique(array_map('strval', $methodArr)));
+                    $methodIsSingle = (count($methodUnique) === 1);
+
+                    for ($i = 0; $i < $n; $i++) {
+                        $table_result[$cipher]->addRow();
+
+                        // 1) Object (на весь cipher-табличный блок)
+                        if ($firstRowObject) {
+                            $firstRowObject = false;
+                            $table_result[$cipher]
+                                ->addCell(null, ['vMerge' => 'restart', 'valign' => 'center'])
+                                ->addText($item['Object'], ['size' => 10], $cellAllCentered);
+                        } else {
+                            $table_result[$cipher]->addCell(null, ['vMerge' => 'continue']);
                         }
 
-                        $additionalTopIndex .= '⁾';
-                        $ugtp_desc_array[$topIndexNumber] = $item['ugtp_desc'];
-                    }
+                        // 2) Specification (как было: объединяем по одинаковому значению)
+                        if (($item['Specification'] ?? '-') != $curSpec) {
+                            $curSpec = $item['Specification'] ?? '-';
+                            $table_result[$cipher]
+                                ->addCell(null, $cellRowSpan)
+                                ->addText($curSpec, ['size' => 10], $cellAllCentered);
+                        } else {
+                            $table_result[$cipher]->addCell(null, $cellRowContinue);
+                        }
 
-                    $table_result[$cipher]->addRow();
+                        // 3) Ed (как было)
+                        if (($item['Ed'] ?? '-') != $curMeas) {
+                            $curMeas = $item['Ed'] ?? '-';
+                            $table_result[$cipher]
+                                ->addCell(null, $cellRowSpan)
+                                ->addText($curMeas, ['size' => 10], $cellAllCentered);
+                        } else {
+                            $table_result[$cipher]->addCell(null, $cellRowContinue);
+                        }
 
-                    if ($firstRowObject) {
-                        $firstRowObject = false;
-                        $rowSpan = count($groupItems);
-                        $table_result[$cipher]->addCell(null, ['vMerge' => 'restart', 'valign' => 'center'])->addText($item['Object'], array('size' => 10), $cellAllCentered);
-                    } else {
-                        $table_result[$cipher]->addCell(null, ['vMerge' => 'continue']);
-                    }
+                        // 4) Normdoc (ДЕЛИМ: без merge)
+                        $table_result[$cipher]
+                            ->addCell('auto', $cellAllCentered)
+                            ->addText((string)$normdocArr[$i], ['size' => 10], $cellAllCentered);
 
-                    if ($item['Specification'] != $curSpec) {
-                        $curSpec = $item['Specification'];
-                        $table_result[$cipher]->addCell(null, $cellRowSpan)->addText($item['Specification'], array('size' => 10), $cellAllCentered);
-                    } else {
-                        $table_result[$cipher]->addCell(null, $cellRowContinue);
-                    }
+                        // 5) SpecificationTU (повторяем на каждую строку)
+                        $table_result[$cipher]
+                            ->addCell('auto', $cellAllCentered)
+                            ->addText((string)$specTuArr[$i], ['size' => 10], $cellAllCentered);
 
-                    if ($item['Ed'] != $curMeas) {
-                        $curMeas = $item['Ed'];
-                        $table_result[$cipher]->addCell(null, $cellRowSpan)->addText($item['Ed'], array('size' => 10), $cellAllCentered);
-                    } else {
-                        $table_result[$cipher]->addCell(null, $cellRowContinue);
-                    }
+                        // 6) Normval (ДЕЛИМ: без merge)
+                        $normValText = (string)$normvalArr[$i];
+                        if (strpos($normValText, 'мелкозернистого') !== false) {
+                            $normValText = str_replace('мелкозернистого', "мелкозернис-\n<w:br/>того", $normValText);
+                        }
 
-                    if ($item['Normdoc'] != $curNorm) {
-                        $curNorm = $item['Normdoc'];
-                        $table_result[$cipher]->addCell(null, $cellRowSpan)->addText($item['Normdoc'], array('size' => 10), $cellAllCentered);
-                    } else {
-                        $table_result[$cipher]->addCell(null, $cellRowContinue);
-                    }
+                        $table_result[$cipher]
+                            ->addCell('auto', $cellAllCentered)
+                            ->addText($normValText, ['size' => 10], $cellAllCentered);
 
-                    $table_result[$cipher]->addCell('auto', $cellAllCentered)->addText($item['SpecificationTU'], array('size' => 10), $cellAllCentered);
+                        // 7) Normdocmet
+                        if ($methodIsSingle) {
+                            // метод один — ведём себя как раньше + на доп.строках просто continue
+                            $methodText = (string)$methodUnique[0];
 
-                    $table_result[$cipher]->addCell('auto', $cellAllCentered)->addText($item['Normval'], array('size' => 10), $cellAllCentered);
+                            if ($i === 0) {
+                                if ($methodText != $curNormDoc) {
+                                    $curNormDoc = $methodText;
+                                    $table_result[$cipher]
+                                        ->addCell(null, $cellRowSpan)
+                                        ->addText($methodText, ['size' => 10], $cellAllCentered);
+                                } else {
+                                    $table_result[$cipher]->addCell(null, $cellRowContinue);
+                                }
+                            } else {
+                                // доп.строки из-за Normdoc/Normval
+                                $table_result[$cipher]->addCell(null, $cellRowContinue);
+                            }
+                        } else {
+                            // если вдруг методов реально несколько — печатаем построчно
+                            $table_result[$cipher]
+                                ->addCell('auto', $cellAllCentered)
+                                ->addText((string)$methodArr[$i], ['size' => 10], $cellAllCentered);
 
-                    if ($item['Normdocmet'] != $curNormDoc) {
-                        $curNormDoc = $item['Normdocmet'];
-                        $table_result[$cipher]->addCell(null, $cellRowSpan)->addText($item['Normdocmet'], array('size' => 10), $cellAllCentered);
-                    } else {
-                        $table_result[$cipher]->addCell(null, $cellRowContinue);
-                    }
+                            // чтобы "сквозная" склейка не ломалась дальше
+                            $curNormDoc = '';
+                        }
 
-                    $table_result[$cipher]->addCell('auto', $cellAllCentered)->addText($item['Values'] . $additionalTopIndex, array('size' => 10), $cellAllCentered);
+                        // 8) Values (объединяем внутри item)
+                        if ($i === 0) {
+                            $table_result[$cipher]
+                                ->addCell('auto', array_merge($cellAllCentered, ['vMerge' => 'restart']))
+                                ->addText(($item['Values'] ?? '-') . $additionalTopIndex, ['size' => 10], $cellAllCentered);
+                        } else {
+                            $table_result[$cipher]->addCell('auto', ['vMerge' => 'continue']);
+                        }
 
-                    if ($results['no_compliance'] != 1) {
-                        $table_result[$cipher]->addCell('auto', $cellAllCentered)->addText($item['Result'], array('size' => 10), $cellAllCentered);
+                        // 9) Result (объединяем внутри item)
+                        if ($results['no_compliance'] != 1) {
+                            if ($i === 0) {
+                                $table_result[$cipher]
+                                    ->addCell('auto', array_merge($cellAllCentered, ['vMerge' => 'restart']))
+                                    ->addText($item['Result'] ?? '-', ['size' => 10], $cellAllCentered);
+                            } else {
+                                $table_result[$cipher]->addCell('auto', ['vMerge' => 'continue']);
+                            }
+                        }
                     }
                 }
 
+// ---- примечания как у вас ----
                 $indexesString = "";
                 foreach ($ugtp_desc_array as $key => $value) {
                     if (!$value) continue;
@@ -5747,7 +6642,11 @@ class DocumentGenerator extends Model
                     $table_result[$cipher]->addRow();
                     $colspan = $results['no_compliance'] != 1 ? 9 : 8;
                     $table_result[$cipher]->addCell(null, ['gridSpan' => $colspan])
-                        ->addText("" . trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, $FontStyle, $paragraphStyleTableInfo);
+                        ->addText(
+                            trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString,
+                            $FontStyle,
+                            $paragraphStyleTableInfo
+                        );
                 } else if ($indexesString) {
                     $table_result[$cipher]->addRow();
                     $colspan = $results['no_compliance'] != 1 ? 9 : 8;
@@ -5855,78 +6754,188 @@ class DocumentGenerator extends Model
 
             $curSpec = '';
             $curMeas = '';
-            $curNorm = '';
+            $curNorm = '';      // оставим для случая, когда нормативка одна строка
             $curNormDoc = '';
 
             $ugtp_desc_array = [];
-
             $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
-
             $topIndexNumber = 0;
+
+// helpers
+            $toArr = function ($v): array {
+                if (is_array($v)) {
+                    $v = array_values($v);
+                    return count($v) ? $v : ['-'];
+                }
+                if ($v === null || $v === '') return ['-'];
+                return [(string)$v];
+            };
+
+            $padTo = function (array $arr, int $n, $pad = '-'): array {
+                $arr = array_values($arr);
+                while (count($arr) < $n) $arr[] = $pad;
+                return $arr;
+            };
+
+            $repeatOrPad = function ($v, int $n, $pad = '-') use ($padTo): array {
+                if (is_array($v)) return $padTo(array_values($v), $n, $pad);
+                $v = ($v === null || $v === '') ? $pad : (string)$v;
+                return array_fill(0, $n, $v);
+            };
 
             foreach ($results as $key => $tableRes) {
                 if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
                     continue;
                 }
 
+                // Сноска (один раз на показатель)
                 $additionalTopIndex = '';
-
-                if ($tableRes['ugtp_desc']) {
+                if (!empty($tableRes['ugtp_desc'])) {
                     $topIndexNumber++;
-
-                    $keyString = mb_str_split(strval($topIndexNumber));
-
-                    foreach ($keyString as $keyStringValue) {
-                        $additionalTopIndex .= $topIndexesArray[intval($keyStringValue)];
+                    $keyString = mb_str_split((string)$topIndexNumber);
+                    foreach ($keyString as $digit) {
+                        $additionalTopIndex .= $topIndexesArray[(int)$digit];
                     }
-
                     $additionalTopIndex .= '⁾';
-
                     $ugtp_desc_array[$topIndexNumber] = $tableRes['ugtp_desc'];
                 }
 
-                $table_result->addRow();
-                if ($tableRes['id'] != $curId) {
-                    $curId = $tableRes['id'];
-                    $table_result->addCell(null, $cellRowSpan)->addText($tableRes['Object'], array('size' => 10), $cellAllCentered);
-                } else {
-                    $table_result->addCell(null, $cellRowContinue);
-                }
+                // --- НОРМАТИВКА: делим на строки ---
+                $normdocArr = $toArr($tableRes['Normdoc'] ?? '-');
+                $normvalArr = $toArr($tableRes['Normval'] ?? '-');
 
-                if ($tableRes['Specification'] != $curSpec) {
-                    $curSpec = $tableRes['Specification'];
-                    $table_result->addCell(null, $cellRowSpan)->addText($tableRes['Specification'], array('size' => 10), $cellAllCentered);
-                } else {
-                    $table_result->addCell(null, $cellRowContinue);
-                }
+                // число строк = по нормативам
+                $n = max(count($normdocArr), count($normvalArr));
+                $normdocArr = $padTo($normdocArr, $n, '-');
+                $normvalArr = $padTo($normvalArr, $n, '-');
 
-                if ($tableRes['Ed'] != $curMeas) {
-                    $curMeas = $tableRes['Ed'];
-                    $table_result->addCell(null, $cellRowSpan)->addText($tableRes['Ed'], array('size' => 10), $cellAllCentered);
-                } else {
-                    $table_result->addCell(null, $cellRowContinue);
-                }
+                // SpecificationTU обычно одна => повторяем на все строки нормативки
+                $specTuArr = $repeatOrPad($tableRes['SpecificationTU'] ?? '-', $n, '-');
 
-                if ($tableRes['Normdoc'] != $curNorm) {
-                    $curNorm = $tableRes['Normdoc'];
-                    $table_result->addCell(null, $cellRowSpan)->addText($tableRes['Normdoc'], array('size' => 10), $cellAllCentered);
-                } else {
-                    $table_result->addCell(null, $cellRowContinue);
-                }
+                // Normdocmet тоже может быть массивом (обычно одинаковый) => повторяем/паддим
+                $methodArr = $repeatOrPad($tableRes['Normdocmet'] ?? '-', $n, '-');
+                $methodUnique   = array_values(array_unique(array_map('strval', $methodArr)));
+                $methodIsSingle = (count($methodUnique) === 1);
 
-                $table_result->addCell('auto', $cellAllCentered)->addText($tableRes['SpecificationTU'], array('size' => 10), $cellAllCentered);
-                $table_result->addCell('auto', $cellAllCentered)->addText($tableRes['Normval'], array('size' => 10), $cellAllCentered);
+                for ($i = 0; $i < $n; $i++) {
 
-                if ($tableRes['Normdocmet'] != $curNormDoc) {
-                    $curNormDoc = $tableRes['Normdocmet'];
-                    $table_result->addCell(null, $cellRowSpan)->addText($tableRes['Normdocmet'], array('size' => 10), $cellAllCentered);
-                } else {
-                    $table_result->addCell(null, $cellRowContinue);
-                }
+                    $table_result->addRow();
 
-                $table_result->addCell('auto', $cellAllCentered)->addText($tableRes['Values'] . $additionalTopIndex, array('size' => 10), $cellAllCentered);
-                if ($results['no_compliance'] != 1) {
-                    $table_result->addCell('auto', $cellAllCentered)->addText($tableRes['Result'], array('size' => 10), $cellAllCentered);
+                    /**
+                     * 1) Object — как было, но внутри разделения (i>0) всегда continue
+                     */
+                    if ($i === 0) {
+                        if (($tableRes['id'] ?? null) != $curId) {
+                            $curId = $tableRes['id'] ?? null;
+                            $table_result->addCell(null, $cellRowSpan)
+                                ->addText($tableRes['Object'], ['size' => 10], $cellAllCentered);
+                        } else {
+                            $table_result->addCell(null, $cellRowContinue);
+                        }
+                    } else {
+                        $table_result->addCell(null, $cellRowContinue);
+                    }
+
+                    /**
+                     * 2) Specification — как было, но внутри разделения (i>0) continue
+                     */
+                    if ($i === 0) {
+                        if (($tableRes['Specification'] ?? '-') != $curSpec) {
+                            $curSpec = $tableRes['Specification'] ?? '-';
+                            $table_result->addCell(null, $cellRowSpan)
+                                ->addText($curSpec, ['size' => 10], $cellAllCentered);
+                        } else {
+                            $table_result->addCell(null, $cellRowContinue);
+                        }
+                    } else {
+                        $table_result->addCell(null, $cellRowContinue);
+                    }
+
+                    /**
+                     * 3) Ed — как было, но внутри разделения (i>0) continue
+                     */
+                    if ($i === 0) {
+                        if (($tableRes['Ed'] ?? '-') != $curMeas) {
+                            $curMeas = $tableRes['Ed'] ?? '-';
+                            $table_result->addCell(null, $cellRowSpan)
+                                ->addText($curMeas, ['size' => 10], $cellAllCentered);
+                        } else {
+                            $table_result->addCell(null, $cellRowContinue);
+                        }
+                    } else {
+                        $table_result->addCell(null, $cellRowContinue);
+                    }
+
+                    /**
+                     * 4) Normdoc — ДЕЛИМ (каждая строка своя, без merge)
+                     */
+                    $table_result->addCell('auto', $cellAllCentered)
+                        ->addText((string)$normdocArr[$i], ['size' => 10], $cellAllCentered);
+
+                    /**
+                     * 5) SpecificationTU — повторяем на каждую строку нормативки
+                     */
+                    $table_result->addCell('auto', $cellAllCentered)
+                        ->addText((string)$specTuArr[$i], ['size' => 10], $cellAllCentered);
+
+                    /**
+                     * 6) Normval — ДЕЛИМ
+                     */
+                    $table_result->addCell('auto', $cellAllCentered)
+                        ->addText((string)$normvalArr[$i], ['size' => 10], $cellAllCentered);
+
+                    /**
+                     * 7) Normdocmet — если один и тот же, показываем 1 раз и мерджим внутри разделения.
+                     *    При n==1 оставляем старую логику склейки по $curNormDoc.
+                     */
+                    if ($methodIsSingle) {
+                        $methodText = (string)$methodUnique[0];
+
+                        if ($n === 1) {
+                            // старое поведение: группировка между соседними строками
+                            if ($methodText != $curNormDoc) {
+                                $curNormDoc = $methodText;
+                                $table_result->addCell(null, $cellRowSpan)
+                                    ->addText($methodText, ['size' => 10], $cellAllCentered);
+                            } else {
+                                $table_result->addCell(null, $cellRowContinue);
+                            }
+                        } else {
+                            // новое: мерджим только внутри этого показателя
+                            if ($i === 0) {
+                                $table_result->addCell(null, $cellRowSpan)
+                                    ->addText($methodText, ['size' => 10], $cellAllCentered);
+                            } else {
+                                $table_result->addCell(null, $cellRowContinue);
+                            }
+                        }
+                    } else {
+                        // разные методы — печатаем построчно
+                        $table_result->addCell('auto', $cellAllCentered)
+                            ->addText((string)$methodArr[$i], ['size' => 10], $cellAllCentered);
+                    }
+
+                    /**
+                     * 8) Values — показываем 1 раз, на остальных строках continue
+                     */
+                    if ($i === 0) {
+                        $table_result->addCell('auto', $cellRowSpan)
+                            ->addText(($tableRes['Values'] ?? '-') . $additionalTopIndex, ['size' => 10], $cellAllCentered);
+                    } else {
+                        $table_result->addCell('auto', $cellRowContinue);
+                    }
+
+                    /**
+                     * 9) Result — показываем 1 раз, на остальных строках continue
+                     */
+                    if ($results['no_compliance'] != 1) {
+                        if ($i === 0) {
+                            $table_result->addCell('auto', $cellRowSpan)
+                                ->addText($tableRes['Result'] ?? '-', ['size' => 10], $cellAllCentered);
+                        } else {
+                            $table_result->addCell('auto', $cellRowContinue);
+                        }
+                    }
                 }
             }
 
@@ -6022,7 +7031,7 @@ class DocumentGenerator extends Model
             }
         }
         $tab4 = '';
-        if (in_array($protocolInformation['protocol_type'], [3, 4, 5, 60])) {
+        if (in_array($protocolInformation['protocol_type'], [3, 4, 5, 60, 72])) {
             $tab4 .= "– результаты исследований и испытаний относятся только к испытанной конструкции.\n<w:br/>";
         } else {
             $tab4 .= "– результаты исследований и испытаний относятся только к испытанной(ным) пробе(ам)/образцу(цам);\n<w:br/>";
@@ -6035,6 +7044,28 @@ class DocumentGenerator extends Model
             $tab4 .= "– пробы отобраны и доставлены в ИЦ заказчиком;\n<w:br/>";
         }
         $tab4 .= "*– информация предоставлена Заказчиком.";
+        if (!empty($protocolInformation['user_appr_protocol'])) {
+            if ($protocolInformation['user_appr_protocol'] == '-1') {
+                if ($protocolInformation['user_appr_to_protocol'] == 9) {
+                    $apprtab = "руководителя испытательного центра";
+                } elseif ($protocolInformation['user_appr_to_protocol'] == 15) {
+                    $apprtab = "руководителя лаборатории физико-механических испытаний";
+                } elseif ($protocolInformation['user_appr_to_protocol'] == 11) {
+                    $apprtab = "руководителя лаборатории физико-химический испытаний";
+                } elseif ($protocolInformation['user_appr_to_protocol'] == 87) {
+                    $apprtab = "руководителя лаборатории строительных материалов";
+                } elseif ($protocolInformation['user_appr_to_protocol'] == 32) {
+                    $apprtab = "руководителя дорожно-строительной лаборатории";
+                }
+                $number_command = $protocolInformation['number_command'];
+                $number_date = date('d.m.Y', strtotime($protocolInformation['number_date']));
+                if(!$protocolShort) {
+                    $tab4 .= "\n<w:br/>– протокол исследований и испытаний утвержден лицом, исполняющим " . $apprtab . ",\n<w:br/> в соответствии с приказом № " . $number_command . " от " . $number_date . " г. «О временном исполнении обязанностей отсутствующего сотрудника»";
+                } else {
+                    $tab4 .= "\n<w:br/>– протокол исследований и испытаний утвержден лицом, исполняющим " . $apprtab . ", в соответствии с приказом № " . $number_command . " от " . $number_date . " г. «О временном исполнении обязанностей отсутствующего сотрудника»";
+                }
+            }
+        }
         $template->setValue('tab4', $tab4);
         if ($protocolInformation['protocol_type'] == 56 || $protocolInformation['protocol_type'] == 58) {
             $template->setValue('oskSecondProcent', str_replace(".", ",", $oskSecondProcent) ?? '...');
@@ -6176,7 +7207,7 @@ class DocumentGenerator extends Model
             $conditionHeader = $protocolInformation['inputInProtocol'] ? "7 Условия проведения исследований и испытаний:" : "";
             $conditionText = $protocolInformation['inputInProtocol'] ? "– температура воздуха: {$protocolInformation['tIspit']}°C <w:br/>– относительная влажность воздуха: {$protocolInformation['vIspit']} %" : "";
         }
-        if (in_array($protocolInformation['protocol_type'], [3, 4, 5])) {
+        if (in_array($protocolInformation['protocol_type'], [3, 4, 5, 72])) {
             $conditionHeader = $protocolInformation['inputInProtocol'] ? "7 Условия проведения исследований и испытаний:" : "";
             $conditionText = [
                 ['Conditions' => "– температура воздуха: {$protocolInformation['tIspit']} °C;"],
@@ -6191,7 +7222,7 @@ class DocumentGenerator extends Model
         $conditionsTitle = $section->addText($conditionHeader, $FontStyleTitle, $paragraphStyleText1);
         $template->setComplexBlock('ConditionsTitle', $conditionsTitle);
 
-        if (in_array($protocolInformation['protocol_type'], [3, 4, 5])) {
+        if (in_array($protocolInformation['protocol_type'], [3, 4, 5, 72])) {
             $template->cloneRowAndSetValues('Conditions', $conditionText);
         } else {
             $conditionsText = $section->addText($conditionText, $FontStyle, $paragraphStyleText1);
@@ -6262,10 +7293,12 @@ class DocumentGenerator extends Model
         $table_information->addRow($rowHeight);
         $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText('ИНН/ОГРН Заказчика*', array('size' => 10), array('align' => 'both'));
         $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText("{$protocolInformation['innZakazchik']}/{$protocolInformation['ogrnZakazchik']}", array('size' => 10), array('align' => 'both'));
-        if ($protocolInformation['protocol_type'] !== '3' && $protocolInformation['protocol_type'] !== '5' && $protocolInformation['protocol_type'] !== '60') {
+        if ($protocolInformation['protocol_type'] !== '3' && $protocolInformation['protocol_type'] !== '5' && $protocolInformation['protocol_type'] !== '60'  && $protocolInformation['protocol_type'] !== '72') {
             $table_information->addRow($rowHeight);
             $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText('Дата поступления проб/образцов (№ регистрации в ИЦ)', array('size' => 10), array('align' => 'both'));
-            $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText("{$protocolInformation['dProbe']} ({$protocolInformation['nProbe_reg']})", array('size' => 10), array('align' => 'both'));
+            if(!empty($protocolInformation['dProbe2']))
+            $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText("{$protocolInformation['dProbe2']}", array('size' => 10), array('align' => 'left'));
+            else $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText("{$protocolInformation['dProbe']} ({$protocolInformation['nProbe_reg']})", array('size' => 10), array('align' => 'both'));
             $table_information->addRow($rowHeight);
             $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText('Место отбора; дата отбора проб/образцов' . ($protocolInformation['clientTaken'] ? '*' : ''), array('size' => 10), array('align' => 'both'));
             $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText("{$protocolInformation['mestoSboraProbe']}", array('size' => 10), array('align' => 'both'));
@@ -6286,8 +7319,8 @@ class DocumentGenerator extends Model
             $table_information->addCell(self::percentToTwips(40), $cellBothCentered)->addText('Определяемые характеристики', array('size' => 10), array('align' => 'both'));
             $table_information->addCell(self::percentToTwips(60), $cellBothCentered)->addText("{$protocolInformation['determined_characteristics_list']}", array('size' => 10), array('align' => 'both'));
         }
-        if (in_array($protocolInformation['protocol_type'], [3, 4, 5, 60])) {
-            if (in_array($protocolInformation['protocol_type'], [3, 5, 60])) {
+        if (in_array($protocolInformation['protocol_type'], [3, 4, 5, 60, 72])) {
+            if (in_array($protocolInformation['protocol_type'], [3, 5, 60, 72])) {
                 $table_information->addRow($rowHeight);
                 $protocolInformation['Description'] = preg_replace('~<w:(?:br|tab)\s*/>~iu', '',  $protocolInformation['Description']);
                 $protocolInformation['Description'] = str_replace(["\r\n", "\n", "\r", "\t", "<w:br/>"], '', $protocolInformation['Description']);
@@ -6386,6 +7419,7 @@ class DocumentGenerator extends Model
             $protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
             && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58'
             && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71'
+            && $protocolInformation['protocol_type'] !== '72'
         ) {
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Дата поступления пробы (№ регистрации в ИЦ)', $FontStyle, $paragraphStyleTableInfo);
@@ -6404,6 +7438,7 @@ class DocumentGenerator extends Model
             $protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
             && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58'
             && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71'
+            && $protocolInformation['protocol_type'] !== '72'
         ) {
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Место отбора и дата отбора' . ($protocolInformation['clientTaken'] ? '*' : ''), $FontStyle, $paragraphStyleTableInfo);
@@ -6924,7 +7959,11 @@ class DocumentGenerator extends Model
      */
     public function createTechnicalSpecificationDocument($info, $arrGost, $dealId, $dealInfo)
     {
-        $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/TechSpecification.docx';
+        if($dealInfo['ID'] > 19894) {
+            $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/TechSpecification_NEW.docx';
+        } else {
+            $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/TechSpecification.docx';
+        }
 
         // SUDA!!!
 
@@ -7215,9 +8254,9 @@ class DocumentGenerator extends Model
         }
         $table->addCell(self::centimeterSizeToTwips(4), $cellRowSpan)->addText('Нормативный документ на метод испытания*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(1.25), $cellRowSpan)->addText('Количество проб (образцов), шт.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
-        $table->addCell(self::centimeterSizeToTwips(2.50), $cellRowSpan)->addText('Цена за пробу (образец, партию), руб.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+        $table->addCell(self::centimeterSizeToTwips(2.50), $cellRowSpan)->addText('Цена за пробу (образец, партию), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         if ($info['nds']) {
-            $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText('Стоимость за пробу (образец, партию) с НДС (7%), руб.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+            $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText('Стоимость за пробу (образец, партию) с НДС (7%), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         }
 
         $costText = 'Стоимость за испытание';

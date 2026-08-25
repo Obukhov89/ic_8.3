@@ -644,7 +644,7 @@
                 </tr>
             <?php else: ?>
                 <?php foreach ($this->data['protocol'] as $protocol): ?>
-                    <tr class="<?=$protocol['check']? 'table-green' : ''?>">
+                    <tr class="<?= $protocol['check'] ? ($protocol['inv'] ? 'table-gray' : 'table-green') : '' ?>">
                         <td><strong>Протокол</strong></td>
                         <td>
                             <?=$protocol['title']?>
@@ -700,14 +700,26 @@
                                     </svg>
                                 </a>
                             <?php else: ?>
-                                <a class="no-decoration me-1"
-                                   href="/ulab/protocol/sig/<?=$protocol['id']?>"
-                                   title="ЭЦП"
-                                >
-                                    <svg class="icon" width="35" height="35">
-                                        <use xlink:href="<?=URI?>/assets/images/icons.svg#ecp"/>
-                                    </svg>
-                                </a>
+                                <?php if (!empty($protocol['sig'])): ?>
+                                    <a class="no-decoration me-1"
+                                       href="/ulab/protocol/sig/<?=$protocol['id']?>"
+                                       title="ЭЦП" style="color: #000; border: 2px solid black; padding: 2px; width: 100% !important; display: flex; align-items: center; justify-content: space-between;"
+                                    >
+                                        <svg class="icon" width="35" height="35">
+                                            <use xlink:href="<?=URI?>/assets/images/icons.svg#ecp"/>
+                                        </svg>
+                                        <div class="fa fa-chevron-down"></div>
+                                    </a>
+                                <?php else: ?>
+                                    <a class="no-decoration me-1"
+                                       href="/ulab/protocol/sig/<?=$protocol['id']?>"
+                                       title="ЭЦП"
+                                    >
+                                        <svg class="icon" width="35" height="35">
+                                            <use xlink:href="<?=URI?>/assets/images/icons.svg#ecp"/>
+                                        </svg>
+                                    </a>
+                                <?php endif; ?>
                             <?php endif; ?>
 
                         </td>

@@ -1,3 +1,19 @@
+<?php
+// $this->data['request']['contacts'] должен быть подготовлен в контроллере (см. ниже)
+$contacts = $this->data['request']['contacts'] ?? [];
+if (empty($contacts)) {
+    $contacts = [[
+            'id' => 0,
+            'is_main' => 1,
+            'name' => '',
+            'position' => '',
+            'phone' => '',
+            'email' => '',
+            'comment' => '',
+            'in_doc' => 0,
+    ]];
+}
+?>
 <?php if ( isset($this->data['request']['id']) ): ?>
     <header class="header-requirement mb-3">
         <nav class="header-menu">
@@ -136,19 +152,114 @@
                 </div>
                 <div class="col-sm-2"></div>
             </div>
-
+            <?php if($this->data['request']['id'] > 19894 || empty($this->data['request']['id'])): ?>
             <div class="form-group row">
-                <label class="col-sm-2 col-form-label">E-mail <span class="redStars">*</span></label>
-                <div class="col-sm-8">
-                    <input type="email" name="POST_MAIL" class="form-control clearable" placeholder="_@_._" required value="<?=$this->data['request']['POST_MAIL'] ?? ''?>">
-                </div>
-                <div class="col-sm-2">
-                    <button class="btn btn-primary add_email btn-add-del" type="button">
-                        <i class="fa-solid fa-plus icon-fix"></i>
-                    </button>
+                <label class="col-sm-2 col-form-label">Контакты <span class="redStars">*</span></label>
+
+                <div class="col-sm-10">
+
+                    <!-- ШАПКА -->
+                    <div class="row g-1 text-muted mb-1" style="font-size:12px;">
+                        <div class="col-md-1 text-center">+</div>
+                        <div class="col-md-3">Контактное лицо</div>
+                        <div class="col-md-3">Должность</div>
+                        <div class="col-md-2">Телефон *</div>
+                        <div class="col-md-2">Эл. почта *</div>
+                        <div class="col-md-1 text-left">для ТЗ/протокола</div>
+                    </div>
+
+                    <div id="tz-contacts">
+                        <?php foreach ($contacts as $c): ?>
+                            <div class="tz-contact-row border rounded p-1 mb-1"
+                                 data-id="<?= (int)$c['id'] ?>"
+                                 data-is-main="<?= !empty($c['is_main']) ? 1 : 0 ?>">
+
+                                <!-- верхняя строка: всё одной высоты -->
+                                <div class="row g-1 align-items-center">
+
+                                    <!-- + -->
+                                    <div class="col-md-1 d-flex justify-content-center">
+                                        <button type="button"
+                                                class="btn btn-sm btn-primary tz-add-row btn-add-del tz-btn-square"
+                                                title="Добавить строку">+</button>
+                                    </div>
+
+                                    <!-- ФИО -->
+                                    <div class="col-md-3">
+                                        <input type="text"
+                                               class="form-control form-control-sm clearable tz-name"
+                                               value="<?= htmlspecialcharsbx($c['name'] ?? '') ?>">
+                                    </div>
+
+                                    <!-- должность -->
+                                    <div class="col-md-3">
+                                        <input type="text"
+                                               class="form-control form-control-sm clearable tz-position"
+                                               value="<?= htmlspecialcharsbx($c['position'] ?? '') ?>">
+                                    </div>
+
+                                    <!-- телефон -->
+                                    <div class="col-md-2">
+                                        <input type="text"
+                                               class="form-control form-control-sm clearable tz-phone"
+                                                <?= !empty($c['is_main']) ? 'required' : '' ?>
+                                               value="<?= htmlspecialcharsbx($c['phone'] ?? '') ?>">
+                                    </div>
+
+                                    <!-- email -->
+                                    <div class="col-md-2">
+                                        <input type="email"
+                                               class="form-control form-control-sm clearable tz-email"
+                                               placeholder="_@_._"
+                                                <?= !empty($c['is_main']) ? 'required' : '' ?>
+                                               value="<?= htmlspecialcharsbx($c['email'] ?? '') ?>">
+                                    </div>
+
+                                    <!-- опции: чекбокс + "-" -->
+                                    <div class="col-md-1 d-flex justify-content-end">
+                                        <div class="d-flex align-items-center gap-1 tz-actions">
+                                            <div class="form-check m-0" title="Для вывода в ТЗ/отправки протокола">
+                                                <input class="form-check-input tz-in-doc"
+                                                       type="checkbox" <?= !empty($c['in_doc']) ? 'checked' : '' ?>>
+                                            </div>
+
+                                            <button type="button"
+                                                    class="btn btn-sm btn-danger tz-remove-row btn-add-del tz-btn-square"
+                                                    title="Удалить"
+                                                    <?= !empty($c['is_main']) ? 'disabled' : '' ?>>
+                                                -
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- комментарий (ниже, компактно) -->
+                                    <div class="col-12">
+                            <textarea class="form-control form-control-sm tz-comment"
+                                      rows="1"
+                                      placeholder="Комментарий"><?= htmlspecialcharsbx($c['comment'] ?? '') ?></textarea>
+                                    </div>
+
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <input type="hidden" name="CONTACTS_JSON" id="CONTACTS_JSON" value="">
                 </div>
             </div>
-            <div id="additionalEmails">
+            <?php else: ?>
+        <div class="form-group row">
+            <label class="col-sm-2 col-form-label">E-mail <span class="redStars">*</span></label>
+            <div class="col-sm-8">
+                <input type="email" name="POST_MAIL" class="form-control clearable" placeholder="_@_._" required value="<?=$this->data['request']['POST_MAIL'] ?? ''?>">
+            </div>
+            <div class="col-sm-2">
+                <button class="btn btn-primary add_email btn-add-del" type="button">
+                    <i class="fa-solid fa-plus icon-fix"></i>
+                </button>
+            </div>
+        </div>
+        <div id="additionalEmails">
             <?php if (isset($this->data['request']['addEmail'])): ?>
                 <?php foreach ($this->data['request']['addEmail'] as $i => $email): ?>
                     <div class="form-group row added_mail">
@@ -162,23 +273,15 @@
                     </div>
                 <?php endforeach;?>
             <?php endif; ?>
+        </div>
+        <div class="form-group row">
+            <label class="col-sm-2 col-form-label">Телефон <span class="redStars">*</span></label>
+            <div class="col-sm-8">
+                <input type="text" name="PHONE" class="form-control clearable" required value="<?=$this->data['request']['PHONE'] ?? ''?>">
             </div>
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">Телефон <span class="redStars">*</span></label>
-                <div class="col-sm-8">
-                    <input type="text" name="PHONE" class="form-control clearable" required value="<?=$this->data['request']['PHONE'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">Контактное лицо</label>
-                <div class="col-sm-8">
-                    <input type="text" name="CONTACT" class="form-control clearable" maxlength="150" value="<?=$this->data['request']['CONTACT'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
+            <div class="col-sm-2"></div>
+        </div>
+        <?php endif; ?>
             <div class="form-group row">
                 <label class="col-sm-2 col-form-label">Должность руководителя</label>
                 <div class="col-sm-8">

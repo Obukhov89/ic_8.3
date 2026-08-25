@@ -613,6 +613,8 @@ if(empty($deal['COMPANY_TITLE'])) {
 //}, $value);
 
 $positionGenitive = str_replace('Генерального Директора', 'Генерального директора', $positionGenitive);
+$positionGenitive = str_replace('Управляющого', 'Управляющего', $positionGenitive);
+$positionGenitive = str_replace('Ао "дсз"', 'АО "ДСЗ"', $positionGenitive);
 //$req['RQ_COMPANY_FULL_NAME'] = $value;
 $document->normalizeContent();
 $document->setValues([

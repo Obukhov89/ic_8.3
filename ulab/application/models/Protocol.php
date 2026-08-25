@@ -185,9 +185,11 @@ class Protocol extends Model
                 }
                 // Отправлен ли протокол
                 if( isset($filter['search']['send']) ) {
-                    if($filter['search']['send'] == 1) {
+                    if ($filter['search']['send'] == 3) {
+                        $where .= "(p.INVALID = 1) AND ";
+                    } elseif ($filter['search']['send'] == 1) {
                         $where .= "(p.PROTOCOL_SEND_DATETIME <> '' AND p.PROTOCOL_SEND_DATETIME IS NOT NULL) AND ";
-                    }else {
+                    } else {
                         $where .= "(p.PROTOCOL_SEND_DATETIME = '' OR p.PROTOCOL_SEND_DATETIME IS NULL) AND ";
                     }
                 }
@@ -663,71 +665,178 @@ class Protocol extends Model
         $conditionModel = new TechCondition();
         $resultModel = new Result();
 
-        $sql = $this->DB->Query(
-            "select 
-                        umtr.*,
-                        mater.NAME material_name,
-                        ugtp.id as ugtp_id, ugtp.new_method_id as method_id, ugtp.tech_condition_id as condition_id, 
-                        ugtp.normative_val, ugtp.actual_value, ugtp.match, ugtp.measuring_sheet, mg.name as material_group_name,
-                        ugtp.description as ugtp_desc
-                    from ulab_material_to_request as umtr
-                    left join MATERIALS as mater on mater.ID = umtr.material_id
-                    left join materials_groups as mg ON umtr.group = mg.id
-                    left join ulab_gost_to_probe as ugtp on ugtp.material_to_request_id = umtr.id
-                    where umtr.protocol_id = {$protocolId} or ugtp.protocol_id = {$protocolId} order by umtr.probe_number, ugtp.gost_number
-                    "
-        );
+        // Кеши, чтобы не дергать базу много раз
+        $methodCache = [];
+        $conditionCache = [];
+
+        $sql = $this->DB->Query("
+        SELECT
+            umtr.*,
+            umtr.id as mtr_id,
+            mater.NAME as material_name,
+            mg.name as material_group_name,
+
+            ugtp.id as ugtp_id,
+            ugtp.new_method_id as method_id,
+            ugtp.tech_condition_id as condition_id, -- старое поле (fallback)
+            ugtp.normative_val,
+            ugtp.actual_value,
+            ugtp.match,
+            ugtp.measuring_sheet,
+            ugtp.description as ugtp_desc,
+
+            nd.nd_json
+        FROM ulab_material_to_request as umtr
+        LEFT JOIN MATERIALS as mater ON mater.ID = umtr.material_id
+        LEFT JOIN materials_groups as mg ON umtr.group = mg.id
+        LEFT JOIN ulab_gost_to_probe as ugtp ON ugtp.material_to_request_id = umtr.id
+
+        LEFT JOIN (
+            SELECT
+                l.gtp_id,
+                JSON_ARRAYAGG(JSON_OBJECT(
+                    'link_id', l.id,
+                    'condition_id', tu.id,
+                    'normative_value', l.normative_value,
+                    'reg_doc', tu.reg_doc,
+                    'year', tu.year,
+                    'clause', tu.clause,
+                    'measured_properties_name', tu.measured_properties_name
+                )) AS nd_json
+            FROM ulab_gost_to_probe_nd l
+            INNER JOIN ulab_tech_condition tu ON tu.id = l.tech_condition_id
+            GROUP BY l.gtp_id
+        ) nd ON nd.gtp_id = ugtp.id
+
+        WHERE umtr.protocol_id = {$protocolId} OR ugtp.protocol_id = {$protocolId}
+        ORDER BY umtr.probe_number, ugtp.gost_number
+    ");
 
         $result = [];
+
         while ($row = $sql->Fetch()) {
 
-            if ( !empty($row['material_group_name']) ) {
+            $umtrId = (int)$row['id']; // id из umtr.*
+
+            if (!empty($row['material_group_name'])) {
                 $row['material_name'] .= " {$row['material_group_name']}";
             }
 
+            // measuring_sheet flags
             $isSingleValues = 0;
+            $isOnlySingleValues = 0;
             if (!empty($row['measuring_sheet'])) {
                 $measuringSheet = json_decode($row['measuring_sheet'], true);
                 if (isset($measuringSheet['is_single_values'])) {
                     $isSingleValues = (int)$measuringSheet['is_single_values'];
                 }
-            }
-
-            $isOnlySingleValues = 0;
-            if (!empty($row['measuring_sheet'])) {
-                $measuringSheet = json_decode($row['measuring_sheet'], true);
                 if (isset($measuringSheet['is_only_single_values'])) {
                     $isOnlySingleValues = (int)$measuringSheet['is_only_single_values'];
                 }
             }
 
-            $result[$row['id']]['id'] = $row['id'];
-            $result[$row['id']]['mtr_id'] = $row['mtr_id'];
-            $result[$row['id']]['deal_id'] = $row['deal_id'];
-            $result[$row['id']]['material_id'] = $row['material_id'];
-            $result[$row['id']]['probe_number'] = $row['probe_number'];
-            $result[$row['id']]['material_number'] = $row['material_number'];
-            $result[$row['id']]['cipher'] = $row['cipher'];
-            $result[$row['id']]['protocol_id'] = $row['protocol_id'];
-            $result[$row['id']]['material_name'] = $row['material_name'];
-            $result[$row['id']]['name_for_protocol'] = $row['name_for_protocol'];
-            $result[$row['id']]['ugtp_id'] = $row['ugtp_id'];
-            $result[$row['id']]['quarry'] = $this->getQuarry($row['quarry_id'])['NAME'];
-            $result[$row['id']]['normative_val'][] = $row['normative_val'];
-            $result[$row['id']]['actual_value'][] = $row['actual_value'];
-            $result[$row['id']]['ugtp_desc'][] = $row['ugtp_desc'];
-            $result[$row['id']]['match'][] = $row['match'];
-            $result[$row['id']]['measuring_sheet'][] = $row['measuring_sheet'];
-            $result[$row['id']]['is_single_values'][] = $isSingleValues;
-            $result[$row['id']]['is_only_single_values'][] = $isOnlySingleValues;
-            $result[$row['id']]['gosts']['method'][] = $methodsModel->get($row['method_id']);
-            $result[$row['id']]['gosts']['condition'][] = $conditionModel->get($row['condition_id']);
-            $result[$row['id']]['gosts']['result'][] = $resultModel->getTrialResult($row['ugtp_id']);
+            // Заполняем "шапку" по материалу (umtr) — она одна и та же для всех строк ugtp
+            $result[$umtrId]['id'] = $row['id'];
+            $result[$umtrId]['mtr_id'] = $row['mtr_id'];
+            $result[$umtrId]['deal_id'] = $row['deal_id'];
+            $result[$umtrId]['material_id'] = $row['material_id'];
+            $result[$umtrId]['probe_number'] = $row['probe_number'];
+            $result[$umtrId]['material_number'] = $row['material_number'];
+            $result[$umtrId]['cipher'] = $row['cipher'];
+            $result[$umtrId]['protocol_id'] = $row['protocol_id'];
+            $result[$umtrId]['material_name'] = $row['material_name'];
+            $result[$umtrId]['name_for_protocol'] = $row['name_for_protocol'];
+            $result[$umtrId]['quarry'] = $this->getQuarry($row['quarry_id'])['NAME'] ?? '';
 
-            if ($row['is_only_name_for_protocol']) {
-                $result[$row['id']]['material_name'] = $row['name_for_protocol'];
-                $result[$row['id']]['name_for_protocol'] = '';
+            if (!empty($row['is_only_name_for_protocol'])) {
+                $result[$umtrId]['material_name'] = $row['name_for_protocol'];
+                $result[$umtrId]['name_for_protocol'] = '';
             }
+
+            // Если у материала нет ugtp (в левом join), пропускаем добавление строк методик
+            if (empty($row['ugtp_id'])) {
+                continue;
+            }
+
+            $ugtpId = (int)$row['ugtp_id'];
+            $methodId = (int)$row['method_id'];
+            $fallbackConditionId = (int)($row['condition_id'] ?? 0);
+
+            // --- Методика (кешируем) ---
+            if (!isset($methodCache[$methodId])) {
+                $methodCache[$methodId] = $methodsModel->get($methodId);
+            }
+            $methodInfo = $methodCache[$methodId];
+
+            // --- Список ТУ для этого ugtp ---
+            $ndList = [];
+            if (!empty($row['nd_json'])) {
+                $tmp = json_decode($row['nd_json'], true);
+                if (is_array($tmp)) {
+                    $ndList = $tmp;
+                }
+            }
+
+            // fallback на старую схему (если связки ещё не созданы)
+            if (empty($ndList) && $fallbackConditionId > 0) {
+                $ndList = [[
+                    'link_id' => 0,
+                    'condition_id' => $fallbackConditionId,
+                    'normative_value' => null,
+                ]];
+            }
+
+            $conditionsList = [];
+            $normativeList = [];
+
+            foreach ($ndList as $nd) {
+                $condId = (int)($nd['condition_id'] ?? 0);
+                if ($condId <= 0) {
+                    continue;
+                }
+
+                // ТУ (кешируем)
+                if (!isset($conditionCache[$condId])) {
+                    $conditionCache[$condId] = $conditionModel->get($condId);
+                }
+                $condInfo = $conditionCache[$condId];
+
+                $conditionsList[] = $condInfo;
+
+                // Норматив конкретно для этой ТУ
+                // 1) если в связке сохранено normative_value — используем его
+                // 2) иначе fallback на ugtp.normative_val (старое поле)
+                $nv = $nd['normative_value'] ?? null;
+                if ($nv === null || $nv === '') {
+                    $nv = $row['normative_val'];
+                }
+                $normativeList[] = $nv;
+            }
+
+            // Для совместимости старые ключи оставляем: condition[] и normative_val[]
+            // как "первая ТУ / первый норматив"
+            $firstCondition = $conditionsList[0] ?? ($fallbackConditionId ? ($conditionCache[$fallbackConditionId] ?? $conditionModel->get($fallbackConditionId)) : []);
+            $firstNormative = $normativeList[0] ?? $row['normative_val'];
+
+            // Ранее у вас ugtp_id был скаляром и перезаписывался — добавим массив (а скаляр оставим как был)
+            $result[$umtrId]['ugtp_id'] = $ugtpId;              // как раньше (последний)
+            $result[$umtrId]['ugtp_ids'][] = $ugtpId;           // новое (все)
+
+            $result[$umtrId]['normative_val'][] = $firstNormative;         // как раньше
+            $result[$umtrId]['normative_val_list'][] = $normativeList;     // новое: все нормативы по ТУ
+
+            $result[$umtrId]['actual_value'][] = $row['actual_value'];
+            $result[$umtrId]['ugtp_desc'][] = $row['ugtp_desc'];
+            $result[$umtrId]['match'][] = $row['match'];
+            $result[$umtrId]['measuring_sheet'][] = $row['measuring_sheet'];
+            $result[$umtrId]['is_single_values'][] = $isSingleValues;
+            $result[$umtrId]['is_only_single_values'][] = $isOnlySingleValues;
+
+            $result[$umtrId]['gosts']['method'][] = $methodInfo;
+            $result[$umtrId]['gosts']['condition'][] = $firstCondition;            // как раньше (одна ТУ)
+            $result[$umtrId]['gosts']['conditions_list'][] = $conditionsList;      // новое: список ТУ
+
+            $result[$umtrId]['gosts']['result'][] = $resultModel->getTrialResult($ugtpId);
         }
 
         return $result;

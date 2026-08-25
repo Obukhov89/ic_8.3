@@ -616,7 +616,7 @@ class OborudController extends Controller
         /** @var User $user */
         $user = $this->model('User');
         $userId = $user->getCurrentUserId();
-        $user->pre($userId);
+
         $urlBack = null;
         if (!in_array($userId, $allowedUsers)) {
             $this->showErrorMessage("Недостаточно прав для совершения действия.");
@@ -634,7 +634,7 @@ class OborudController extends Controller
         $oborudId = $_POST['id']?? '';
 
         if ( $isEdit ) {
-            $redirect = "/oborud/edit/{$oborudId}";
+            $redirect = "/oborud/edit2/{$oborudId}";
             $successMsg = 'Оборудование успешно изменено';
         } else {
             $redirect = "/oborud/new/";
@@ -751,7 +751,7 @@ class OborudController extends Controller
         $this->showSuccessMessage($successMsg);
         unset($_SESSION['request_post']);
 
-        $this->redirect("/oborud/edit/{$oborudId}");
+        $this->redirect("/oborud/edit2/{$oborudId}");
     }
 
 

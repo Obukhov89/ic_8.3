@@ -237,6 +237,7 @@ class ProbeController extends Controller
 
         $this->data['probe_in_act'] = $probeModel->getProbeInAct($dealId);
         $this->data['probe_in_act2'] = $probeModel->getProbeInAct2($dealId);
+        $this->data['probe_dates'] = $probeModel->getCipherAndDateInActGrouped($dealId);
         $this->data['quarry'] = $requirement->getQuarry();
 
 		$currUser = $user->getCurrentUser();
@@ -531,8 +532,8 @@ class ProbeController extends Controller
         $probeModel = $this->model('Probe');
 
         $rows = $_POST['probe'] ?? []; // probe[umtr_id][cipher|date_probe|place|quarry_id]
-
-        $count = $probeModel->saveActProbeChanges($dealId, $rows);
+        $dateProbeIc = trim((string)($_POST['date_probe_ic'] ?? ''));
+        $count = $probeModel->saveActProbeChanges($dealId, $rows, $dateProbeIc);
 
         if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) &&
             strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest') {

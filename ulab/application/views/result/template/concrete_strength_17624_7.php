@@ -23,6 +23,7 @@
                     <option value="" selected>Выберите схему испытаний</option>
                     <option value="v" <?= 'v' === $this->data['measuring']['scheme'] ? 'selected' : '' ?>>Схема "В"</option>
                     <option value="g" <?= 'g' === $this->data['measuring']['scheme'] ? 'selected' : '' ?>>Схема "Г"</option>
+                    <option value="direct" <?= 'direct' === $this->data['measuring']['scheme'] ? 'selected' : '' ?>>Прямой метод</option>
                 </select>
             </div>
             <div class="form-group col" <?= 'g' === $this->data['measuring']['scheme'] ? 'style="display: none;"' : '' ?>>
@@ -44,6 +45,11 @@
                 <label for="сoncretingDate">Дата бетонирования</label>
                 <input type="date" class="form-control bg-white" id="сoncretingDate" name="form_data[<?=$this->data['ugtp_id']?>][сoncreting_date]"
                        value="<?= $this->data['measuring']['сoncreting_date'] ?? date('Y-m-d') ?>">
+            </div>
+            <div class="form-group col">
+                <label for="ks">Ks</label>
+                <input type="text" class="form-control bg-white" id="ks" name="form_data[<?=$this->data['ugtp_id']?>][ks]"
+                       value="<?= $this->data['measuring']['ks'] ?>">
             </div>
             <div class="form-group col">
                 <label for="cipher">Шифр</label>

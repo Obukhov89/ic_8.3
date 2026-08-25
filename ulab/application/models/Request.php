@@ -477,11 +477,14 @@ class Request extends Model
         // TODO: убрать костыль
         while (1) {
             $title = "{$data['type_rus']} №{$countDeal}/{$year}";
-
             $tmp = $this->DB->Query("SELECT ID FROM `b_crm_deal` WHERE `TITLE` = '{$title}'")->Fetch();
 
             if ( empty($tmp) ) {
-                break;
+                if($countDeal == 394) {
+                    $countDeal++;
+                } else {
+                    break;
+                }
             } else {
                 $countDeal++;
             }
@@ -740,6 +743,9 @@ class Request extends Model
      */
     public function tzUnderConsideration($userId)
     {
+        if($userId == 282) {
+            $userId = 87;
+        }
         $labModel = new Lab();
         $year = (int) date("Y", time())%10 ? substr(date("Y", time()), -2) : date("Y", time());
         $yearLast = $year - 1;
@@ -756,11 +762,58 @@ class Request extends Model
                         AND ch.`tz_id` = ba.`ID` AND (ba.REQUEST_TITLE LIKE '%/{$year}' or ba.REQUEST_TITLE LIKE '%/{$yearLast}')
                     ORDER BY ch.`date_submission` DESC"
         );*/
-        if($userId == 282) {
-            $userId = 87;
-        }
-		$stmp = $this->DB->Query(
-			"SELECT DISTINCT 
+        if($userId == 277) {
+            $stmp = $this->DB->Query(
+                "SELECT DISTINCT 
+                        ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, ba.`NUM_P`, ba.`tests_for`,
+                        ba.`ACCOUNT`, ch.`tz_id`, ch.`date_reply`, ch.`date_return`, ch.`confirm`, ba.`STAGE_ID`,
+                        (
+                        SELECT tsh.status_id 
+                        FROM tz_status_history tsh 
+                        WHERE tsh.deal_id = ba.ID_Z 
+                            AND tsh.status_id IN (5,6,7) 
+                        ORDER BY tsh.id ASC 
+                        LIMIT 1
+                    ) AS status_id
+                    FROM 
+                        `CHECK_TZ` ch, `ba_tz` ba
+                                JOIN ulab_material_to_request as umtr ON umtr.deal_id = ba.ID_Z
+                                INNER JOIN `ulab_gost_to_probe` ugtp ON umtr.id = ugtp.`material_to_request_id`
+                AND ugtp.method_id IN (2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408, 
+                                     2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258, 
+                                     3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 857, 1604, 1535, 1538, 3145, 1665)
+                    WHERE 
+                        ch.`tz_id` = ba.`ID` AND ch.`leader` = 277  AND ch.`confirm` != 1 AND (ba.REQUEST_TITLE LIKE '%/{$year}' or ba.REQUEST_TITLE LIKE '%/{$yearLast}')
+                    ORDER BY ch.`date_submission` DESC"
+            );
+        } else {
+            if($userId == 87) {
+                $stmp = $this->DB->Query(
+                    "SELECT DISTINCT 
+                        ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, ba.`NUM_P`, ba.`tests_for`,
+                        ba.`ACCOUNT`, ch.`tz_id`, ch.`date_reply`, ch.`date_return`, ch.`confirm`, ba.`STAGE_ID`, utld.id as utldid,
+                        (
+                        SELECT tsh.status_id 
+                        FROM tz_status_history tsh 
+                        WHERE tsh.deal_id = ba.ID_Z 
+                            AND tsh.status_id IN (5,6,7) 
+                        ORDER BY tsh.id ASC 
+                        LIMIT 1
+                    ) AS status_id
+                    FROM 
+                        `CHECK_TZ` ch, `ba_tz` ba
+                    left join ulab_tz_lab_duration utld ON utld.deal_id = ba.ID_Z AND utld.lab_id = {$labInfo['ID']}
+                        JOIN ulab_material_to_request as umtr ON umtr.deal_id = ba.ID_Z
+                                                        INNER JOIN `ulab_gost_to_probe` ugtp ON umtr.id = ugtp.`material_to_request_id`
+                AND ugtp.method_id NOT IN (2762, 1409, 1406, 1408, 2538, 2673, 2923, 3202, 1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912, 1604, 1535, 1538, 3145, 1665)
+                    WHERE 
+                        ch.`leader` = '{$userId}' AND ch.confirm = 0 AND ch.date_return IS NULL
+                        AND ch.`tz_id` = ba.`ID` AND (ba.REQUEST_TITLE LIKE '%/{$year}' or ba.REQUEST_TITLE LIKE '%/{$yearLast}')
+                    ORDER BY ch.`date_submission` DESC"
+                );
+            } else {
+                $stmp = $this->DB->Query(
+                    "SELECT DISTINCT 
                         ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, ba.`NUM_P`, ba.`tests_for`,
                         ba.`ACCOUNT`, ch.`tz_id`, ch.`date_reply`, ch.`date_return`, ch.`confirm`, ba.`STAGE_ID`, utld.id as utldid,
                         (
@@ -778,7 +831,9 @@ class Request extends Model
                         ch.`leader` = '{$userId}' AND ch.confirm = 0 AND ch.date_return IS NULL
                         AND ch.`tz_id` = ba.`ID` AND (ba.REQUEST_TITLE LIKE '%/{$year}' or ba.REQUEST_TITLE LIKE '%/{$yearLast}')
                     ORDER BY ch.`date_submission` DESC"
-		);
+                );
+            }
+        }
 
         $result = [];
 
@@ -835,6 +890,16 @@ WHERE
     ch.confirm = 0
     AND ch.date_return IS NULL
     AND (ba.REQUEST_TITLE LIKE '%/26')
+    AND NOT EXISTS (
+        SELECT 1 
+        FROM ulab_material_to_request umtr 
+        JOIN ulab_gost_to_probe ugtp 
+          ON ugtp.material_to_request_id = umtr.id
+        WHERE umtr.deal_id = ba.ID_Z
+          AND ugtp.actual_value IS NOT NULL
+          AND ugtp.actual_value != ''
+          AND ugtp.actual_value != ' '  -- если нужно исключить пробелы
+    )
 ORDER BY ch.date_submission DESC;"
         );
 
@@ -875,7 +940,7 @@ ORDER BY ch.date_submission DESC;"
     ba.`COMPANY_TITLE`, 
     ba.`ID_Z`, ba.`ID` as TZID,
     ba.OPLATA, ba.RESULTS,
-    DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
+    DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send, ba.STAGE_ID
 FROM 
     ulab_material_to_request umtr
 LEFT JOIN 
@@ -897,6 +962,12 @@ WHERE
         $result = [];
         while ($row = $stmp->Fetch()) {
             if(!empty($row['RESULTS'])) {
+                continue;
+            }
+            if ($row['STAGE_ID'] == 'LOSE') {
+                continue;
+            }
+            if(strpos($row['REQUEST_TITLE'], 'Н') !== false) {
                 continue;
             }
             $test = $this->getProtocolsByTzId($row['TZID']);
@@ -929,6 +1000,53 @@ WHERE
         if($userId == 282) {
             $userId = 87;
         }
+        if($userId == 277) {
+            $stmp = $this->DB->Query(
+                "SELECT DISTINCT ptl.umtr_id, ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, umtr.cipher, DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
+                FROM probe_to_lab ptl
+                join ulab_material_to_request as umtr on umtr.id = ptl.umtr_id
+				join ba_tz as ba on umtr.deal_id = ba.ID_Z
+                left join sended_probes sp ON sp.probe_id = umtr.id
+                INNER JOIN `ulab_gost_to_probe` ugtp ON umtr.id = ugtp.`material_to_request_id`
+                AND ugtp.method_id IN (2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408, 
+                                     2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258, 
+                                     3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 857, 2477, 1604, 1535, 1538, 3145, 1665)
+                WHERE ptl.accept_probe = 0 and ba.OPLATA <= 0 and umtr.cipher != '' AND ba.STAGE_ID <> 'LOSE'");
+        } else {
+            if($userId == 87) {
+                $stmp = $this->DB->Query(
+                    "SELECT DISTINCT
+  ptl.umtr_id, ba.REQUEST_TITLE, ba.COMPANY_TITLE, ba.ID_Z, umtr.cipher,
+  DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
+FROM probe_to_lab ptl
+JOIN ulab_material_to_request umtr ON umtr.id = ptl.umtr_id
+JOIN ba_tz ba ON umtr.deal_id = ba.ID_Z
+JOIN CHECK_TZ ct ON ct.tz_id = ba.ID AND ct.leader = {$userId}
+LEFT JOIN ba_laba bl ON bl.HEAD_ID = {$userId}
+LEFT JOIN sended_probes sp ON sp.probe_id = umtr.id AND sp.lab_id = bl.ID
+WHERE
+  ptl.accept_probe = 0
+  AND ba.OPLATA <= 0
+  AND umtr.cipher <> ''
+  AND ba.STAGE_ID <> 'LOSE'
+  AND EXISTS (
+    SELECT 1
+    FROM ulab_gost_to_probe u
+    WHERE u.material_to_request_id = umtr.id  AND ptl.user_id = {$userId}
+      AND u.method_id NOT IN (2762,1409,1406,1408,2538,2673,2923,3202,1897,3258,3259,1961,1962,858,856,2255,857,1912,1604, 1535, 1538, 3145, 1665)
+  );");
+            } else {
+                $stmp = $this->DB->Query(
+                    "SELECT DISTINCT ptl.umtr_id, ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, umtr.cipher, DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
+                FROM probe_to_lab ptl
+                join ulab_material_to_request as umtr on umtr.id = ptl.umtr_id
+				join ba_tz as ba on umtr.deal_id = ba.ID_Z
+                inner join CHECK_TZ ct ON ct.tz_id = ba.ID AND ct.leader = {$userId}
+                left join ba_laba bl ON bl.HEAD_ID = {$userId}
+                left join sended_probes sp ON sp.probe_id = umtr.id AND sp.lab_id = bl.ID
+                WHERE ptl.accept_probe = 0 and ba.OPLATA <= 0 and umtr.cipher != '' AND ba.STAGE_ID <> 'LOSE'");
+            }
+        }
 //        $stmp = $this->DB->Query(
 //            "SELECT DISTINCT
 //                    ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`
@@ -937,15 +1055,6 @@ WHERE
 //                WHERE
 //                    ba.`ID_Z` = atr.deal_id AND atr.user_id = {$userId} AND ba.`PROBE_IN_LAB` = '1'
 //                    AND (ba.RESULTS IS NULL OR ba.RESULTS = '') AND ba.ACT_NUM IS NOT NULL AND ba.ACT_NUM <> ''");
-        $stmp = $this->DB->Query(
-            "SELECT DISTINCT ptl.umtr_id, ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, umtr.cipher, DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
-                FROM probe_to_lab ptl
-                join ulab_material_to_request as umtr on umtr.id = ptl.umtr_id
-				join ba_tz as ba on umtr.deal_id = ba.ID_Z
-                inner join CHECK_TZ ct ON ct.tz_id = ba.ID AND ct.leader = 15
-                left join ba_laba bl ON bl.HEAD_ID = 15
-                left join sended_probes sp ON sp.probe_id = umtr.id AND sp.lab_id = bl.ID
-                WHERE ptl.accept_probe = 0 and ba.OPLATA <= 0 and umtr.cipher != '' AND ba.STAGE_ID <> 'LOSE'");
 
         $result = [];
 
@@ -1004,7 +1113,10 @@ WHERE
                 || $row['ID_Z'] == '16073' || $row['ID_Z'] == '16067' || $row['ID_Z'] == '15926'
                 || $row['ID_Z'] == '15914' || $row['ID_Z'] == '15826' || $row['ID_Z'] == '15811'
                 || $row['ID_Z'] == '15737' || $row['ID_Z'] == '15648' || $row['ID_Z'] == '15667'
-                || $row['ID_Z'] == '15473') {
+                || $row['ID_Z'] == '15473' || $row['ID_Z'] == '15657' || $row['ID_Z'] == '18825'
+                || $row['ID_Z'] == '16166' || $row['ID_Z'] == '17546' || $row['ID_Z'] == '17459'
+                || $row['ID_Z'] == '17390' || $row['ID_Z'] == '17090' || $row['ID_Z'] == '16968'
+                || $row['ID_Z'] == '16960' || $row['ID_Z'] == '16743' || $row['ID_Z'] == '16520') {
                 continue;
             }
             $result[$row['ID_Z']]['data'][] = $row;
@@ -1027,17 +1139,70 @@ WHERE
         if($userId == 282) {
             $userId = 87;
         }
-        $stmp = $this->DB->Query(
-            "SELECT DISTINCT ptl.*, ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, umtr.cipher, DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
+        if($userId == 277) {
+            $stmp = $this->DB->Query(
+            "SELECT DISTINCT ptl.*, ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, 
+                   umtr.cipher, DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
+            FROM probe_to_lab ptl
+            JOIN ulab_material_to_request as umtr ON umtr.id = ptl.umtr_id
+            JOIN ba_tz as ba ON umtr.deal_id = ba.ID_Z
+            INNER JOIN `ulab_gost_to_probe` ugtp ON umtr.id = ugtp.`material_to_request_id`
+                AND ugtp.method_id IN (2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408, 
+                                     2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258, 
+                                     3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 857, 1604, 1535, 1538, 3145, 1665)
+            LEFT JOIN CHECK_TZ ctz ON ctz.tz_id = ba.ID
+            LEFT JOIN sended_probes sp ON sp.probe_id = umtr.id
+            WHERE ptl.accept_probe = 0 and ptl.user_id = 277
+              AND umtr.cipher != ''
+            ORDER BY sp.date_send IS NULL, sp.date_send DESC ");
+        } else {
+            if($userId == 87) {
+                $stmp = $this->DB->Query(
+                    "SELECT
+  ptl.id, ptl.umtr_id, ptl.user_id, ptl.accept_probe,          -- лучше явно, не ptl.*
+  ba.REQUEST_TITLE, ba.COMPANY_TITLE, ba.ID_Z,
+  umtr.cipher,
+  DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') AS date_send
+FROM probe_to_lab ptl
+JOIN ulab_material_to_request umtr ON umtr.id = ptl.umtr_id
+JOIN ba_tz ba ON ba.ID_Z = umtr.deal_id
+JOIN CHECK_TZ ctz ON ctz.tz_id = ba.ID AND ctz.leader = {$userId}
+
+LEFT JOIN (
+  SELECT HEAD_ID, MIN(ID) AS ID
+  FROM ba_laba
+  GROUP BY HEAD_ID
+) bl ON bl.HEAD_ID = {$userId}
+
+LEFT JOIN (
+  SELECT probe_id, lab_id, MAX(date_send) AS date_send
+  FROM sended_probes
+  GROUP BY probe_id, lab_id
+) sp ON sp.probe_id = umtr.id AND sp.lab_id = bl.ID
+
+WHERE
+  ptl.user_id = {$userId}
+  AND ptl.accept_probe = 0
+  AND umtr.cipher <> ''
+  AND EXISTS (
+    SELECT 1
+    FROM ulab_gost_to_probe u
+    WHERE u.material_to_request_id = umtr.id
+      AND u.method_id NOT IN (2762,1409,1406,1408,2538,2673,2923,3202,1897,3258,3259,1961,1962,858,856,2255,857,1912,1604, 1535, 1538, 3145, 1665)
+  )
+ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
+            } else {
+                $stmp = $this->DB->Query(
+                    "SELECT DISTINCT ptl.*, ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, umtr.cipher, DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
                 FROM probe_to_lab ptl
                 join ulab_material_to_request as umtr on umtr.id = ptl.umtr_id
 				join ba_tz as ba on umtr.deal_id = ba.ID_Z
- 
                 left join CHECK_TZ ctz ON ctz.tz_id = ba.ID
                 left join ba_laba bl ON bl.HEAD_ID = '{$userId}'
                 left join sended_probes sp ON sp.probe_id = umtr.id AND sp.lab_id = bl.ID
                 WHERE ptl.user_id = {$userId} and ctz.leader = {$userId} AND ptl.accept_probe = 0 and umtr.cipher != '' ORDER BY sp.date_send IS NULL, sp.date_send DESC ");
-
+            }
+        }
 //        $stmp = $this->DB->Query(
 //            "SELECT DISTINCT
 //                    ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`
@@ -1050,6 +1215,9 @@ WHERE
         $result = [];
 
         while ($row = $stmp->Fetch()) {
+            if($row['REQUEST_TITLE'] === 'ИЦ №1206/25') {
+                continue;
+            }
             if($row['date_send']) {
                 $result[$row['ID_Z']]['data'][] = $row;
             }
@@ -1076,19 +1244,58 @@ WHERE
         $labModel = new Lab();
 
         $labInfo = $labModel->getLabByUserId($userId);
-
-        $sql = $this->DB->Query(
-            "select distinct b.ID, b.ID_Z, b.REQUEST_TITLE 
+        if($userId == 277) {
+            $sql = $this->DB->Query(
+                "select distinct b.ID, b.ID_Z, b.REQUEST_TITLE, b.DATE_CREATE_TIMESTAMP
                     from ba_tz as b
                     inner join ulab_material_to_request as probe on b.ID_Z = probe.deal_id
-                    inner join ulab_gost_to_probe as method on `probe`.id = `method`.material_to_request_id and (`method`.assigned_id is null or `method`.assigned_id = '')
+                    inner join ulab_gost_to_probe as method on `probe`.id = `method`.material_to_request_id and (`method`.assigned_id is null or `method`.assigned_id = '') 
+                    AND method.new_method_id IN (2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408, 
+                                     2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258, 
+                                     3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 857,1604, 1535, 1538, 3145, 1665)
+                    inner join ulab_methods_lab as lab on lab.method_id = `method`.new_method_id
+                    where b.OPLATA > 0 and b.ACT_NUM is not null and b.DATE_SOZD >= '2023-10-01' and b.STAGE_ID NOT IN ('WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
+                    order by b.id desc "
+            );
+        } else {
+            if($userId == 87) {
+                $sql = $this->DB->Query(
+                    "select distinct b.ID, b.ID_Z, b.REQUEST_TITLE, b.DATE_CREATE_TIMESTAMP
+                    from ba_tz as b
+                    inner join ulab_material_to_request as probe on b.ID_Z = probe.deal_id
+                    inner join ulab_gost_to_probe as method on `probe`.id = `method`.material_to_request_id and (`method`.assigned_id is null or `method`.assigned_id = '') 
+                    AND method.method_id NOT IN (2762, 1409, 1406, 1408, 2538, 2673, 2923, 3202, 1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912,1604, 1535, 1538, 3145, 1665)
                     inner join ulab_methods_lab as lab on lab.method_id = `method`.new_method_id and lab.lab_id = {$labInfo['ID']}
                     where b.OPLATA > 0 and b.ACT_NUM is not null and b.DATE_SOZD >= '2023-10-01' and b.STAGE_ID NOT IN ('WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
                     order by b.id desc "
-        );
+                );
+            } else {
+                $sql = $this->DB->Query(
+                    "select distinct b.ID, b.ID_Z, b.REQUEST_TITLE, b.DATE_CREATE_TIMESTAMP
+                    from ba_tz as b
+                    inner join ulab_material_to_request as probe on b.ID_Z = probe.deal_id
+                    inner join ulab_gost_to_probe as method on `probe`.id = `method`.material_to_request_id and (`method`.assigned_id is null or `method`.assigned_id = '') 
+                    inner join ulab_methods_lab as lab on lab.method_id = `method`.new_method_id and lab.lab_id = {$labInfo['ID']}
+                    where b.OPLATA > 0 and b.ACT_NUM is not null and b.DATE_SOZD >= '2023-10-01' and b.STAGE_ID NOT IN ('WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
+                    order by b.id desc "
+                );
+            }
+        }
 
         $result = [];
+        $cutoff = strtotime('2026-07-01 00:00:00');
         while ($row = $sql->Fetch()) {
+            if ($userId == 277) {
+                    continue;
+            }
+            $ts = strtotime($row['DATE_CREATE_TIMESTAMP']);
+            if ($ts === false) {
+                // значит DATE_SOZD пришёл в неожиданном формате
+                // логируйте $row['DATE_SOZD']
+                continue;
+            }
+
+            if ($ts < $cutoff) continue;
             $result[] = $row;
         }
 
@@ -2489,7 +2696,7 @@ WHERE
 
         $smtp = $this->DB->Query(
             "SELECT
-        b.ID_Z, b.ID, b.REQUEST_TITLE, b.COMPANY_TITLE, b.OPLATA,
+        b.ID_Z, b.ID, b.REQUEST_TITLE, b.COMPANY_TITLE, b.OPLATA, b.ACCOUNT,
         ch.confirm,
         ch.date_reply AS chDate,
         b.not_need_send, b.not_need_send2,
@@ -2519,6 +2726,9 @@ WHERE
             )->Fetch();
 
             if ($hasInvalidStatus) {
+                continue;
+            }
+            if (!empty($row['ACCOUNT'])) {
                 continue;
             }
             if ($row['not_need_send'] || $row['not_need_send2']) {
@@ -2664,6 +2874,9 @@ WHERE
 
         while ($row = $smtp->Fetch()) {
             if ($row['STAGE_ID'] == 'LOSE') {
+                continue;
+            }
+            if ($row['STAGE_ID'] == '1') {
                 continue;
             }
             if ($row['ID'] == '18649') {
@@ -3481,8 +3694,12 @@ ORDER BY bt.ID DESC;
 
         while($row = $response->Fetch()) {
             $labId = $row['lab_id'];
-            $sql = $this->DB->Query("SELECT HEAD_ID FROM ba_laba WHERE ID = '{$labId}'")->Fetch()['HEAD_ID'];
-            $row['user_short'] = $userModel->getUserData($sql)['short_name'];
+            if($labId == 100) {
+                $row['user_short'] = $userModel->getUserData(277)['short_name'];
+            } else {
+                $sql = $this->DB->Query("SELECT HEAD_ID FROM ba_laba WHERE ID = '{$labId}'")->Fetch()['HEAD_ID'];
+                $row['user_short'] = $userModel->getUserData($sql)['short_name'];
+            }
             $result[] = $row;
         }
 

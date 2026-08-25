@@ -1,5 +1,5 @@
 <?php
-
+use Bitrix\Crm\EntityRequisite;
 /**
  * Контроллер для заявок
  * Class RequestController
@@ -91,6 +91,9 @@ class RequestController extends Controller
         $company = $this->model('Company');
         /** @var Status $statusModel */
         $statusModel = $this->model('Status');
+        if ($dealId > 19894) {
+            $contactModel = $this->model('Contact');
+        }
 
         $this->data['test'] = $_SESSION['request_post'];
 
@@ -112,6 +115,14 @@ class RequestController extends Controller
             $this->data['request'] = $_SESSION['request_post'];
 
             unset($_SESSION['request_post']);
+            if ($dealId > 19894) {
+                if (!empty($this->data['request']['CONTACTS_JSON'])) {
+                    $tmp = json_decode($this->data['request']['CONTACTS_JSON'], true);
+                    if (is_array($tmp)) {
+                        $this->data['request']['contacts'] = $tmp;
+                    }
+                }
+            }
         } else {
             // получаем новые данные
             $this->data['request'] = [];
@@ -122,6 +133,9 @@ class RequestController extends Controller
 
             $clientCompany = $company->getRequisiteByCompanyId($deal['COMPANY_ID']);
             $baTz = $request->getTzByDealId($dealId);
+            if ($dealId > 19894) {
+                $this->data['request']['contacts'] = $contactModel->loadForTz($dealId, $clientCompany, $baTz);
+            }
 
             //// блок заполения формы htmlentities($script, ENT_QUOTES, 'UTF-8');
 
@@ -207,9 +221,50 @@ class RequestController extends Controller
         foreach ($_POST['id_assign'] as $k => $ass) {
             $_SESSION['request_post']['assign'][$k]['user_id'] = $ass;
         }
+        if(empty($_POST['id']) || $_POST['id'] > 19894) {
+            /** @var Contact $contactModel */
+            $contactModel = $this->model('Contact');
 
-        //// блок проверок
+            $contacts = [];
+            if (!empty($_POST['CONTACTS_JSON'])) {
+                $contacts = json_decode($_POST['CONTACTS_JSON'], true);
+            }
+            if (!is_array($contacts) || empty($contacts)) {
+                $this->showErrorMessage("Не заполнены контактные данные");
+                $this->redirect($location);
+            }
 
+    // гарантируем main как первую строку
+            usort($contacts, function($a,$b){
+                return ((int)($b['is_main'] ?? 0)) <=> ((int)($a['is_main'] ?? 0));
+            });
+
+            $main = $contacts[0] ?? [];
+            $mainName  = trim((string)($main['name'] ?? ''));
+            $mainPhone = trim((string)($main['phone'] ?? ''));
+            $mainEmail = trim((string)($main['email'] ?? ''));
+
+            if ($mainPhone === '' || $mainEmail === '') {
+                $this->showErrorMessage("В первой строке контактов обязательны Телефон и Эл. почта");
+                $this->redirect($location);
+            }
+
+    // все email'ы в порядке строк (только непустые)
+            $emails = [];
+            foreach ($contacts as $c) {
+                $e = trim((string)($c['email'] ?? ''));
+                if ($e !== '') $emails[] = $e;
+            }
+
+    // важно: формат хранения оставить как есть
+            $saveMail = addslashes(serialize(array_values($emails)));
+            //// блок проверок
+        } else {
+            $mainEmail = $_POST['POST_MAIL'];
+            $mainPhone = $_POST['PHONE'];
+            $mainName = $_POST['CONTACT'];
+            $saveMail = serialize($_POST['addEmail']);
+        }
         // Клиент *
         $valid = $this->validateField($_POST['company'], "Клиент");
         if ( !$valid['success'] ) {
@@ -272,20 +327,20 @@ class RequestController extends Controller
         }
 
         // E-mail *
-        $valid = $this->validateEmail($_POST['POST_MAIL']);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
+//        $valid = $this->validateEmail($_POST['POST_MAIL']);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
 
         // Дополнительный E-mail
-        foreach ($_POST['addEmail'] as $item) {
-            $valid = $this->validateEmail($item, false);
-            if ( !$valid['success'] ) {
-                $this->showErrorMessage($valid['error']);
-                $this->redirect($location);
-            }
-        }
+//        foreach ($_POST['addEmail'] as $item) {
+//            $valid = $this->validateEmail($item, false);
+//            if ( !$valid['success'] ) {
+//                $this->showErrorMessage($valid['error']);
+//                $this->redirect($location);
+//            }
+//        }
 
         // Телефон *
         $valid = $this->validateField($_POST['PHONE'], "Телефон");
@@ -456,9 +511,9 @@ class RequestController extends Controller
             'RQ_ACCOUNTANT'             => $_POST['ADDR'],
             'RQ_OGRN'                   => $_POST['OGRN'],
             'RQ_OGRNIP'                 => $_POST['OGRNIP'],
-            'RQ_EMAIL'                  => $_POST['POST_MAIL'],
-            'RQ_PHONE'                  => $_POST['PHONE'],
-            'RQ_NAME'                   => $_POST['CONTACT'],
+            'RQ_EMAIL' => $mainEmail,   // можно оставить, чтобы в CRM тоже был основной email
+            'RQ_PHONE' => $mainPhone,
+            'RQ_NAME'  => $mainName,
             'RQ_KPP'                    => $_POST['KPP'],
             'RQ_COMPANY_REG_DATE'       => $_POST['Position2'],
             'RQ_COMPANY_FULL_NAME'      => $_POST['CompanyFullName'],
@@ -479,7 +534,7 @@ class RequestController extends Controller
             'COMMENTS'                  => $_POST['l_schet'],
         ];
 
-        $saveMail = serialize($_POST['addEmail']);
+
         $orderName = '';
 
         if ( !empty($_POST['NUM_DOGOVOR']) ) {
@@ -586,7 +641,14 @@ class RequestController extends Controller
 
             $material->setMaterialToRequest($dealId, $materialDataList);
         }
-
+        if ($dealId > 19894) {
+            try {
+                $contactModel->saveForTz((int)$dealId, $contacts);
+            } catch (\Throwable $e) {
+                $this->showErrorMessage("Не удалось сохранить строки контактов: " . $e->getMessage());
+                $this->redirect($location);
+            }
+        }
         $order->deleteContractFromRequest($dealId);
         if ( !empty($_POST['NUM_DOGOVOR']) ) {
             $order->setContractToRequest($dealId, $_POST['NUM_DOGOVOR']);
@@ -736,7 +798,130 @@ class RequestController extends Controller
         $permissionModel = $this->model('Permission');
         /** @var Status $statusModel */
         $statusModel = $this->model('Status');
+        if ($dealId > 19894) {
+            /** @var Contact $contactModel */
+            $contactModel = $this->model('Contact');
 
+            $tzIdZ = (int)$dealId; // ba_tz.ID_Z
+
+            $deal = $request->getDealById($dealId);
+            $companyDataRequisite = $company->getRequisiteByCompanyId((int)$deal['COMPANY_ID']);
+
+    // ---------- EMAIL'ы строго из ba_tz.SAVE_MAIL ----------
+            $conn = \Bitrix\Main\Application::getConnection();
+            $tzRow = $conn->query("
+        SELECT SAVE_MAIL
+        FROM ba_tz
+        WHERE ID_Z = {$tzIdZ}
+        LIMIT 1
+    ")->fetch();
+
+            $mailList = [];
+            if (!empty($tzRow['SAVE_MAIL'])) {
+                $tmp = @unserialize($tzRow['SAVE_MAIL']);
+                if (is_array($tmp)) {
+                    $mailList = array_values(array_filter(array_map('trim', $tmp), fn($v) => $v !== ''));
+                }
+            }
+
+    // fallback: если SAVE_MAIL пустой — берём RQ_EMAIL
+            if (empty($mailList)) {
+                $rqEmail = trim((string)($companyDataRequisite['RQ_EMAIL'] ?? ''));
+                if ($rqEmail !== '') {
+                    $mailList = [$rqEmail];
+                }
+            }
+
+    // убираем дубли mailList
+            $uniq = [];
+            $clean = [];
+            foreach ($mailList as $e) {
+                $e = trim((string)$e);
+                if ($e === '') continue;
+                $k = mb_strtolower($e);
+                if (isset($uniq[$k])) continue;
+                $uniq[$k] = true;
+                $clean[] = $e;
+            }
+            $mailList = $clean;
+
+            $mainEmail = $mailList[0] ?? '';
+            $allEmails = implode(', ', $mailList);
+
+    // ---------- legacy name/phone ----------
+            $legacyName  = (string)($companyDataRequisite['RQ_NAME'] ?? '');
+            $legacyPhone = (string)($companyDataRequisite['RQ_PHONE'] ?? '');
+
+    // ---------- читаем отмеченные строки из новой таблицы один раз ----------
+            $hasNew = $contactModel->hasAnyRows($tzIdZ);
+            $mainMeta = $hasNew ? $contactModel->getMainMetaRow($tzIdZ) : null;
+            $extraMarked = $hasNew ? $contactModel->getExtraRowsMarked($tzIdZ) : [];
+
+    // ---------- собираем строки для "Общей информации" ----------
+            $contactsInfo = [];
+
+            if ($hasNew) {
+                // main показываем только если галка стоит
+                if ($mainMeta && (string)$mainMeta['IN_DOC'] === 'Y') {
+                    $contactsInfo[] = [
+                        'name'     => $legacyName,
+                        'position' => (string)($mainMeta['POSITION'] ?? ''),
+                        'phone'    => $legacyPhone,
+                        'email'    => $mainEmail,
+                        'comment'  => (string)($mainMeta['COMMENT'] ?? ''),
+                    ];
+                }
+
+                foreach ($extraMarked as $r) {
+                    $contactsInfo[] = [
+                        'name'     => (string)($r['CONTACT_NAME'] ?? ''),
+                        'position' => (string)($r['POSITION'] ?? ''),
+                        'phone'    => (string)($r['PHONE'] ?? ''),
+                        'email'    => (string)($r['EMAIL'] ?? ''),
+                        'comment'  => (string)($r['COMMENT'] ?? ''),
+                    ];
+                }
+            } else {
+                // совместимость: старая заявка
+                $contactsInfo[] = [
+                    'name'     => $legacyName,
+                    'position' => '',
+                    'phone'    => $legacyPhone,
+                    'email'    => $allEmails,
+                    'comment'  => '',
+                ];
+            }
+
+    // ---------- галочки для попапа email (синхронно с IN_DOC) ----------
+            $checkedEmailMap = [];
+
+            if ($hasNew) {
+                if ($mainMeta && (string)$mainMeta['IN_DOC'] === 'Y' && $mainEmail !== '') {
+                    $checkedEmailMap[mb_strtolower($mainEmail)] = true;
+                }
+                foreach ($extraMarked as $r) {
+                    $e = trim((string)($r['EMAIL'] ?? ''));
+                    if ($e !== '') {
+                        $checkedEmailMap[mb_strtolower($e)] = true;
+                    }
+                }
+            } else {
+                // совместимость: отмечаем первый email
+                if ($mainEmail !== '') {
+                    $checkedEmailMap[mb_strtolower($mainEmail)] = true;
+                }
+            }
+
+    // ---------- отдаем в шаблон ----------
+            $this->data['contacts_info'] = $contactsInfo;
+
+            $this->data['mail_list'] = $mailList;
+            $this->data['checked_email_map'] = $checkedEmailMap;
+
+            $this->data['email'] = $mainEmail;
+            $this->data['head_email'] = $allEmails;
+            $this->data['list_email'] = $mailList;
+        }
         $this->data['title'] = "Карточка заявки";
 
         $tzId = $requirement->getTzIdByDealId($dealId);
@@ -878,14 +1063,54 @@ class RequestController extends Controller
         $this->data['date_tz_create'] = date('d.m.Y', strtotime($deal['DATE_CREATE']));
 
         $mailList = $requestData['addMail'] ?? [];
-        $this->data['mail_list'] = $mailList;
-        $this->data['acc_email'] = $requestData['acc_email'];
-        array_unshift($mailList, $companyDataRequisite['RQ_EMAIL']);
+        if ($dealId > 19894) {
+            if (!is_array($mailList)) {
+                $mailList = [];
+            }
 
-        $strAddedMail = implode(', ', $mailList);
+// чистим + убираем пустые
+            $mailList = array_values(array_filter(array_map('trim', $mailList), static fn($v) => $v !== ''));
 
-        $this->data['email'] = $companyDataRequisite['RQ_EMAIL'];
-        $this->data['head_email'] = $strAddedMail;
+// дедуп без учета регистра
+            $uniq = [];
+            $clean = [];
+            foreach ($mailList as $m) {
+                $k = mb_strtolower($m);
+                if (isset($uniq[$k])) continue;
+                $uniq[$k] = true;
+                $clean[] = $m;
+            }
+            $mailList = $clean;
+
+// fallback: если в SAVE_MAIL пусто, возьмем из реквизита
+            if (empty($mailList)) {
+                $rqEmail = trim((string)($companyDataRequisite['RQ_EMAIL'] ?? ''));
+                if ($rqEmail !== '') {
+                    $mailList = [$rqEmail];
+                }
+            }
+
+            $this->data['mail_list'] = $mailList;
+            $this->data['acc_email'] = $requestData['acc_email'] ?? '';
+
+// email первой строки (main)
+            $this->data['email'] = $mailList[0] ?? '';
+
+// список email’ов одной строкой (если где-то еще нужно)
+            $this->data['head_email'] = implode(', ', $mailList);
+
+// массив email’ов
+        } else {
+            $mailList = $requestData['addMail'] ?? [];
+            $this->data['mail_list'] = $mailList;
+            $this->data['acc_email'] = $requestData['acc_email'];
+            array_unshift($mailList, $companyDataRequisite['RQ_EMAIL']);
+
+            $strAddedMail = implode(', ', $mailList);
+
+            $this->data['email'] = $companyDataRequisite['RQ_EMAIL'];
+            $this->data['head_email'] = $strAddedMail;
+        }
         $this->data['list_email'] = $mailList;
         $this->data['phone'] = $companyDataRequisite['RQ_PHONE'];
         $this->data['contact'] = $companyDataRequisite['RQ_NAME'];
@@ -1138,6 +1363,7 @@ class RequestController extends Controller
             $this->data['protocol'][] = [
                 'id'        => $protocol['ID'],
                 'check'     => !empty($protocol['NUMBER']),
+                'inv'     => !empty($protocol['INVALID']),
                 'number'    => $protocol['NUMBER'],
                 'year'      => $yearDir,
                 'title'     => $title,
@@ -1552,10 +1778,10 @@ class RequestController extends Controller
 
         $this->data['returned_tz'] = [];
         $this->data['not_sended_tz'] = [];
-
+        $this->data['user_id'] = $_SESSION['SESS_AUTH']['USER_ID'];
         $this->data['statuses'] = $status->getStatusList();
 
-        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [11, 13, 32, 15, 87, 282, 24]) ) {
+        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [11, 13, 32, 15, 87, 282, 24, 277]) ) {
             $this->data['tz_under_consideration'] = $request->tzUnderConsideration($_SESSION['SESS_AUTH']['USER_ID']);
             $this->data['probe_in_lab'] = $request->probeInLab($_SESSION['SESS_AUTH']['USER_ID']);
             $this->data['probe_in_lab_payed'] = $request->probeInLabPayed($_SESSION['SESS_AUTH']['USER_ID']);
@@ -1888,18 +2114,72 @@ class RequestController extends Controller
     public function getRequisiteAjax()
     {
         global $APPLICATION;
-
         $APPLICATION->RestartBuffer();
 
         $response = [];
 
-        if ( isset($_POST['company_id']) && !empty($_POST['company_id']) ) {
+        if (!empty($_POST['company_id'])) {
+            $companyId = (int)$_POST['company_id'];
+
             /** @var Company $company */
             $company = $this->model('Company');
-            $response = $company->getRequisiteByCompanyId($_POST['company_id']);
+            /** @var Contact $contactModel */
+            $contactModel = $this->model('Contact');
+
+            // реквизиты компании (для остальных полей формы)
+            $clientCompany = $company->getRequisiteByCompanyId($companyId);
+            $response = $clientCompany;
+
+            // 1) ищем последнюю заявку (ba_tz.ID_Z) по компании
+            $conn = \Bitrix\Main\Application::getConnection();
+
+            $lastTz = $conn->query("
+            SELECT ID_Z, SAVE_MAIL
+            FROM ba_tz
+            WHERE COMPANY_ID = {$companyId}
+            ORDER BY ID_Z DESC
+            LIMIT 1
+        ")->fetch();
+
+            // 2) если нашли — грузим контакты именно из неё (там есть должности/разные имена/разные телефоны)
+            if ($lastTz && (int)$lastTz['ID_Z'] > 0) {
+                $mails = [];
+                if (!empty($lastTz['SAVE_MAIL'])) {
+                    $tmp = @unserialize($lastTz['SAVE_MAIL']);
+                    if (is_array($tmp)) $mails = array_values($tmp);
+                }
+
+                $baTzStub = ['addMail' => $mails];
+
+                $contacts = $contactModel->loadForTz((int)$lastTz['ID_Z'], $clientCompany, $baTzStub);
+
+                // ВАЖНО: это новая заявка — нельзя тащить ID строк из старой
+                foreach ($contacts as &$c) {
+                    $c['id'] = 0;
+                    // по желанию можно не копировать комментарии в новую заявку:
+                    // $c['comment'] = '';
+                }
+                unset($c);
+
+                $response['contacts'] = $contacts;
+            } else {
+                // fallback: если заявок ещё не было — одна строка из реквизитов
+                $email = trim((string)($clientCompany['RQ_EMAIL'] ?? ''));
+                $response['contacts'] = [[
+                    'id' => 0,
+                    'is_main' => 1,
+                    'name' => (string)($clientCompany['RQ_NAME'] ?? ''),
+                    'position' => '',
+                    'phone' => (string)($clientCompany['RQ_PHONE'] ?? ''),
+                    'email' => $email,
+                    'comment' => '',
+                    'in_doc' => 0,
+                ]];
+            }
         }
 
         echo json_encode($response, JSON_UNESCAPED_UNICODE);
+        die();
     }
 
 

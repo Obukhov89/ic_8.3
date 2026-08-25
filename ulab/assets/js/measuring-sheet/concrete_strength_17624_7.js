@@ -306,7 +306,204 @@ $(function ($) {
     //         });
     //     }
     // });
+    $('body')
+        .off('change', '.concrete_strength_17624_7 #scheme')
+        .on('change', '.concrete_strength_17624_7 #scheme', function () {
+            const $container = $('.concrete_strength_17624_7'),
+                $measurementJournal = $container.find('#measurementJournal'),
+                $measurementList = $container.find('#measurementList'),
+                $calculationData = $container.find('#calculationData'),
+                $calculationDataWrapper = $container.find('#calculationDataWrapper');
 
+            const scheme = $(this).val();
+
+            // Очистка предыдущих данных
+            $measurementList.empty();
+            $calculationData.remove();
+            $calculationDataWrapper.empty();
+
+            if (scheme === 'v') {
+                $measurementJournal.attr('href', '/ulab/nk/graduationList/').removeClass('icon-disabled');
+                $measurementList.append('<option value="" selected disabled>Выберите лист измерения</option>');
+                $measurementList.closest('.col').show();
+                loadMeasurementListForV();
+            } else if (scheme === 'g') {
+                $measurementJournal.attr('href', '#').addClass('icon-disabled');
+                $measurementList.closest('.col').hide();
+                const ugtpId = $container.find('.ugtp-id').val() || null;
+                loadMeasurementForm('/ulab/result/getUgtpAjax/', scheme, ugtpId);
+            }
+            // <--- ДОБАВЛЕНА НОВАЯ СХЕМА DIRECT
+            else if (scheme === 'direct') {
+                $measurementJournal.attr('href', '#').addClass('icon-disabled');
+                $measurementList.closest('.col').hide();
+                const ugtpId = $container.find('.ugtp-id').val() || null;
+                loadMeasurementForm('/ulab/result/getUgtpAjax/', scheme, ugtpId);
+            }
+            else {
+                $measurementJournal.attr('href', '#').addClass('icon-disabled');
+                $measurementList.append('<option value="" selected disabled>Выберите лист измерения</option>');
+                $measurementList.closest('.col').show();
+            }
+        });
+
+    /** Обработчики кнопок для Прямого метода (Rm, Sm, Вф) */
+
+    // 1. Расчет Rm (среднее арифметическое)
+    body.off('click', '.concrete_strength_17624_7 .btn-calc-rm-direct').on('click', '.concrete_strength_17624_7 .btn-calc-rm-direct', function (e) {
+        e.preventDefault();
+        const calculationData = $(this).closest('#calculationData');
+        const $directStrength = calculationData.find('.direct-strength');
+        const $calcRm = calculationData.find('#calc_Rm');
+
+        // Сбор значений
+        let arrStrength = [];
+        $directStrength.each(function (i, item) {
+            let val = +$(item).val();
+            if (!isNaN(val) && val > 0) {
+                arrStrength.push(val);
+            }
+        });
+
+        if (arrStrength.length === 0) {
+            alert('Сначала введите значения прочности в таблицу.');
+            return;
+        }
+
+        // Расчет Rm
+        let avgStrength = average(arrStrength);
+        let roundAvgStrength = round(avgStrength, 1);
+        $calcRm.val(roundAvgStrength.toFixed(1));
+    });
+
+    // 2. Расчет Sm (среднеквадратичное отклонение)
+    body.off('click', '.concrete_strength_17624_7 .btn-calc-sm-direct').on('click', '.concrete_strength_17624_7 .btn-calc-sm-direct', function (e) {
+        e.preventDefault();
+        const calculationData = $(this).closest('#calculationData');
+        const $directStrength = calculationData.find('.direct-strength');
+        const $calcSm = calculationData.find('#calc_Sm');
+        const $calcRm = calculationData.find('#calc_Rm');
+
+        let rm = parseFloat($calcRm.val());
+        if (isNaN(rm) || rm === 0) {
+            alert('Сначала рассчитайте Rm (нажмите кнопку "Рассчитать Rm").');
+            return;
+        }
+
+        // Сбор значений
+        let arrStrength = [];
+        $directStrength.each(function (i, item) {
+            let val = +$(item).val();
+            if (!isNaN(val) && val > 0) {
+                arrStrength.push(val);
+            }
+        });
+
+        if (arrStrength.length < 2) {
+            alert('Для расчета Sm необходимо минимум 2 значения.');
+            return;
+        }
+
+        // Расчет Sm = sqrt( сумма((Xi - Rm)^2) / (n - 1) )
+        let sumDiffSq = 0;
+        arrStrength.forEach(val => {
+            sumDiffSq += Math.pow(val - rm, 2);
+        });
+        let sm = Math.sqrt(sumDiffSq / (arrStrength.length - 1));
+        let roundSm = round(sm, 2);
+
+        $calcSm.val(roundSm.toFixed(2));
+    });
+
+    // 3. Расчет Вф (на основании Rm, Sm и введенного Ks из ШАПКИ)
+    body.off('click', '.concrete_strength_17624_7 .btn-calc-vf-direct').on('click', '.concrete_strength_17624_7 .btn-calc-vf-direct', function (e) {
+        e.preventDefault();
+        const calculationData = $(this).closest('#calculationData');
+        const $calcRm = calculationData.find('#calc_Rm');
+        const $calcSm = calculationData.find('#calc_Sm');
+        const $calcVf = calculationData.find('#calc_Vf');
+        const $concreteClass = calculationData.find(`[name="form_data[${ugtpId}][concrete_class]"]`);
+        const $classInput = calculationData.find(`[name="form_data[${ugtpId}][class]"]`);
+
+        // Берем Ks из верхней шапки (глобальный инпут id="ks")
+        // Обратите внимание: селектор ищет по id, который уникален на всей странице
+        let ks = parseFloat($('#ks').val());
+
+        let rm = parseFloat($calcRm.val());
+        let sm = parseFloat($calcSm.val());
+
+        // Проверки
+        if (isNaN(rm) || rm === 0) {
+            alert('Сначала рассчитайте Rm.');
+            return;
+        }
+        if (isNaN(sm) || sm === 0) {
+            alert('Сначала рассчитайте Sm.');
+            return;
+        }
+        if (isNaN(ks) || ks === 0) {
+            alert('Пожалуйста, введите Ks в поле "Ks" в верхней части формы.');
+            return;
+        }
+
+        // Расчет Вф по формуле: Вф = Rm - (Sm * Ks)
+        let vf = rm - (sm * ks);
+        let roundVf = round(vf, 1);
+        $calcVf.val(roundVf.toFixed(1));
+
+        // Также заполняем Фактический класс в таблице
+        $concreteClass.val(roundVf.toFixed(1));
+        if ($classInput.val() === '') {
+            $classInput.val(roundVf.toFixed(1));
+        }
+    });
+// ---------------------------------------------------------
+// Обработчики для схемы "Прямой метод" (+ и -)
+// ---------------------------------------------------------
+
+    /** Добавить конструкцию (для Прямого метода) */
+    $('body').off('click', '.concrete_strength_17624_7 .add-construction-direct').on('click', '.concrete_strength_17624_7 .add-construction-direct', function () {
+        let constructionRow = $(this).closest('.construction-row-direct'),
+            constructionRowFirst = $('.concrete_strength_17624_7 .construction-row-direct:first'),
+            cloneConstructionRow = $(constructionRow).clone(true),
+            constructionWrapper = constructionRow.closest('.construction-wrapper-direct'),
+            constructionRowCount = constructionWrapper.find('.construction-row-direct').length;
+
+        // Сброс значений в клоне
+        const inputReadonly = cloneConstructionRow.find('input');
+        resetValue(inputReadonly);
+
+        // Обновляем rowspan (объединение ячеек)
+        constructionRow.find('.name-wrapper-direct').attr('rowspan', ++constructionRowCount);
+        constructionRowFirst.find('.concrete-class-wrapper-direct').attr('rowspan', constructionRowCount);
+
+        // Удаляем объединенные ячейки из клона
+        cloneConstructionRow.find('.name-wrapper-direct').remove();
+        cloneConstructionRow.find('.concrete-class-wrapper-direct').remove();
+
+        // Меняем кнопку + на -
+        cloneConstructionRow.find('.add-construction-direct').replaceWith(
+            `<button type="button" class="btn btn-danger del-construction-direct mt-0 btn-square">
+             <i class="fa-solid fa-minus icon-fix"></i>
+        </button>`
+        );
+
+        constructionWrapper.append(cloneConstructionRow);
+    });
+
+    /** Удалить конструкцию (для Прямого метода) */
+    $('body').off('click', '.concrete_strength_17624_7 .del-construction-direct').on('click', '.concrete_strength_17624_7 .del-construction-direct', function () {
+        let constructionRow = $(this).closest('.construction-row-direct'),
+            constructionRowFirst = $('.construction-row-direct:first'),
+            constructionWrapper = constructionRow.closest('.construction-wrapper-direct'),
+            constructionRowCount = constructionWrapper.find('.construction-row-direct').length;
+
+        // Обновляем rowspan
+        constructionRowFirst.find('.name-wrapper-direct').attr('rowspan', constructionRowCount);
+        constructionRowFirst.find('.concrete-class-wrapper-direct').attr('rowspan', constructionRowCount);
+
+        constructionRow.remove();
+    });
     /**
      * Добавить конструкцию
      */
@@ -657,48 +854,6 @@ $(function ($) {
     });
 
     /**
-     * Выбор схемы испытаний
-     */
-    $('body')
-        .off('change', '.concrete_strength_17624_7 #scheme')
-        .on('change', '.concrete_strength_17624_7 #scheme', function () {
-            const $container = $('.concrete_strength_17624_7'),
-                $measurementJournal = $container.find('#measurementJournal'),
-                $measurementList = $container.find('#measurementList'),
-                $calculationData = $container.find('#calculationData'),
-                $calculationDataWrapper = $container.find('#calculationDataWrapper');
-
-            const scheme = $(this).val();
-
-            // Очистка предыдущих данных
-            $measurementList.empty();
-            $calculationData.remove();
-            $calculationDataWrapper.empty();
-
-            if (scheme === 'v') {
-                // Для схемы "v": активируем ссылку на журнал и показываем список измерений
-                $measurementJournal.attr('href', '/ulab/nk/graduationList/').removeClass('icon-disabled');
-                $measurementList.append('<option value="" selected disabled>Выберите лист измерения</option>');
-                $measurementList.closest('.col').show();
-
-                loadMeasurementListForV();
-            } else if (scheme === 'g') {
-                // Для схемы "g": отключаем ссылку на журнал и скрываем список измерений
-                $measurementJournal.attr('href', '#').addClass('icon-disabled');
-                $measurementList.closest('.col').hide();
-
-                const ugtpId = $container.find('.ugtp-id').val() || null;
-
-                loadMeasurementForm('/ulab/result/getUgtpAjax/', scheme, ugtpId);
-            } else {
-                $measurementJournal.attr('href', '#')
-                    .addClass('icon-disabled');
-                $measurementList.append('<option value="" selected disabled>Выберите лист измерения</option>');
-                $measurementList.closest('.col').show();
-            }
-        });
-
-    /**
      * Выбор листа измерения (актуально для схемы "v")
      */
     $('body')
@@ -759,15 +914,18 @@ $(function ($) {
                 ugtp_id: ugtpId
             },
             success: function (result) {
-                if (Object.keys(result).length) {
+                console.log("Ответ от сервера:", result);
+                //if (Object.keys(result).length) {
                     let htmlContent = '';
                     if (scheme === 'v') {
                         htmlContent = getHtmlForSchemeV(result, ugtpId);
                     } else if (scheme === 'g') {
                         htmlContent = getHtmlForSchemeG(result, ugtpId);
+                    } else if (scheme === 'direct') {
+                        htmlContent = getHtmlForSchemeDirect(result, ugtpId);
                     }
                     $calculationDataWrapper.append(htmlContent);
-                }
+               // }
             },
             error: function (jqXHR, exception) {
                 handleAjaxError(jqXHR, exception);
@@ -1615,3 +1773,151 @@ function getHtmlForSchemeG(result, ugtpId)
             </div>
         </div>`;
 }
+function getHtmlForSchemeDirect(result, ugtpId)
+{
+    // Данные из ответа сервера
+    let headerB = result['concrete_class'] ?? '';
+    let headerDevice = result['measuring_device'] ?? '';
+    let headerDay = result['day_to_test'] ?? '';
+    let headerName = result['name_for_protocol'] ?? 'Наименование конструкции';
+
+    return `<div id="calculationData">
+            <!-- Шапка (Выделенные поля) -->
+            <div class="row mb-3">
+                <div class="form-group col">
+                    <div class="input-group">
+                        <span class="input-group-text">B</span>
+                        <input type="text" class="form-control number-only bg-light-secondary do-not-clean" 
+                               name="form_data[${ugtpId}][class]" value="${headerB}" readonly>
+                    </div>
+                </div>
+                <div class="form-group col">
+                    <div class="input-group">
+                        <div class="input-group-prepend">
+                            <div class="input-group-text">Прибор</div>
+                        </div>
+                        <input type="text" class="form-control bg-light-secondary do-not-clean" 
+                               name="form_data[${ugtpId}][measuring_device]" value="${headerDevice}" readonly>
+                    </div>
+                </div>
+                <div class="form-group col">
+                    <div class="input-group">
+                        <input type="text" class="form-control number-only bg-light-secondary do-not-clean" 
+                               name="form_data[${ugtpId}][day_to_test]" value="${headerDay}" readonly>
+                        <span class="input-group-text">суток</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Таблица с полями для ввода данных прямым методом -->
+            <div class="row">
+                <div class="col">
+                    <table class="table text-center align-middle table-bordered">
+                        <thead>
+                        <tr class="align-middle">
+                            <th rowspan="2">Наименование конструкции</th>
+                            <th>Прочность бетона (Прямой метод), МПа</th>
+                            <th>Фактический класс бетона конструкции (Вф)</th>
+                            <th>+/-</th>
+                        </tr>
+                        </thead>
+                        <tbody class="construction-wrapper-direct">
+                        <tr class="construction-row-direct">
+                            <td class="name-wrapper-direct">
+                                <input type="text" class="form-control bg-light-secondary do-not-clean" 
+                                       name="form_data[${ugtpId}][name_for_protocol]" value="${headerName}" readonly>
+                            </td>
+                            <td>
+                                <input type="number" class="form-control bg-white direct-strength" 
+                                       name="form_data[${ugtpId}][direct_strength][]" step="any" placeholder="Введите значение">
+                            </td>
+                            <td class="concrete-class-wrapper-direct">
+                                <input type="number" class="form-control bg-white bg-light-secondary" 
+                                       name="form_data[${ugtpId}][concrete_class]" step="any" readonly>
+                            </td>
+                            <td>
+                                <button class="btn mt-0 btn-square add-construction-direct btn-primary" type="button">
+                                    <i class="fa-solid fa-plus icon-fix"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Блок с формулами (Rm, Sm, Вф) -->
+            <div class="row mt-4">
+                <div class="col-md-4">
+                    <div class="card p-3">
+                        <h5 class="mb-3">Расчет Rm</h5>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text">Rm</span>
+                            <input type="number" class="form-control bg-light-secondary" id="calc_Rm" name="form_data[${ugtpId}][calc_Rm]" step="any" readonly>
+                        </div>
+                        <button type="button" class="btn btn-success w-100 btn-calc-rm-direct">Рассчитать Rm</button>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card p-3">
+                        <h5 class="mb-3">Расчет Sm</h5>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text">Sm</span>
+                            <input type="number" class="form-control bg-light-secondary" id="calc_Sm" name="form_data[${ugtpId}][calc_Sm]" step="any" readonly>
+                        </div>
+                        <button type="button" class="btn btn-success w-100 btn-calc-sm-direct">Рассчитать Sm</button>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card p-3">
+                        <h5 class="mb-3">Расчет Вф</h5>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text">Вф</span>
+                            <input type="number" class="form-control bg-light-secondary" id="calc_Vf" name="form_data[${ugtpId}][calc_Vf]" step="any" readonly>
+                        </div>
+                        <!-- Ks БЕРЕМ ИЗ ШАПКИ, ПОЭТОМУ ЗДЕСЬ БОЛЬШЕ НЕТ ИНПУТА -->
+                        <button type="button" class="btn btn-success w-100 btn-calc-vf-direct">Рассчитать Вф</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Примечание к градуировочной зависимости -->
+            <div class="row mb-3 mt-4">
+                <div class="col">
+                    <label for="description">Примечание к градуировочной зависимости</label>
+                    <textarea class="form-control mw-100" rows="3" id="description" 
+                              name="form_data[${ugtpId}][description]"></textarea>
+                </div>
+            </div>
+
+            <!-- Схема участков -->
+            <div class="form-group row">
+                <label class="col-sm-2 col-form-label">Схема участков</label>
+                <div class="col-sm-8">
+                    <div class="input-group">
+                        <input type="file" name="form_data[${ugtpId}][drawing_file]" class="form-control">
+                        <input type="text" name="form_data[${ugtpId}][drawing]" class="form-control do-not-clean"
+                               placeholder="Нет сохраненного файла" value="" readonly>
+                        <a class="btn btn-outline-secondary btn-square btn-icon disabled" title="Скачать/Открыть" >
+                            <i class="fa-regular fa-file-lines"></i>
+                        </a>
+                        <a class="btn btn-outline-danger btn-square btn-icon disabled" title="Удалить" >
+                            <i class="fa-solid fa-xmark"></i>
+                        </a>
+                    </div>
+                    <small class="form-text text-muted">Загрузите изображение в формате .jpg, .jpeg или .png.</small>
+                </div>
+                <div class="col-sm-2"></div>
+            </div>
+
+            <div class="line-dashed-small"></div>
+
+            <!-- Кнопки Сохранить (и общая рассчитать, если нужно) -->
+            <div class="row btn-wrapper mt-3">
+                <div class="col-auto ps-0">
+                    <button type="submit" class="btn btn-primary save">Сохранить</button>
+                </div>
+            </div>
+        </div>`;
+}
+

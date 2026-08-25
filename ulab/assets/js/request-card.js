@@ -557,6 +557,7 @@ Dropzone.options.dropzoneExample = {
     init: function() {
         this.on("complete", function (file) {
             if (this.getUploadingFiles().length === 0 && this.getQueuedFiles().length === 0) {
+                document.location.reload();
                 $('.dropzone-msg').append(
                     `<div class="alert alert-success d-flex align-items-center alert-dismissible fade show" role="alert">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-exclamation-triangle-fill flex-shrink-0 me-2" viewBox="0 0 16 16" role="img" aria-label="Warning:">

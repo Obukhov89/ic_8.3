@@ -630,6 +630,9 @@
                                             <button type="button" class="btn btn-danger delete-canceled-lab" data-user-id="<?= $user['user_id'] ?>">Удалить</button>
                                         </span>
                                     <?php endif; ?>
+                                    <?php if (!empty($user['date_reply']) && strpos($user['date_reply'], '1970') === false): ?>
+                                        <span><i>(Утверждено: <?=$user['date_reply'];?>)</i></span>
+                                    <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
 
@@ -769,7 +772,7 @@
                                     <div class="change-item mb-2 pb-2 border-bottom">
                                         <div class="row">
                                             <div class="col" style="min-width: 100px;">
-                                                <?= date('d.m.Y', strtotime($change2['date_start'])) ?>
+                                                <?= $change2['date_start'] ?>
                                             </div>
                                             <div class="col" style="min-width: 150px;">
                                                 <?= $change2['user_short'] ?>

@@ -595,29 +595,63 @@ class Result extends Model
             $where = "AND umtr.protocol_id = {$protocolId}";
         }
 
-        $result = $this->DB->Query("SELECT *, umtr.protocol_id as protocol_id, ugtp.protocol_id as ugtp_protocol_id,
-                umtr.id umtr_id, umtr.name_for_protocol, 
-                m.ID m_id, m.NAME m_mame, 
-                ugtp.id ugtp_id, ugtp.method_id ugtp_method_id, ugtp.assigned_id,
-                g.reg_doc g_reg_doc, 
-                um.name um_name, um.decimal_places um_decimal_places, um.definition_range_1 um_definition_range_1, 
-                um.definition_range_2 um_definition_range_2, um.definition_range_type um_definition_range_type,   
-                um.is_text_norm um_is_text_norm, 
-                mg.name as group_name, mgt.*
-            FROM ulab_material_to_request umtr 
-            INNER JOIN MATERIALS as m ON m.ID = umtr.material_id 
-            INNER JOIN ulab_gost_to_probe as ugtp ON ugtp.material_to_request_id = umtr.id 
-            LEFT JOIN ulab_methods as um ON um.id = ugtp.method_id 
-            LEFT JOIN ulab_gost as g ON g.id = um.gost_id 
-            LEFT JOIN ulab_dimension as d on d.id = um.unit_id
-            LEFT JOIN materials_groups as mg on mg.id = umtr.group 
-            LEFT JOIN materials_groups_tu as mgt on mg.id = mgt.materials_groups_id and mgt.tu_id = ugtp.conditions_id
-            WHERE umtr.deal_id = {$dealId} AND um.is_selection <> 1 {$where} ORDER BY umtr.id, ugtp.gost_number");//, umtr.material_number, umtr.probe_number
+        $result = $this->DB->Query("
+SELECT
+    *,
+    umtr.protocol_id as protocol_id,
+    ugtp.protocol_id as ugtp_protocol_id,
+    umtr.id umtr_id,
+    umtr.name_for_protocol,
+    m.ID m_id,
+    m.NAME m_mame,
+    ugtp.id ugtp_id,
+    ugtp.method_id ugtp_method_id,
+    ugtp.assigned_id,
+    g.reg_doc g_reg_doc,
+    um.name um_name,
+    um.decimal_places um_decimal_places,
+    um.definition_range_1 um_definition_range_1,
+    um.definition_range_2 um_definition_range_2,
+    um.definition_range_type um_definition_range_type,
+    um.is_text_norm um_is_text_norm,
+    mg.name as group_name,
+    mgt.*,
+    COALESCE(nd_first.tech_condition_id, ugtp.conditions_id) AS conditions_id
+FROM ulab_material_to_request umtr
+INNER JOIN MATERIALS as m ON m.ID = umtr.material_id
+INNER JOIN ulab_gost_to_probe as ugtp ON ugtp.material_to_request_id = umtr.id
+LEFT JOIN ulab_methods as um ON um.id = ugtp.method_id
+LEFT JOIN ulab_gost as g ON g.id = um.gost_id
+LEFT JOIN ulab_dimension as d on d.id = um.unit_id
+LEFT JOIN materials_groups as mg on mg.id = umtr.group
+LEFT JOIN (
+    SELECT l.gtp_id, l.tech_condition_id
+    FROM ulab_gost_to_probe_nd l
+    INNER JOIN (
+        SELECT gtp_id, MIN(id) AS min_id
+        FROM ulab_gost_to_probe_nd
+        WHERE tech_condition_id > 0
+        GROUP BY gtp_id
+    ) t ON t.gtp_id = l.gtp_id AND t.min_id = l.id
+) nd_first ON nd_first.gtp_id = ugtp.id
+LEFT JOIN materials_groups_tu as mgt
+    ON mg.id = mgt.materials_groups_id
+   AND mgt.tu_id = COALESCE(nd_first.tech_condition_id, ugtp.conditions_id)
+WHERE umtr.deal_id = {$dealId}
+  AND um.is_selection <> 1
+{$where}
+ORDER BY umtr.id, ugtp.gost_number
+");
 
         $prevMaterialNumber = 0;
         $prevProbeNumber = 0;
+
+        // небольшой кеш, чтобы не дергать TechCondition->get по 100 раз для одних и тех же ТУ
+        $tuCache = [];
+
         while ($row = $result->Fetch()) {
-            if ( empty($row['protocol_id']) && $row['ugtp_protocol_id'] ) {
+
+            if (empty($row['protocol_id']) && !empty($row['ugtp_protocol_id'])) {
                 $row['protocol_id'] = $row['ugtp_protocol_id'];
             }
 
@@ -627,7 +661,53 @@ class Result extends Model
             $row['protocol'] = !empty($row['protocol_id']) ? $protocolModel->getProtocolById($row['protocol_id']) : [];
             $row['measurement'] = $this->getMeasurement($row['measurement_id']);
             $row['trial_results'] = $this->getTrialResult($row['ugtp_id']);
-            $row['tech'] = $techConditionModel->get($row['conditions_id']);
+
+            // ---- НОВОЕ: nd_list (все ТУ) + tech (первая ТУ для старой логики) ----
+            $row['nd_list'] = [];
+            $ndList = [];
+
+            if (!empty($row['nd_json'])) {
+                $tmp = json_decode($row['nd_json'], true);
+                if (is_array($tmp)) {
+                    $ndList = $tmp;
+                }
+            }
+
+            // fallback: если связей ещё нет, но в ugtp есть одно поле tech_condition_id
+            if (empty($ndList) && !empty($row['conditions_id'])) {
+                $ndList = [[
+                    'link_id' => 0,
+                    'tu_id' => (int)$row['conditions_id'],
+                    'normative_value' => null
+                ]];
+            }
+
+            foreach ($ndList as $nd) {
+                $tuId = (int)($nd['tu_id'] ?? 0);
+                if ($tuId <= 0) continue;
+
+                if (!isset($tuCache[$tuId])) {
+                    $tuCache[$tuId] = $techConditionModel->get($tuId);
+                }
+
+                $row['nd_list'][] = [
+                    'link_id' => (int)($nd['link_id'] ?? 0),
+                    'tu_id' => $tuId,
+                    'normative_value' => $nd['normative_value'] ?? null,
+                    'tech' => $tuCache[$tuId],
+                ];
+            }
+
+            // первая ТУ для совместимости со старым расчётом (getNormativeData/getMatchData/...)
+            $firstTuId = (int)($row['conditions_id'] ?? 0);
+            if ($firstTuId > 0) {
+                if (!isset($tuCache[$firstTuId])) {
+                    $tuCache[$firstTuId] = $techConditionModel->get($firstTuId);
+                }
+                $row['tech'] = $tuCache[$firstTuId];
+            } else {
+                $row['tech'] = [];
+            }
 
             if (!empty($row['assigned_id'])) {
                 $row['tester'] = $user->getUserShortById($row['assigned_id']);
@@ -636,70 +716,70 @@ class Result extends Model
             $row['rooms_name'] = implode('<br>', array_column($row['rooms'], 'name'));
             $row['measuring_sheet'] = json_decode($row['measuring_sheet'], true);
 
-            // Разделение проб и материалов (проба - одинарная толстая линия, материал - двойная толстая линия)
-            $row['border_row'] = $row['material_number'] !== $prevMaterialNumber ? 'material-border-top' : ($row['probe_number'] !== $prevProbeNumber ? 'probe-border-top' : '');
+            // Разделение проб и материалов
+            $row['border_row'] = $row['material_number'] !== $prevMaterialNumber
+                ? 'material-border-top'
+                : ($row['probe_number'] !== $prevProbeNumber ? 'probe-border-top' : '');
+
             $prevMaterialNumber = $row['material_number'];
             $prevProbeNumber = $row['probe_number'];
 
             // Единицы измерения
             $row['units'] = $row['unit_rus'];
 
-            // Если методика "В области аккредитации" и "Факт. значения текстом" и не подтверждено значение в ОА, то подтверждать
+            // confirm OA
             $row['confirm_oa'] = !empty($row['in_field']) && !empty($row['is_text_fact']) && empty($row['is_confirm_oa']);
-            // Если подтверждено значение в ОА, то запрет на редактирование
             $row['confirm_oa_readonly'] = !empty($row['in_field']) && !empty($row['is_text_fact']) && !empty($row['is_confirm_oa']);
 
-            // ОА (Если "Входящий диапазон" то "от - до")
-            $row['range_ao'] = $row['um_definition_range_type'] == 1 ?
-                'от ' . ($row['um_definition_range_1'] ?? '-') . ' до ' . ($row['um_definition_range_2'] ?? '-') :
-                ($row['um_definition_range_type'] == 2 ? 'до ' . ($row['um_definition_range_1'] ?? '-') . ' и от ' . ($row['um_definition_range_2'] ?? '-') : '');
+            // ОА
+            $row['range_ao'] = $row['um_definition_range_type'] == 1
+                ? 'от ' . ($row['um_definition_range_1'] ?? '-') . ' до ' . ($row['um_definition_range_2'] ?? '-')
+                : ($row['um_definition_range_type'] == 2
+                    ? 'до ' . ($row['um_definition_range_1'] ?? '-') . ' и от ' . ($row['um_definition_range_2'] ?? '-')
+                    : ''
+                );
 
-
-
-            // "Выбранные пробы" (если к пробе привязан протокол и протокол не выбран ИЛИ
-            // если к пробе привязан протокол с номером и протокол не разблокирован,
-            // то открепить пробы нельзя)
+            // "Выбранные пробы"
             $row['probe_selected'] =
                 !empty($row['protocol_id']) && $row['protocol_id'] != $selectedProtocol ||
                 !empty($row['protocol']['NUMBER']) && empty($row['protocol']['EDIT_RESULTS']);
 
-            // Отображение прикреплённых проб к выбранному протоколу
             $row['table_green'] =
                 !empty($row['protocol_id']) && $row['protocol_id'] == $selectedProtocol ? 'table-gradient-green' : '';
 
-            // "Испытание" (если есть номер протокола и протокол не разблокирован,
-            // то начать или возобновить или завершить испытание неользя)
+            // "Испытание"
             $row['trial'] = !empty($row['protocol']['NUMBER']) && empty($row['protocol']['EDIT_RESULTS']);
 
-            // Лист измерения (если есть номер протокола и протокол не разблокирован ИЛИ
-            // для текущей методики отсутствует лист измерения, то лист измерения не доступен)
+            // Лист измерения
             $row['measurement_sheet'] =
                 !empty($row['protocol']['NUMBER']) && empty($row['protocol']['EDIT_RESULTS']) || empty($row['measurement']['name']);
+
             $row['sheet_title'] =
-                empty($row['measurement']['name']) ? 'Для текущей методике отсутствует или не выбран лист измерения' :
-                    (!empty($row['protocol']['NUMBER']) && empty($row['protocol']['EDIT_RESULTS']) ?
-                        'Лист измерения недоступен, у протокола есть номер и протокол не разблокирован' : '');
+                empty($row['measurement']['name'])
+                    ? 'Для текущей методике отсутствует или не выбран лист измерения'
+                    : (!empty($row['protocol']['NUMBER']) && empty($row['protocol']['EDIT_RESULTS'])
+                    ? 'Лист измерения недоступен, у протокола есть номер и протокол не разблокирован'
+                    : ''
+                );
 
             if ($isCheck) {
-                // Нормативное значение
+                // Норматив/факт/соответствие/аттестат — считаются по первой ТУ (row['tech'])
                 $normativeData = $this->getNormativeData($row);
                 $row = array_merge($row, $normativeData);
 
-                // Фактическое значение
                 $actualData = $this->getActualData($row);
                 $row = array_merge($row, $actualData);
 
-                // Соответствие требованиям
                 $matchData = $this->getMatchData($row);
                 $row = array_merge($row, $matchData);
 
-                // В ОА
                 $actualValue = $row['actual_value'];
-                $isConfirmOa = $row['is_confirm_oa'] ?? 0; // Фактическое значение подтверждено что в ОА?
+                $isConfirmOa = $row['is_confirm_oa'] ?? 0;
                 $attestatData = $this->getAttestatData($row, $actualValue, $isConfirmOa);
                 $row = array_merge($row, $attestatData);
             }
 
+            // Группы материалов (как было) — тоже считается по первой ТУ (mgt join делается по first_tu_id)
             if (!empty($row['group'] && ($row['val_1'] != '' || $row['val_2'] != ''))) {
                 $ex = [
                     'less_or_equal' => 'до',
@@ -709,9 +789,9 @@ class Result extends Model
                 ];
 
                 $val1 = $row['val_1'] != '' ? $ex[$row['comparison_val_1']] . ' ' . $row['val_1'] : '';
-                $val2 = $row['val_2'] != '' ? $ex[$row['comparison_val_2']] . ' ' . $row['val_2']: '';
+                $val2 = $row['val_2'] != '' ? $ex[$row['comparison_val_2']] . ' ' . $row['val_2'] : '';
 
-                $row['normative_value'] = $val1 . ' ' . $val2;
+                $row['normative_value'] = trim($val1 . ' ' . $val2);
                 $row['normative_message'] = 'группа материала ' . $row['group_name'];
             }
 
@@ -736,66 +816,51 @@ class Result extends Model
         $where = "";
         $limit = "";
         $order = [
-            //'mtr.deal_id desc, gtp.method_id asc, gtp.gost_number asc, mtr.material_number asc, mtr.probe_number asc',
             'mtr.deal_id desc, gtp.method_id asc, mtr.probe_number asc, mtr.cipher asc, gtp.gost_number asc, mtr.material_number asc',
             'mtr.deal_id desc, mtr.material_number asc, mtr.probe_number asc, gtp.method_id asc, gtp.gost_number asc',
         ];
         $whereDealId = "mtr.deal_id > " . DEAL_NEW_RESULT;
+
         if (!isset($filter['order'])) {
             $filter['order'] = 0;
         }
 
-        if ( !empty($filter) ) {
-            // из $filter собирать строку $where тут
-            // формат такой: $where .= "что-то = чему-то AND ";
-            // или такой:    $where .= "что-то LIKE '%чему-то%' AND ";
-            // слева без пробела, справа всегда AND пробел
-
-            // работа с фильтрами
-            if ( !empty($filter['search']) ) {
-                // ид заявки
-                if ( isset($filter['search']['deal_id']) ) {
+        if (!empty($filter)) {
+            if (!empty($filter['search'])) {
+                if (isset($filter['search']['deal_id'])) {
                     $whereDealId = "mtr.deal_id = {$filter['search']['deal_id']}";
                 }
-                // ид материалов из таблицы materials
-                if ( isset($filter['search']['material_id']) ) {
+                if (isset($filter['search']['material_id'])) {
                     $str = implode(',', $filter['search']['material_id']);
                     $where .= "mtr.material_id in ({$str}) AND ";
                 }
-                if ( isset($filter['search']['method_id']) ) {
+                if (isset($filter['search']['method_id'])) {
                     $str = implode(',', $filter['search']['method_id']);
                     $where .= "gtp.method_id in ({$str}) AND ";
                 }
-                if ( isset($filter['search']['probe_id']) ) {
+                if (isset($filter['search']['probe_id'])) {
                     $str = implode(',', $filter['search']['probe_id']);
                     $where .= "mtr.id in ({$str}) AND ";
                 }
-                if ( isset($filter['search']['lab_id']) ) {
+                if (isset($filter['search']['lab_id'])) {
                     $str = implode(',', $filter['search']['lab_id']);
                     $where .= "uml.lab_id in ({$str}) AND ";
                 }
-                if ( isset($filter['search']['protocol_id']) ) {
+                if (isset($filter['search']['protocol_id'])) {
                     $where .= "gtp.protocol_id = {$filter['search']['protocol_id']} AND ";
                 }
-                if ( isset($filter['search']['assigned_id']) ) {
+                if (isset($filter['search']['assigned_id'])) {
                     $str = implode(',', $filter['search']['assigned_id']);
                     $where .= "gtp.assigned_id in ({$str}) AND ";
-//                    if ( $filter['search']['assigned_id'] == -1 ) {
-//                        $where .= "(gtp.assigned_id = '' or gtp.assigned_id is null) AND ";
-//                    } else {
-//                        $where .= "gtp.assigned_id = {$filter['search']['assigned_id']} AND ";
-//                    }
                 }
-                if ( isset($filter['search']['deal_title']) ) {
+                if (isset($filter['search']['deal_title'])) {
                     $where .= "tz.REQUEST_TITLE like '%{$filter['search']['deal_title']}%' and ";
                 }
-                if ( isset($filter['search']['cipher']) ) {
+                if (isset($filter['search']['cipher'])) {
                     $where .= "mtr.cipher like '%{$filter['search']['cipher']}%' and ";
-                } else {
-//                    $where .= "mtr.cipher <> '' and ";
-                    $where .= "";
                 }
-                if ( isset($filter['search']['status']) ) {
+
+                if (isset($filter['search']['status'])) {
                     $arrStartWhere = [
                         '',
                         "gtp.id not in (select ugtp_id from ulab_start_trials)",
@@ -806,80 +871,97 @@ class Result extends Model
                 }
             }
 
-            if ( $filter['order'] == 1 ) {
+            if ($filter['order'] == 1) {
                 $where .= "gtp.assigned_id > 0 AND ";
             }
 
-            // работа с пагинацией
-            if ( isset($filter['paginate']) ) {
+            if (isset($filter['paginate'])) {
                 $offset = 0;
-                // количество строк на страницу
-                if ( isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0 ) {
+                if (isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0) {
                     $length = $filter['paginate']['length'];
 
-                    if ( isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0 ) {
+                    if (isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0) {
                         $offset = $filter['paginate']['start'];
                     }
                     $limit = "LIMIT {$offset}, {$length}";
                 }
             }
         }
+
         $where .= "1 ";
 
-        $data = $this->DB->Query(
-                    "SELECT 
-                        gtp.*, gtp.id as ugtp_id, gtp.protocol_id as gtp_protocol_id, gtp.assigned_id, 
-                        mtr.*, mtr.id as mtr_id, mtr.id as umtr_id, 
-                        m.ID as material_id, m.NAME as material_name,
-                        mtr.deal_id, tz.REQUEST_TITLE, mg.name as material_group_name
-                    FROM ulab_material_to_request as mtr
-                    inner join MATERIALS as m ON m.ID = mtr.material_id
-                    left join materials_groups as mg ON mtr.group = mg.id
-                    inner join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
-                    inner join ba_tz as tz on tz.ID_Z = mtr.deal_id
-                    inner join ulab_methods as method on method.id = gtp.method_id
-                    left join ulab_methods_lab as uml on uml.method_id = method.id
-                    WHERE method.is_selection = 0 and {$whereDealId} and {$where}
-                    group by gtp.id, mtr.id
-                    ORDER BY {$order[$filter['order']]} {$limit}"
-        );
+        $data = $this->DB->Query("
+        SELECT 
+            gtp.*, gtp.id as ugtp_id, gtp.protocol_id as gtp_protocol_id, gtp.assigned_id, 
+            mtr.*, mtr.id as mtr_id, mtr.id as umtr_id, 
+            m.ID as material_id, m.NAME as material_name,
+            mtr.deal_id, tz.REQUEST_TITLE, mg.name as material_group_name,
+            nd.nd_json
+        FROM ulab_material_to_request as mtr
+        inner join MATERIALS as m ON m.ID = mtr.material_id
+        left join materials_groups as mg ON mtr.group = mg.id
+        inner join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
+        inner join ba_tz as tz on tz.ID_Z = mtr.deal_id
+        inner join ulab_methods as method on method.id = gtp.method_id
+        left join ulab_methods_lab as uml on uml.method_id = method.id
 
-        $dataTotal = $this->DB->Query(
-                    "SELECT 
-                        gtp.method_id, mtr.id
-                    FROM ulab_material_to_request as mtr
-                    inner join MATERIALS as m ON m.ID = mtr.material_id
-                    inner join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
-                    inner join ulab_methods as method on method.id = gtp.method_id
-                    left join ulab_methods_lab as uml on uml.method_id = method.id
-                    WHERE method.is_selection = 0 and {$whereDealId}
-                    group by gtp.id, mtr.id"
-        )->SelectedRowsCount();
+        LEFT JOIN (
+            SELECT
+                l.gtp_id,
+                JSON_ARRAYAGG(JSON_OBJECT(
+                    'link_id', l.id,
+                    'tu_id', tu.id,
+                    'reg_doc', tu.reg_doc,
+                    'year', tu.year,
+                    'clause', tu.clause,
+                    'measured_properties_name', tu.measured_properties_name,
+                    'normative_value', l.normative_value,
+                    'match', l.match
+                )) AS nd_json
+            FROM ulab_gost_to_probe_nd l
+            INNER JOIN ulab_tech_condition tu ON tu.id = l.tech_condition_id
+            GROUP BY l.gtp_id
+        ) nd ON nd.gtp_id = gtp.id
 
-        $dataFiltered = $this->DB->Query(
-                    "SELECT 
-                        gtp.method_id, mtr.id
-                    FROM ulab_material_to_request as mtr
-                    inner join MATERIALS as m ON m.ID = mtr.material_id
-                    inner join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
-                    inner join ba_tz as tz on tz.ID_Z = mtr.deal_id
-                    inner join ulab_methods as method on method.id = gtp.method_id
-                    left join ulab_methods_lab as uml on uml.method_id = method.id
-                    WHERE method.is_selection = 0 and {$whereDealId} and {$where}
-                    group by gtp.id, mtr.id"
-        )->SelectedRowsCount();
+        WHERE method.is_selection = 0 and {$whereDealId} and {$where}
+        group by gtp.id, mtr.id
+        ORDER BY {$order[$filter['order']]} {$limit}
+    ");
+
+        $dataTotal = $this->DB->Query("
+        SELECT gtp.method_id, mtr.id
+        FROM ulab_material_to_request as mtr
+        inner join MATERIALS as m ON m.ID = mtr.material_id
+        inner join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
+        inner join ulab_methods as method on method.id = gtp.method_id
+        left join ulab_methods_lab as uml on uml.method_id = method.id
+        WHERE method.is_selection = 0 and {$whereDealId}
+        group by gtp.id, mtr.id
+    ")->SelectedRowsCount();
+
+        $dataFiltered = $this->DB->Query("
+        SELECT gtp.method_id, mtr.id
+        FROM ulab_material_to_request as mtr
+        inner join MATERIALS as m ON m.ID = mtr.material_id
+        inner join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
+        inner join ba_tz as tz on tz.ID_Z = mtr.deal_id
+        inner join ulab_methods as method on method.id = gtp.method_id
+        left join ulab_methods_lab as uml on uml.method_id = method.id
+        WHERE method.is_selection = 0 and {$whereDealId} and {$where}
+        group by gtp.id, mtr.id
+    ")->SelectedRowsCount();
 
         $result = [];
 
         while ($row = $data->Fetch()) {
-
-            if ( !empty($row['material_group_name']) ) {
+            $row['gtp_desc'] = $row['description'];
+            if (!empty($row['material_group_name'])) {
                 $row['material_name'] .= " ({$row['material_group_name']})";
             }
 
             $row['material_cipher'] = "{$row['material_name']} {$row['material_group_name']} ({$row['name_for_protocol']}) | {$row['cipher']}";
 
-            if ( !empty($row['assigned_id']) ) {
+            if (!empty($row['assigned_id'])) {
                 $row['assigned_user'] = $userModel->getUserData($row['assigned_id'])['short_name'];
             } else {
                 $row['assigned_user'] = "Не назначен";
@@ -891,70 +973,173 @@ class Result extends Model
             $row['um_definition_range_1'] = $methodInfo['definition_range_1'];
             $row['um_definition_range_2'] = $methodInfo['definition_range_2'];
 
-            $tuInfo = $tuModel->get($row['tech_condition_id']);
-            $row['utc_definition_range_type'] = $tuInfo['definition_range_type'];
-            $row['utc_definition_range_1'] = $tuInfo['definition_range_1'];
-            $row['utc_definition_range_2'] = $tuInfo['definition_range_2'];
+            // список ТУ (raw)
+            $rawNdList = [];
+            if (!empty($row['nd_json'])) {
+                $tmp = json_decode($row['nd_json'], true);
+                if (is_array($tmp)) {
+                    $rawNdList = $tmp;
+                }
+            }
 
-            // Единицы измерения
+            // fallback (старая схема)
+            if (empty($rawNdList) && !empty($row['tech_condition_id'])) {
+                $tuFallback = $tuModel->get((int)$row['tech_condition_id']);
+                if (!empty($tuFallback)) {
+                    $rawNdList = [[
+                        'link_id' => 0,
+                        'tu_id' => (int)$tuFallback['id'],
+                        'reg_doc' => $tuFallback['reg_doc'],
+                        'year' => $tuFallback['year'],
+                        'clause' => $tuFallback['clause'],
+                        'measured_properties_name' => $tuFallback['measured_properties_name'],
+                        'normative_value' => null,
+                        'match' => null,
+                    ]];
+                }
+            }
+
+            $row['nd_list'] = [];
+
+            // первая ТУ для совместимости
+            $firstTuId = 0;
+            if (!empty($rawNdList[0]['tu_id'])) {
+                $firstTuId = (int)$rawNdList[0]['tu_id'];
+            } elseif (!empty($row['tech_condition_id'])) {
+                $firstTuId = (int)$row['tech_condition_id'];
+            }
+
+            $tuInfoFirst = [];
+            if ($firstTuId > 0) {
+                $tuInfoFirst = $tuModel->get($firstTuId);
+            }
+
+            if (!empty($tuInfoFirst)) {
+                $row['utc_definition_range_type'] = $tuInfoFirst['definition_range_type'];
+                $row['utc_definition_range_1'] = $tuInfoFirst['definition_range_1'];
+                $row['utc_definition_range_2'] = $tuInfoFirst['definition_range_2'];
+                $row['tu_name'] = $tuInfoFirst['reg_doc'];
+                $row['tech'] = $tuInfoFirst;
+            } else {
+                $row['utc_definition_range_type'] = null;
+                $row['utc_definition_range_1'] = null;
+                $row['utc_definition_range_2'] = null;
+                $row['tu_name'] = '';
+                $row['tech'] = [];
+            }
+
+            // прочее
             $row['units'] = $methodInfo['unit_rus'];
             $row['view_gost'] = $methodInfo['view_gost'];
-            $row['tu_name'] = $tuInfo['reg_doc'];
             $row['measurement'] = $this->getMeasurement($methodInfo['measurement_id']);
             $row['state_action'] = $this->getStateLastAction($row['ugtp_id']);
             $row['protocol'] = !empty($row['gtp_protocol_id']) ? $protocolModel->getProtocolById($row['gtp_protocol_id']) : [];
             $row['in_field'] = $methodInfo['in_field'];
-
             $row['measuring_sheet'] = json_decode($row['measuring_sheet'], true);
+            $row['selected_protocol_id'] = $filter['search']['selected_protocol_id'] ?? null;
 
-            $row['selected_protocol_id'] = $filter['search']['selected_protocol_id'];
-
-            $row['tech'] = $tuInfo;
-
-            // Если методика "В области аккредитации" и "Факт. значения текстом" и не подтверждено значение в ОА, то подтверждать
             $row['confirm_oa'] = !empty($methodInfo['in_field']) && !empty($methodInfo['is_text_fact']) && empty($row['is_confirm_oa']);
-            // Если подтверждено значение в ОА, то запрет на редактирование
             $row['confirm_oa_readonly'] = !empty($methodInfo['in_field']) && !empty($methodInfo['is_text_fact']) && !empty($row['is_confirm_oa']);
 
-            // ОА (Если "Входящий диапазон" то "от - до")
-            $row['range_ao'] = $row['um_definition_range_type'] == 1 ?
-                'от ' . ($row['um_definition_range_1'] ?? '-') . ' до ' . ($row['um_definition_range_2'] ?? '-') :
-                ($row['um_definition_range_type'] == 2 ? 'до ' . ($row['um_definition_range_1'] ?? '-') . ' и от ' . ($row['um_definition_range_2'] ?? '-') : '');
+            $row['range_ao'] = $row['um_definition_range_type'] == 1
+                ? 'от ' . ($row['um_definition_range_1'] ?? '-') . ' до ' . ($row['um_definition_range_2'] ?? '-')
+                : ($row['um_definition_range_type'] == 2
+                    ? 'до ' . ($row['um_definition_range_1'] ?? '-') . ' и от ' . ($row['um_definition_range_2'] ?? '-')
+                    : ''
+                );
 
-            // "Испытание" (если есть номер протокола и протокол не разблокирован,
-            // то начать или возобновить или завершить испытание неользя)
             $row['trial'] = !empty($row['protocol']['NUMBER']) && empty($row['protocol']['EDIT_RESULTS']);
-
-            // Лист измерения (если есть номер протокола и протокол не разблокирован ИЛИ
-            // для текущей методики отсутствует лист измерения, то лист измерения не доступен)
             $row['measurement_sheet'] =
-                !empty($row['protocol']['NUMBER']) && empty($row['protocol']['EDIT_RESULTS']) || empty($row['measurement']['name']);
+                (!empty($row['protocol']['NUMBER']) && empty($row['protocol']['EDIT_RESULTS'])) || empty($row['measurement']['name']);
             $row['sheet_title'] =
-                empty($row['measurement']['name']) ? 'Для текущей методике отсутствует или не выбран лист измерения' :
-                    (!empty($row['protocol']['NUMBER']) && empty($row['protocol']['EDIT_RESULTS']) ?
-                        'Лист измерения недоступен, у протокола есть номер и протокол не разблокирован' : '');
+                empty($row['measurement']['name'])
+                    ? 'Для текущей методике отсутствует или не выбран лист измерения'
+                    : (!empty($row['protocol']['NUMBER']) && empty($row['protocol']['EDIT_RESULTS'])
+                    ? 'Лист измерения недоступен, у протокола есть номер и протокол не разблокирован'
+                    : ''
+                );
 
-            if (true) {
-                // Нормативное значение
-                $normativeData = $this->getNormativeData($row);
-                $row = array_merge($row, $normativeData);
+            // норматив для первой ТУ (как было)
+            if (!empty($tuInfoFirst)) {
+                $normativeDataFirst = $this->getNormativeData($row);
 
-                // Фактическое значение
-                $actualData = $this->getActualData($row);
-                $row = array_merge($row, $actualData);
-
-                // Соответствие требованиям
-                $matchData = $this->getMatchData($row);
-                $row = array_merge($row, $matchData);
-
-                // В ОА
-                $actualValue = $row['actual_value'];
-                $isConfirmOa = $row['is_confirm_oa'] ?? 0; // Фактическое значение подтверждено что в ОА?
-                $attestatData = $this->getAttestatData($row, $actualValue, $isConfirmOa);
-                $row = array_merge($row, $attestatData);
+                $row = array_merge($row, $normativeDataFirst);
+            } else {
+                $row['normative_value'] = $row['normative_value'] ?? '';
+                $row['normative_text'] = $row['normative_text'] ?? '';
+                $row['normative_message'] = $row['normative_message'] ?? '';
+                $row['readonly_normative_value'] = $row['readonly_normative_value'] ?? 0;
+                $normativeDataFirst = [
+                    'normative_value' => $row['normative_value'],
+                    'normative_text' => $row['normative_text'],
+                    'normative_message' => $row['normative_message'],
+                    'readonly_normative_value' => $row['readonly_normative_value'],
+                ];
             }
 
-            if ( !empty($row['group'] && (!empty($row['val_1']) || $row['val_1'] == '0')) ) {
+            // nd_list (норматив + сохранённый match из связки)
+            foreach ($rawNdList as $nd) {
+
+                $tuId = (int)($nd['tu_id'] ?? 0);
+                if ($tuId <= 0) continue;
+
+                $tuInfo = ($tuId === $firstTuId) ? $tuInfoFirst : $tuModel->get($tuId);
+                if (empty($tuInfo)) continue;
+
+                $strMpName = StringHelper::removeSpace($tuInfo['measured_properties_name'] ?? '');
+                $clause = StringHelper::removeSpace($tuInfo['clause'] ?? '');
+                $strYear = !empty($tuInfo['year']) ? "-{$tuInfo['year']}" : '';
+                $strClause = !empty($clause) ? " {$clause}" : '';
+                $viewName = "{$tuInfo['reg_doc']}{$strYear}{$strClause} | {$strMpName}";
+
+                // нормативные данные для конкретной ТУ
+                if ($tuId === $firstTuId) {
+                    $ndNorm = $normativeDataFirst;
+                } else {
+                    $tmpRow = $row;
+                    $tmpRow['tech'] = $tuInfo;
+                    $tmpRow['tech_condition_id'] = $tuId;
+                    $ndNorm = $this->getNormativeData($tmpRow);
+                }
+
+                $storedNormVal = $nd['normative_value'] ?? null;
+                $normVal = ($storedNormVal !== null && $storedNormVal !== '')
+                    ? $storedNormVal
+                    : ($ndNorm['normative_value'] ?? '');
+
+                $hasStoredMatch = array_key_exists('match', $nd) && $nd['match'] !== null && $nd['match'] !== '';
+
+                $row['nd_list'][] = [
+                    'link_id' => (int)($nd['link_id'] ?? 0),
+                    'tu_id' => $tuId,
+                    'view_name' => $viewName,
+                    'tech' => $tuInfo,
+
+                    'normative_value' => $normVal,
+                    'normative_text' => $ndNorm['normative_text'] ?? '',
+                    'normative_message' => $ndNorm['normative_message'] ?? '',
+                    'readonly_normative_value' => $ndNorm['readonly_normative_value'] ?? 0,
+
+                    // match из связки (если есть), иначе пока null/наследуем потом
+                    'match' => $hasStoredMatch ? (int)$nd['match'] : null,
+                    '_match_stored' => $hasStoredMatch ? 1 : 0, // служебное (ниже уберём)
+                ];
+            }
+
+            // actual + общий match как было (для совместимости)
+            $actualData = $this->getActualData($row);
+            $row = array_merge($row, $actualData);
+
+            $matchData = $this->getMatchData($row);
+            $row = array_merge($row, $matchData);
+
+            $actualValue = $row['actual_value'];
+            $isConfirmOa = $row['is_confirm_oa'] ?? 0;
+            $attestatData = $this->getAttestatData($row, $actualValue, $isConfirmOa);
+            $row = array_merge($row, $attestatData);
+
+            // группы материалов (как было) + применяем к каждому nd_list
+            if (!empty($row['group'] && (!empty($row['val_1']) || $row['val_1'] == '0'))) {
                 $ex = [
                     'less_or_equal' => 'до',
                     'more_or_equal' => 'от',
@@ -962,8 +1147,49 @@ class Result extends Model
                     'less' => 'менее',
                 ];
 
-                $row['normative_value'] = $ex[$row['comparison_val_1']] . ' ' . $row['val_1'] . ' ' . $ex[$row['comparison_val_2']] . ' ' . $row['val_2'];
-                $row['normative_message'] = 'группа материала ' . $row['group_name'];
+                $groupNorm = $ex[$row['comparison_val_1']] . ' ' . $row['val_1'] . ' ' . $ex[$row['comparison_val_2']] . ' ' . $row['val_2'];
+                $groupMsg = 'группа материала ' . $row['group_name'];
+
+                $row['normative_value'] = $groupNorm;
+                $row['normative_message'] = $groupMsg;
+
+                foreach ($row['nd_list'] as $k => $ndItem) {
+                    $row['nd_list'][$k]['normative_value'] = $groupNorm;
+                    $row['nd_list'][$k]['normative_message'] = $groupMsg;
+                }
+            }
+
+            // ВАЖНО: теперь считаем match-данные ДЛЯ КАЖДОЙ ТУ
+            foreach ($row['nd_list'] as $k => $ndItem) {
+
+                $tmpRow = $row;
+                $tmpRow['tech'] = $ndItem['tech'];
+                $tmpRow['tech_condition_id'] = $ndItem['tu_id'];
+                $tmpRow['normative_value'] = $ndItem['normative_value'];
+                $tmpRow['normative_text'] = $ndItem['normative_text'];
+                $tmpRow['normative_message'] = $ndItem['normative_message'];
+                $tmpRow['readonly_normative_value'] = $ndItem['readonly_normative_value'];
+
+                // если match не сохранён в связке — берём общий (как раньше)
+                if (empty($ndItem['_match_stored'])) {
+                    $tmpRow['match'] = $row['match'] ?? null;
+                } else {
+                    $tmpRow['match'] = $ndItem['match'];
+                }
+
+                $mData = $this->getMatchData($tmpRow);
+
+                // если в связке match не был сохранён — подставим рассчитанный
+                if (empty($ndItem['_match_stored']) && isset($mData['match'])) {
+                    $row['nd_list'][$k]['match'] = $mData['match'];
+                }
+
+                $row['nd_list'][$k]['readonly_match'] = $mData['readonly_match'] ?? 0;
+                $row['nd_list'][$k]['match_view'] = $mData['match_view'] ?? '';
+                $row['nd_list'][$k]['match_message'] = $mData['match_message'] ?? '';
+                $row['nd_list'][$k]['match_text'] = $mData['match_text'] ?? '';
+
+                unset($row['nd_list'][$k]['_match_stored']);
             }
 
             $result[] = $row;
@@ -1098,6 +1324,7 @@ class Result extends Model
                 if ( !empty($row['in_field']) ) {
                     // если нормы НЕ текстом в методике, то проверяем на соответсвие диапазона
                     if ( empty($row['um_is_text_norm']) ) {
+                        $row['actual_value'][0] = str_replace(',', '.', ($row['actual_value'][0]));
                         if ( is_numeric($row['actual_value'][0]) ) {
                             if (($row['actual_value'][0] < $row['um_definition_range_1'] || $row['actual_value'][0] > $row['um_definition_range_2'])
                                 && $row['um_definition_range_type'] == 1) { // Входящий(внутренний) диапазон 1
@@ -2615,6 +2842,7 @@ class Result extends Model
                     $result['actual_value_message'] = "<span class='text-danger'>Параметр М-ки(ф/значение из списка) не соотв. параметру в ТУ (управление не вручную)</span>";
                 } else {
                     $result['actual_value'] = $data['measuring_sheet']['result_value'] ?? '';
+                    $result['actual_value'] = str_replace(',', '.', ($result['actual_value']));
                     $result['actual_value_type'] = 'select';
                     $result['actual_facts_select'] = json_decode($data['facts_select'], JSON_UNESCAPED_UNICODE);
                     $result['actual_value_message'] = 'Данные из листа из-я. М-ка со значением из списка';
@@ -2628,18 +2856,20 @@ class Result extends Model
                     $result['actual_value_message'] = "<span class='text-danger'>Параметр М-ки(ф/значение текстом) не соотв. параметру в ТУ (управление не вручную)</span>";
                 } else {
                     $result['actual_value'] = $data['measuring_sheet']['result_value'] ?? '';
+                    $result['actual_value'] = str_replace(',', '.', ($result['actual_value']));
                     $result['actual_value_type'] = 'type="text"';
                     $result['actual_value_message'] = 'Данные из листа из-я. М-ка со значением текстом';
                     $result['readonly_actual_value'] = true; // Не доступно для редактировния
                 }
             } else {
                 $result['actual_value'] = $data['measuring_sheet']['result_value'] ?? '';
+                $result['actual_value'] = str_replace(',', '.', ($result['actual_value']));
                 $result['actual_value_message'] = 'Данные из листа из-я. М-ка с числовым знач-ем';
                 $result['actual_value_type'] = 'type="number" step="any"';
                 $result['readonly_actual_value'] = true; // Не доступно для редактировния
 
                 // Текст диапазона в ГОСТе методике выбран(отмечен)
-                if ($data['is_range_text'] && isset($result['actual_value']) && is_numeric($result['actual_value'])) {
+                if (isset($result['actual_value']) && is_numeric($result['actual_value'])) {
                     // Внутренний диапазон
                     if ($data['um_definition_range_type'] == 1) {
                         if ($result['actual_value'] < $data['um_definition_range_1']) {
@@ -2684,23 +2914,30 @@ class Result extends Model
             }
         } else {
             $result['actual_value'] = $actualValue ?? ($data['actual_value'] ?? '');
+            $result['actual_value'] = str_replace(',', '.', ($result['actual_value']));
             $result['actual_value_message'] = 'М-ка с числовым знач-ем';
             $result['actual_value_type'] = 'type="number" step="any"';
             $result['readonly_actual_value'] = !(empty($data['protocol']['NUMBER']) || !empty($data['protocol']['EDIT_RESULTS']));
 
-            // Текст диапазона в ГОСТе методике выбран(отмечен)
-            if ($data['is_range_text'] && isset($result['actual_value']) && is_numeric($result['actual_value'])) {
+// Текст диапазона в ГОСТе методике выбран(отмечен)
+
+            if (isset($result['actual_value']) && is_numeric($result['actual_value'])) {
+
+                $actualValue = (float)$result['actual_value'];
+                $range1 = (float)$data['um_definition_range_1'];
+                $range2 = (float)$data['um_definition_range_2'];
+
                 // Внутренний диапазон
                 if ($data['um_definition_range_type'] == 1) {
-                    if ($result['actual_value'] < $data['um_definition_range_1']) {
+                    if ($actualValue < $range1) {
                         $result['out_range'] = "в протокол: <strong>{$data['range_text_in']} {$data['um_definition_range_1']}</strong>";
-                    } elseif ($result['actual_value'] > $data['um_definition_range_2']) {
+                    } elseif ($actualValue > $range2) {
                         $result['out_range'] = "в протокол: <strong>{$data['range_text_out']} {$data['um_definition_range_2']}</strong>";
                     }
                 } else if ($data['um_definition_range_type'] == 2) { // Внешний диапазон
-                    if ($result['actual_value'] > $data['um_definition_range_1']) {
+                    if ($actualValue > $range1) {
                         $result['out_range'] = "в протокол: <strong>{$data['range_text_out']} {$data['um_definition_range_1']}</strong>";
-                    } elseif ($result['actual_value'] < $data['um_definition_range_2']) {
+                    } elseif ($actualValue < $range2) {
                         $result['out_range'] = "в протокол: <strong>{$data['range_text_in']} {$data['um_definition_range_2']}</strong>";
                     }
                 }
@@ -2938,6 +3175,7 @@ class Result extends Model
             }
 
             // Если фактическое значение не является числом
+            $actualValue = str_replace(',', '.', $actualValue);
             if (!is_numeric($actualValue)) {
                 $result['match_message'] = 'Внимание! Сохранённое ф/значение не является числом';
                 $result['out_diapason'] = 1;
@@ -2991,9 +3229,61 @@ class Result extends Model
 
         foreach ($materialGostList as $umtrId => $value) {
             foreach ($value as $ugtpId => $methodData) {
-                // Нормативное значение
-                $normative = $data['normative_value'][$umtrId][$ugtpId] ?? null;
-                $normativeData = $resultModel->getNormativeData($methodData, $normative);
+
+                /**
+                 * ===== 1) НОРМАТИВНЫЕ ЗНАЧЕНИЯ (НОВОЕ) =====
+                 * Теперь ожидаем:
+                 * $data['normative_value'][$umtrId][$ugtpId] = [
+                 *    linkId1 => '...',
+                 *    linkId2 => '...',
+                 * ]
+                 *
+                 * Старый формат тоже поддержим:
+                 * $data['normative_value'][$umtrId][$ugtpId] = '...'
+                 */
+                $normativeInput = $data['normative_value'][$umtrId][$ugtpId] ?? null;
+
+                // сюда положим "главный" норматив для ulab_gost_to_probe.normative_val (чтобы не ломать остальную логику)
+                $normativeForMain = null;
+
+                // NEW: массив нормативов по link_id
+                if (is_array($normativeInput)) {
+
+                    // сохраняем каждый норматив в ulab_gost_to_probe_nd
+                    foreach ($normativeInput as $linkId => $normValueRaw) {
+                        $linkId = (int)$linkId;
+
+                        // пропустим мусорные ключи
+                        if ($linkId <= 0) {
+                            continue;
+                        }
+
+                        // берём первый непустой как "главный" (для gtp.normative_val)
+                        if ($normativeForMain === null && $normValueRaw !== null && $normValueRaw !== '') {
+                            $normativeForMain = $normValueRaw;
+                        }
+
+                        $sqlLinkData = [
+                            'normative_value' => ($normValueRaw !== null && $normValueRaw !== '')
+                                ? $this->quoteStr($this->DB->ForSql(htmlspecialchars($normValueRaw)))
+                                : 'NULL',
+                        ];
+
+                        // защитимся условием gtp_id = $ugtpId, чтобы нельзя было обновить чужую связку
+                        $this->DB->Update(
+                            'ulab_gost_to_probe_nd',
+                            $sqlLinkData,
+                            "WHERE id = {$linkId} AND gtp_id = {$ugtpId}"
+                        );
+                    }
+
+                } else {
+                    // OLD: один норматив (как раньше)
+                    $normativeForMain = $normativeInput;
+                }
+
+                // Считаем норматив для ulab_gost_to_probe (как было)
+                $normativeData = $resultModel->getNormativeData($methodData, $normativeForMain);
                 $normativeValue = $normativeData['normative_value'];
 
                 // Фактическое значение
@@ -3001,8 +3291,25 @@ class Result extends Model
                 $actualData = $resultModel->getActualData($methodData, $actual);
 
                 // Соответствие требованиям
-                $match = $data['match'][$umtrId][$ugtpId] ?? null;
-                $matchData = $resultModel->getMatchData($methodData, $match);
+                $matchInput = $data['match'][$umtrId][$ugtpId] ?? null;
+
+                $matchForMain = null;
+
+                if (is_array($matchInput)) {
+                    foreach ($matchInput as $linkId => $m) {
+                        $linkId = (int)$linkId;
+                        if ($linkId <= 0) continue;
+
+                        if ($matchForMain === null) $matchForMain = $m;
+
+                        $this->DB->Update('ulab_gost_to_probe_nd', [
+                            'match' => ($m !== null && $m !== '') ? (int)$m : 'NULL',
+                        ], "WHERE id = {$linkId} AND gtp_id = {$ugtpId}");
+                    }
+                } else {
+                    $matchForMain = $matchInput; // старый формат
+                }
+                $matchData = $resultModel->getMatchData($methodData, $matchForMain);
                 $matchValue = $matchData['match'];
 
                 // Проверка метода и значений в аттестованном диапазоне
@@ -3017,26 +3324,35 @@ class Result extends Model
 
                 // Дата первичного ввода факт. значения
                 $currentDateSet = "";
-                if(isset($actualData['actual_value']) && $actualData['actual_value']) {
-                    $currentDateSet = $methodData['date_set_actual_value'] ? $methodData['date_set_actual_value'] : date('Y-m-d H:i:s');
-                }else if($methodData['date_set_actual_value']) {
+                if (isset($actualData['actual_value']) && $actualData['actual_value']) {
+                    $currentDateSet = $methodData['date_set_actual_value']
+                        ? $methodData['date_set_actual_value']
+                        : date('Y-m-d H:i:s');
+                } else if ($methodData['date_set_actual_value']) {
                     $currentDateSet = $methodData['date_set_actual_value'];
                 }
 
                 $sqlMethodData = [
-                    'normative_val' => isset($normativeValue) ? $this->quoteStr($this->DB->ForSql(htmlspecialchars($normativeValue))) : 'NULL',
-                    'actual_value' => isset($actualData['actual_value']) ? $this->quoteStr($this->DB->ForSql($actualData['actual_value'])) : 'NULL',
-                    'match' => isset($normativeValue) ? $this->quoteStr($this->DB->ForSql($matchValue)) : 'NULL',
-                    'is_confirm_oa' => $isConfirmOa,
-                    'date_last_update_actual_value' => "'{$currentDateUpdate}'",
-                    'date_set_actual_value' => "'{$currentDateSet}'"
-                ];
+                    'normative_val' => isset($normativeValue)
+                        ? $this->quoteStr($this->DB->ForSql(htmlspecialchars($normativeValue)))
+                        : 'NULL',
 
+                    'actual_value' => isset($actualData['actual_value'])
+                        ? $this->quoteStr($this->DB->ForSql($actualData['actual_value']))
+                        : 'NULL',
+
+                    'match' =>  $this->quoteStr($this->DB->ForSql($matchValue)),
+
+                    'is_confirm_oa' => (int)$isConfirmOa,
+                    'date_last_update_actual_value' => "'{$currentDateUpdate}'",
+                    'date_set_actual_value' => "'{$currentDateSet}'",
+                ];
 
                 $this->DB->Update('ulab_gost_to_probe', $sqlMethodData, "WHERE id = {$ugtpId}");
             }
 
         }
+
         $protocolModel->updateAttestat($dealId, $outDiapason);
     }
 

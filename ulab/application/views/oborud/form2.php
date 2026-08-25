@@ -1220,8 +1220,9 @@
                         <?php foreach ($this->data['commissioning_user'] as $user): ?>
                             <option value="<?=$user['id']?>" <?=$this->data['oborud']['ASSIGNED'] == $user['id'] ? 'selected' : ''?>><?=$user['short_name']?></option>
                         <?php endforeach; ?>
+                        <option value="229" <?=$this->data['oborud']['ASSIGNED'] == 229 ? 'selected' : ''?>>А. Хижникова</option>
                         <?php
-                            if ( !empty($this->data['oborud']['ASSIGNED'])
+                            if ( !empty($this->data['oborud']['ASSIGNED'] && $this->data['oborud']['ASSIGNED'] != 229)
                                 && !in_array($this->data['oborud']['ASSIGNED'], array_column($this->data["commissioning_user"], "id"))
                             ):
                         ?>

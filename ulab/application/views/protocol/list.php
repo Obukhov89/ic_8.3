@@ -20,6 +20,7 @@
                 <option value='' selected>Все протоколы</option>
                 <option value='1'>Отправленные</option>
                 <option value='2'>Неотправленные</option>
+                <option value='3'>Недействительные</option>
             </select>
         </div>
 

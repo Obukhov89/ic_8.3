@@ -996,6 +996,10 @@ table.table-confirm tbody td {
     background-color: #92ebc2 !important;
 }
 
+.table-gray {
+    background-color: #e4faf0 !important;
+}
+
 .table-yellow {
     background-color: rgba(246, 236, 110, 0.5) !important;
 }

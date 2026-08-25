@@ -170,7 +170,7 @@
 
 <input type="hidden" id="inp-id-usr" value="<?= $this->data['user_id'] ?>">
 
-<?php if ( !empty($this->data['tz_under_consideration']) || !empty($this->data['probe_in_lab']) || !empty($this->data['probe_scop'])): ?>
+<?php if ( !empty($this->data['tz_under_consideration']) || !empty($this->data['probe_in_lab']) || !empty($this->data['probe_scop']) || $this->data['user_id'] == 277): ?>
     <div id="notify_leader_main" class="bg-light mfp-hide col-xl-8 col-lg-9 m-auto p-3 position-relative" style="width: 1600px;">
         <div class="row">
             <div class="col">
@@ -199,7 +199,7 @@
                     </table>
                 </div>
             </div>
-            <?php if (!empty($this->data['probe_in_lab'])): ?>
+            <?php if (!empty($this->data['probe_in_lab']) || $this->data['user_id'] == 277): ?>
             <div class="col">
                 <div class="title mb-3 h-2">
                     Поступившие пробы
@@ -210,7 +210,7 @@
                     <table class="table">
                         <tbody>
                         <?php foreach ($this->data['probe_in_lab'] as $k => $res): ?>
-                            <?php if (count($res['data']) > 5): ?>
+                            <?php if (count($res['data']) > 1): ?>
                                 <tr class="text-center probe_row bg-light-secondary">
                                     <td class="">
                                         <a href="<?=URI?>/request/card/<?=$res['data'][0]['ID_Z']?>"><?=$res['data'][0]['REQUEST_TITLE']?></a>
@@ -284,7 +284,7 @@
                 </div>
             </div>
             <?php endif; ?>
-            <?php if (!empty($this->data['probe_in_lab_payed'])): ?>
+            <?php if (!empty($this->data['probe_in_lab_payed']) || $this->data['user_id'] == 277): ?>
             <div class="col">
                 <div class="title mb-3 h-2">
                     Пробы в работу
@@ -297,7 +297,7 @@
                         <tbody>
                         <?php foreach ($this->data['probe_in_lab_payed'] as $k => $res): ?>
 <!--                            --><?php ?>
-                            <?php if (count($res['data']) > 5): ?>
+                            <?php if (count($res['data']) > 1): ?>
                                 <tr class="text-center probe_row bg-light-secondary">
                                     <td class="">
                                         <a href="<?=URI?>/request/card/<?=$res['data'][0]['ID_Z']?>"><?=$res['data'][0]['REQUEST_TITLE']?><?=$res['data'][0]['certificate']?></a>
@@ -363,7 +363,7 @@
                 </div>
             </div>
             <?php endif; ?>
-            <?php if (!empty($this->data['probe_in_lab_payed'])): ?>
+            <?php if (!empty($this->data['probe_in_lab_payed']) || $this->data['user_id'] == 277): ?>
             <div class="col">
                 <div class="title mb-3 h-2">
                     Не выбраны ответственные
@@ -406,7 +406,7 @@
                             $sendedCount = (int)($res['sended_count'] ?? 0);
                             ?>
 
-                            <?php if (count($rows) > 5): ?>
+                            <?php if (count($rows) > 1): ?>
                                 <tr class="text-center probe_row bg-light-secondary">
                                     <td>
                                         <a href="<?=URI?>/request/card/<?=$rows[0]['ID_Z']?>">
@@ -555,7 +555,7 @@
                     </table>
                 </div>
             </div>
-            <?php if ( !empty($this->data['tz_under_consideration2'])): ?>
+            <?php if ( !empty($this->data['tz_under_consideration2']) || $this->data['user_id'] == 277): ?>
                 <div class="col bg-light probe-plate2">
                     <div class="title mb-3 h-2">
                         Технические задания на рассмотрении
@@ -659,7 +659,7 @@
                         <table class="table">
                             <tbody>
                             <?php foreach ($this->data['tz_under_consideration3'] as $k => $res): ?>
-                                <?php if (count($res['data']) > 5): ?>
+                                <?php if (count($res['data']) > 1): ?>
                                     <tr class="text-center probe_row bg-light-secondary <?= ($row['OPLATA'] > 0) ? 'table-green' : '' ?>">
                                         <td class="">
                                             <a href="<?=URI?>/request/card/<?=$res['data'][0]['ID_Z']?>"><?=$res['data'][0]['REQUEST_TITLE']?><?=$res['data'][0]['certificate']?></a>

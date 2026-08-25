@@ -504,24 +504,16 @@ class Requirement extends Model
 
         $data = $this->DB->Query(
             "SELECT 
-                mtr.*,
-                m.NAME as material_name,
-               COUNT(
-                  DISTINCT CASE 
-                    WHEN gtp.method_id IS NOT NULL AND gtp.method_id <> 0 
-                    THEN gtp.id 
-                  END
-                ) AS count_methods,
-                mg.name as material_group_name
-            FROM ulab_material_to_request as mtr
-            inner join MATERIALS as m ON m.ID = mtr.material_id
-            left join materials_groups as mg ON mtr.`group` = mg.id
-            left join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
-            left join ulab_methods as method on method.id = gtp.method_id
-            left join ulab_methods_lab as uml on uml.method_id = method.id
-            WHERE mtr.deal_id = {$dealId} and {$where}
-            group by mtr.id
-            ORDER BY mtr.material_number asc, mtr.probe_number asc {$limit};"
+                        mtr.*, m.NAME as material_name, COUNT(DISTINCT gtp.method_id) as count_methods, mg.name as material_group_name
+                    FROM ulab_material_to_request as mtr
+                    inner join MATERIALS as m ON m.ID = mtr.material_id
+                    left join materials_groups as mg ON mtr.group = mg.id
+                    left join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
+                    left join ulab_methods as method on method.id = gtp.method_id
+                    left join ulab_methods_lab as uml on uml.method_id = method.id
+                    WHERE mtr.deal_id = {$dealId} and {$where}
+                    group by mtr.id
+                    ORDER BY mtr.material_number asc, mtr.probe_number asc {$limit}"
         );
 
         $dataTotal = $this->DB->Query(
@@ -616,20 +608,40 @@ class Requirement extends Model
 
         $data = $this->DB->Query(
             "SELECT 
-                        mtr.cipher, mtr.material_number, mtr.probe_number,
-                        m.NAME as material_name, 
-                        gtp.*, 
-                        methods.id as method_id, methods.name as method_name, methods.clause, methods.in_field, methods.is_extended_field, methods.is_confirm, methods.is_actual, methods.in_field,
-                        gost.reg_doc, gost.year, 
-                        tu.reg_doc as tu_reg_doc, tu.year as tu_year, tu.clause as tu_clause, tu.measured_properties_name
-                    FROM ulab_material_to_request as mtr
-                    inner join MATERIALS as m ON m.ID = mtr.material_id
-                    inner join ulab_gost_to_probe as gtp ON gtp.material_to_request_id = mtr.id
-                    inner join ulab_methods as methods ON gtp.new_method_id = methods.id
-                    inner join ulab_gost as gost ON gost.id = methods.gost_id
-                    left join ulab_tech_condition as tu ON tu.id = gtp.tech_condition_id
-                    WHERE mtr.deal_id = {$dealId} and {$where}
-                    ORDER BY mtr.material_number asc, mtr.probe_number asc, gtp.gost_number asc {$limit}"
+                mtr.cipher, mtr.material_number, mtr.probe_number,
+                m.NAME as material_name, 
+                gtp.*, 
+                methods.id as method_id, methods.name as method_name, methods.clause,
+                methods.in_field, methods.is_extended_field, methods.is_confirm, methods.is_actual,
+                gost.reg_doc, gost.year,
+                nd.nd_json
+            FROM ulab_material_to_request as mtr
+            INNER JOIN MATERIALS as m ON m.ID = mtr.material_id
+            INNER JOIN ulab_gost_to_probe as gtp ON gtp.material_to_request_id = mtr.id
+            INNER JOIN ulab_methods as methods ON gtp.new_method_id = methods.id
+            INNER JOIN ulab_gost as gost ON gost.id = methods.gost_id
+            
+LEFT JOIN (
+    SELECT 
+        l.gtp_id,
+        JSON_ARRAYAGG(JSON_OBJECT(
+            'id', tu.id,
+            'reg_doc', tu.reg_doc,
+            'year', tu.year,
+            'clause', tu.clause,
+            'measured_properties_name', tu.measured_properties_name
+        )) AS nd_json
+    FROM ulab_gost_to_probe_nd l
+    JOIN ulab_tech_condition tu ON tu.id = l.tech_condition_id
+    JOIN ulab_gost_to_probe gtp2 ON gtp2.id = l.gtp_id
+    JOIN ulab_material_to_request mtr2 ON mtr2.id = gtp2.material_to_request_id
+    WHERE mtr2.deal_id = {$dealId}
+    GROUP BY l.gtp_id
+) nd ON nd.gtp_id = gtp.id
+            
+            WHERE mtr.deal_id = {$dealId} and {$where}
+            ORDER BY mtr.material_number asc, mtr.probe_number asc, gtp.gost_number asc
+            {$limit}"
         );
 
 
@@ -642,7 +654,23 @@ class Requirement extends Model
                     inner join ulab_gost_to_probe as gtp ON gtp.material_to_request_id = mtr.id
                     inner join ulab_methods as methods ON gtp.new_method_id = methods.id
                     inner join ulab_gost as gost ON gost.id = methods.gost_id
-                    left join ulab_tech_condition as tu ON tu.id = gtp.tech_condition_id
+LEFT JOIN (
+    SELECT 
+        l.gtp_id,
+        JSON_ARRAYAGG(JSON_OBJECT(
+            'id', tu.id,
+            'reg_doc', tu.reg_doc,
+            'year', tu.year,
+            'clause', tu.clause,
+            'measured_properties_name', tu.measured_properties_name
+        )) AS nd_json
+    FROM ulab_gost_to_probe_nd l
+    JOIN ulab_tech_condition tu ON tu.id = l.tech_condition_id
+    JOIN ulab_gost_to_probe gtp2 ON gtp2.id = l.gtp_id
+    JOIN ulab_material_to_request mtr2 ON mtr2.id = gtp2.material_to_request_id
+    WHERE mtr2.deal_id = {$dealId}
+    GROUP BY l.gtp_id
+) nd ON nd.gtp_id = gtp.id
                     WHERE mtr.deal_id = {$dealId}"
         )->SelectedRowsCount();
 
@@ -654,7 +682,23 @@ class Requirement extends Model
                     inner join ulab_gost_to_probe as gtp ON gtp.material_to_request_id = mtr.id
                     inner join ulab_methods as methods ON gtp.new_method_id = methods.id
                     inner join ulab_gost as gost ON gost.id = methods.gost_id
-                    left join ulab_tech_condition as tu ON tu.id = gtp.tech_condition_id
+LEFT JOIN (
+    SELECT 
+        l.gtp_id,
+        JSON_ARRAYAGG(JSON_OBJECT(
+            'id', tu.id,
+            'reg_doc', tu.reg_doc,
+            'year', tu.year,
+            'clause', tu.clause,
+            'measured_properties_name', tu.measured_properties_name
+        )) AS nd_json
+    FROM ulab_gost_to_probe_nd l
+    JOIN ulab_tech_condition tu ON tu.id = l.tech_condition_id
+    JOIN ulab_gost_to_probe gtp2 ON gtp2.id = l.gtp_id
+    JOIN ulab_material_to_request mtr2 ON mtr2.id = gtp2.material_to_request_id
+    WHERE mtr2.deal_id = {$dealId}
+    GROUP BY l.gtp_id
+) nd ON nd.gtp_id = gtp.id
                     WHERE mtr.deal_id = {$dealId} and {$where}"
         )->SelectedRowsCount();
 
@@ -675,14 +719,38 @@ class Requirement extends Model
             $strClause = !empty($clause) ? " {$clause}" : '';
             $row['method_view_name'] = "{$row['reg_doc']}{$strYear}{$strClause} | {$strMpName}";
 
-            if ( !empty($row['tu_reg_doc']) ) {
-                $strMpName = StringHelper::removeSpace($row['measured_properties_name']);
-                $clause = StringHelper::removeSpace($row['tu_clause']);
-                $strYear = !empty($row['tu_year']) ? "-{$row['tu_year']}" : '';
-                $strClause = !empty($clause) ? " {$clause}" : '';
-                $row['tu_view_name'] = "{$row['tu_reg_doc']}{$strYear}{$strClause} | {$strMpName}";
-            } else {
-                $row['tu_view_name'] = "--/--";
+//            if ( !empty($row['tu_reg_doc']) ) {
+//                $strMpName = StringHelper::removeSpace($row['measured_properties_name']);
+//                $clause = StringHelper::removeSpace($row['tu_clause']);
+//                $strYear = !empty($row['tu_year']) ? "-{$row['tu_year']}" : '';
+//                $strClause = !empty($clause) ? " {$clause}" : '';
+//                $row['tu_view_name'] = "{$row['tu_reg_doc']}{$strYear}{$strClause} | {$strMpName}";
+//            } else {
+//                $row['tu_view_name'] = "--/--";
+//            }
+            $row['nd_list'] = [];
+
+            if (!empty($row['nd_json'])) {
+                $nds = json_decode($row['nd_json'], true);
+
+                if (is_array($nds)) {
+                    foreach ($nds as $tu) {
+                        $strMpName = StringHelper::removeSpace($tu['measured_properties_name'] ?? '');
+                        $clause = StringHelper::removeSpace($tu['clause'] ?? '');
+                        $strYear = !empty($tu['year']) ? "-{$tu['year']}" : '';
+                        $strClause = !empty($clause) ? " {$clause}" : '';
+
+                        $view = "{$tu['reg_doc']}{$strYear}{$strClause}";
+                        if (!empty($strMpName)) {
+                            $view .= " | {$strMpName}";
+                        }
+
+                        $row['nd_list'][] = [
+                            'id' => (int)($tu['id'] ?? 0),
+                            'view_name' => $view
+                        ];
+                    }
+                }
             }
 
             $row['gost_number']++;
@@ -1255,7 +1323,11 @@ class Requirement extends Model
         $labs = $methodModel->getLab($methodId);
         foreach ($labs as $lab) {
             $l = $lab['lab_id'];
+            $user222 = $userModel->checkHeader($labModel->getDepartmentIdByLabId($lab));
+            $user2222 = $user222['user_id'];
             $info = $this->DB->Query("select * from ulab_tz_lab_duration where deal_id = {$ID_Z} and lab_id = {$l}")->Fetch();
+            $info3 = $this->DB->Query("select date_reply from CHECK_TZ where tz_id = {$tzId} and leader = {$user2222}")->Fetch();
+            $info['date_start'] = $info['date_start'] . '. (Утверждено: ' . date('Y-m-d H:i:s', strtotime($info3['date_reply'])) . ')';
             $this->DB->Query("INSERT INTO ulab_tz_lab_duration_history(deal_id, lab_id, date_start, days) VALUES('{$info['deal_id']}', '{$info['lab_id']}', '{$info['date_start']}', '{$info['days']}')");
             $this->DB->Query("delete from ulab_tz_lab_duration where deal_id = {$ID_Z} and lab_id = {$l}");
         }
@@ -1720,8 +1792,15 @@ class Requirement extends Model
             foreach ($labs as $lab) {
                 $user = $userModel->checkHeader($labModel->getDepartmentIdByLabId($lab));
                 if ( empty($user) || in_array($lab, [5]) ) { continue; }
-
+                $only277Methods = [
+                    2762, 1409, 1406, 1408, 2538, 2673, 2923, 3202,
+                    1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912, 1604, 1535, 1538, 3145, 1665
+                ];
+                if (in_array($row['method_id'], $only277Methods)) {
+                    continue;
+                }
                 $user['is_confirm'] = $this->getHasConfirmUser($dealId, $user['user_id']);
+                $user['date_reply'] = $this->getDateReplyUser($dealId, $user['user_id']);
                 $state[] = $user['is_confirm'];
 
                 if ( $_SESSION['SESS_AUTH']['USER_ID'] == $user['user_id'] ) {
@@ -1737,12 +1816,37 @@ class Requirement extends Model
 
                 $labsId['user'][$lab] = $user;
             }
+            $user2 = $userModel->getUserShortById(277);
+            $specialMethods = [
+                2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408,
+                2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258,
+                3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 857, 2477, 1604, 1535, 1538, 3145, 1665
+            ];
+            if (in_array($row['method_id'], $specialMethods)) {
+                $user2['is_confirm'] = $this->getHasConfirmUser($dealId, 277);
+                $user2['date_reply'] = $this->getDateReplyUser($dealId, $user2['user_id']);
+                $state[] = $user2['is_confirm'];
+
+                if ( $_SESSION['SESS_AUTH']['USER_ID'] == 277) {
+                    $labsId['is_curr_user'] = 1;
+                    $labsId['curr_user_status'] = $user2['is_confirm'];
+                }
+
+                if ( !empty($labDuration[100]) ) {
+                    $user2['duration_str'] = "{$labDuration[100]['date_start']}; {$labDuration[100]['days']} д.";
+                } else {
+                    $user2['duration_str'] = '';
+                }
+
+                $labsId['user'][100] = $user2;
+            }
         }
 
         // Скопина
         $tmpUser = $userModel->getUserData(156);
         $tmpUser['user_id'] = 156;
         $tmpUser['is_confirm'] = $this->getHasConfirmUser($dealId, 156);
+        $tmpUser['date_reply'] = $this->getDateReplyUser($dealId, $tmpUser['user_id']);
         $state[] = $tmpUser['is_confirm'];
         if ( $_SESSION['SESS_AUTH']['USER_ID'] == 156 ) {
             $labsId['is_curr_user'] = 1;
@@ -1773,6 +1877,7 @@ class Requirement extends Model
             $userData = $userModel->getUserData(10);
             $userData['user_id'] = 10;
             $userData['is_confirm'] = $this->getHasConfirmUser($dealId, 10);
+            $userData['date_reply'] = $this->getDateReplyUser($dealId, $userData['user_id']);
             $state[] = $userData['is_confirm'];
             if ( $_SESSION['SESS_AUTH']['USER_ID'] == 10 ) {
                 $labsId['is_curr_user'] = 1;
@@ -2053,40 +2158,91 @@ class Requirement extends Model
      * @param $tzId
      * @param $userId
      */
-    public function confirmTzApprove($tzId, $userId, $dataForLabDuration = []) {
+    public function confirmTzApprove($tzId, $userId, $dataForLabDuration = [])
+    {
+        $tzId   = (int)$tzId;
+        $userId = (int)$userId;
+
         $data = [
-            'confirm' => 1,
+            'confirm'    => 1,
             'date_reply' => date('Y-m-d H:i:s'),
         ];
 
         $sqlData = $this->prepearTableData('CHECK_TZ', $data);
 
+        // подтверждаем текущего руководителя (в т.ч. 277, если он есть в CHECK_TZ)
         $this->DB->Update('CHECK_TZ', $sqlData, "where tz_id = {$tzId} and leader = {$userId}");
 
-        if ($dataForLabDuration) {
-            $labId = $this->DB->Query("SELECT ID FROM ba_laba WHERE HEAD_ID = '{$dataForLabDuration['leaderId']}'")->Fetch()['ID'];
-            $info = $this->DB->Query("select id from ulab_tz_lab_duration where deal_id = {$dataForLabDuration['dealId']} and lab_id = {$labId}")->Fetch();
-            $dateStart = date('Y-m-d', strtotime($dataForLabDuration['dateLeader']));
-            if ( !empty($info) ) {
-                $this->DB->Query("delete from ulab_tz_lab_duration where id = {$info['id']}");
-                $this->DB->Query("INSERT INTO ulab_tz_lab_duration(deal_id, lab_id, date_start, days) VALUES('{$dataForLabDuration['dealId']}', '{$labId}', '{$dateStart}', '{$dataForLabDuration['daysLeader']}')");
-            } else {
-                $this->DB->Query("INSERT INTO ulab_tz_lab_duration(deal_id, lab_id, date_start, days) VALUES('{$dataForLabDuration['dealId']}', '{$labId}', '{$dateStart}', '{$dataForLabDuration['daysLeader']}')");
+        /**
+         * ulab_tz_lab_duration:
+         * - для обычных руководителей lab_id берём из ba_laba по HEAD_ID
+         * - для пользователя 277 lab_id должен быть 100
+         */
+        if (!empty($dataForLabDuration)) {
+
+            $leaderId = (int)($dataForLabDuration['leaderId'] ?? $userId);
+            $dealId   = (int)($dataForLabDuration['dealId'] ?? 0);
+
+            if ($dealId > 0) {
+
+                // определяем lab_id
+                if ($leaderId === 277) {
+                    $labId = 100;
+                } else {
+                    $labRow = $this->DB->Query("SELECT ID FROM ba_laba WHERE HEAD_ID = '{$leaderId}'")->Fetch();
+                    $labId  = (int)($labRow['ID'] ?? 0);
+                }
+
+                if ($labId > 0) {
+                    $days      = (int)($dataForLabDuration['daysLeader'] ?? 0);
+                    $dateStart = date('Y-m-d', strtotime($dataForLabDuration['dateLeader'] ?? 'now'));
+
+                    $info = $this->DB->Query("
+                    SELECT id
+                    FROM ulab_tz_lab_duration
+                    WHERE deal_id = {$dealId} AND lab_id = {$labId}
+                ")->Fetch();
+
+                    if (!empty($info['id'])) {
+                        $this->DB->Query("DELETE FROM ulab_tz_lab_duration WHERE id = " . (int)$info['id']);
+                    }
+
+                    $this->DB->Query("
+                    INSERT INTO ulab_tz_lab_duration(deal_id, lab_id, date_start, days)
+                    VALUES('{$dealId}', '{$labId}', '{$dateStart}', '{$days}')
+                ");
+                }
             }
         }
-        $y = $this->DB->Query("SELECT confirm FROM CHECK_TZ WHERE tz_id = '{$tzId}'");
 
-        $allConfirmed = true;
+        // Проверка подтверждений (как у тебя сейчас): 277 не учитываем в общем списке лаб
+        $cntLabLeaders = $this->DB->Query("
+        SELECT COUNT(*) AS cnt
+        FROM CHECK_TZ
+        WHERE tz_id = '{$tzId}' AND leader <> 277
+    ")->Fetch();
+        $cntLabLeaders = (int)($cntLabLeaders['cnt'] ?? 0);
 
-        while ($row = $y->Fetch()) {
-            if ($row['confirm'] != 1) {
-                $allConfirmed = false;
-                break;
+        if ($cntLabLeaders > 0) {
+            $notConfirmed = $this->DB->Query("
+            SELECT COUNT(*) AS cnt
+            FROM CHECK_TZ
+            WHERE tz_id = '{$tzId}' AND leader <> 277 AND confirm <> 1
+        ")->Fetch();
+
+            if ((int)($notConfirmed['cnt'] ?? 0) === 0) {
+                $this->DB->Query("UPDATE ba_tz SET not_need_send2 = 0 WHERE ID = '{$tzId}'");
             }
-        }
+        } else {
+            $notConfirmedAll = $this->DB->Query("
+            SELECT COUNT(*) AS cnt
+            FROM CHECK_TZ
+            WHERE tz_id = '{$tzId}' AND confirm <> 1
+        ")->Fetch();
 
-        if ($allConfirmed) {
-            $this->DB->Query("UPDATE ba_tz SET not_need_send2 = 0 WHERE ID = '{$tzId}'");
+            if ((int)($notConfirmedAll['cnt'] ?? 0) === 0) {
+                $this->DB->Query("UPDATE ba_tz SET not_need_send2 = 0 WHERE ID = '{$tzId}'");
+            }
         }
     }
 
@@ -2113,56 +2269,6 @@ class Requirement extends Model
         $sqlData = $this->prepearTableData('check_tz_return', $data);
 
         $this->DB->Insert('check_tz_return', $sqlData);
-    }
-
-    public function confirmTzNotApproveByDealLeaders($tzId, array $userIds, $desc = "")
-    {
-        $requestModel = new Request();
-        $labModel = new Lab();
-        $userModel = new User();
-        $tzId = (int)$tzId;
-        $userIds = array_values(array_filter(array_map('intval', $userIds)));
-
-        if ($tzId <= 0 || empty($userIds)) {
-            return false;
-        }
-
-        $now = date('Y-m-d H:i:s');
-
-        foreach ($userIds as $userId) {
-
-            // найдём tz_id для лога
-            $row = $this->DB->Query("
-            SELECT tz_id
-            FROM CHECK_TZ
-            WHERE tz_id = {$tzId} AND leader = {$userId}
-        ")->Fetch();
-            $user = $_SESSION['SESS_AUTH']['USER_ID'];
-            if (empty($row['tz_id'])) {
-                $this->DB->Query("INSERT INTO CHECK_TZ(tz_id, user_sent_id, date_submission, leader, confirm) 
-                                    VALUES('{$tzId}', '{$user}', '{$now}', '{$userId}', 0)");
-                continue;
-            }
-
-            $tzId = (int)$row['tz_id'];
-
-            $data = [
-                'confirm' => 0,
-                'date_return' => NULL,
-                'desc_return' => NULL,
-                'tz_id' => $tzId
-            ];
-            $labInfo = $labModel->getLabByUserId($userId);
-            // UPDATE CHECK_TZ
-            $sqlData = $this->prepearTableData('CHECK_TZ', $data);
-            $this->DB->Update('CHECK_TZ', $sqlData, "where tz_id = {$tzId} and leader = {$userId}");
-            $dealInfo = $requestModel->getDealIdByTzId((int)$tzId);
-            $info111 = $this->DB->Query("SELECT * from ulab_tz_lab_duration where deal_id = {$dealInfo} and lab_id = {$labInfo['ID']}")->Fetch();
-            $this->DB->Query("delete from ulab_tz_lab_duration where deal_id = {$dealInfo} and lab_id = {$labInfo['ID']}");
-            $this->DB->Query("INSERT INTO ulab_tz_lab_duration_history(deal_id, lab_id, date_start, days) VALUES('{$info111['deal_id']}', '{$info111['lab_id']}', '{$info111['date_start']}', '{$info111['days']}')");
-        }
-
-        return true;
     }
 
 
@@ -2278,6 +2384,24 @@ class Requirement extends Model
         }
     }
 
+    public function getDateReplyUser($dealId, $userId)
+    {
+        if ( empty($userId) ) {
+            return null;
+        }
+
+        $requestModel = new Request();
+        $tzId = $requestModel->getTzIdByDealId($dealId)['ID'];
+
+        $check = $this->DB->Query("select * from CHECK_TZ where tz_id = {$tzId} and leader = {$userId}")->Fetch();
+
+        if ( empty($check) ) {
+            return null;
+        } else {
+            return date("d.m.Y H:i:s", strtotime($check['date_reply']));
+        }
+    }
+
 
     /**
      * @param $dealId
@@ -2285,47 +2409,91 @@ class Requirement extends Model
      */
     public function setTzLabDuration($dealId, $data)
     {
-        if ( empty($data) ) {
+        $dealId = (int)$dealId;
+        if (empty($data) || empty($data['user_id'])) {
             return;
         }
 
-        $labModel = new Lab();
+        $userId = (int)$data['user_id'];
+
+        // поддержим оба варианта ключей (чтобы точно работало)
+        $dateRaw = $data['date_start'] ?? ($data['dateLeader'] ?? null);
+        $daysRaw = $data['days'] ?? ($data['daysLeader'] ?? null);
+
+        if (empty($dateRaw) || $daysRaw === null) {
+            return;
+        }
+
+        $dateStart = date('Y-m-d', strtotime($dateRaw));
+        $days      = (int)$daysRaw;
+
         $requestModel = new Request();
-
-        $labInfo = $labModel->getLabByUserId($data['user_id']);
-
-        $tzId = $requestModel->getTzIdByDealId($dealId)['ID'];
-        if ( empty($labInfo) ) {
+        $tzRow = $requestModel->getTzIdByDealId($dealId);
+        $tzId  = (int)($tzRow['ID'] ?? 0);
+        if ($tzId <= 0) {
             return;
         }
-        $info111 = $this->DB->Query("select * from ulab_tz_lab_duration where deal_id = {$dealId} and lab_id = {$labInfo['ID']}")->Fetch();
-        $info2 = $this->DB->Query("select confirm from CHECK_TZ where tz_id = {$tzId} and leader = {$data['user_id']}")->Fetch();
 
-        $data['lab_id'] = $labInfo['ID'];
-        $data['deal_id'] = $dealId;
-        $dateReply = date('Y-m-d H:i:s');
-        $dataSql = $this->prepearTableData('ulab_tz_lab_duration', $data);
+        // разрешаем менять длительность только если confirm = 1 (как в старой логике)
+        $check = $this->DB->Query("
+        SELECT date_reply, confirm
+        FROM CHECK_TZ
+        WHERE tz_id = {$tzId} AND leader = {$userId}
+        LIMIT 1
+    ")->Fetch();
 
-        if ( !empty($info111) && $info2['confirm'] == 1 ) {
-           $info = $this->DB->Query("select * from ulab_tz_lab_duration where deal_id = {$data['deal_id']}");
-           $dateStart = date('Y-m-d', strtotime($data['date_start']));
-           //while ($row = $info->Fetch()) {
-                $this->DB->Query("delete from ulab_tz_lab_duration where deal_id = {$data['deal_id']} and lab_id = {$data['lab_id']}");
-                //$this->DB->Query("UPDATE CHECK_TZ SET confirm = 0 WHERE tz_id = '{$tzId}'");
-                //$this->DB->Query("UPDATE CHECK_TZ SET date_reply = '{$dateReply}' WHERE tz_id = '{$tzId}' AND leader = '{$data['user_id']}'");
-                $this->DB->Query("INSERT INTO ulab_tz_lab_duration_history(deal_id, lab_id, date_start, days) VALUES('{$info111['deal_id']}', '{$info111['lab_id']}', '{$info111['date_start']}', '{$info111['days']}')");
-            //}
-            $this->DB->Query("INSERT INTO ulab_tz_lab_duration(deal_id, lab_id, date_start, days) VALUES('{$data['deal_id']}', '{$data['lab_id']}', '{$dateStart}', '{$data['days']}')");
-            $this->DB->Update('ulab_tz_lab_duration', $dataSql, "where id = {$info111['id']}");
-        } elseif($info2['confirm'] == 1) {
+        if (empty($check) || (int)$check['confirm'] !== 1) {
+            return;
+        }
+
+        // lab_id: для 277 фиксированный 100, иначе — лаба по пользователю
+        if ($userId === 277) {
+            $labId = 100;
+        } else {
+            $labModel = new Lab();
+            $labInfo  = $labModel->getLabByUserId($userId);
+            $labId    = (int)($labInfo['ID'] ?? 0);
+            if ($labId <= 0) {
+                return;
+            }
+        }
+
+        // есть ли уже запись по deal_id + lab_id
+        $current = $this->DB->Query("
+        SELECT id, deal_id, lab_id, date_start, days
+        FROM ulab_tz_lab_duration
+        WHERE deal_id = {$dealId} AND lab_id = {$labId}
+        LIMIT 1
+    ")->Fetch();
+
+        // данные для вставки/обновления (только нужные поля таблицы)
+        $durationData = [
+            'deal_id'    => $dealId,
+            'lab_id'     => $labId,
+            'date_start' => $dateStart,
+            'days'       => $days,
+        ];
+        $dataSql = $this->prepearTableData('ulab_tz_lab_duration', $durationData);
+
+        if (!empty($current)) {
+            // история
+            $current['date_start'] = $current['date_start'] . '. (Утверждено: ' . $check['date_reply']  . ')';
+            $this->DB->Query("
+            INSERT INTO ulab_tz_lab_duration_history(deal_id, lab_id, date_start, days)
+            VALUES('{$current['deal_id']}', '{$current['lab_id']}', '{$current['date_start']}', '{$current['days']}')
+        ");
+
+            // update существующей строки
+            $this->DB->Update('ulab_tz_lab_duration', $dataSql, "WHERE id = " . (int)$current['id']);
+        } else {
+            // insert новой строки
             $this->DB->Insert('ulab_tz_lab_duration', $dataSql);
         }
 
+        // пересчёт общей длительности
         $duration = $this->getTzDuration($dealId);
-
         $this->DB->Update('ba_tz', ['DAY_TO_TEST' => $duration], "where ID_Z = {$dealId}");
     }
-
 
     /**
      * @param $dealId
@@ -2994,18 +3162,17 @@ class Requirement extends Model
 
         //$this->pre($data, true);
 
-//        if($data['tests_for'] == 'certification' || $data['tests_for'] == 'declaration') {
-//            $response = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$tzId}' AND leader = 10")->Fetch()['id'];
-//
-//            if(!$response) {
-//                $userId = $_SESSION['SESS_AUTH']['USER_ID'];
-//                $currentDate = date('Y-m-d H:i:s');
-//
-//                $this->DB->Query("INSERT INTO CHECK_TZ(tz_id, user_sent_id, date_submission, leader, confirm)
-//                                    VALUES('{$tzId}', '{$userId}', '{$currentDate}', 10, 0)");
-//            }
-//        }else
-            if($data['test_for'] == 'own') {
+        if($data['tests_for'] == 'certification' || $data['tests_for'] == 'declaration') {
+            $response = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$tzId}' AND leader = 10")->Fetch()['id'];
+
+            if(!$response) {
+                $userId = $_SESSION['SESS_AUTH']['USER_ID'];
+                $currentDate = date('Y-m-d H:i:s');
+
+                $this->DB->Query("INSERT INTO CHECK_TZ(tz_id, user_sent_id, date_submission, leader, confirm) 
+                                    VALUES('{$tzId}', '{$userId}', '{$currentDate}', 10, 0)");
+            }
+        }else if($data['test_for'] == 'own') {
             $response = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$tzId}' AND leader = 10")->Fetch()['id'];
 
             if($response) {
@@ -3130,7 +3297,7 @@ class Requirement extends Model
      */
     public function checkHaveLeader($dealId, $probesArray) : void
     {
-        $idTz = $this->getTzIdByDealId($dealId);
+        $idTz = (int)$this->getTzIdByDealId($dealId);
 
         $checkRows = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$idTz}'")->Fetch();
         if (!$checkRows) return;
@@ -3138,9 +3305,54 @@ class Requirement extends Model
         $currentDate = date('Y-m-d H:i:s');
         $userId = (int)$_SESSION['SESS_AUTH']['USER_ID'];
 
+        // 1) Методики, по которым отправляем ТОЛЬКО на 277 (никаких HEAD_ID)
+        $only277Methods = [
+            2762, 1409, 1406, 1408, 2538, 2673, 2923, 3202,
+            1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912, 1604, 1535, 1538, 3145, 1665
+        ];
+
+        // 2) Методики, по которым нужно ДОБАВИТЬ 277 к обычным руководителям (старая логика)
+        $also277Methods = [
+            2366, 1222, 1221, 1223, 1224, 2367, 1527, 3260, 3019, 324, 703, 855, 854, 2477
+        ];
+
+        // локальная "вставить или обновить"
+        $upsertLeader = function (int $leaderId) use ($idTz, $currentDate, $userId) {
+
+            $checkLeaderRow = $this->DB->Query("
+            SELECT id, confirm
+            FROM CHECK_TZ
+            WHERE tz_id = '{$idTz}' AND leader = '{$leaderId}'
+        ")->Fetch();
+
+            if ($checkLeaderRow) {
+                if ((int)$checkLeaderRow['confirm'] === 1) {
+                    $this->DB->Query("
+                    UPDATE CHECK_TZ
+                    SET confirm = 0,
+                        date_submission = '{$currentDate}',
+                        user_sent_id = '{$userId}'
+                    WHERE id = '{$checkLeaderRow['id']}'
+                ");
+                }
+                return;
+            }
+
+            $this->DB->Query("
+            INSERT INTO CHECK_TZ (tz_id, user_sent_id, date_submission, leader, confirm)
+            VALUES ('{$idTz}', '{$userId}', '{$currentDate}', '{$leaderId}', 0)
+        ");
+        };
+
         foreach ($probesArray as $value) {
 
-            $methodId = $value['new_method_id'];
+            $methodId = (int)$value['new_method_id'];
+
+            // НОВОЕ: если методика из списка "только 277" — вообще не ищем HEAD_ID, работаем только с 277
+            if (in_array($methodId, $only277Methods, true)) {
+                $upsertLeader(277);
+                continue;
+            }
 
             $leadersResponse = $this->DB->Query("
             SELECT bl.HEAD_ID
@@ -3151,36 +3363,25 @@ class Requirement extends Model
 
             while ($row = $leadersResponse->Fetch()) {
 
-                $headId = $row['HEAD_ID'];
+                $headId = (int)$row['HEAD_ID'];
 
-                $checkLeaderRow = $this->DB->Query("
-                SELECT id, confirm
-                FROM CHECK_TZ
-                WHERE tz_id = '{$idTz}' AND leader = '{$headId}'
-            ")->Fetch();
+                $leadersToProcess = [$headId];
 
-                // Если запись уже есть
-                if ($checkLeaderRow) {
-
-                    // НОВАЯ ЛОГИКА: если уже было подтверждено — сбрасываем подтверждение
-                    if ((int)$checkLeaderRow['confirm'] === 1) {
-                        $this->DB->Query("
-                        UPDATE CHECK_TZ
-                        SET confirm = 0,
-                            date_submission = '{$currentDate}',
-                            user_sent_id = '{$userId}'
-                        WHERE id = '{$checkLeaderRow['id']}'
-                    ");
-                    }
-
-                    continue;
+                // если лидер = 15 => дополнительно 277
+                if ($headId === 15) {
+                    $leadersToProcess[] = 277;
                 }
 
-                // Если записи нет — создаём новую
-                $this->DB->Query("
-                INSERT INTO CHECK_TZ (tz_id, user_sent_id, date_submission, leader, confirm)
-                VALUES ('{$idTz}', '{$userId}', '{$currentDate}', '{$headId}', 0)
-            ");
+                // старая логика по методикам: добавить 277 (но НЕ "only 277", их мы обработали выше)
+                if (in_array($methodId, $also277Methods, true)) {
+                    $leadersToProcess[] = 277;
+                }
+
+                $leadersToProcess = array_values(array_unique($leadersToProcess));
+
+                foreach ($leadersToProcess as $leaderId) {
+                    $upsertLeader((int)$leaderId);
+                }
             }
         }
     }
@@ -4033,8 +4234,9 @@ class Requirement extends Model
         $dealArray = $this->DB->Query("SELECT ID, DISCOUNT, price_discount, PRICE FROM ba_tz WHERE ID_Z = '{$umtr['deal_id']}'")->Fetch();
 
         $dealArray['PRICE'] += $additionalSumToDeal;
-
+        $chi = $dealArray['price_discount'] * (1 + NDS_MULTIPLIER);
         $this->DB->Query("UPDATE ba_tz SET PRICE = {$dealArray['PRICE']} WHERE ID = '{$dealArray['ID']}'");
+        $this->DB->Query("UPDATE ba_tz SET price_discount = {$chi} WHERE ID = '{$dealArray['ID']}'");
 
         return $dealArray['ID'];
     }
@@ -4436,8 +4638,7 @@ class Requirement extends Model
 
         // важно: сделайте UNIQUE(gtp_id, tech_condition_id), тогда можно IGNORE
         $this->DB->Query("
-        INSERT IGNORE INTO ulab_gost_to_probe_nd (gtp_id, tech_condition_id)
-        VALUES ({$gtpId}, {$ndId})
+        INSERT INTO ulab_gost_to_probe_nd (gtp_id, tech_condition_id) VALUES ({$gtpId}, {$ndId})
     ");
 
         return ['success' => true];

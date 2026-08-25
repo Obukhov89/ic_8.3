@@ -632,8 +632,9 @@ $(function ($) {
                 width: '40px',
                 className: 'text-center',
                 orderable: false,
-                render: function (data, type, item) {
-                    return `<span class="count_methods_probe_${item.id}">${item.count_methods}</span>`
+                render: function (data, type, row) {
+                    const val = Number(data) || 0; // чтобы не было null/undefined/"".
+                    return `<span class="count_methods_probe_${row.id}">${val}</span>`;
                 }
             },
             {
@@ -1683,6 +1684,7 @@ function createChild(row) {
             {
                 data: 'method_view_name',
                 orderable: false,
+                width: '30%',
                 className: 'method_view_name edit-cell cursor-pointer',
                 render: function (data, type, item) {
                     if ( item.is_actual == 0 ) {
@@ -1718,9 +1720,41 @@ function createChild(row) {
                 }
             },
             {
-                data: 'tu_view_name',
+                data: 'nd_list',
                 orderable: false,
-                className: 'tu_view_name edit-cell cursor-pointer'
+                width: '50%',
+                className: 'tu_view_name cursor-pointer', // без edit-cell
+                render: function (data, type, item) {
+                    const list = Array.isArray(item.nd_list) ? item.nd_list : [];
+
+                    const ndHtml = list.length
+                        ? list.map(nd => `
+          <div class="nd-row d-flex align-items-start gap-2 mb-1" data-nd_id="${nd.id}">
+            <div class="flex-grow-1">${nd.view_name}</div>
+            <button type="button"
+                    class="btn btn-sm btn-outline-danger remove-nd"
+                    data-journal_row_id="${item.id}"
+                    data-nd_id="${nd.id}">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        `).join('')
+                        : `<div class="text-muted">—</div>`;
+
+                    return `
+      <div class="nd-cell" data-journal_row_id="${item.id}">
+        <div class="nd-list">${ndHtml}</div>
+
+        <div class="nd-actions mt-1">
+          <button type="button"
+                  class="btn btn-sm btn-outline-primary add-nd"
+                  data-journal_row_id="${item.id}">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+        </div>
+      </div>
+    `;
+                }
             },
             {
                 data: 'assigned_name',
@@ -1748,6 +1782,97 @@ function createChild(row) {
         ],
         language: dataTablesSettings.language,
     })
+
+    $(document).on('click', '.add-nd', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const gtpId = $(this).data('journal_row_id');
+        const $cell = $(this).closest('td.tu_view_name');
+
+        // если уже добавляем (чтобы не плодить селекты)
+        if ($cell.find('select.nd-select').length) return;
+
+        // новая "строка" с селектом
+        const html = `
+    <div class="nd-new-row d-flex align-items-start gap-2 mb-1">
+      <select class="form-control select2 hud nd-select" style="width: 500px">
+        ${getHtmlOptionsTu(conditionList, null)}
+      </select>
+
+      <button type="button" class="btn btn-sm btn-outline-secondary cancel-add-nd">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  `;
+
+        $cell.find('.nd-list').append(html);
+
+        const $select = $cell.find('select.nd-select').last();
+
+        // init select2 (как у вас было)
+        $select.select2({
+            theme: 'bootstrap-5',
+            templateResult: formatState,
+            templateSelection: formatState,
+            dropdownCssClass: 'hud-dropdown'
+        });
+
+        // сохраним gtpId прямо на select
+        $select.data('journal_row_id', gtpId);
+
+        // можно скрыть плюс пока выбирают
+        $cell.find('.add-nd').addClass('disabled');
+    });
+
+    $(document).on('click', '.cancel-add-nd', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const $cell = $(this).closest('td.tu_view_name');
+        $(this).closest('.nd-new-row').remove();
+        $cell.find('.add-nd').removeClass('disabled');
+    });
+
+    $(document).on('change', 'select.nd-select', function (e) {
+        const gtpId = $(this).data('journal_row_id');
+        const ndId = $(this).val();
+
+        const tzId = $('#tz_id').val();
+
+        $.post('/ulab/requirement/addNdToJournalRowAjax/', {
+            tz_id: tzId,
+            journal_row_id: gtpId,
+            nd_id: ndId
+        })
+            .done(function (resp) {
+                journal.ajax.reload(null, false);
+            })
+            .fail(function (xhr) {
+                journal.ajax.reload(null, false);
+            });
+    });
+
+    $(document).on('click', '.remove-nd', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const gtpId = $(this).data('journal_row_id');
+        const ndId = $(this).data('nd_id');
+
+        const tzId = $('#tz_id').val();
+        console.log(gtpId, ndId, tzId)
+        $.post('/ulab/requirement/removeNdFromJournalRowAjax/', {
+            tz_id: tzId,
+            journal_row_id: gtpId,
+            nd_id: ndId
+        })
+            .done(function () {
+                journal.ajax.reload(null, false);
+            })
+            .fail(function (xhr) {
+                journal.ajax.reload(null, false);
+            });
+    });
 
     // Инициализация поиска для каждой колонки
     table.find('.search').each(function (index) {
@@ -1869,7 +1994,7 @@ function createChild(row) {
         if ( $thisCell.hasClass('assigned_name') ) {
             $thisCell.html(`<select class="form-control select2">` + getHtmlOptionAssignedByMethod(data.new_method_id, data.assigned_id) + `</select>`)
         } else if ( $thisCell.hasClass('tu_view_name') ) {
-            $thisCell.html(`<select class="form-control select2 hud" style="width: 400px">` + getHtmlOptionsTu(conditionList, data.tech_condition_id) + `</select>`)
+            $thisCell.html(`<select class="form-control select2 hud" style="width: 500px">` + getHtmlOptionsTu(conditionList, data.tech_condition_id) + `</select>`)
         } else if ( $thisCell.hasClass('method_view_name') && (userGroups.includes('23') || textConfirmTz.length === 0)) {
             $thisCell.html(`<select class="form-control select2">` + getHtmlOptionsMethod(methodList, data.new_method_id) + `</select>`)
         } else if ( $thisCell.hasClass('price') && userGroups.includes('23') ) {

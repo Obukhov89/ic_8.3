@@ -9,6 +9,8 @@
         min-width: 700px !important;
         font-weight: bold;
     }
+    .nd-row { box-sizing: border-box; }
+    .nd-row-link a { display: block; width: 100%; text-align: center; }
 </style>
 <div class="wrapper-card m-auto">
     <header class="header-result mb-3">
@@ -840,7 +842,8 @@
                                 <option value="58">Упрощенный ОСК-2 (ЭЦП)</option>
                                 <option value="70">Тампонаж (16 управление) ЭЦП</option>
                                 <option value="71">Тампонаж (МП-3) ЭЦП</option>
-                                <option value="2" <?= $_SESSION['SESS_AUTH']['USER_ID'] == 61 ? '' : 'class="d-none"'?>>Тестовый! Не нажимать</option>
+                                <option value="72">Отрыв прямой метод ЭЦП</option>
+
                             </select>
                         </div>
                     </div>
@@ -858,6 +861,45 @@
                         <div class="col-6 norm-control" style="display: none">
                             <label for="user-norm-protocol">Нормоконтроль</label>
                             <select class="form-select user-norm-protocol select2" name="protocol[user_norm_protocol]"></select>
+                        </div>
+                    </div>
+                    <div class="form-group row">
+                        <div class="col-6">
+                            <label for="user-appr-protocol">Протокол утвердил</label>
+                            <select class="form-select user-appr-protocol select2" name="protocol[user_appr_protocol]">
+                                <option value="0" selected></option>
+                                <option value="9">Руководитель ИЦ</option>
+                                <option value="15">Руководитель ЛФМИ</option>
+                                <option value="11">Руководитель ЛФХИ</option>
+                                <option value="87">Руководитель ЛСМ</option>
+                                <option value="32">Руководитель ДСЛ</option>
+                                <option value="-1">Замещающее лицо</option>
+                            </select>
+                        </div>
+                        <div class="col-6 appr-dis" style="display: none">
+                            <label for="user-appr-to-protocol">Кого замещаем</label>
+                            <select class="form-select user-appr-to-protocol select2" name="protocol[user_appr_to_protocol]">
+                                <option value="9">Руководитель ИЦ</option>
+                                <option value="15">Руководитель ЛФМИ</option>
+                                <option value="11">Руководитель ЛФХИ</option>
+                                <option value="87">Руководитель ЛСМ</option>
+                                <option value="32">Руководитель ДСЛ</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group row appr-dis" style="display: none">
+                        <div class="col-4">
+                            <lable for="number-user">Замещающее лицо</lable>
+                            <select class="form-select number-user select2" name="protocol[number_user]">
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <lable for="number-command">№ приказа о замещении</lable>
+                            <input class="form-control number-command" id="number_command" type="text" name="protocol[number_command]">
+                        </div>
+                        <div class="col-4">
+                            <lable for="number-date">Дата приказа</lable>
+                            <input class="form-control number-date" id="number_date" type="date" name="protocol[number_date]">
                         </div>
                     </div>
                     <div class="form-group row mb-0">

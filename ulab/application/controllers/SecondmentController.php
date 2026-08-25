@@ -28,7 +28,7 @@ class SecondmentController extends Controller
     //  private $usersSaveReport = [84, 26, 27, 43, 8, 1, 99, 77, 7]; //пользователи сохраняют отчёт
     //private $usersSendApprove = [7, 1, 43]; //пользователи которые могут отправить на согласование + выбранный пользователь
 
-    const USERS_ROOT = [84, 1, 8, 77, 98, 99, 76, 7, 80, 109, 219, 233, 61, 123, 83, 269, 88, 33, 287];
+    const USERS_ROOT = [84, 1, 8, 77, 98, 99, 76, 7, 80, 109, 219, 233, 61, 123, 83, 269, 88, 33, 287, 43];
     public $usersSaveSecondment = [
         61,
         212,

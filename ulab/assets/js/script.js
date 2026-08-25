@@ -80,7 +80,194 @@ function select2FormatState(state) {
     return $(`<span style="color: ${color}">${state.text}</span>`)
 }
 
+(function($){
+    function buildContactRow(isMain) {
+        // если у вас уже есть rowTemplate() из нового блока контактов — используйте его
+        var $r = rowTemplate(); // ВАЖНО: rowTemplate() должен возвращать строку как в новом блоке
 
+        $r.attr('data-id', 0);
+        $r.attr('data-is-main', isMain ? 1 : 0);
+
+        if (isMain) {
+            $r.find('.tz-remove-row').prop('disabled', true);
+            $r.find('.tz-phone').attr('required', 'required');
+            $r.find('.tz-email').attr('required', 'required');
+        }
+
+        return $r;
+    }
+
+
+    function renderContacts(contacts) {
+        var $box = $('#tz-contacts');
+        $box.empty();
+
+        if (!Array.isArray(contacts) || !contacts.length) {
+            contacts = [{
+                id: 0, is_main: 1,
+                name: '', position: '', phone: '', email: '',
+                comment: '', in_doc: 1
+            }];
+        }
+
+        contacts.sort(function(a,b){ return (parseInt(b.is_main||0,10) - parseInt(a.is_main||0,10)); });
+
+        contacts.forEach(function(c, idx){
+            var isMain = (c.is_main == 1) || (idx === 0);
+            var $r = buildContactRow(isMain);
+
+            $r.attr('data-id', c.id || 0);
+            $r.find('.tz-name').val(c.name || '');
+            $r.find('.tz-position').val(c.position || '');
+            $r.find('.tz-phone').val(c.phone || '');
+            $r.find('.tz-email').val(c.email || '');
+            $r.find('.tz-comment').val(c.comment || '');
+            $r.find('.tz-in-doc').prop('checked', !!c.in_doc);
+
+            $box.append($r);
+        });
+
+        // ВОТ ЭТО ОБЯЗАТЕЛЬНО:
+        updateInDocLocks();
+    }
+    function rowTemplate() {
+        return $(
+            '<div class="tz-contact-row border rounded p-1 mb-1" data-id="0" data-is-main="0">' +
+            '<div class="row g-1 align-items-center">' +
+
+            // +
+            '<div class="col-md-1 d-flex justify-content-center">' +
+            '<button type="button" class="btn btn-sm btn-primary tz-add-row btn-add-del tz-btn-square" title="Добавить строку">+</button>' +
+            '</div>' +
+
+            // name
+            '<div class="col-md-3">' +
+            '<input type="text" class="form-control form-control-sm clearable tz-name" value="">' +
+            '</div>' +
+
+            // position
+            '<div class="col-md-3">' +
+            '<input type="text" class="form-control form-control-sm clearable tz-position" value="">' +
+            '</div>' +
+
+            // phone
+            '<div class="col-md-2">' +
+            '<input type="text" class="form-control form-control-sm clearable tz-phone" value="">' +
+            '</div>' +
+
+            // email
+            '<div class="col-md-2">' +
+            '<input type="email" class="form-control form-control-sm clearable tz-email" placeholder="_@_._" value="">' +
+            '</div>' +
+
+            // options (checkbox + remove) — в одну линию, одной высоты
+            '<div class="col-md-1 d-flex justify-content-end">' +
+            '<div class="d-flex align-items-center gap-1 tz-actions">' +
+            '<div class="form-check m-0" title="Для вывода в ТЗ/отправки протокола">' +
+            '<input class="form-check-input tz-in-doc" type="checkbox">' +
+            '</div>' +
+            '<button type="button" class="btn btn-sm btn-danger tz-remove-row btn-add-del tz-btn-square" title="Удалить">-</button>' +
+            '</div>' +
+            '</div>' +
+
+            // comment (ниже, компактно)
+            '<div class="col-12">' +
+            '<textarea class="form-control form-control-sm tz-comment" rows="1" ' +
+            'placeholder="Комментарий"></textarea>' +
+            '</div>' +
+
+            '</div>' +
+            '</div>'
+        );
+    }
+
+    function collectContacts() {
+        var contacts = [];
+        $('#tz-contacts .tz-contact-row').each(function(){
+            var $r = $(this);
+            var isMain = ($r.data('is-main') == 1);
+
+            var obj = {
+                id: parseInt($r.attr('data-id') || '0', 10) || 0,
+                is_main: isMain ? 1 : 0,
+                name: ($r.find('.tz-name').val() || '').trim(),
+                position: ($r.find('.tz-position').val() || '').trim(),
+                phone: ($r.find('.tz-phone').val() || '').trim(),
+                email: ($r.find('.tz-email').val() || '').trim(),
+                comment: ($r.find('.tz-comment').val() || '').trim(),
+                in_doc: $r.find('.tz-in-doc').is(':checked') ? 1 : 0
+            };
+
+            // main сохраняем всегда; остальные — только если хоть что-то заполнено
+            if (!isMain) {
+                if (obj.name==='' && obj.position==='' && obj.phone==='' && obj.email==='' && obj.comment==='') {
+                    return;
+                }
+            }
+
+            contacts.push(obj);
+        });
+
+        // гарантируем, что main первая
+        contacts.sort(function(a,b){ return (b.is_main - a.is_main); });
+        return contacts;
+    }
+
+    function updateInDocLocks() {
+        var $rows = $('#tz-contacts .tz-contact-row');
+        var $checks = $rows.find('.tz-in-doc');
+        if ($rows.length === 0) return;
+
+        // 1 строка -> всегда отмечена и заблокирована
+        if ($rows.length === 1) {
+            $checks.prop('checked', true).prop('disabled', true);
+            return;
+        }
+
+        // много строк -> разблокируем все, потом заблокируем "последнюю отмеченную"
+        $checks.prop('disabled', false);
+
+        var $checked = $checks.filter(':checked');
+
+        // гарантируем, что хотя бы одна отмечена
+        if ($checked.length === 0) {
+            var $main = $rows.filter('[data-is-main="1"]').first();
+            var $target = $main.length ? $main : $rows.first();
+            $target.find('.tz-in-doc').prop('checked', true);
+            $checked = $checks.filter(':checked');
+        }
+
+        // последнюю отмеченную нельзя снять
+        if ($checked.length === 1) {
+            $checked.prop('disabled', true);
+        }
+    }
+    $(document).on('change', '.tz-in-doc', function(){
+        updateInDocLocks();
+    });
+
+        updateInDocLocks();
+
+    $(document).on('click', '.tz-add-row', function(){
+        var $row = $(this).closest('.tz-contact-row');
+        rowTemplate().insertAfter($row);
+        updateInDocLocks();
+    });
+
+    $(document).on('click', '.tz-remove-row', function(){
+        var $row = $(this).closest('.tz-contact-row');
+        if ($row.data('is-main') == 1) return; // первую нельзя удалять
+        $row.remove();
+        updateInDocLocks();
+    });
+
+    $('#create_request_form').on('submit', function(){
+        $('#CONTACTS_JSON').val(JSON.stringify(collectContacts()));
+    });
+    window.TzContacts = window.TzContacts || {};
+    window.TzContacts.render = renderContacts;
+
+})(jQuery);
 /**
  * фильтр для select2 - нестрогий поиск
  * @param params
@@ -354,12 +541,10 @@ $(function ($) {
                         $('input[name="OGRNIP"]').val(data.RQ_OGRNIP || '');
                         $('input[name="OGRN"]').val(data.RQ_OGRN || '');
                         $('input[name="ADDR"]').val(data.RQ_ACCOUNTANT || '');
-                        $('input[name="ACTUAL_ADDRESS"]').val(data.address[1].ADDRESS_1)
+                        $('input[name="ACTUAL_ADDRESS"]').val((data.address && data.address[1] ? data.address[1].ADDRESS_1 : '') || '');
                         $('input[name="mailingAddress"]').val(data.RQ_COMPANY_NAME || '');
                         $('input[name="EMAIL"]').val(data.RQ_FIRST_NAME || '');
-                        $('input[name="POST_MAIL"]').val(data.RQ_EMAIL || '');
-                        $('input[name="PHONE"]').val(data.RQ_PHONE || '');
-                        $('input[name="CONTACT"]').val(data.RQ_NAME || '');
+
                         $('input[name="KPP"]').val(data.RQ_KPP || '');
                         $('input[name="Position2"]').val(data.RQ_COMPANY_REG_DATE || '');
                         $('input[name="PositionGenitive"]').val('');
@@ -370,25 +555,14 @@ $(function ($) {
                         $('input[name="BIK"]').val(data.RQ_BIK || '');
                         $('input[name="BankName"]').val(data.RQ_BANK_NAME || '');
 
-                        // IMPORTANT: контейнер должен существовать
-                        var $box = $('#additionalEmails');
-                        $('.added_mail').remove();
+                        // NEW: контакты
 
-                        if (Array.isArray(data.addMail) && data.addMail.length) {
-                            data.addMail.forEach(function(email, i) {
-                                email = email || '';
-                                var html =
-                                    '<div class="form-group row added_mail">' +
-                                    '<label class="col-sm-2 col-form-label">Дополнительный E-mail ' + (i+1) + '</label>' +
-                                    '<div class="col-sm-8">' +
-                                    '<input type="email" name="addEmail[]" class="form-control" placeholder="_@_._" value="' + email + '">' +
-                                    '</div>' +
-                                    '<div class="col-sm-2">' +
-                                    '<button class="btn btn-danger remove_this btn-add-del" type="button">-</button>' +
-                                    '</div>' +
-                                    '</div>';
-                                $box.append(html);
-                            });
+                        // IMPORTANT: контейнер должен существовать
+
+                        if (window.TzContacts && typeof window.TzContacts.render === 'function') {
+                            window.TzContacts.render(data.contacts || []);
+                        } else {
+                            console.log('TzContacts.render не найден');
                         }
                     },
                     error: function (jqXHR, exception) {

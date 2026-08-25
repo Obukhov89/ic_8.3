@@ -127,9 +127,62 @@ class Probe extends Model
         return $result;
     }
 
-    public function saveActProbeChanges(int $dealId, array $rows): int
+    public function getCipherAndDateInActGrouped(int $dealId): array
+    {
+        $requirement = new Requirement();
+        $actBase = $requirement->getActBase($dealId);
+
+        $actNum = (string)$actBase['ACT_NUM'];
+
+        $sql = $this->DB->Query("
+        SELECT probe_number, date_probe_ic
+        FROM ulab_material_to_request
+        WHERE deal_id = " . (int)$dealId . "
+          AND date_probe_ic IS NOT NULL
+          AND date_probe_ic != '0000-00-00'
+        ORDER BY date_probe_ic ASC, probe_number ASC
+    ");
+
+        // Группируем по дате: запоминаем первый и последний шифр в этой дате
+        $groups = [];
+
+        while ($row = $sql->Fetch()) {
+            $date = $row['date_probe_ic'];
+
+            // ВАЖНО: подберите смещение (+1 / +2) как у вас должно быть по нумерации
+            $cipher = $actNum . '.' . ((int)$row['probe_number'] + 2) . '/26';
+
+            if (!isset($groups[$date])) {
+                $groups[$date] = [
+                    'date_probe_ic' => $date,
+                    'from' => $cipher,
+                    'to'   => $cipher,
+                ];
+            } else {
+                $groups[$date]['to'] = $cipher;
+            }
+        }
+
+        // Формируем ответ: date_probe_ic + cipher (один или диапазон)
+        $result = [];
+        foreach ($groups as $g) {
+            $result[] = [
+                'date_probe_ic' => $g['date_probe_ic'],
+                'cipher' => ($g['from'] === $g['to']) ? $g['from'] : ($g['from'] . '-' . $g['to']),
+            ];
+        }
+
+        return $result;
+    }
+
+    public function saveActProbeChanges(int $dealId, array $rows, string $dateProbeIc = ''): int
     {
         $updated = 0;
+
+        // простая валидация YYYY-MM-DD
+        if ($dateProbeIc !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateProbeIc)) {
+            $dateProbeIc = '';
+        }
 
         foreach ($rows as $umtrId => $fields) {
             $umtrId = (int)$umtrId;
@@ -137,43 +190,35 @@ class Probe extends Model
 
             $upd = [];
 
-            // ----- cipher: обновляем ТОЛЬКО если был "Присвоить шифр"
             $cipherAssigned = (int)($fields['cipher_assigned'] ?? 0);
 
             if ($cipherAssigned === 1) {
                 $cipher = trim((string)($fields['cipher'] ?? ''));
                 if ($cipher !== '') {
-                    $cipherEsc = $cipher;
-                    $upd['cipher'] = "'{$cipherEsc}'";
+                    $upd['cipher'] = "'" . $cipher . "'";
                     $upd['in_act'] = 1;
+
+                    // ключевое: фиксируем дату поступления для этих проб
+                    if ($dateProbeIc !== '') {
+                        $upd['date_probe_ic'] = "'" . $dateProbeIc . "'";
+                    }
                 }
                 $this->addHistory($umtrId, "Пробу принял");
             }
 
-            // ----- date_probe
+            // остальной ваш код: date_probe/place/quarry_id/update_date ...
             if (array_key_exists('date_probe', $fields)) {
                 $dateProbe = trim((string)$fields['date_probe']);
-                if ($dateProbe === '') {
-                    $upd['date_probe'] = "NULL";
-                } else {
-                    $dateEsc = $dateProbe;
-                    $upd['date_probe'] = "'{$dateEsc}'";
-                }
-            }
-            $d = date('Y-m-d H:i:s');
-            $upd['update_date'] =  "'{$d}'";
-            // ----- place
-            if (array_key_exists('place', $fields)) {
-                $place = trim((string)$fields['place']);
-                if ($place === '') {
-                    $upd['place'] = "NULL";
-                } else {
-                    $placeEsc = $place;
-                    $upd['place'] = "'{$placeEsc}'";
-                }
+                $upd['date_probe'] = ($dateProbe === '') ? "NULL" : "'" . $dateProbe . "'";
             }
 
-            // ----- quarry_id
+            $upd['update_date'] = "'" . date('Y-m-d H:i:s') . "'";
+
+            if (array_key_exists('place', $fields)) {
+                $place = trim((string)$fields['place']);
+                $upd['place'] = ($place === '') ? "NULL" : "'" . $place . "'";
+            }
+
             if (array_key_exists('quarry_id', $fields)) {
                 $quarryId = (int)($fields['quarry_id'] ?? 0);
                 $upd['quarry_id'] = ($quarryId > 0) ? $quarryId : "NULL";
@@ -181,11 +226,7 @@ class Probe extends Model
 
             if (empty($upd)) continue;
 
-            $this->DB->Update(
-                "ulab_material_to_request",
-                $upd,
-                "WHERE id = {$umtrId} AND deal_id = {$dealId}"
-            );
+            $this->DB->Update("ulab_material_to_request", $upd, "WHERE id = {$umtrId} AND deal_id = {$dealId}");
             $updated++;
         }
 
