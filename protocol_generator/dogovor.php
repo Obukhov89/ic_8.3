@@ -611,7 +611,22 @@ if(empty($deal['COMPANY_TITLE'])) {
 //$value = preg_replace_callback('/[«"]([а-яёa-z])/ui', function($matches) {
 //    return '"' . mb_strtoupper($matches[1], 'UTF-8');
 //}, $value);
+$string = preg_replace('/^\s*ИП\s+/u', '', $companyName);
 
+// Разбиваем строку на слова
+$parts = preg_split('/\s+/', trim($string));
+
+// Фамилия - первое слово, форматируем: первая буква заглавная, остальные строчные
+$surname = mb_strtoupper(mb_substr($parts[0], 0, 1)) . mb_strtolower(mb_substr($parts[0], 1));
+
+// Собираем инициалы из остальных слов
+$initials = '';
+for ($i = 1; $i < count($parts); $i++) {
+    $initials .= mb_substr($parts[$i], 0, 1) . '.';
+}
+
+// Результат
+$result222 = $surname . ' ' . $initials;
 $positionGenitive = str_replace('Генерального Директора', 'Генерального директора', $positionGenitive);
 $positionGenitive = str_replace('Управляющого', 'Управляющего', $positionGenitive);
 $positionGenitive = str_replace('Ао "дсз"', 'АО "ДСЗ"', $positionGenitive);
@@ -620,7 +635,7 @@ $document->normalizeContent();
 $document->setValues([
 
     'Year' => date('Y'),
-
+    'INI' =>$result222,
  //'NumberDogovor' => $res_dog['NUMBER'] ? $res_dog['NUMBER'] : $res_dog['ID'],
 	'NumberDogovor' => $dogovorNumber,
 	'NumberDogovorS' => substr($dogovorNumber, 0, 8),

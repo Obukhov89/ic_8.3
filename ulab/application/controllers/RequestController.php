@@ -208,10 +208,28 @@ class RequestController extends Controller
         $order = $this->model('Order');
         /** @var Status $statusModel */
         $statusModel = $this->model('Status');
-
         $location   = empty($_POST['id'])? '/request/new/' : "/request/edit/{$_POST['id']}";
         $successMsg = empty($_POST['id'])? 'Заявка успешно создана' : "Заявка успешно изменена";
-
+        if ($_SESSION['SESS_AUTH']['USER_ID'] != 212 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 220 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 234 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 58 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 114 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 83 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 123 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 116 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 270 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 272 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 228 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 60 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 224 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 286 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 291 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 296 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 61) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect($location);
+        }
         // сохраним пост в сессию, что бы при ошибке не заполнять поля заново
         $_SESSION['request_post'] = $_POST;
 
@@ -320,11 +338,11 @@ class RequestController extends Controller
         }
 
         // E-mail для договора
-        $valid = $this->validateEmail($_POST['EMAIL'], false);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
+//        $valid = $this->validateEmail($_POST['EMAIL'], false);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
 
         // E-mail *
 //        $valid = $this->validateEmail($_POST['POST_MAIL']);
@@ -343,18 +361,18 @@ class RequestController extends Controller
 //        }
 
         // Телефон *
-        $valid = $this->validateField($_POST['PHONE'], "Телефон");
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
+//        $valid = $this->validateField($_POST['PHONE'], "Телефон");
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
 
         // Контактное лицо
-        $valid = $this->validateNumber($_POST['company_id'], "Контактное лицо", false);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
+//        $valid = $this->validateNumber($_POST['company_id'], "Контактное лицо", false);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
 
         // КПП
         $valid = $this->validateNumber($_POST['KPP'], "КПП", false, 9);
@@ -693,7 +711,26 @@ class RequestController extends Controller
         if (empty($dealId)) {
             $this->redirect('/request/list/');
         }
-
+        if ($_SESSION['SESS_AUTH']['USER_ID'] != 212 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 220 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 234 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 58 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 114 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 83 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 123 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 116 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 270 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 272 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 228 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 60 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 224 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 286 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 291 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 296 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 61) {
+            $this->showErrorMessage("Запрещено");
+            $this->redirect('/request/list/');
+        }
         /** @var Request $request */
         $request = $this->model('Request');
         /** @var User $user */
@@ -702,6 +739,8 @@ class RequestController extends Controller
         $material = $this->model('Material');
         /** @var Order $order */
         $order = $this->model('Order');
+        /** @var Contact $contact */
+        $contact = $this->model('Contact');
 
         // получаем заявку, которую копируем
         $currDeal = $request->getDealById($dealId);
@@ -763,7 +802,7 @@ class RequestController extends Controller
 
         $material->copyProbeAndGostByMtr($oldMtrIdList, $newMtrIdList);
         $request->copyTz($dealId, $newDeal);
-
+        $contact->copyFromTz((int)$dealId, (int)$newDeal);
         $this->showSuccessMessage("Копия успешно создана. Оригинал: <a href='/ulab/card/{$dealId}'>{$dealId}</a>");
         $this->redirect("/request/card/{$newDeal}");
     }

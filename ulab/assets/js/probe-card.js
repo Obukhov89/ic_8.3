@@ -113,6 +113,28 @@ $(function ($) {
                 }
             },
             {
+                data: 'selection_type',
+                orderable: false,
+                className: 'text-center',
+                render: function (_data, type, item) {
+                    const checked = Number(item.selection_type ?? 0) === 1 ? 'checked' : '';
+                    if (type !== 'display') return Number(item.selection_type ?? 0);
+
+                    return `
+            <input type="hidden" name="probe[${item.id}][selection_type]" value="0">
+            <div class="d-flex justify-content-center">
+                <label class="switch mb-0">
+                    <input class="form-check-input js-selection-type"
+                           type="checkbox"
+                           name="probe[${item.id}][selection_type]"
+                           value="1" ${checked}>
+                    <span class="slider"></span>
+                </label>
+            </div>
+        `;
+                }
+            },
+            {
                 data: 'place',
                 orderable: false,
                 className: 'js-extra-col d-none',
@@ -324,6 +346,30 @@ $(function ($) {
         dom: 'frt<"bottom"lip>',
         buttons: dataTablesSettings.buttons,
     })
+    let selectionTypeAllVal = null; // запомним значение мастера 0/1
+
+    function applySelectionTypeToCurrentPage(val) {
+        const nodes = journalDataTable.rows({ page: 'current' }).nodes();
+        $(nodes).find('input.js-selection-type').prop('checked', !!val);
+    }
+
+    const $master = $('input.selection-type');
+    console.log('bind master, found:', $master.length);
+
+    $master.off('change.masterSel').on('change.masterSel', function () {
+        const val = $(this).prop('checked') ? 1 : 0;
+        selectionTypeAllVal = val;
+
+        console.log('master changed', val, 'found:', $('input.js-selection-type').length);
+
+        applySelectionTypeToCurrentPage(val);
+    });
+
+// чтобы после draw (перерисовки DataTables) визуально не откатывалось
+    journalDataTable.off('draw.masterSel').on('draw.masterSel', function () {
+        if (selectionTypeAllVal === null) return;
+        applySelectionTypeToCurrentPage(selectionTypeAllVal);
+    });
     let $body = $('body')
     // ----------------------------------------------------
 // NEW: Заглушки прав доступа (поменяйте под себя)
@@ -1134,7 +1180,8 @@ $(function ($) {
                     const $input = $('#probeIcDateInput');
                     const $err   = $('#probeIcDateError');
 
-                    $input.val('');
+                    const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+                    $input.val(today);
                     $err.addClass('d-none');
 
                     $('#btn-probeIcDate-ok')

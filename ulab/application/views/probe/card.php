@@ -39,8 +39,9 @@
             <a href="javascript:;" class="fa fa-star-of-life bg-transparent text-danger d-none"></a>
             <a href="#" class="fa fa-chevron-up"></a>
         </span>
-        <div style="margin-left: auto">
-        <?= htmlspecialchars($this->data['act_date']) ?>
+        <div style="margin-left: auto; text-transform: initial; font-weight: normal">
+            <span style="text-transform: initial; font-weight: normal">Дата создания акта:</span>
+            <?= htmlspecialchars($this->data['act_date']) ?>
         </div>
     </header>
     <div class="panel-body">
@@ -52,7 +53,7 @@
                 </div>
 
                 <div class="col-4">
-                    <div>Проба отобрана не заказчиком</div>
+                    <div>Отбор специалистами ООО "УралНИИстром"</div>
                     <div>
                         <label class="switch">
                             <input class="form-check-input selection-type"
@@ -90,7 +91,7 @@
 
 <?php
 // Кол-во колонок: 6 базовых + 3 доп. = 9 + условные
-$colspan = 10;
+$colspan = 11;
 if ((int)$this->data['user_id'] === 156) { $colspan++; }
 if ((int)$this->data['user_id'] === 61)  { $colspan++; }
 ?>
@@ -158,6 +159,7 @@ if ((int)$this->data['user_id'] === 61)  { $colspan++; }
                     </th>
                     <th scope="col">Группа</th>
                     <th scope="col">Маркировка заказчика (при наличии)</th>
+                    <th scope="col">Отбор специалистами ООО "УралНИИстром"</th>
                     <th scope="col" class="js-extra-col d-none">Место отбора</th>
                     <th scope="col" class="js-extra-col d-none">Дата отбора</th>
                     <th scope="col" class="js-extra-col d-none">Карьер</th>
@@ -176,6 +178,7 @@ if ((int)$this->data['user_id'] === 61)  { $colspan++; }
                     <th scope="col"><input type="text" class="form-control search"></th>
                     <th scope="col"><input type="text" class="form-control search"></th>
                     <th scope="col"><input type="text" class="form-control search"></th>
+                    <th scope="col"></th>
                     <th scope="col"></th>
                     <th scope="col"></th>
                     <th scope="col"></th>

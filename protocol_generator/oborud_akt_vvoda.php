@@ -28,7 +28,7 @@ $d1 = strtotime($date); // переводит из строки в дату
 $date2 = date("d.m.Y", $d1); // переводит в новый формат
 
 
-$assignedId = $sql['ID_ASSIGN1'];
+$assignedId = $select['HEAD_ID'];
 $user = CUser::GetByID($assignedId)->Fetch();
 $n = mb_substr($user['NAME'], 0, 1, 'UTF-8');
 $o = mb_substr($user['SECOND_NAME'], 0, 1, 'UTF-8');

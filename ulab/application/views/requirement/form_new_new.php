@@ -51,7 +51,23 @@
     <h2 class="d-flex mb-3">
         Заявка <?= $this->data['deal_title'] ?? '' ?>
     </h2>
-
+    <?php if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [15])): ?>
+        <div style="position: fixed;top: 0;display: flex;border: 1px solid #000;
+        align-items: center; z-index: 99999; background-color: #fff;padding: 5px; left: 50%;transform: translateX(-50%);">
+            <strong style="margin-right: 10px;">
+                Заявка <?= $this->data['deal_title'] ?? '' ?>
+            </strong>
+            <div class="formation-protocol-reason">
+                <strong>
+                    <?php if (!empty($this->data['act_number'])): ?>
+                        Акт приемки/передачи проб № <?= $this->data['act_number'] ?> от <?= $this->data['act_date'] ?>
+                    <?php else: ?>
+                        Пробы не поступили
+                    <?php endif; ?>
+                </strong>
+            </div>
+        </div>
+    <?php endif; ?>
 
     <form class="form form-requirement" id="form_requirement" method="post" action="<?=URI?>/requirement/updateTz/">
 
@@ -589,6 +605,11 @@
         <div class="panel panel-default">
             <div class="panel-heading">
                 Подтверждение ТЗ
+                <span style="font-weight: normal; text-transform: initial">
+    <?php foreach ($this->data['sent_user'] as $item): ?>
+        <?= $item['name'] ?><br>
+    <?php endforeach; ?>
+</span>
                 <span class="tools float-end">
                     <a href="javascript:;" class="fa fa-star-of-life bg-transparent text-danger d-none"></a>
                     <a href="javascript:;" class="fa fa-chevron-up"></a>
@@ -771,8 +792,28 @@
                                 <?php foreach ($this->data['changes_history_duration'] as $change2): ?>
                                     <div class="change-item mb-2 pb-2 border-bottom">
                                         <div class="row">
+                                            <?php
+                                            $string = $change2['date_start'];
+
+                                            // Извлекаем даты
+                                            preg_match_all('/\d{4}-\d{2}-\d{2}/', $string, $matches);
+
+                                            // Форматируем первую дату
+                                            $first_date = date('d.m.Y', strtotime($matches[0][0]));
+
+                                            // Извлекаем полную дату с временем для утверждения
+                                            preg_match('/Утверждено:\s*(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})/', $string, $approved_match);
+
+                                            // Форматируем дату утверждения с временем
+                                            if (isset($approved_match[1])) {
+                                                $approved_datetime = date('d.m.Y H:i:s', strtotime($approved_match[1]));
+                                            } else {
+                                                // Если времени нет, используем только дату
+                                                $approved_datetime = date('d.m.Y', strtotime($matches[0][1]));
+                                            }
+                                            ?>
                                             <div class="col" style="min-width: 100px;">
-                                                <?= $change2['date_start'] ?>
+                                                <?= $first_date ?>. (Утверждено: <?= $approved_datetime ?>)
                                             </div>
                                             <div class="col" style="min-width: 150px;">
                                                 <?= $change2['user_short'] ?>

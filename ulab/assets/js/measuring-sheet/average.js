@@ -131,5 +131,46 @@ $(function ($) {
         inputAverageValue.val(roundAverage);
     });
 
+    $(document).on('keydown', '.actual-value', function(e) {
+        var $current = $(this);
+        var $container = $current.closest('.td-actual-value');
+        var $inputs = $container.find('.actual-value');
+        var index = $inputs.index($current);
 
+        // Стрелка вниз или Enter
+        if (e.key === 'ArrowDown' || e.key === 'Enter') {
+            e.preventDefault();
+
+            if (index < $inputs.length - 1) {
+                $inputs.eq(index + 1).focus().select();
+            } else {
+                // Добавляем новое поле
+                $container.find('.add-value-actual').click();
+                setTimeout(function() {
+                    $container.find('.actual-value').last().focus();
+                }, 100);
+            }
+        }
+
+        // Стрелка вверх
+        if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (index > 0) {
+                $inputs.eq(index - 1).focus().select();
+            }
+        }
+
+        // Стрелка вправо в конце строки
+        if (e.key === 'ArrowRight' && this.selectionStart === this.value.length && index < $inputs.length - 1) {
+            e.preventDefault();
+            $inputs.eq(index + 1).focus().setSelectionRange(0, 0);
+        }
+
+        // Стрелка влево в начале строки
+        if (e.key === 'ArrowLeft' && this.selectionStart === 0 && index > 0) {
+            e.preventDefault();
+            var $prev = $inputs.eq(index - 1);
+            $prev.focus().setSelectionRange($prev.val().length, $prev.val().length);
+        }
+    });
 });

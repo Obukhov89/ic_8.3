@@ -400,4 +400,27 @@ class Contact
 
         return $rows;
     }
+
+    public function copyFromTz(int $sourceTzIdZ, int $newTzIdZ): void
+    {
+        $conn = $this->conn();
+
+        // на всякий случай чистим (если вдруг повторный запуск)
+        $conn->queryExecute("
+            DELETE FROM ba_tz_contacts
+            WHERE TZ_ID_Z = ".(int)$newTzIdZ."
+        ");
+
+        // копируем 1-в-1 все строки (main + extra), ID автоинкремент создастся новый
+        // DATE_CREATE пусть ставится дефолтом, DATE_UPDATE можно не трогать
+        $conn->queryExecute("
+            INSERT INTO ba_tz_contacts
+                (TZ_ID_Z, IS_MAIN, SORT, CONTACT_NAME, POSITION, PHONE, EMAIL, COMMENT, IN_DOC)
+            SELECT
+                ".(int)$newTzIdZ." AS TZ_ID_Z,
+                IS_MAIN, SORT, CONTACT_NAME, POSITION, PHONE, EMAIL, COMMENT, IN_DOC
+            FROM ba_tz_contacts
+            WHERE TZ_ID_Z = ".(int)$sourceTzIdZ."
+        ");
+    }
 }

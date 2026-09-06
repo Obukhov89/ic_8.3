@@ -129,46 +129,41 @@ class Probe extends Model
 
     public function getCipherAndDateInActGrouped(int $dealId): array
     {
-        $requirement = new Requirement();
-        $actBase = $requirement->getActBase($dealId);
-
-        $actNum = (string)$actBase['ACT_NUM'];
-
         $sql = $this->DB->Query("
-        SELECT probe_number, date_probe_ic
+        SELECT cipher, date_probe_ic
         FROM ulab_material_to_request
         WHERE deal_id = " . (int)$dealId . "
+          AND cipher <> ''
           AND date_probe_ic IS NOT NULL
-          AND date_probe_ic != '0000-00-00'
-        ORDER BY date_probe_ic ASC, probe_number ASC
+          AND date_probe_ic <> '0000-00-00'
+        ORDER BY date_probe_ic ASC
     ");
 
-        // Группируем по дате: запоминаем первый и последний шифр в этой дате
         $groups = [];
 
         while ($row = $sql->Fetch()) {
             $date = $row['date_probe_ic'];
+            $cipher = trim((string)$row['cipher']); // берем как есть из БД
 
-            // ВАЖНО: подберите смещение (+1 / +2) как у вас должно быть по нумерации
-            $cipher = $actNum . '.' . ((int)$row['probe_number'] + 2) . '/26';
-
-            if (!isset($groups[$date])) {
-                $groups[$date] = [
-                    'date_probe_ic' => $date,
-                    'from' => $cipher,
-                    'to'   => $cipher,
-                ];
-            } else {
-                $groups[$date]['to'] = $cipher;
+            // число после точки (для сортировки внутри даты)
+            $n = 0;
+            if (preg_match('~^\s*\d+\.(\d+)\s*/~', $cipher, $m)) {
+                $n = (int)$m[1];
             }
+
+            $groups[$date][] = ['cipher' => $cipher, 'n' => $n];
         }
 
-        // Формируем ответ: date_probe_ic + cipher (один или диапазон)
         $result = [];
-        foreach ($groups as $g) {
+        foreach ($groups as $date => $items) {
+            usort($items, fn($a, $b) => $a['n'] <=> $b['n']);
+
+            $from = $items[0]['cipher'];
+            $to   = $items[count($items) - 1]['cipher'];
+
             $result[] = [
-                'date_probe_ic' => $g['date_probe_ic'],
-                'cipher' => ($g['from'] === $g['to']) ? $g['from'] : ($g['from'] . '-' . $g['to']),
+                'date_probe_ic' => $date,
+                'cipher' => ($from === $to) ? $from : ($from . '-' . $to),
             ];
         }
 
@@ -222,6 +217,10 @@ class Probe extends Model
             if (array_key_exists('quarry_id', $fields)) {
                 $quarryId = (int)($fields['quarry_id'] ?? 0);
                 $upd['quarry_id'] = ($quarryId > 0) ? $quarryId : "NULL";
+            }
+
+            if (array_key_exists('selection_type', $fields)) {
+                $upd['selection_type'] = ((int)$fields['selection_type'] === 1) ? 1 : 0;
             }
 
             if (empty($upd)) continue;
@@ -586,94 +585,134 @@ class Probe extends Model
 	 * Создает или обновляет Акт приемки проб
 	 * @param $data
 	 */
-	public function insertUpdateActProbeNew($data)
-	{
-		$historyModel = new History();
-		$userModel = new User();
-		$requestModel = new Request();
-		$requirementModel = new Requirement();
+    public function insertUpdateActProbeNew($data)
+    {
+        $historyModel = new History();
+        $userModel = new User();
+        $requestModel = new Request();
+        $requirementModel = new Requirement();
 
-		$tzId = $requirementModel->getTzIdByDealId((int)$data['deal_id']);
-//        $probe = $requirementModel->getProbeFromTzWithoutAct($data['deal_id']);
+        $tzId = $requirementModel->getTzIdByDealId((int)$data['deal_id']);
 
-        $probes = $data['probe']['umtr_id'];
+        // ids проб, которые добавляются в акт
+        $probes = $data['probe']['umtr_id'] ?? [];
+        if (!is_array($probes)) $probes = [];
 
-		$curYear = date("Y");
-		$curYearCipher = date("y");
+        $curYear = date("Y");
+        $curYearCipher = date("y");
 
-        //$data['ACT_NUM'] = $this->getNewActNumber();
-		$actData =  [
-			'ACT_DATE' => $data['ACT_DATE'],
-			'ACT_NUM' => $data['ACT_NUM'],
-//			'ACT_NUM' => $number,
-			'ID_Z' => $data['deal_id'],
-			'ID_TZ' => $tzId,
-			'deliveryman' => $data['deliveryman'],
-			'act_type' => 1,
-			'creater' => $_SESSION['SESS_AUTH']['USER_ID']
-		];
+        // ===== дата поступления проб в ИЦ (из вашего попапа)
+        $dateProbeIc = trim((string)($data['date_probe_ic'] ?? ''));
+        if ($dateProbeIc === '' || $dateProbeIc === '0000-00-00' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateProbeIc)) {
+            $dateProbeIc = '';
+        }
 
-		if ( !empty($data['act_id']) ) { // обновление
-			$historyType = "Обновление АКТа приемки проб";
-			$sqlData = $this->prepearTableData('ACT_BASE', $actData);
-			$this->DB->Update('ACT_BASE', $sqlData, "where ID = {$data['act_id']}");
-		} else { // добавление
-			$historyType = "Формирование АКТа приемки проб";
+        // ids проб, которым надо проставить date_probe_ic (как вы и просили: "какие выделены — таким дата")
+        $probeIdsIc = $data['probe_ids_ic'] ?? $probes;
+        if (!is_array($probeIdsIc)) $probeIdsIc = [];
 
-			$sqlData = $this->prepearTableData('ACT_BASE', $actData);
-			$this->DB->Insert('ACT_BASE', $sqlData);
+        $probeIdsIc = array_map('intval', $probeIdsIc);
+        $probeIdsIc = array_filter($probeIdsIc, fn($v) => $v > 0);
 
-			$requestData['ACT_NUM'] = $data['ACT_NUM'];
-			$requestData['DATE_ACT'] = $data['ACT_DATE'];
-			$requestData['NUM_ACT_TABLE'] = $data['ACT_NUM'] . "/$curYear";
-			$requestData['PROBE_IN_LAB'] = 1;
-			$requestData['SELECTION_TYPE'] = $data['SELECTION_TYPE'];
-		}
+        // чтобы нельзя было прислать чужие id: ограничим только теми, что реально в $probes
+        $probesInt = array_map('intval', $probes);
+        $probesInt = array_filter($probesInt, fn($v) => $v > 0);
 
-		$requestSqlData = $this->prepearTableData('ba_tz', $requestData);
-		$requestModel->updateTz($data['deal_id'], $requestSqlData);
+        $probeIdsIc = array_values(array_intersect($probeIdsIc, $probesInt));
+        $probeIdsIcFlip = array_flip($probeIdsIc);
+        // =====
 
-		$i = 1;
-		foreach ($probes as $val) {
+        $actData = [
+            'ACT_DATE' => $data['ACT_DATE'],
+            'ACT_NUM' => $data['ACT_NUM'],
+            'ID_Z' => $data['deal_id'],
+            'ID_TZ' => $tzId,
+            'deliveryman' => $data['deliveryman'],
+            'act_type' => 1,
+            'creater' => $_SESSION['SESS_AUTH']['USER_ID']
+        ];
+
+        $requestData = []; // чтобы не было "undefined" в ветке обновления
+
+        if (!empty($data['act_id'])) { // обновление
+            $historyType = "Обновление АКТа приемки проб";
+            $sqlData = $this->prepearTableData('ACT_BASE', $actData);
+            $this->DB->Update('ACT_BASE', $sqlData, "where ID = {$data['act_id']}");
+
+            // если вам нужен TITLE для истории, тут лучше получить его из БД (я не знаю вашу структуру),
+            // поэтому оставляю как есть: $requestData может остаться пустым
+        } else { // добавление
+            $historyType = "Формирование АКТа приемки проб";
+
+            $sqlData = $this->prepearTableData('ACT_BASE', $actData);
+            $this->DB->Insert('ACT_BASE', $sqlData);
+
+            $requestData['ACT_NUM'] = $data['ACT_NUM'];
+            $requestData['DATE_ACT'] = $data['ACT_DATE'];
+            $requestData['NUM_ACT_TABLE'] = $data['ACT_NUM'] . "/$curYear";
+            $requestData['PROBE_IN_LAB'] = 1;
+            $requestData['SELECTION_TYPE'] = $data['SELECTION_TYPE'];
+        }
+
+        // обновляем ТЗ
+        if (!empty($requestData)) {
+            $requestSqlData = $this->prepearTableData('ba_tz', $requestData);
+            $requestModel->updateTz($data['deal_id'], $requestSqlData);
+        }
+
+        // проставляем шифры и отметку "в акте"
+        $i = 1;
+        foreach ($probesInt as $val) {
 
             $currentVal = [];
 
-			$currentVal['cipher'] = $data['ACT_NUM'] . '.' . $i . "/$curYearCipher";
-			$currentVal['in_act'] = 1;
+            $currentVal['cipher'] = $data['ACT_NUM'] . '.' . $i . "/$curYearCipher";
+            $currentVal['in_act'] = 1;
             $currentVal['update_date'] = date('Y-m-d H:i:s');
-			if ( !empty($data['place_all']) ) {
+
+            if (!empty($data['place_all'])) {
                 $currentVal['place'] = $data['place_all'];
             }
-            if ( !empty($data['date_all']) && $data['date_all'] !== '0000-00-00' ) {
+            if (!empty($data['date_all']) && $data['date_all'] !== '0000-00-00') {
                 $currentVal['date_probe'] = $data['date_all'];
             }
-            if ( !empty($data['quarry_all']) ) {
+            if (!empty($data['quarry_all'])) {
                 $currentVal['quarry_id'] = $data['quarry_all'];
             }
 
-			//$this->setLabHeaderByUmtrId($val);
+            // ===== ВОТ ТУТ ГЛАВНОЕ: сохраняем date_probe_ic только для выделенных проб
+            if ($dateProbeIc !== '' && isset($probeIdsIcFlip[$val])) {
+                $currentVal['date_probe_ic'] = $dateProbeIc;
+            }
+            // =====
+            $sel = 0;
+            if (isset($data['probe'][$val]['selection_type'])) {
+                $sel = (int)$data['probe'][$val]['selection_type']; // 0/1
+            }
+            $currentVal['selection_type'] = $sel;
+            $umtrSqlData = $this->prepearTableData('ulab_material_to_request', $currentVal);
 
-			$umtrSqlData = $this->prepearTableData('ulab_material_to_request', $currentVal);
+            // обновляем только новые (которые ещё не были в акте)
+            $this->DB->Update('ulab_material_to_request', $umtrSqlData, "where id = {$val} AND in_act <> 1");
 
-			$this->DB->Update('ulab_material_to_request', $umtrSqlData, "where id = {$val} AND in_act <> 1");
-			$i++;
+            $i++;
+            $this->addHistory($val, "Пробу принял");
+        }
 
-			$this->addHistory($val, "Пробу принял");
-		}
+        // история
+        $date = date('Y-m-d H:i:s');
+        $currentUser = $userModel->getCurrentUser();
 
-
-		$date = date('Y-m-d h:i:s');
-		$currentUser = $userModel->getCurrentUser();
-		$history = [
-			'DATE' => $date,
-			'ASSIGNED' => $currentUser['NAME'] . ' ' . $currentUser['LAST_NAME'],
-			'TZ_ID' => $data['tz_id'],
-			'USER_ID' => $currentUser['ID'],
-			'TYPE' => $historyType,
-			'REQUEST' => $requestData['TITLE'],
-		];
-		$historyModel->addHistory($history);
-	}
+        $history = [
+            'DATE' => $date,
+            'ASSIGNED' => $currentUser['NAME'] . ' ' . $currentUser['LAST_NAME'],
+            'TZ_ID' => $data['tz_id'] ?? $tzId,
+            'USER_ID' => $currentUser['ID'],
+            'TYPE' => $historyType,
+            'REQUEST' => $requestData['TITLE'] ?? '',
+        ];
+        $historyModel->addHistory($history);
+    }
 
     public function getNewActNumber() {
 
@@ -1148,6 +1187,7 @@ class Probe extends Model
                 'id' => (int)$row['id'],                 // DataTables использует item.id
                 'material_id' => (int)$row['material_id'],
                 'material_name' => $row['material_name'],
+                'selection_type' => $row['selection_type'],
 
                 'material_number' => (int)$row['material_number'],
                 'probe_number' => (int)$row['probe_number'],

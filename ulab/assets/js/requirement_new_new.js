@@ -1410,6 +1410,25 @@ $(function ($) {
     $body.on('click', '.act-details-control', function () {
         console.log($(this))
     })
+
+    $('#filter-lab').each(function () {
+        const key = 'filters:' + this.id;
+        const saved = localStorage.getItem(key);
+
+        if (saved) {
+            const values = JSON.parse(saved);
+            $(this).val(values).trigger('change'); // важно для select2
+            journalDataTable.ajax.reload()
+            journalDataTable.draw()
+        }
+    });
+
+    // 3) Сохранение при изменении
+    $('#filter-lab').on('change', function () {
+        const key = 'filters:' + this.id;
+        const values = $(this).val() || [];
+        localStorage.setItem(key, JSON.stringify(values));
+    });
 })
 
 

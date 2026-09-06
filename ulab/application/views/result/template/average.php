@@ -1,5 +1,5 @@
 <div class="measurement-wrapper" id="averageWrapper">
-    <h3 class="mb-3">Методика с расчетом среднего значения</h3>
+    <h3 class="mb-3">Методика с расчетом среднего значения <?=$this->data['method_name']['name']?></h3>
 
     <input type="hidden" id="methodType" name="form_data[<?=$this->data['ugtp_id']?>][type]" value="sred">
 

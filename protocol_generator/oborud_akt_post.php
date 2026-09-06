@@ -96,7 +96,7 @@ switch ($res[0]['IDENT']) {
         $ident = "СИ/ИО/ВО";
 }
 
-$assignedId = $res[0]['ID_ASSIGN1'];
+$assignedId = $res_laba[0]['HEAD_ID'];
 $user = CUser::GetByID($assignedId)->Fetch();
 $n = mb_substr($user['NAME'], 0, 1, 'UTF-8');
 $o = mb_substr($user['SECOND_NAME'], 0, 1, 'UTF-8');

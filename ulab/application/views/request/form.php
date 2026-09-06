@@ -281,7 +281,14 @@ if (empty($contacts)) {
             </div>
             <div class="col-sm-2"></div>
         </div>
-        <?php endif; ?>
+        <div class="form-group row">
+            <label class="col-sm-2 col-form-label">Контактное лицо</label>
+            <div class="col-sm-8">
+                <input type="text" name="CONTACT" class="form-control clearable" value="<?=$this->data['request']['CONTACT'] ?? ''?>">
+            </div>
+            <div class="col-sm-2"></div>
+        </div>
+            <?php endif; ?>
             <div class="form-group row">
                 <label class="col-sm-2 col-form-label">Должность руководителя</label>
                 <div class="col-sm-8">

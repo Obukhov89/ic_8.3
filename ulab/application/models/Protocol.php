@@ -739,6 +739,7 @@ class Protocol extends Model
             $result[$umtrId]['id'] = $row['id'];
             $result[$umtrId]['mtr_id'] = $row['mtr_id'];
             $result[$umtrId]['deal_id'] = $row['deal_id'];
+            $result[$umtrId]['selection_type'] = $row['selection_type'];
             $result[$umtrId]['material_id'] = $row['material_id'];
             $result[$umtrId]['probe_number'] = $row['probe_number'];
             $result[$umtrId]['material_number'] = $row['material_number'];

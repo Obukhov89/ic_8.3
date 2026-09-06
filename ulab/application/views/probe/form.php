@@ -45,13 +45,8 @@
                     <div class="form-group col-sm-6">
                         <label class="form-label mb-1" for="infoObject">Номер акта</label>
                         <input type="text" class="form-control object" name="act[ACT_NUM]" list="objects" value="<?= $this->data['new_act_number'] ?>" >
-                    </div>
-
-                    <div class="form-group col-sm-6">
-                        <div class="col">
-                            <label class="form-label mb-1" for="infoDescription">Дата поступления проб в ИЦ (дата доставки проб)</label>
-                            <input type="date" class="form-control bg-white" name="act[ACT_DATE]" value="<?=date('Y-m-d')?>">
-                        </div>
+                        <label class="form-label mb-1" for="infoDescription" style="margin-top: 15px">Дата создания акта</label>
+                        <input type="date" class="form-control bg-white" name="act[ACT_DATE]" value="<?=date('Y-m-d')?>" readonly>
                     </div>
                 </div>
 
@@ -73,10 +68,10 @@
                             <div><strong><?= $this->data['company_name'] ?></strong></div>
                         </div>
                         <div class="col-6">
-                            <div>Проба отобрана не заказчиком</div>
+                            <div>Отбор специалистами ООО "УралНИИстром"</div>
                             <div>
                                 <label class="switch">
-                                    <input class="form-check-input" name="act[SELECTION_TYPE]" type="checkbox" value="1">
+                                    <input class="form-check-input js-selection-type-master" type="checkbox" value="1">
                                     <span class="slider"></span>
                                 </label>
                             </div>
@@ -141,6 +136,7 @@
                     </label>
                 </th>
 				<th>№</th>
+                <th>Отбор специалистами ООО "УралНИИстром"</th>
 				<th>Наименование проб (образцов)</th>
 				<th>Маркировка заказчика (при наличии)</th>
 				<th>Место отбора</th>
@@ -169,6 +165,22 @@
     <div class="d-flex gap-2 justify-content-end">
         <button type="button" class="btn btn-outline-secondary" id="btn-send-to-work-no">Нет</button>
         <button type="button" class="btn btn-primary" id="btn-send-to-work-yes">Да</button>
+    </div>
+</div>
+
+<div id="probe-ic-date-modal" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative">
+    <div class="title mb-3 h-5">Дата поступления проб в ИЦ</div>
+    <div class="line-dashed-small"></div>
+    <input type="hidden" name="act[date_probe_ic]" id="date_probe_ic" value="">
+
+    <div class="mb-3 mt-3">
+        <input type="date" id="probeIcDateInput" class="form-control">
+        <div id="probeIcDateError" class="text-danger small mt-2 d-none">Укажите дату</div>
+    </div>
+
+    <div class="d-flex gap-2 justify-content-end">
+        <button type="button" class="btn btn-outline-secondary" id="btn-probeIcDate-cancel">Отмена</button>
+        <button type="button" class="btn btn-primary" id="btn-probeIcDate-ok">ОК</button>
     </div>
 </div>
 

@@ -1794,7 +1794,7 @@ LEFT JOIN (
                 if ( empty($user) || in_array($lab, [5]) ) { continue; }
                 $only277Methods = [
                     2762, 1409, 1406, 1408, 2538, 2673, 2923, 3202,
-                    1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912, 1604, 1535, 1538, 3145, 1665
+                    1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912, 3203, 1604, 1535, 1538, 3145, 1665
                 ];
                 if (in_array($row['method_id'], $only277Methods)) {
                     continue;
@@ -1820,7 +1820,7 @@ LEFT JOIN (
             $specialMethods = [
                 2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408,
                 2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258,
-                3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 857, 2477, 1604, 1535, 1538, 3145, 1665
+                3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 3203, 857, 2477, 1604, 1535, 1538, 3145, 1665
             ];
             if (in_array($row['method_id'], $specialMethods)) {
                 $user2['is_confirm'] = $this->getHasConfirmUser($dealId, 277);
@@ -1931,6 +1931,32 @@ LEFT JOIN (
         }
 
         return $result;
+    }
+
+    public function getSentUser($id) {
+        $response = [];
+
+        if (empty($id) || $id < 0) {
+            return $response;
+        }
+
+        $results = $this->DB->Query("SELECT DISTINCT user_sent_id, date_submission FROM `CHECK_TZ` WHERE tz_id = {$id}");
+
+        while ($result = $results->Fetch()) {
+            if (!empty($result)) {
+                $gostData = $this->DB->Query("SELECT * FROM `b_user` WHERE ID = {$result['user_sent_id']}")->Fetch();
+                if (!empty($gostData)) {
+                    // Форматируем дату из 2026-08-20 11:46:43 в 20.08.2026 11:46:43
+                    $date = new DateTime($result['date_submission']);
+                    $formattedDate = $date->format('d.m.Y H:i:s');
+
+                    $result['name'] = '(Направлено: ' . $gostData['LAST_NAME'] . ' ' . $gostData['NAME'] . ' ' . $gostData['SECOND_NAME'] . ' ' . $formattedDate . ')';
+                }
+                $response[] = $result;
+            }
+        }
+
+        return $response;
     }
 
 
@@ -3215,8 +3241,21 @@ LEFT JOIN (
             $this->DB->Insert('ulab_material_to_request', $data);
         }
     }
+    public function getMaterialNameById(int $materialId): string
+    {
+        $row = $this->DB->Query("SELECT NAME FROM MATERIALS WHERE ID = {$materialId}")->Fetch();
+        return $row['NAME'] ?? '';
+    }
 
+    public function addTzChange(int $tzId, int $dealId, int $userId, string $text): void
+    {
+        $sql = "
+        INSERT INTO TZ_CHANGES (`TZ_ID`, `DEAL_ID`, `USER_ID`, `CHANGE_TEXT`, `CREATED_AT`)
+        VALUES ({$tzId}, {$dealId}, {$userId}, '{$text}', NOW())
+    ";
 
+        $this->DB->Query($sql);
+    }
     /**
      * @param $ugtpId
      * @param $data
@@ -3308,7 +3347,7 @@ LEFT JOIN (
         // 1) Методики, по которым отправляем ТОЛЬКО на 277 (никаких HEAD_ID)
         $only277Methods = [
             2762, 1409, 1406, 1408, 2538, 2673, 2923, 3202,
-            1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912, 1604, 1535, 1538, 3145, 1665
+            1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912, 3203, 1604, 1535, 1538, 3145, 1665
         ];
 
         // 2) Методики, по которым нужно ДОБАВИТЬ 277 к обычным руководителям (старая логика)

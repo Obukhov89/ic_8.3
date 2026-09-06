@@ -1741,6 +1741,28 @@ ORDER BY umtr.id, ugtp.gost_number
         return $response;
     }
 
+    public function getMethodFromId($id) {
+        $response = [];
+
+        if (empty($id) || $id < 0) {
+            return $response;
+        }
+
+        $result = $this->DB->Query("SELECT * FROM `ulab_methods` WHERE id = {$id}")->Fetch();
+
+        if ( !empty($result) ) {
+            if (!empty($result['gost_id'])) {
+                $gostData = $this->DB->Query("SELECT * FROM `ulab_gost` WHERE id = {$result['gost_id']}")->Fetch();
+                if (!empty($gostData)) {
+                    $result['name'] = $gostData['reg_doc'] . ' ' . $result['clause'] . ' | ' . $result['name'];
+                }
+            }
+            $response = $result;
+        }
+
+        return $response;
+    }
+
     /**
      * @param $data
      * @param $ugtpId
@@ -1778,11 +1800,13 @@ ORDER BY umtr.id, ugtp.gost_number
     {
 //        $this->pre($data);
     	$dataJson = json_encode($data, JSON_UNESCAPED_UNICODE);
-
+        $resultValue = isset($data['result_value']) ? $data['result_value'] : null;
         $sqlData = [
             'measuring_sheet' => $this->quoteStr($this->DB->ForSql(trim($dataJson)))
         ];
-
+        if ($resultValue !== null) {
+            $sqlData['actual_value'] = $resultValue;
+        }
         $where = "WHERE id = {$ugtpId}";
         return $this->DB->Update('ulab_gost_to_probe', $sqlData, $where);
     }

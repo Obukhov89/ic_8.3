@@ -556,7 +556,7 @@ class RequirementController extends Controller
 //        $this->data['material_probe_list'] = $materialModel->getMaterialProbeToRequest($dealId);
         $this->data['tz_material_list'] = $materialsTz;//array_column($this->data['material_probe_list'], 'material_name', 'material_id');
         $this->data['lab_head'] = $requirementModel->getLabHead($dealId);
-
+        $this->data['sent_user'] = $requirementModel->getSentUser($tzId);
 
 //        $requirementModel->pre($this->data['lab_head'], true);
 //

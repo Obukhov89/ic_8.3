@@ -483,12 +483,12 @@
                                 <?php if (!empty($protocol['sig'])): ?>
                                     <a class="no-decoration me-1"
                                        href="/ulab/protocol/sig/<?=$protocol['id']?>"
-                                       title="ЭЦП" style="color: #000; border: 2px solid black; padding: 2px; width: 100% !important; display: flex; align-items: center; justify-content: space-between;"
+                                       title="ЭЦП" style="color: #000; border: 2px solid black; padding: 2px; width: 100% !important; display: flex; align-items: center; justify-content: flex-end;"
                                     >
                                         <svg class="icon" width="35" height="35">
                                             <use xlink:href="<?=URI?>/assets/images/icons.svg#ecp"/>
                                         </svg>
-                                        <div class="fa fa-chevron-down"></div>
+                                        <div class="fa fa-chevron-down" style="padding-left: 3px;padding-bottom: 3px;"></div>
                                     </a>
                                 <?php else: ?>
                                     <a class="no-decoration me-1"

@@ -21,6 +21,7 @@ $document = new Bitrix\DocumentGenerator\Body\Docx($file->getContents());
 //«апрашиваем данные
 $res = $DB->Query("SELECT * FROM `ba_oborud` WHERE `ID`=" . (int)$_GET['OB_ID']);
 $sql = $res->Fetch();
+$select = $DB->Query("SELECT * FROM `ba_laba` WHERE `ID`=" . $sql['place_of_installation_or_storage'])->Fetch();
 //$select = $DB->Query("SELECT * FROM `ba_laba` WHERE `ID`=" . $sql['place_of_installation_or_storage'])->Fetch();
 //$tz = unserialize($sql['TZ']);//[$_GET['mater']];
 //$probe = unserialize($sql['PROBE']);//[$_GET['mater']];
@@ -52,7 +53,7 @@ if(!empty($sql['DATE_SP'])){
         // $assigned="Щелканова А.В.";
         // break;
 // }
-$assignedId = $sql['ID_ASSIGN1'];
+$assignedId = $select['HEAD_ID'];
 $user = CUser::GetByID($assignedId)->Fetch();
 $n = mb_substr($user['NAME'], 0, 1, 'UTF-8');
 $o = mb_substr($user['SECOND_NAME'], 0, 1, 'UTF-8');

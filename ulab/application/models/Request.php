@@ -781,7 +781,7 @@ class Request extends Model
                                 INNER JOIN `ulab_gost_to_probe` ugtp ON umtr.id = ugtp.`material_to_request_id`
                 AND ugtp.method_id IN (2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408, 
                                      2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258, 
-                                     3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 857, 1604, 1535, 1538, 3145, 1665)
+                                     3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 3203, 857, 1604, 1535, 1538, 3145, 1665)
                     WHERE 
                         ch.`tz_id` = ba.`ID` AND ch.`leader` = 277  AND ch.`confirm` != 1 AND (ba.REQUEST_TITLE LIKE '%/{$year}' or ba.REQUEST_TITLE LIKE '%/{$yearLast}')
                     ORDER BY ch.`date_submission` DESC"
@@ -805,7 +805,7 @@ class Request extends Model
                     left join ulab_tz_lab_duration utld ON utld.deal_id = ba.ID_Z AND utld.lab_id = {$labInfo['ID']}
                         JOIN ulab_material_to_request as umtr ON umtr.deal_id = ba.ID_Z
                                                         INNER JOIN `ulab_gost_to_probe` ugtp ON umtr.id = ugtp.`material_to_request_id`
-                AND ugtp.method_id NOT IN (2762, 1409, 1406, 1408, 2538, 2673, 2923, 3202, 1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912, 1604, 1535, 1538, 3145, 1665)
+                AND ugtp.method_id NOT IN (2762, 1409, 1406, 1408, 2538, 2673, 2923, 3202, 1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912, 3203, 1604, 1535, 1538, 3145, 1665)
                     WHERE 
                         ch.`leader` = '{$userId}' AND ch.confirm = 0 AND ch.date_return IS NULL
                         AND ch.`tz_id` = ba.`ID` AND (ba.REQUEST_TITLE LIKE '%/{$year}' or ba.REQUEST_TITLE LIKE '%/{$yearLast}')
@@ -841,7 +841,7 @@ class Request extends Model
             if($row['STAGE_ID'] == 2 || $row['STAGE_ID'] == 4 || $row['STAGE_ID'] == 'WON' || $row['STAGE_ID'] == 'LOSE') {
                 continue;
             }
-            if (!empty($row['utldid']) || !empty($row['status_id'])) {
+            if ((!empty($row['utldid']) || !empty($row['status_id'])) && ($row['REQUEST_TITLE'] !== 'ИЦ №20/26')) {
                 continue;
             }
             if ($userId == 10) {
@@ -1010,7 +1010,7 @@ WHERE
                 INNER JOIN `ulab_gost_to_probe` ugtp ON umtr.id = ugtp.`material_to_request_id`
                 AND ugtp.method_id IN (2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408, 
                                      2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258, 
-                                     3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 857, 2477, 1604, 1535, 1538, 3145, 1665)
+                                     3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 3203, 857, 2477, 1604, 1535, 1538, 3145, 1665)
                 WHERE ptl.accept_probe = 0 and ba.OPLATA <= 0 and umtr.cipher != '' AND ba.STAGE_ID <> 'LOSE'");
         } else {
             if($userId == 87) {
@@ -1033,7 +1033,7 @@ WHERE
     SELECT 1
     FROM ulab_gost_to_probe u
     WHERE u.material_to_request_id = umtr.id  AND ptl.user_id = {$userId}
-      AND u.method_id NOT IN (2762,1409,1406,1408,2538,2673,2923,3202,1897,3258,3259,1961,1962,858,856,2255,857,1912,1604, 1535, 1538, 3145, 1665)
+      AND u.method_id NOT IN (2762,1409,1406,1408,2538,2673,2923,3202,1897,3258,3259,1961,1962,858,856,2255,857,1912, 3203,1604, 1535, 1538, 3145, 1665)
   );");
             } else {
                 $stmp = $this->DB->Query(
@@ -1149,7 +1149,7 @@ WHERE
             INNER JOIN `ulab_gost_to_probe` ugtp ON umtr.id = ugtp.`material_to_request_id`
                 AND ugtp.method_id IN (2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408, 
                                      2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258, 
-                                     3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 857, 1604, 1535, 1538, 3145, 1665)
+                                     3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 3203, 857, 1604, 1535, 1538, 3145, 1665)
             LEFT JOIN CHECK_TZ ctz ON ctz.tz_id = ba.ID
             LEFT JOIN sended_probes sp ON sp.probe_id = umtr.id
             WHERE ptl.accept_probe = 0 and ptl.user_id = 277
@@ -1188,7 +1188,7 @@ WHERE
     SELECT 1
     FROM ulab_gost_to_probe u
     WHERE u.material_to_request_id = umtr.id
-      AND u.method_id NOT IN (2762,1409,1406,1408,2538,2673,2923,3202,1897,3258,3259,1961,1962,858,856,2255,857,1912,1604, 1535, 1538, 3145, 1665)
+      AND u.method_id NOT IN (2762,1409,1406,1408,2538,2673,2923,3202,1897,3258,3259,1961,1962,858,856,2255,857,1912, 3203,1604, 1535, 1538, 3145, 1665)
   )
 ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             } else {
@@ -1252,7 +1252,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                     inner join ulab_gost_to_probe as method on `probe`.id = `method`.material_to_request_id and (`method`.assigned_id is null or `method`.assigned_id = '') 
                     AND method.new_method_id IN (2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408, 
                                      2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258, 
-                                     3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 857,1604, 1535, 1538, 3145, 1665)
+                                     3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 3203, 857,1604, 1535, 1538, 3145, 1665)
                     inner join ulab_methods_lab as lab on lab.method_id = `method`.new_method_id
                     where b.OPLATA > 0 and b.ACT_NUM is not null and b.DATE_SOZD >= '2023-10-01' and b.STAGE_ID NOT IN ('WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
                     order by b.id desc "
@@ -1264,7 +1264,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                     from ba_tz as b
                     inner join ulab_material_to_request as probe on b.ID_Z = probe.deal_id
                     inner join ulab_gost_to_probe as method on `probe`.id = `method`.material_to_request_id and (`method`.assigned_id is null or `method`.assigned_id = '') 
-                    AND method.method_id NOT IN (2762, 1409, 1406, 1408, 2538, 2673, 2923, 3202, 1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912,1604, 1535, 1538, 3145, 1665)
+                    AND method.method_id NOT IN (2762, 1409, 1406, 1408, 2538, 2673, 2923, 3202, 1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912, 3203, 1604, 1535, 1538, 3145, 1665)
                     inner join ulab_methods_lab as lab on lab.method_id = `method`.new_method_id and lab.lab_id = {$labInfo['ID']}
                     where b.OPLATA > 0 and b.ACT_NUM is not null and b.DATE_SOZD >= '2023-10-01' and b.STAGE_ID NOT IN ('WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
                     order by b.id desc "

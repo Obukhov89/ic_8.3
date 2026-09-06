@@ -73,7 +73,23 @@
     <h2 class="d-flex mb-3">
         Заявка <?= $this->data['deal_title'] ?? '' ?>
     </h2>
-
+    <?php if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [15])): ?>
+        <div style="position: fixed;top: 0;display: flex;border: 1px solid #000;
+        align-items: center; z-index: 99999; background-color: #fff;padding: 5px; left: 50%;transform: translateX(-50%);">
+            <strong style="margin-right: 10px;">
+                Заявка <?= $this->data['deal_title'] ?? '' ?>
+            </strong>
+            <div class="formation-protocol-reason">
+                <strong>
+                    <?php if (!empty($this->data['act_number'])): ?>
+                        Акт приемки/передачи проб № <?= $this->data['act_number'] ?> от <?= $this->data['act_date'] ?>
+                    <?php else: ?>
+                        Пробы не поступили
+                    <?php endif; ?>
+                </strong>
+            </div>
+        </div>
+    <?php endif; ?>
     <div class="row">
         <div class="col-md-12">
             <div class="panel panel-default">

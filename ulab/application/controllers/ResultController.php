@@ -270,7 +270,7 @@ class ResultController extends Controller
         // Проверка на доступ к признанию протокола недействительным
         $this->data['is_may_invalid'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]);
         // Проверка на доступ редактирования данных условий окружающей среды(помещения)
-        $this->data['may_edit_conditions'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], [86, 63, 277, 272]);
+        $this->data['may_edit_conditions'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], [86, 63, 277, 272, 306, 307]);
         // Проверка на доступ выдачи протокола с аттестатом аккредитации
         $this->data['is_adds_certificate'] = true;
         $this->data['is_adds_certificate'] = !empty($protocol['probe_count']) && !empty($protocol['IN_ATTESTAT_DIAPASON']) &&
@@ -3759,7 +3759,7 @@ class ResultController extends Controller
                 $this->data['sheet'] = $sheet;
                 $this->data['ugtp_id'] = $item['ugtpId'];
                 $this->data['method_id'] = $ugtp['method_id'];
-
+                $this->data['method_name'] = $resultModel->getMethodFromId($ugtp['method_id']);
                 if ( $tmpName !== $sheet['name'] ) {
                     $this->addJs("/assets/js/measuring-sheet/{$sheet['name']}.js?v=" . rand());
                     $tmpName = $sheet['name'];
@@ -3776,6 +3776,7 @@ class ResultController extends Controller
             $this->data['measuring'] = $ugtp['measuring_sheet'] ?? [];
 			$this->data['ugtp_id'] = $_POST['ugtp_id'];
             $this->data['sheet'] = $result;
+            $this->data['method_name'] = $resultModel->getMethodFromId($_POST['method_id']);
 
             $this->addJs("/assets/js/measuring-sheet/{$result['name']}.js?v=" . rand());
             $this->addCSS("/assets/plugins/select2/dist/css/select2-bootstrap-5-theme.min.css");

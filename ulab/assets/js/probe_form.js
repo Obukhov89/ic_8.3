@@ -91,6 +91,24 @@ $(function ($) {
 				orderable: false,
 			},
 			{
+				data: 'selection_type',
+				orderable: false,
+				render: function (data, type, item) {
+					const checked = Number(item.selection_type || 0) === 1 ? 'checked' : '';
+
+					return `
+      <input type="hidden" name="act[probe][${item.umtr_id}][selection_type]" value="0">
+      <label class="switch mb-0">
+        <input class="form-check-input js-selection-type"
+               type="checkbox"
+               name="act[probe][${item.umtr_id}][selection_type]"
+               value="1" ${checked}>
+        <span class="slider"></span>
+      </label>
+    `;
+				}
+			},
+			{
 				data: 'material_name',
 			},
 			{
@@ -174,7 +192,19 @@ $(function ($) {
 	$('.act-in').on('change', function (){
 		$('.act-probe').prop("checked", $(this).prop("checked"))
 	})
+	$(document).on('change', '.js-selection-type-master', function () {
+		const val = $(this).prop('checked');
 
+		const $selectedRows = $('.act-probe:checked').closest('tr');
+
+		if ($selectedRows.length) {
+			// применить только к выделенным пробам
+			$selectedRows.find('.js-selection-type').prop('checked', val);
+		} else {
+			// применить ко всем пробам на текущей странице таблицы
+			$('#journal_material_2 tbody').find('.js-selection-type').prop('checked', val);
+		}
+	});
 	function getSelectedProbeIds() {
 		const ids = [];
 
@@ -210,9 +240,47 @@ $(function ($) {
 		return dfd.promise();
 	}
 
+	function askProbeIcDate() {
+		const dfd = $.Deferred();
+
+		$.magnificPopup.open({
+			items: { src: '#probe-ic-date-modal' },
+			type: 'inline',
+			closeOnBgClick: false,
+			callbacks: {
+				open: function () {
+					const $input = $('#probeIcDateInput');
+					const $err   = $('#probeIcDateError');
+
+					const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+					$input.val(today);
+					$err.addClass('d-none');
+
+					$('#btn-probeIcDate-ok').off('click.askDate').on('click.askDate', function () {
+						const date = ($input.val() || '').trim();
+						if (!date) { $err.removeClass('d-none'); $input.focus(); return; }
+						dfd.resolve(date);              // YYYY-MM-DD
+						$.magnificPopup.close();
+					});
+
+					$('#btn-probeIcDate-cancel').off('click.askDate').on('click.askDate', function () {
+						dfd.resolve(null);
+						$.magnificPopup.close();
+					});
+				},
+				close: function () {
+					if (dfd.state() === 'pending') dfd.resolve(null);
+				}
+			}
+		});
+
+		return dfd.promise();
+	}
+
 	$('#act-probes-form').on('submit', function (e) {
 		e.preventDefault();
-		const dealid2 = $('#deal_id').val()
+
+		const dealid2 = $('#deal_id').val();
 		const $form = $(this);
 		const actNum = $form.find('input[name="act[ACT_NUM]"]').val();
 
@@ -221,29 +289,46 @@ $(function ($) {
 			return;
 		}
 
+		// какие пробы выделены
+		const ids = getSelectedProbeIds(); // <-- эти пробы получат дату
+		const needAskDate = ids.length > 0;
+
 		$.ajax({
 			url: '/ulab/probe/checkActNumber',
 			type: 'POST',
-			data: {
-				act_num: actNum,
-			},
+			data: { act_num: actNum },
 			dataType: 'json',
-			success: function(response) {
+			success: function (response) {
 
 				if (response.exists) {
 					alert('Акт с номером "' + actNum + '" уже существует в текущем году');
 					return;
 				}
 
-				$.ajax({
-					url: $form.attr('action'),
-					method: 'POST',
-					data: $form.serialize(),
+				const datePromise = needAskDate
+					? askProbeIcDate()
+					: $.Deferred().resolve(null).promise();
+
+				datePromise.then(function (date) {
+					if (needAskDate && !date) return $.Deferred().reject('cancel').promise();
+
+					// соберём данные формы + добавим дату и список id
+					const postData = $form.serializeArray();
+
+					if (date) postData.push({ name: 'act[date_probe_ic]', value: date });
+					ids.forEach(id => postData.push({ name: 'act[probe_ids_ic][]', value: id }));
+
+					return $.ajax({
+						url: $form.attr('action'),
+						method: 'POST',
+						data: postData,
+					});
 				}).done(function () {
 
-					const ids = getSelectedProbeIds();
-					console.log(ids)
-					if (ids.length === 0) return;
+					if (ids.length === 0) {
+						window.location.href = '/ulab/probe/card/' + dealid2;
+						return;
+					}
 
 					askSendToWork().then(function (send) {
 						if (!send) {
@@ -252,7 +337,7 @@ $(function ($) {
 						}
 
 						return $.ajax({
-							url: '/ulab/probe/transferProbesToWorkAjax', // <-- проверь имя
+							url: '/ulab/probe/transferProbesToWorkAjax',
 							method: 'POST',
 							dataType: 'json',
 							data: {
@@ -264,10 +349,12 @@ $(function ($) {
 						});
 					});
 
+				}).fail(function (err) {
+					if (err === 'cancel') return;
+					console.log('save failed:', err);
 				});
-
 			},
-			error: function() {
+			error: function () {
 				alert('Ошибка при проверке номера акта. Попробуйте еще раз.');
 			}
 		});

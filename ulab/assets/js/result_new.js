@@ -1805,3 +1805,24 @@ function setFilterFromCookie($select, keyCookie) {
         $select.trigger('change')
     }
 }
+$(function () {
+    // 1) Инициализация select2
+
+    // 2) Восстановление значений
+    $('.filter').each(function () {
+        const key = 'filters:' + this.id;
+        const saved = localStorage.getItem(key);
+
+        if (saved) {
+            const values = JSON.parse(saved);
+            $(this).val(values).trigger('change'); // важно для select2
+        }
+    });
+
+    // 3) Сохранение при изменении
+    $('.filter').on('change', function () {
+        const key = 'filters:' + this.id;
+        const values = $(this).val() || [];
+        localStorage.setItem(key, JSON.stringify(values));
+    });
+});
