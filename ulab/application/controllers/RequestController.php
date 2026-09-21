@@ -1421,7 +1421,7 @@ class RequestController extends Controller
                         ($companyData[COMPANY_GOOD] == 0 && empty($requestData['OPLATA']))
                         && empty($requestData['TAKEN_ID_DEAL'])
                         && !in_array($_SESSION['SESS_AUTH']['USER_ID'], [9,33])
-                        && $requestData['ID'] != 18556
+                        && $requestData['ID'] != 18556 && $companyData['ID'] != 347
                     ),
                 'why_disable_mail' => $whyDisableMail,
                 'is_enable_ecp'  =>

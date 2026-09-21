@@ -160,28 +160,12 @@ $arUrlRewrite=array (
     'PATH' => '/extranet/helpdesk/equipment/index.php',
     'SORT' => 100,
   ),
-  87 => 
-  array (
-    'CONDITION' => '#^/extranet/workgroups/create/#',
-    'RULE' => NULL,
-    'ID' => 'bitrix:extranet.group_create',
-    'PATH' => '/extranet/workgroups/create/index.php',
-    'SORT' => 100,
-  ),
   130 => 
   array (
     'CONDITION' => '#^/extranet/helpdesk/contract/#',
     'RULE' => '',
     'ID' => 'darneo:contract',
     'PATH' => '/extranet/helpdesk/contract/index.php',
-    'SORT' => 100,
-  ),
-  88 => 
-  array (
-    'CONDITION' => '#^/extranet/contacts/personal/#',
-    'RULE' => NULL,
-    'ID' => 'bitrix:socialnetwork_user',
-    'PATH' => '/extranet/contacts/personal.php',
     'SORT' => 100,
   ),
   153 => 
@@ -192,20 +176,20 @@ $arUrlRewrite=array (
     'PATH' => '/pub/payment_slip.php',
     'SORT' => 100,
   ),
-  74 => 
+  88 => 
   array (
-    'CONDITION' => '#^/crm/configs/deal_category/#',
-    'RULE' => '',
-    'ID' => 'bitrix:crm.deal_category',
-    'PATH' => '/crm/configs/deal_category/index.php',
+    'CONDITION' => '#^/extranet/contacts/personal/#',
+    'RULE' => NULL,
+    'ID' => 'bitrix:socialnetwork_user',
+    'PATH' => '/extranet/contacts/personal.php',
     'SORT' => 100,
   ),
-  126 => 
+  87 => 
   array (
-    'CONDITION' => '#^/extranet/helpdesk/tickets/#',
-    'RULE' => '',
-    'ID' => 'darneo:tickets',
-    'PATH' => '/extranet/helpdesk/tickets/index.php',
+    'CONDITION' => '#^/extranet/workgroups/create/#',
+    'RULE' => NULL,
+    'ID' => 'bitrix:extranet.group_create',
+    'PATH' => '/extranet/workgroups/create/index.php',
     'SORT' => 100,
   ),
   10 => 
@@ -216,6 +200,22 @@ $arUrlRewrite=array (
     'PATH' => '/bitrix/services/stssync/calendar_extranet/index.php',
     'SORT' => 100,
   ),
+  126 => 
+  array (
+    'CONDITION' => '#^/extranet/helpdesk/tickets/#',
+    'RULE' => '',
+    'ID' => 'darneo:tickets',
+    'PATH' => '/extranet/helpdesk/tickets/index.php',
+    'SORT' => 100,
+  ),
+  74 => 
+  array (
+    'CONDITION' => '#^/crm/configs/deal_category/#',
+    'RULE' => '',
+    'ID' => 'bitrix:crm.deal_category',
+    'PATH' => '/crm/configs/deal_category/index.php',
+    'SORT' => 100,
+  ),
   127 => 
   array (
     'CONDITION' => '#^/extranet/helpdesk/company/#',
@@ -224,12 +224,12 @@ $arUrlRewrite=array (
     'PATH' => '/extranet/helpdesk/company/index.php',
     'SORT' => 100,
   ),
-  111 => 
+  7 => 
   array (
-    'CONDITION' => '#^/marketplace/configuration/#',
+    'CONDITION' => '#^/stssync/contacts_extranet/#',
     'RULE' => '',
-    'ID' => 'bitrix:rest.configuration',
-    'PATH' => '/marketplace/configuration/index.php',
+    'ID' => 'bitrix:stssync.server',
+    'PATH' => '/bitrix/services/stssync/contacts_extranet/index.php',
     'SORT' => 100,
   ),
   90 => 
@@ -240,12 +240,12 @@ $arUrlRewrite=array (
     'PATH' => '/bitrix/services/mobileapp/jn.php',
     'SORT' => 100,
   ),
-  7 => 
+  111 => 
   array (
-    'CONDITION' => '#^/stssync/contacts_extranet/#',
+    'CONDITION' => '#^/marketplace/configuration/#',
     'RULE' => '',
-    'ID' => 'bitrix:stssync.server',
-    'PATH' => '/bitrix/services/stssync/contacts_extranet/index.php',
+    'ID' => 'bitrix:rest.configuration',
+    'PATH' => '/marketplace/configuration/index.php',
     'SORT' => 100,
   ),
   128 => 
@@ -568,6 +568,14 @@ $arUrlRewrite=array (
     'PATH' => '/marketplace/local/index.php',
     'SORT' => 100,
   ),
+  78 => 
+  array (
+    'CONDITION' => '#^/marketing/letter/#',
+    'RULE' => '',
+    'ID' => '',
+    'PATH' => '/marketing/letter.php',
+    'SORT' => 100,
+  ),
   27 => 
   array (
     'CONDITION' => '#^/company/personal/#',
@@ -592,22 +600,6 @@ $arUrlRewrite=array (
     'PATH' => '/helpdesk/tickets/index.php',
     'SORT' => 100,
   ),
-  78 => 
-  array (
-    'CONDITION' => '#^/marketing/letter/#',
-    'RULE' => '',
-    'ID' => '',
-    'PATH' => '/marketing/letter.php',
-    'SORT' => 100,
-  ),
-  116 => 
-  array (
-    'CONDITION' => '#^/helpdesk/company/#',
-    'RULE' => '',
-    'ID' => 'darneo:company',
-    'PATH' => '/helpdesk/company/index.php',
-    'SORT' => 100,
-  ),
   134 => 
   array (
     'CONDITION' => '#^/marketing/toloka/#',
@@ -624,12 +616,12 @@ $arUrlRewrite=array (
     'PATH' => '/mobile/knowledge/index.php',
     'SORT' => 100,
   ),
-  23 => 
+  116 => 
   array (
-    'CONDITION' => '#^/marketplace/hook/#',
+    'CONDITION' => '#^/helpdesk/company/#',
     'RULE' => '',
-    'ID' => 'bitrix:rest.hook',
-    'PATH' => '/marketplace/hook/index.php',
+    'ID' => 'darneo:company',
+    'PATH' => '/helpdesk/company/index.php',
     'SORT' => 100,
   ),
   0 => 
@@ -654,6 +646,14 @@ $arUrlRewrite=array (
     'RULE' => '',
     'ID' => 'bitrix:crm.order.buyer_group',
     'PATH' => '/shop/buyer_group/index.php',
+    'SORT' => 100,
+  ),
+  23 => 
+  array (
+    'CONDITION' => '#^/marketplace/hook/#',
+    'RULE' => '',
+    'ID' => 'bitrix:rest.hook',
+    'PATH' => '/marketplace/hook/index.php',
     'SORT' => 100,
   ),
   77 => 
@@ -728,20 +728,20 @@ $arUrlRewrite=array (
     'PATH' => '/helpdesk/access/index.php',
     'SORT' => 100,
   ),
-  143 => 
-  array (
-    'CONDITION' => '#^/shop/documents/#',
-    'RULE' => '',
-    'ID' => 'bitrix:catalog.store.document',
-    'PATH' => '/shop/documents/index.php',
-    'SORT' => 100,
-  ),
   118 => 
   array (
     'CONDITION' => '#^/helpdesk/staff/#',
     'RULE' => '',
     'ID' => 'darneo:staff',
     'PATH' => '/helpdesk/staff/index.php',
+    'SORT' => 100,
+  ),
+  143 => 
+  array (
+    'CONDITION' => '#^/shop/documents/#',
+    'RULE' => '',
+    'ID' => 'bitrix:catalog.store.document',
+    'PATH' => '/shop/documents/index.php',
     'SORT' => 100,
   ),
   101 => 
@@ -760,20 +760,20 @@ $arUrlRewrite=array (
     'PATH' => '/services/lists/index.php',
     'SORT' => 100,
   ),
-  58 => 
-  array (
-    'CONDITION' => '#^/crm/configs/bp/#',
-    'RULE' => '',
-    'ID' => 'bitrix:crm.config.bp',
-    'PATH' => '/crm/configs/bp/index.php',
-    'SORT' => 100,
-  ),
   142 => 
   array (
     'CONDITION' => '#^/calendar/rooms/#',
     'RULE' => '',
     'ID' => 'bitrix:calender',
     'PATH' => '/calendar/rooms.php',
+    'SORT' => 100,
+  ),
+  58 => 
+  array (
+    'CONDITION' => '#^/crm/configs/bp/#',
+    'RULE' => '',
+    'ID' => 'bitrix:crm.config.bp',
+    'PATH' => '/crm/configs/bp/index.php',
     'SORT' => 100,
   ),
   64 => 
@@ -848,12 +848,12 @@ $arUrlRewrite=array (
     'PATH' => '/shop/settings/index.php',
     'SORT' => 100,
   ),
-  92 => 
+  132 => 
   array (
-    'CONDITION' => '#^/crm/tracking/#',
+    'CONDITION' => '#^/shop/catalog/#',
     'RULE' => '',
-    'ID' => '',
-    'PATH' => '/crm/tracking/index.php',
+    'ID' => 'bitrix:catalog.productcard.controller',
+    'PATH' => '/shop/catalog/index.php',
     'SORT' => 100,
   ),
   75 => 
@@ -872,20 +872,20 @@ $arUrlRewrite=array (
     'PATH' => '/mobile/webdav/index.php',
     'SORT' => 100,
   ),
-  132 => 
-  array (
-    'CONDITION' => '#^/shop/catalog/#',
-    'RULE' => '',
-    'ID' => 'bitrix:catalog.productcard.controller',
-    'PATH' => '/shop/catalog/index.php',
-    'SORT' => 100,
-  ),
   31 => 
   array (
     'CONDITION' => '#^/services/faq/#',
     'RULE' => '',
     'ID' => 'bitrix:support.faq',
     'PATH' => '/services/faq/index.php',
+    'SORT' => 100,
+  ),
+  92 => 
+  array (
+    'CONDITION' => '#^/crm/tracking/#',
+    'RULE' => '',
+    'ID' => '',
+    'PATH' => '/crm/tracking/index.php',
     'SORT' => 100,
   ),
   152 => 
@@ -904,12 +904,20 @@ $arUrlRewrite=array (
     'PATH' => '/marketing/rc.php',
     'SORT' => 100,
   ),
-  38 => 
+  60 => 
   array (
-    'CONDITION' => '#^/docs/manage/#',
+    'CONDITION' => '#^/crm/product/#',
     'RULE' => '',
-    'ID' => 'bitrix:disk.common',
-    'PATH' => '/docs/manage/index.php',
+    'ID' => 'bitrix:crm.product',
+    'PATH' => '/crm/product/index.php',
+    'SORT' => 100,
+  ),
+  51 => 
+  array (
+    'CONDITION' => '#^/crm/contact/#',
+    'RULE' => '',
+    'ID' => 'bitrix:crm.contact',
+    'PATH' => '/crm/contact/index.php',
     'SORT' => 100,
   ),
   96 => 
@@ -936,22 +944,6 @@ $arUrlRewrite=array (
     'PATH' => '/crm/company/index.php',
     'SORT' => 100,
   ),
-  51 => 
-  array (
-    'CONDITION' => '#^/crm/contact/#',
-    'RULE' => '',
-    'ID' => 'bitrix:crm.contact',
-    'PATH' => '/crm/contact/index.php',
-    'SORT' => 100,
-  ),
-  60 => 
-  array (
-    'CONDITION' => '#^/crm/product/#',
-    'RULE' => '',
-    'ID' => 'bitrix:crm.product',
-    'PATH' => '/crm/product/index.php',
-    'SORT' => 100,
-  ),
   41 => 
   array (
     'CONDITION' => '#^/shop/stores/#',
@@ -960,12 +952,12 @@ $arUrlRewrite=array (
     'PATH' => '/shop/stores/index.php',
     'SORT' => 100,
   ),
-  133 => 
+  38 => 
   array (
-    'CONDITION' => '#^/crm/catalog/#',
+    'CONDITION' => '#^/docs/manage/#',
     'RULE' => '',
-    'ID' => 'bitrix:crm.catalog.controller',
-    'PATH' => '/crm/catalog/index.php',
+    'ID' => 'bitrix:disk.common',
+    'PATH' => '/docs/manage/index.php',
     'SORT' => 100,
   ),
   4 => 
@@ -990,6 +982,14 @@ $arUrlRewrite=array (
     'RULE' => '',
     'ID' => 'bitrix:crm.order',
     'PATH' => '/shop/orders/index.php',
+    'SORT' => 100,
+  ),
+  133 => 
+  array (
+    'CONDITION' => '#^/crm/catalog/#',
+    'RULE' => '',
+    'ID' => 'bitrix:crm.catalog.controller',
+    'PATH' => '/crm/catalog/index.php',
     'SORT' => 100,
   ),
   110 => 
@@ -1056,6 +1056,14 @@ $arUrlRewrite=array (
     'PATH' => '/docs/sale/index.php',
     'SORT' => 100,
   ),
+  50 => 
+  array (
+    'CONDITION' => '#^/crm/lead/#',
+    'RULE' => '',
+    'ID' => 'bitrix:crm.lead',
+    'PATH' => '/crm/lead/index.php',
+    'SORT' => 100,
+  ),
   138 => 
   array (
     'CONDITION' => '#^/crm/type/#',
@@ -1072,20 +1080,12 @@ $arUrlRewrite=array (
     'PATH' => '/kb/group/index.php',
     'SORT' => 100,
   ),
-  53 => 
+  34 => 
   array (
-    'CONDITION' => '#^/crm/deal/#',
+    'CONDITION' => '#^/docs/pub/#',
     'RULE' => '',
-    'ID' => 'bitrix:crm.deal',
-    'PATH' => '/crm/deal/index.php',
-    'SORT' => 100,
-  ),
-  50 => 
-  array (
-    'CONDITION' => '#^/crm/lead/#',
-    'RULE' => '',
-    'ID' => 'bitrix:crm.lead',
-    'PATH' => '/crm/lead/index.php',
+    'ID' => 'bitrix:disk.external.link',
+    'PATH' => '/docs/pub/extlinks.php',
     'SORT' => 100,
   ),
   150 => 
@@ -1096,20 +1096,12 @@ $arUrlRewrite=array (
     'PATH' => '/terminal/index.php',
     'SORT' => 100,
   ),
-  35 => 
+  53 => 
   array (
-    'CONDITION' => '#^//docs/all#',
+    'CONDITION' => '#^/crm/deal/#',
     'RULE' => '',
-    'ID' => 'bitrix:disk.aggregator',
-    'PATH' => '/docs/index.php',
-    'SORT' => 100,
-  ),
-  34 => 
-  array (
-    'CONDITION' => '#^/docs/pub/#',
-    'RULE' => '',
-    'ID' => 'bitrix:disk.external.link',
-    'PATH' => '/docs/pub/extlinks.php',
+    'ID' => 'bitrix:crm.deal',
+    'PATH' => '/crm/deal/index.php',
     'SORT' => 100,
   ),
   154 => 
@@ -1118,6 +1110,14 @@ $arUrlRewrite=array (
     'RULE' => NULL,
     'ID' => 'bitrix:landing.pub',
     'PATH' => '/pub/site/index.php',
+    'SORT' => 100,
+  ),
+  35 => 
+  array (
+    'CONDITION' => '#^//docs/all#',
+    'RULE' => '',
+    'ID' => 'bitrix:disk.aggregator',
+    'PATH' => '/docs/index.php',
     'SORT' => 100,
   ),
   100 => 
