@@ -697,6 +697,13 @@
                                     <div class="col text-center">
                                         Лаборатория
                                     </div>
+                                    <div class="col-auto">
+                                        <button type="button"
+                                                id="reset-filters"
+                                                class="btn btn-outline-secondary">
+                                            Сбросить все
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <div class="row">

@@ -129,6 +129,13 @@ class Lab extends Model
                 if ( !empty($rowUser['VALUE_ID']) ) {
                     $user = $userModel->getUserData($rowUser['VALUE_ID']);
                     if ( empty($user) ) { continue; }
+                    if($user['LAST_NAME'] == 'Дудин' ||
+                        $user['LAST_NAME'] == 'Обанин' ||
+                        $user['LAST_NAME'] == 'Тишкин' ||
+                        $user['LAST_NAME'] == 'Киргитенко' ||
+                        $user['LAST_NAME'] == 'Логиновских' ||
+                        $user['LAST_NAME'] == 'Подскребов' ||
+                        $user['LAST_NAME'] == 'Бессонов') { continue; }
                     $userData = [
                         'id' => $user['ID'],
                         'name' => $user['NAME'],

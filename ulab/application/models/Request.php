@@ -8,7 +8,7 @@ use \Bitrix\Main\Loader;
  */
 class Request extends Model
 {
-    const DATE_START = '2021-01-01';
+    const DATE_START = '2024-01-01';
     //ID Сделки с которого начинается рефакторинг Результатов испытания (TODO: Для новых лабораторий удалить или добавить если производится рефакторинг результатов испытаний, так же убрать из карточки card.php, tz_show.php, probe.php)
     const RESULT_REFACTORING_START_ID = 8846;
 
@@ -1152,7 +1152,7 @@ WHERE
                                      3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 3203, 857, 1604, 1535, 1538, 3145, 1665)
             LEFT JOIN CHECK_TZ ctz ON ctz.tz_id = ba.ID
             LEFT JOIN sended_probes sp ON sp.probe_id = umtr.id
-            WHERE ptl.accept_probe = 0 and ptl.user_id = 277
+            WHERE ptl.accept_probe = 0
               AND umtr.cipher != ''
             ORDER BY sp.date_send IS NULL, sp.date_send DESC ");
         } else {
@@ -1218,6 +1218,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             if($row['REQUEST_TITLE'] === 'ИЦ №1206/25') {
                 continue;
             }
+            if ($userId == 277) { if ( $row['REQUEST_TITLE'] === 'ИЦ №920/26' || $row['REQUEST_TITLE'] === 'ИЦ №926/26' || $row['REQUEST_TITLE'] === 'ИЦ №881/26' || $row['REQUEST_TITLE'] === 'ИЦ №886/26' || $row['REQUEST_TITLE'] === 'ИЦ №815/26' || $row['REQUEST_TITLE'] === 'ИЦ №437/26' || $row['REQUEST_TITLE'] === 'ИЦ №800/26' || $row['REQUEST_TITLE'] === 'ИЦ №774/26' || $row['REQUEST_TITLE'] === 'ИЦ №3026/24' || $row['REQUEST_TITLE'] === 'ИЦ №623/26' || $row['REQUEST_TITLE'] === 'ИЦ №629/26' || $row['REQUEST_TITLE'] === 'ИЦ №486/26' || $row['REQUEST_TITLE'] === 'ИЦ №401/26' || $row['REQUEST_TITLE'] === 'ИЦ №655/26' || $row['REQUEST_TITLE'] === 'ИЦ №208/26' || $row['REQUEST_TITLE'] === 'ИЦ №442/26' || $row['REQUEST_TITLE'] === 'ИЦ №478/26' || $row['REQUEST_TITLE'] === 'ИЦ №322/26' || $row['REQUEST_TITLE'] === 'ИЦ №266/26' || $row['REQUEST_TITLE'] === 'ИЦ №291/26' || $row['REQUEST_TITLE'] === 'ИЦ №2363/25' || $row['REQUEST_TITLE'] === 'ИЦ №2022/25' || $row['REQUEST_TITLE'] === 'ИЦ №926/25' ) { continue; } }
             if($row['date_send']) {
                 $result[$row['ID_Z']]['data'][] = $row;
             }

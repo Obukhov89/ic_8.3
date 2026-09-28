@@ -607,99 +607,125 @@ class Requirement extends Model
         $where .= "1 ";
 
         $data = $this->DB->Query(
-            "SELECT 
-                mtr.cipher, mtr.material_number, mtr.probe_number,
-                m.NAME as material_name, 
-                gtp.*, 
-                methods.id as method_id, methods.name as method_name, methods.clause,
-                methods.in_field, methods.is_extended_field, methods.is_confirm, methods.is_actual,
-                gost.reg_doc, gost.year,
-                nd.nd_json
-            FROM ulab_material_to_request as mtr
-            INNER JOIN MATERIALS as m ON m.ID = mtr.material_id
-            INNER JOIN ulab_gost_to_probe as gtp ON gtp.material_to_request_id = mtr.id
-            INNER JOIN ulab_methods as methods ON gtp.new_method_id = methods.id
-            INNER JOIN ulab_gost as gost ON gost.id = methods.gost_id
-            
-LEFT JOIN (
-    SELECT 
-        l.gtp_id,
-        JSON_ARRAYAGG(JSON_OBJECT(
-            'id', tu.id,
-            'reg_doc', tu.reg_doc,
-            'year', tu.year,
-            'clause', tu.clause,
-            'measured_properties_name', tu.measured_properties_name
-        )) AS nd_json
-    FROM ulab_gost_to_probe_nd l
-    JOIN ulab_tech_condition tu ON tu.id = l.tech_condition_id
-    JOIN ulab_gost_to_probe gtp2 ON gtp2.id = l.gtp_id
-    JOIN ulab_material_to_request mtr2 ON mtr2.id = gtp2.material_to_request_id
-    WHERE mtr2.deal_id = {$dealId}
-    GROUP BY l.gtp_id
-) nd ON nd.gtp_id = gtp.id
-            
-            WHERE mtr.deal_id = {$dealId} and {$where}
-            ORDER BY mtr.material_number asc, mtr.probe_number asc, gtp.gost_number asc
-            {$limit}"
+            "
+    SELECT
+        mtr.cipher,
+        mtr.material_number,
+        mtr.probe_number,
+
+        m.NAME AS material_name,
+
+        gtp.*,
+
+        methods.id AS method_id,
+        methods.name AS method_name,
+        methods.clause,
+        methods.in_field,
+        methods.is_extended_field,
+        methods.is_confirm,
+        methods.is_actual,
+
+        gost.reg_doc,
+        gost.year,
+
+        (
+            SELECT JSON_ARRAYAGG(
+                JSON_OBJECT(
+                    'id', tu.id,
+                    'reg_doc', tu.reg_doc,
+                    'year', tu.year,
+                    'clause', tu.clause,
+                    'measured_properties_name', tu.measured_properties_name
+                )
+            )
+            FROM ulab_gost_to_probe_nd AS l
+            INNER JOIN ulab_tech_condition AS tu
+                ON tu.id = l.tech_condition_id
+            WHERE l.gtp_id = gtp.id
+        ) AS nd_json
+
+    FROM ulab_material_to_request AS mtr
+
+    INNER JOIN MATERIALS AS m
+        ON m.ID = mtr.material_id
+
+    INNER JOIN ulab_gost_to_probe AS gtp
+        ON gtp.material_to_request_id = mtr.id
+
+    INNER JOIN ulab_methods AS methods
+        ON gtp.new_method_id = methods.id
+
+    INNER JOIN ulab_gost AS gost
+        ON gost.id = methods.gost_id
+
+    WHERE
+        mtr.deal_id = {$dealId}
+        AND {$where}
+
+    ORDER BY
+        mtr.material_number ASC,
+        mtr.probe_number ASC,
+        gtp.gost_number ASC
+
+    {$limit}
+    "
         );
 
 
-
+        /**
+         * Общее количество строк
+         */
         $dataTotal = $this->DB->Query(
-            "SELECT 
-                        gtp.id
-                    FROM ulab_material_to_request as mtr
-                    inner join MATERIALS as m ON m.ID = mtr.material_id
-                    inner join ulab_gost_to_probe as gtp ON gtp.material_to_request_id = mtr.id
-                    inner join ulab_methods as methods ON gtp.new_method_id = methods.id
-                    inner join ulab_gost as gost ON gost.id = methods.gost_id
-LEFT JOIN (
-    SELECT 
-        l.gtp_id,
-        JSON_ARRAYAGG(JSON_OBJECT(
-            'id', tu.id,
-            'reg_doc', tu.reg_doc,
-            'year', tu.year,
-            'clause', tu.clause,
-            'measured_properties_name', tu.measured_properties_name
-        )) AS nd_json
-    FROM ulab_gost_to_probe_nd l
-    JOIN ulab_tech_condition tu ON tu.id = l.tech_condition_id
-    JOIN ulab_gost_to_probe gtp2 ON gtp2.id = l.gtp_id
-    JOIN ulab_material_to_request mtr2 ON mtr2.id = gtp2.material_to_request_id
-    WHERE mtr2.deal_id = {$dealId}
-    GROUP BY l.gtp_id
-) nd ON nd.gtp_id = gtp.id
-                    WHERE mtr.deal_id = {$dealId}"
+            "
+    SELECT
+        gtp.id
+
+    FROM ulab_material_to_request AS mtr
+
+    INNER JOIN MATERIALS AS m
+        ON m.ID = mtr.material_id
+
+    INNER JOIN ulab_gost_to_probe AS gtp
+        ON gtp.material_to_request_id = mtr.id
+
+    INNER JOIN ulab_methods AS methods
+        ON gtp.new_method_id = methods.id
+
+    INNER JOIN ulab_gost AS gost
+        ON gost.id = methods.gost_id
+
+    WHERE
+        mtr.deal_id = {$dealId}
+    "
         )->SelectedRowsCount();
 
+
+        /**
+         * Количество строк после фильтрации
+         */
         $dataFiltered = $this->DB->Query(
-            "SELECT 
-                        gtp.id
-                    FROM ulab_material_to_request as mtr
-                    inner join MATERIALS as m ON m.ID = mtr.material_id
-                    inner join ulab_gost_to_probe as gtp ON gtp.material_to_request_id = mtr.id
-                    inner join ulab_methods as methods ON gtp.new_method_id = methods.id
-                    inner join ulab_gost as gost ON gost.id = methods.gost_id
-LEFT JOIN (
-    SELECT 
-        l.gtp_id,
-        JSON_ARRAYAGG(JSON_OBJECT(
-            'id', tu.id,
-            'reg_doc', tu.reg_doc,
-            'year', tu.year,
-            'clause', tu.clause,
-            'measured_properties_name', tu.measured_properties_name
-        )) AS nd_json
-    FROM ulab_gost_to_probe_nd l
-    JOIN ulab_tech_condition tu ON tu.id = l.tech_condition_id
-    JOIN ulab_gost_to_probe gtp2 ON gtp2.id = l.gtp_id
-    JOIN ulab_material_to_request mtr2 ON mtr2.id = gtp2.material_to_request_id
-    WHERE mtr2.deal_id = {$dealId}
-    GROUP BY l.gtp_id
-) nd ON nd.gtp_id = gtp.id
-                    WHERE mtr.deal_id = {$dealId} and {$where}"
+            "
+    SELECT
+        gtp.id
+
+    FROM ulab_material_to_request AS mtr
+
+    INNER JOIN MATERIALS AS m
+        ON m.ID = mtr.material_id
+
+    INNER JOIN ulab_gost_to_probe AS gtp
+        ON gtp.material_to_request_id = mtr.id
+
+    INNER JOIN ulab_methods AS methods
+        ON gtp.new_method_id = methods.id
+
+    INNER JOIN ulab_gost AS gost
+        ON gost.id = methods.gost_id
+
+    WHERE
+        mtr.deal_id = {$dealId}
+        AND {$where}
+    "
         )->SelectedRowsCount();
 
         $result = [];
@@ -1456,10 +1482,10 @@ LEFT JOIN (
             }
 
             foreach ($methodIdList as $methodId) {
-				$labs = $methodModel->getLab($methodId);
+                $labs = $methodModel->getLab($methodId);
 
 
-				foreach ($labs as $lab) {
+                foreach ($labs as $lab) {
                     $user = $userModel->checkHeader($labModel->getDepartmentIdByLabId($lab));
 
                     if (empty($user) || in_array($lab, [5, 6])) {
@@ -1726,7 +1752,7 @@ LEFT JOIN (
                     $probeId = $this->DB->Insert('ulab_material_to_request', $sqlProbeData);
                 }
 
-				$probeModel->setLabHeaderByUmtrId($probeId);
+                $probeModel->setLabHeaderByUmtrId($probeId);
 
                 // обновляет методы
                 foreach ($probeData['method'] as $ugtpId => $methodData) {
@@ -3106,7 +3132,7 @@ LEFT JOIN (
 
                     //$result['price'][$key][$k] = $i['method']['PRICE'];
                     $result['price'][$key][$k] = (float)$i['price'];
-					$result['assigned'][$key][$k] = $i['assigned'];
+                    $result['assigned'][$key][$k] = $i['assigned'];
                 }
             }
 
@@ -3652,19 +3678,19 @@ LEFT JOIN (
         return $response;
     }
 
-	/**
-	 * @param int $tzId
-	 * @return bool
-	 */
-	public function isConfirm(int $tzId)
-	{
-		$result = $this->DB->Query("SELECT count(*) c FROM `CHECK_TZ` WHERE `tz_id`={$tzId} AND confirm = 0 AND `date_return` IS NULL")->Fetch();
-		if ($result['c'] > 0) {
-			return false;
-		}
+    /**
+     * @param int $tzId
+     * @return bool
+     */
+    public function isConfirm(int $tzId)
+    {
+        $result = $this->DB->Query("SELECT count(*) c FROM `CHECK_TZ` WHERE `tz_id`={$tzId} AND confirm = 0 AND `date_return` IS NULL")->Fetch();
+        if ($result['c'] > 0) {
+            return false;
+        }
 
-		return true;
-	}
+        return true;
+    }
 
 
     /**
@@ -3690,24 +3716,24 @@ LEFT JOIN (
 
     //TODO: Костыль для утверждения заявки
 
-	/**
-	 * @param int $tzId
-	 * @return bool
-	 */
-	public function isConfirmTz(int $tzId)
-	{
-		$result = $this->DB->Query("SELECT * FROM `CHECK_TZ` WHERE `tz_id`={$tzId}");
+    /**
+     * @param int $tzId
+     * @return bool
+     */
+    public function isConfirmTz(int $tzId)
+    {
+        $result = $this->DB->Query("SELECT * FROM `CHECK_TZ` WHERE `tz_id`={$tzId}");
 
-		if ($result->SelectedRowsCount() > 0) {
-			while ($row = $result->Fetch()) {
-				if (empty($row['confirm'])) {
-					return false;
-				}
-			}
-			return true;
-		}
-		return false;
-	}
+        if ($result->SelectedRowsCount() > 0) {
+            while ($row = $result->Fetch()) {
+                if (empty($row['confirm'])) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return false;
+    }
 
 
     /**
@@ -3868,7 +3894,7 @@ LEFT JOIN (
                     $arr[$i]['gost_new'] = $item['gost_new'];
                     $arr[$i]['price'] = $item['price'];
                     //TODO: ДИЧАЙШИЙ КОСТЫЛЬ ДЛЯ ВЫВОДА МАТЕРИАЛОВ ИЗ КОПИРОВАННЫХ ЗАЯВОК! До рефакторинга копирования
-					$mater[] = $arr[$i]['mater'];
+                    $mater[] = $arr[$i]['mater'];
                 }
             }
         }
@@ -3876,34 +3902,34 @@ LEFT JOIN (
         $dataTz = [
             'TZ' => serialize($arr),
             'PROBE' => serialize($probe),
-			'MATERIAL' => implode(', ', $mater) //переделать
+            'MATERIAL' => implode(', ', $mater) //переделать
         ];
 
         $this->updateTzByIdTz($tzId, $dataTz);
     }
 
     //TODO: Сохранение измененных шифров в ACT_BASE и probe_to_materials
-	public function savingShNumbersToActBase(int $dealId, int $actNum) {
+    public function savingShNumbersToActBase(int $dealId, int $actNum) {
 
-		$y_date = $this->getActBase($dealId);
+        $y_date = $this->getActBase($dealId);
 
-		$sh = 1;
-		$probe_arr = [];
-		$res_sh_num = $this->DB->Query("SELECT * FROM `MATERIALS_TO_REQUESTS` WHERE `ID_DEAL`= {$dealId}");
-		$h = 0;
-		while ($probeinform = $res_sh_num->Fetch()) {
-			$z = 0;
-			$NumProbe = [];
-			for ($z = 0; $z < $probeinform['OBIEM']; $z++) {
-				$NumProbe[$z] = $actNum . '.' . $sh . '/' . $y_date['year'];
-				$sh++;
-				$probe_arr[$h] = $NumProbe;
-			}
-			$h++;
-		}
-		$probe_arr = json_encode($probe_arr);
-		$this->DB->Query("UPDATE `ACT_BASE` SET `PROBE` = '{$probe_arr}' WHERE ID_Z={$dealId}");
-	}
+        $sh = 1;
+        $probe_arr = [];
+        $res_sh_num = $this->DB->Query("SELECT * FROM `MATERIALS_TO_REQUESTS` WHERE `ID_DEAL`= {$dealId}");
+        $h = 0;
+        while ($probeinform = $res_sh_num->Fetch()) {
+            $z = 0;
+            $NumProbe = [];
+            for ($z = 0; $z < $probeinform['OBIEM']; $z++) {
+                $NumProbe[$z] = $actNum . '.' . $sh . '/' . $y_date['year'];
+                $sh++;
+                $probe_arr[$h] = $NumProbe;
+            }
+            $h++;
+        }
+        $probe_arr = json_encode($probe_arr);
+        $this->DB->Query("UPDATE `ACT_BASE` SET `PROBE` = '{$probe_arr}' WHERE ID_Z={$dealId}");
+    }
 
     /**
      * @param int $dealId
@@ -4154,7 +4180,7 @@ LEFT JOIN (
      */
     public function setGroupMaterialGroup($umtrId, $infoList)
     {
-    	foreach ($infoList as $materialId => $groupId) {
+        foreach ($infoList as $materialId => $groupId) {
             $this->DB->Update('ulab_material_to_request', ['group' => $groupId], "where material_id = {$materialId} and id = {$umtrId}");
         }
     }
@@ -4395,7 +4421,7 @@ LEFT JOIN (
 
         while ($value = $ugtpResponse->Fetch()) {
             $this->DB->Query(
-                            "
+                "
                             UPDATE ulab_gost_to_probe 
                             SET method_id = '{$newMethodData['id']}'
                             , new_method_id = '{$newMethodData['id']}'

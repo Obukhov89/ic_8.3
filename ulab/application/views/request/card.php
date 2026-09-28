@@ -213,9 +213,9 @@
         <?php $rows = $this->data['contacts_info'] ?? []; ?>
 
         <?php if (!empty($rows)): ?>
-            <table class="table table-sm table-borderless mb-0">
+            <table class="table table-sm table-borderless mb-0" style="font-size:1rem;">
                 <thead>
-                <tr class="text-muted" style="font-size:12px;">
+                <tr class="text-muted">
                     <th class="py-1">Контактное лицо</th>
                     <th class="py-1">Должность</th>
                     <th class="py-1">Телефон</th>
@@ -485,7 +485,7 @@
                         || $this->data['deal_id'] == 18691 || $this->data['deal_id'] == 18589 || $this->data['deal_id'] == 18820
                         || $this->data['deal_id'] == 18414 || $this->data['deal_id'] == 18886 || $this->data['deal_id'] == 18868
                         || $this->data['deal_id'] == 19165 || $this->data['deal_id'] == 18947 || $this->data['deal_id'] == 19721
-                        || $this->data['deal_id'] == 19833): ?>
+                        || $this->data['deal_id'] == 19833 || $this->data['deal_id'] == 20181): ?>
                         <a class="no-decoration me-1 reload" data-href="<?=$this->data['attach']['link']?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
@@ -567,7 +567,7 @@
                         || $this->data['deal_id'] == 18724 || $this->data['deal_id'] == 18820 || $this->data['deal_id'] == 18414
                         || $this->data['deal_id'] == 18886 || $this->data['deal_id'] == 18868 || $this->data['deal_id'] == 19165
                         || $this->data['deal_id'] == 19551 || $this->data['deal_id'] == 18947 || $this->data['deal_id'] == 19721
-                            || $this->data['deal_id'] == 19833): ?>
+                            || $this->data['deal_id'] == 19833 || $this->data['deal_id'] == 20181): ?>
                         <a class="no-decoration me-1 reloadS" data-href="/ulab/generator/invoiceDoc/<?= $this->data['deal_id'] ?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>

@@ -1263,52 +1263,114 @@ class Oborud extends Model {
         }
 
         $sql = "
-        SELECT 
-            -- Если оборудование на поверке и есть замена, берём ID замены, иначе оригинальный ID
-            COALESCE(b_o_sub.ID, b_o.ID) AS b_o_id,
-            COALESCE(b_o_sub.TYPE_OBORUD, b_o.TYPE_OBORUD) AS TYPE_OBORUD,
-            COALESCE(b_o_sub.OBJECT, b_o.OBJECT) AS OBJECT,
-            COALESCE(b_o_sub.REG_NUM, b_o.REG_NUM) AS REG_NUM,
-            -- Сертификат тоже берём от замены, если она используется
-            COALESCE(boc_sub.date_end, boc.date_end) AS POVERKA,
-            COALESCE(boc_sub.id,   boc.id)   AS cert_id,
-            COALESCE(boc_sub.name, boc.name) AS cert_name,
-            COALESCE(boc_sub.in_protocol, boc.in_protocol) AS in_protocol,
-            -- Флаг для понимания, была ли произведена замена (опционально, для отладки)
-            IF(b_o_sub.ID IS NOT NULL, 1, 0) AS is_replaced
-        FROM ulab_material_to_request umtr 
-        INNER JOIN ulab_gost_to_probe ugtp 
-            ON ugtp.material_to_request_id = umtr.id 
-        INNER JOIN ulab_methods_oborud mo 
-            ON mo.method_id = ugtp.method_id 
-        INNER JOIN ba_oborud b_o 
-            ON b_o.ID = mo.id_oborud
-        
-        -- Связь с таблицей замен
-        LEFT JOIN ba_oborud_interchangeable b_i 
-            ON b_o.ID = b_i.oborud_id
-        
-        -- Подключаем заменяющее оборудование ТОЛЬКО если оригинал на поверке
-        LEFT JOIN ba_oborud b_o_sub 
-            ON b_o.IN_POVERKA = 1 
-            AND b_i.inter_oborud_id = b_o_sub.ID
-        
-        -- Сертификат оригинального оборудования
-        LEFT JOIN ba_oborud_certificate boc 
-            ON b_o.ID = boc.oborud_id 
-            AND boc.is_actual = 1
-        
-        -- Сертификат заменяющего оборудования (если замена активна)
-        LEFT JOIN ba_oborud_certificate boc_sub 
-            ON b_o_sub.ID = boc_sub.oborud_id 
-            AND boc_sub.is_actual = 1
-            
-        WHERE (umtr.protocol_id = {$protocolId} OR ugtp.protocol_id = {$protocolId})
-            AND (b_o.IDENT IS NULL OR b_o.IDENT NOT IN ('VO', 'TS', 'REACT')) 
-            AND b_o.is_decommissioned = 0 
-            AND (b_o.LONG_STORAGE = 0 OR b_o.LONG_STORAGE IS NULL) 
-        ORDER BY OBJECT
-    ";
+    SELECT
+        -- Оборудование: если оригинал на поверке и есть замена,
+        -- используем заменяющее оборудование
+        COALESCE(b_o_sub.ID, b_o.ID) AS b_o_id,
+        COALESCE(b_o_sub.TYPE_OBORUD, b_o.TYPE_OBORUD) AS TYPE_OBORUD,
+        COALESCE(b_o_sub.OBJECT, b_o.OBJECT) AS OBJECT,
+        COALESCE(b_o_sub.REG_NUM, b_o.REG_NUM) AS REG_NUM,
+
+        -- Сертификат: если есть активная замена,
+        -- берём сертификат заменяющего оборудования
+        COALESCE(boc_sub.date_end, boc.date_end) AS POVERKA,
+        COALESCE(boc_sub.id, boc.id) AS cert_id,
+        COALESCE(boc_sub.name, boc.name) AS cert_name,
+        COALESCE(boc_sub.in_protocol, boc.in_protocol) AS in_protocol,
+
+        -- Флаг замены
+        IF(b_o_sub.ID IS NOT NULL, 1, 0) AS is_replaced
+
+    FROM
+        (
+            /* 
+             * Сначала получаем только те GTP, которые удовлетворяют
+             * исходному условию:
+             *
+             *   umtr.protocol_id = protocolId
+             *   OR
+             *   ugtp.protocol_id = protocolId
+             *
+             * UNION убирает дубли GTP, если выполняются оба условия.
+             */
+            SELECT
+                ugtp_id
+
+            FROM
+                (
+                    /* Ветка 1:
+                     * protocol_id самого GTP
+                     */
+                    SELECT
+                        ugtp.id AS ugtp_id
+
+                    FROM ulab_gost_to_probe AS ugtp
+
+                    WHERE ugtp.protocol_id = {$protocolId}
+
+
+                    UNION
+
+
+                    /* Ветка 2:
+                     * protocol_id родительского MTR
+                     */
+                    SELECT
+                        ugtp.id AS ugtp_id
+
+                    FROM ulab_material_to_request AS umtr
+                    INNER JOIN ulab_gost_to_probe AS ugtp
+                        ON ugtp.material_to_request_id = umtr.id
+
+                    WHERE umtr.protocol_id = {$protocolId}
+                ) AS eligible_gtp
+
+        ) AS selected_gtp
+
+    INNER JOIN ulab_gost_to_probe AS ugtp
+        ON ugtp.id = selected_gtp.ugtp_id
+
+    INNER JOIN ulab_material_to_request AS umtr
+        ON umtr.id = ugtp.material_to_request_id
+
+    INNER JOIN ulab_methods_oborud AS mo
+        ON mo.method_id = ugtp.method_id
+
+    INNER JOIN ba_oborud AS b_o
+        ON b_o.ID = mo.id_oborud
+
+    /* Связь с заменяемым оборудованием */
+    LEFT JOIN ba_oborud_interchangeable AS b_i
+        ON b_o.ID = b_i.oborud_id
+
+    /* Замена используется только если оригинал на поверке */
+    LEFT JOIN ba_oborud AS b_o_sub
+        ON b_o.IN_POVERKA = 1
+        AND b_i.inter_oborud_id = b_o_sub.ID
+
+    /* Сертификат оригинального оборудования */
+    LEFT JOIN ba_oborud_certificate AS boc
+        ON b_o.ID = boc.oborud_id
+        AND boc.is_actual = 1
+
+    /* Сертификат заменяющего оборудования */
+    LEFT JOIN ba_oborud_certificate AS boc_sub
+        ON b_o_sub.ID = boc_sub.oborud_id
+        AND boc_sub.is_actual = 1
+
+    WHERE
+        (
+            b_o.IDENT IS NULL
+            OR b_o.IDENT NOT IN ('VO', 'TS', 'REACT')
+        )
+        AND b_o.is_decommissioned = 0
+        AND (
+            b_o.LONG_STORAGE = 0
+            OR b_o.LONG_STORAGE IS NULL
+        )
+
+    ORDER BY OBJECT
+";
 
         $result = $this->DB->Query($sql);
 
@@ -1467,34 +1529,55 @@ class Oborud extends Model {
 
         // Основной запрос - получаем оборудование (оригинал или замена)
         $sql = "
-        SELECT 
-            toc.ID AS toc_id,
-            -- Берём ID оборудования с учётом замены
-            COALESCE(b_o_sub.ID, b_o.ID) AS b_o_id,
-            COALESCE(b_o_sub.TYPE_OBORUD, b_o.TYPE_OBORUD) AS TYPE_OBORUD,
-            COALESCE(b_o_sub.OBJECT, b_o.OBJECT) AS OBJECT,
-            COALESCE(b_o_sub.REG_NUM, b_o.REG_NUM) AS REG_NUM,
-            COALESCE(b_o_sub.FACTORY_NUMBER, b_o.FACTORY_NUMBER) AS FACTORY_NUMBER,
-            COALESCE(b_o_sub.IDENT, b_o.IDENT) AS IDENT,
-            COALESCE(b_o_sub.is_decommissioned, b_o.is_decommissioned) AS is_decommissioned,
-            COALESCE(b_o_sub.LONG_STORAGE, b_o.LONG_STORAGE) AS LONG_STORAGE,
-            COALESCE(b_o_sub.IN_POVERKA, b_o.IN_POVERKA) AS IN_POVERKA,
-            b_o.ID AS original_b_o_id,
-            IF(b_o_sub.ID IS NOT NULL, 1, 0) AS is_replaced
-        FROM TZ_OB_CONNECT toc 
-        INNER JOIN ba_oborud b_o ON b_o.ID = toc.ID_OB
-        
-        -- Связь с таблицей замен
-        LEFT JOIN ba_oborud_interchangeable b_i 
-            ON b_o.ID = b_i.oborud_id
-        
-        -- Подключаем заменяющее оборудование ТОЛЬКО если оригинал на поверке
-        LEFT JOIN ba_oborud b_o_sub 
-            ON b_o.IN_POVERKA = 1 
-            AND b_i.inter_oborud_id = b_o_sub.ID
-            
-        WHERE toc.PROTOCOL_ID = {$protocolId}
-    ";
+    SELECT
+        toc.ID AS toc_id,
+
+        /* Итоговое оборудование:
+         * если оригинал на поверке и есть подходящая замена,
+         * используем замену
+         */
+        COALESCE(b_o_sub.ID, b_o.ID) AS b_o_id,
+        COALESCE(b_o_sub.TYPE_OBORUD, b_o.TYPE_OBORUD) AS TYPE_OBORUD,
+        COALESCE(b_o_sub.OBJECT, b_o.OBJECT) AS OBJECT,
+        COALESCE(b_o_sub.REG_NUM, b_o.REG_NUM) AS REG_NUM,
+        COALESCE(b_o_sub.FACTORY_NUMBER, b_o.FACTORY_NUMBER) AS FACTORY_NUMBER,
+        COALESCE(b_o_sub.IDENT, b_o.IDENT) AS IDENT,
+        COALESCE(
+            b_o_sub.is_decommissioned,
+            b_o.is_decommissioned
+        ) AS is_decommissioned,
+        COALESCE(
+            b_o_sub.LONG_STORAGE,
+            b_o.LONG_STORAGE
+        ) AS LONG_STORAGE,
+        COALESCE(
+            b_o_sub.IN_POVERKA,
+            b_o.IN_POVERKA
+        ) AS IN_POVERKA,
+
+        /* ID оригинального оборудования */
+        b_o.ID AS original_b_o_id,
+
+        /* Было ли найдено заменяющее оборудование */
+        IF(b_o_sub.ID IS NOT NULL, 1, 0) AS is_replaced
+
+    FROM TZ_OB_CONNECT AS toc
+
+    INNER JOIN ba_oborud AS b_o
+        ON b_o.ID = toc.ID_OB
+
+    /* Таблица взаимозаменяемого оборудования */
+    LEFT JOIN ba_oborud_interchangeable AS b_i
+        ON b_i.oborud_id = b_o.ID
+        AND b_o.IN_POVERKA = 1
+
+    /* Замена используется только если она не на поверке */
+    LEFT JOIN ba_oborud AS b_o_sub
+        ON b_o_sub.ID = b_i.inter_oborud_id
+        AND b_o_sub.IN_POVERKA = 0
+
+    WHERE toc.PROTOCOL_ID = {$protocolId}
+";
 
         $result = $this->DB->Query($sql);
 
@@ -1508,47 +1591,58 @@ class Oborud extends Model {
             // формат типа "№ 26.9-2" (№ опционально)
             if (preg_match('/^№?\s*\d+\.(\d+)-\d+$/u', $reg, $m)) {
                 if ($m[1] === '9') {
-                    continue; // после точки 9 -> пропускаем строку
+                    continue;
                 }
             }
+
             $oborudIds[] = $row['b_o_id'];
             $rows[$row['b_o_id']] = $row;
         }
 
         // Если есть оборудование - получаем все их сертификаты одним запросом
         if (!empty($oborudIds)) {
+
             $oborudIdsStr = implode(',', array_unique($oborudIds));
 
             $certSql = "
-            SELECT 
-                oborud_id,
-                id AS cert_id,
-                date_start,
-                date_end,
-                name AS cert_name,
-                is_actual,
-                in_protocol
-            FROM ba_oborud_certificate 
-            WHERE oborud_id IN ({$oborudIdsStr})
-            ORDER BY oborud_id, is_actual DESC, date_end DESC
+        SELECT 
+            oborud_id,
+            id AS cert_id,
+            date_start,
+            date_end,
+            name AS cert_name,
+            is_actual,
+            in_protocol
+        FROM ba_oborud_certificate 
+        WHERE oborud_id IN ({$oborudIdsStr})
+        ORDER BY oborud_id, is_actual DESC, date_end DESC
         ";
 
             $certResult = $this->DB->Query($certSql);
 
             // Группируем сертификаты по оборудованию
             $certificates = [];
+
             while ($cert = $certResult->Fetch()) {
-                $cert['date_start'] = $cert['date_start'] ? date('d.m.Y', strtotime($cert['date_start'])) : null;
-                $cert['date_end'] = $cert['date_end'] ? date('d.m.Y', strtotime($cert['date_end'])) : null;
+                $cert['date_start'] = $cert['date_start']
+                    ? date('d.m.Y', strtotime($cert['date_start']))
+                    : null;
+
+                $cert['date_end'] = $cert['date_end']
+                    ? date('d.m.Y', strtotime($cert['date_end']))
+                    : null;
+
                 $certificates[$cert['oborud_id']][] = $cert;
             }
 
             // Добавляем сертификаты к каждому оборудованию
             foreach ($rows as &$row) {
+
                 $row['certificates'] = $certificates[$row['b_o_id']] ?? [];
 
-                // Находим актуальный сертификат (is_actual = 1)
+                // Находим актуальный сертификат
                 $actualCert = null;
+
                 foreach ($row['certificates'] as $cert) {
                     if ($cert['is_actual'] == 1) {
                         $actualCert = $cert;
@@ -1561,12 +1655,18 @@ class Oborud extends Model {
                     $actualCert = $row['certificates'][0];
                 }
 
-                $row['POVER'] = date('Y-m-d', strtotime($actualCert['date_end'])) ?? null;
-                $row['actual_certificate'] = $this->getCertificateByOborud($row['b_o_id'], true);
+                $row['POVER'] = !empty($actualCert['date_end'])
+                    ? date('Y-m-d', strtotime($actualCert['date_end']))
+                    : null;
+
+                $row['actual_certificate'] =
+                    $this->getCertificateByOborud($row['b_o_id'], true);
 
                 // Определяем статус поверки
                 $this->calculatePoverkaStatus($row, $currentDate);
             }
+
+            unset($row);
         }
 
         return $rows;

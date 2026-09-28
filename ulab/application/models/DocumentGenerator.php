@@ -2126,15 +2126,15 @@ class DocumentGenerator extends Model
 
         if (!empty($createProtocolUserArr['Ispolnitel'])) {
             if ($protocol['PROTOCOL_TYPE'] == 1 || $protocol['PROTOCOL_TYPE'] == 33 || $protocol['PROTOCOL_TYPE'] == 44 || $protocol['PROTOCOL_TYPE'] == 60) {
-                $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром» {$createProtocolUserArr['Ispolnitel']}";
+                $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ИЦ ООО «УралНИИстром» {$createProtocolUserArr['Ispolnitel']}";
             } elseif ($protocol['PROTOCOL_TYPE'] == 0) {
-                $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»____________________{$createProtocolUserArr['Ispolnitel']}";
+                $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ИЦ ООО «УралНИИстром»____________________{$createProtocolUserArr['Ispolnitel']}";
             } elseif ($protocol['PROTOCOL_TYPE'] == 55 || $protocol['PROTOCOL_TYPE'] == 56) {
                 $createProtocolUserStr = "\n<w:br/>Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»__________{$createProtocolUserArr['Ispolnitel']}";
             } elseif ($protocol['PROTOCOL_TYPE'] == 57 || $protocol['PROTOCOL_TYPE'] == 58 || $protocol['PROTOCOL_TYPE'] == 70 || $protocol['PROTOCOL_TYPE'] == 71) {
                 $createProtocolUserStr = "\n<w:br/>Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром» {$createProtocolUserArr['Ispolnitel']}";
             } else {
-                $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»__________{$createProtocolUserArr['Ispolnitel']}";
+                $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ИЦ ООО «УралНИИстром»__________{$createProtocolUserArr['Ispolnitel']}";
             }
         }
 
@@ -2219,33 +2219,66 @@ class DocumentGenerator extends Model
         //            $protocolDesc = trim(str_replace(["\r\n", "\n", "\r"], '<w:br/>', html_entity_decode($protocol['DESCRIPTION'])));
         //        }
         //$this->pre($protocolDesc);
-        $ttttt = $probeModel->getCipherAndDateInActGrouped($protocol['DEAL_ID']);
-
         $lines = [];
-        foreach ($ttttt as $row) {
-            $date = date('d.m.Y', strtotime($row['date_probe_ic']));
+        $dates = [];
 
-            // row['cipher'] может быть:
-            // 813.22/26-813.25/26  или  813.5/26
-            $cipherRaw = (string)$row['cipher'];
+        foreach ($probeResults as $item) {
+            $dateRaw = !empty($item['date_probe_ic'])
+                ? $item['date_probe_ic']
+                : $protocol['DATE_PROBE'];
 
-            // убираем "/26" (точнее всё после "/") у каждой части диапазона
-            $rangeParts = explode('-', $cipherRaw);
-            $cleanParts = [];
-
-            foreach ($rangeParts as $p) {
-                $p = trim($p);
-                $cleanParts[] = explode('/', $p, 2)[0]; // 813.22/26 -> 813.22
-            }
-
-            $cipherOut = implode('-', $cleanParts); // 813.22-813.25 или 813.5
-
-            $lines[] = $date . ' (' . $cipherOut . ')';
+            $dates[] = date('d.m.Y', strtotime($dateRaw));
         }
 
-        $finalText = implode("\n<w:br/>", $lines);
+        $allDatesSame = count(array_unique($dates)) === 1;
 
-        $finalText = implode("\n<w:br/>", $lines);
+        if ($allDatesSame) {
+            $commonDate = $dates[0];
+            $acts = [];
+
+            foreach ($probeResults as $item) {
+                $cipherRaw = (string)$item['cipher'];
+
+                $rangeParts = explode('-', $cipherRaw);
+
+                foreach ($rangeParts as $p) {
+                    $p = trim($p);
+
+                    // 835.1/26 -> 835/26
+                    $p = preg_replace('/\.\d+(?=\/)/', '', $p);
+
+                    $acts[] = $p;
+                }
+            }
+
+            // Убираем повторы
+            $acts = array_unique($acts);
+
+            $finalText = $commonDate . ' (' . implode(', ', $acts) . ')';
+
+        } else {
+            foreach ($probeResults as $index => $item) {
+                $cipherRaw = (string)$item['cipher'];
+
+                $rangeParts = explode('-', $cipherRaw);
+                $cleanParts = [];
+
+                foreach ($rangeParts as $p) {
+                    $p = trim($p);
+
+                    // 835.1/26 -> 835/26
+                    $p = preg_replace('/\.\d+(?=\/)/', '', $p);
+
+                    $cleanParts[] = $p;
+                }
+
+                $cipherOut = implode('-', $cleanParts);
+
+                $lines[] = $dates[$index] . ' (' . $cipherOut . ')';
+            }
+
+            $finalText = implode("\n<w:br/>", $lines);
+        }
         $protocolInformation = [
             'protocol_type' => htmlspecialchars($protocol['PROTOCOL_TYPE']),
             'deal_id' => htmlspecialchars($protocol['DEAL_ID']),
@@ -2334,6 +2367,7 @@ class DocumentGenerator extends Model
         //$this->pre($protocolInformation);
         //Таблица оборудования
         $oborudData = $oborudModel->getTzObConnectByProtocolId2($protocolID);
+
         foreach ($oborudData as &$equipment) {
             if (isset($equipment['certificates']) && is_array($equipment['certificates'])) {
                 $equipment['certificates'] = array_filter(

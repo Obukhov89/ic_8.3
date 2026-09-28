@@ -197,6 +197,9 @@ if ((int)$this->data['user_id'] === 61)  { $colspan++; }
                 <tbody>
                 </tbody>
             </table>
+            <button type="submit" class="btn btn-primary w-100" style="max-width: 100%; margin-top: 10px;">
+                Сохранить изменения
+            </button>
         </form>
     </div>
 </div>

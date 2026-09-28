@@ -670,31 +670,25 @@ class Protocol extends Model
         $conditionCache = [];
 
         $sql = $this->DB->Query("
-        SELECT
-            umtr.*,
-            umtr.id as mtr_id,
-            mater.NAME as material_name,
-            mg.name as material_group_name,
+    SELECT
+        umtr.*,
+        umtr.id AS mtr_id,
 
-            ugtp.id as ugtp_id,
-            ugtp.new_method_id as method_id,
-            ugtp.tech_condition_id as condition_id, -- старое поле (fallback)
-            ugtp.normative_val,
-            ugtp.actual_value,
-            ugtp.match,
-            ugtp.measuring_sheet,
-            ugtp.description as ugtp_desc,
+        mater.NAME AS material_name,
+        mg.name AS material_group_name,
 
-            nd.nd_json
-        FROM ulab_material_to_request as umtr
-        LEFT JOIN MATERIALS as mater ON mater.ID = umtr.material_id
-        LEFT JOIN materials_groups as mg ON umtr.group = mg.id
-        LEFT JOIN ulab_gost_to_probe as ugtp ON ugtp.material_to_request_id = umtr.id
+        ugtp.id AS ugtp_id,
+        ugtp.new_method_id AS method_id,
+        ugtp.tech_condition_id AS condition_id,
+        ugtp.normative_val,
+        ugtp.actual_value,
+        ugtp.match,
+        ugtp.measuring_sheet,
+        ugtp.description AS ugtp_desc,
 
-        LEFT JOIN (
-            SELECT
-                l.gtp_id,
-                JSON_ARRAYAGG(JSON_OBJECT(
+        (
+            SELECT JSON_ARRAYAGG(
+                JSON_OBJECT(
                     'link_id', l.id,
                     'condition_id', tu.id,
                     'normative_value', l.normative_value,
@@ -702,15 +696,33 @@ class Protocol extends Model
                     'year', tu.year,
                     'clause', tu.clause,
                     'measured_properties_name', tu.measured_properties_name
-                )) AS nd_json
-            FROM ulab_gost_to_probe_nd l
-            INNER JOIN ulab_tech_condition tu ON tu.id = l.tech_condition_id
-            GROUP BY l.gtp_id
-        ) nd ON nd.gtp_id = ugtp.id
+                )
+            )
+            FROM ulab_gost_to_probe_nd AS l
+            INNER JOIN ulab_tech_condition AS tu
+                ON tu.id = l.tech_condition_id
+            WHERE l.gtp_id = ugtp.id
+        ) AS nd_json
 
-        WHERE umtr.protocol_id = {$protocolId} OR ugtp.protocol_id = {$protocolId}
-        ORDER BY umtr.probe_number, ugtp.gost_number
-    ");
+    FROM ulab_material_to_request AS umtr
+
+    LEFT JOIN MATERIALS AS mater
+        ON mater.ID = umtr.material_id
+
+    LEFT JOIN materials_groups AS mg
+        ON umtr.group = mg.id
+
+    LEFT JOIN ulab_gost_to_probe AS ugtp
+        ON ugtp.material_to_request_id = umtr.id
+
+    WHERE
+        umtr.protocol_id = {$protocolId}
+        OR ugtp.protocol_id = {$protocolId}
+
+    ORDER BY
+        umtr.probe_number,
+        ugtp.gost_number
+");
 
         $result = [];
 
@@ -744,6 +756,7 @@ class Protocol extends Model
             $result[$umtrId]['probe_number'] = $row['probe_number'];
             $result[$umtrId]['material_number'] = $row['material_number'];
             $result[$umtrId]['cipher'] = $row['cipher'];
+            $result[$umtrId]['date_probe_ic'] = $row['date_probe_ic'];
             $result[$umtrId]['protocol_id'] = $row['protocol_id'];
             $result[$umtrId]['material_name'] = $row['material_name'];
             $result[$umtrId]['name_for_protocol'] = $row['name_for_protocol'];

@@ -237,9 +237,9 @@
                     <?php $rows = $this->data['contacts_info'] ?? []; ?>
 
                     <?php if (!empty($rows)): ?>
-                        <table class="table table-sm table-borderless mb-0">
+                        <table class="table table-sm table-borderless mb-0" style="font-size:1rem;">
                             <thead>
-                            <tr class="text-muted" style="font-size:12px;">
+                            <tr class="text-muted">
                                 <th class="py-1">Контактное лицо</th>
                                 <th class="py-1">Должность</th>
                                 <th class="py-1">Телефон</th>

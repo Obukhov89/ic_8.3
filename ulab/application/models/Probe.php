@@ -130,7 +130,7 @@ class Probe extends Model
     public function getCipherAndDateInActGrouped(int $dealId): array
     {
         $sql = $this->DB->Query("
-        SELECT cipher, date_probe_ic
+        SELECT cipher, date_probe_ic, protocol_id
         FROM ulab_material_to_request
         WHERE deal_id = " . (int)$dealId . "
           AND cipher <> ''
@@ -143,6 +143,7 @@ class Probe extends Model
 
         while ($row = $sql->Fetch()) {
             $date = $row['date_probe_ic'];
+            $protocolId = $row['protocol_id'];
             $cipher = trim((string)$row['cipher']); // берем как есть из БД
 
             // число после точки (для сортировки внутри даты)
@@ -163,6 +164,7 @@ class Probe extends Model
 
             $result[] = [
                 'date_probe_ic' => $date,
+                'protocol_id' => $protocolId,
                 'cipher' => ($from === $to) ? $from : ($from . '-' . $to),
             ];
         }

@@ -891,42 +891,76 @@ ORDER BY umtr.id, ugtp.gost_number
         $where .= "1 ";
 
         $data = $this->DB->Query("
-        SELECT 
-            gtp.*, gtp.id as ugtp_id, gtp.protocol_id as gtp_protocol_id, gtp.assigned_id, 
-            mtr.*, mtr.id as mtr_id, mtr.id as umtr_id, 
-            m.ID as material_id, m.NAME as material_name,
-            mtr.deal_id, tz.REQUEST_TITLE, mg.name as material_group_name,
-            nd.nd_json
-        FROM ulab_material_to_request as mtr
-        inner join MATERIALS as m ON m.ID = mtr.material_id
-        left join materials_groups as mg ON mtr.group = mg.id
-        inner join ulab_gost_to_probe as gtp on gtp.material_to_request_id = mtr.id
-        inner join ba_tz as tz on tz.ID_Z = mtr.deal_id
-        inner join ulab_methods as method on method.id = gtp.method_id
-        left join ulab_methods_lab as uml on uml.method_id = method.id
+    SELECT 
+        gtp.*,
+        gtp.id AS ugtp_id,
+        gtp.protocol_id AS gtp_protocol_id,
+        gtp.assigned_id,
 
-        LEFT JOIN (
+        mtr.*,
+        mtr.id AS mtr_id,
+        mtr.id AS umtr_id,
+
+        m.ID AS material_id,
+        m.NAME AS material_name,
+
+        mtr.deal_id,
+        tz.REQUEST_TITLE,
+        mg.name AS material_group_name,
+
+        (
             SELECT
-                l.gtp_id,
-                JSON_ARRAYAGG(JSON_OBJECT(
-                    'link_id', l.id,
-                    'tu_id', tu.id,
-                    'reg_doc', tu.reg_doc,
-                    'year', tu.year,
-                    'clause', tu.clause,
-                    'measured_properties_name', tu.measured_properties_name,
-                    'normative_value', l.normative_value,
-                    'match', l.match
-                )) AS nd_json
-            FROM ulab_gost_to_probe_nd l
-            INNER JOIN ulab_tech_condition tu ON tu.id = l.tech_condition_id
-            GROUP BY l.gtp_id
-        ) nd ON nd.gtp_id = gtp.id
+                JSON_ARRAYAGG(
+                    JSON_OBJECT(
+                        'link_id', l.id,
+                        'tu_id', tu.id,
+                        'reg_doc', tu.reg_doc,
+                        'year', tu.year,
+                        'clause', tu.clause,
+                        'measured_properties_name', tu.measured_properties_name,
+                        'normative_value', l.normative_value,
+                        'match', l.match
+                    )
+                )
+            FROM ulab_gost_to_probe_nd AS l
+            INNER JOIN ulab_tech_condition AS tu
+                ON tu.id = l.tech_condition_id
+            WHERE l.gtp_id = gtp.id
+        ) AS nd_json
 
-        WHERE method.is_selection = 0 and {$whereDealId} and {$where}
-        group by gtp.id, mtr.id
-        ORDER BY {$order[$filter['order']]} {$limit}
-    ");
+    FROM ulab_material_to_request AS mtr
+
+    INNER JOIN MATERIALS AS m
+        ON m.ID = mtr.material_id
+
+    LEFT JOIN materials_groups AS mg
+        ON mtr.group = mg.id
+
+    INNER JOIN ulab_gost_to_probe AS gtp
+        ON gtp.material_to_request_id = mtr.id
+
+    INNER JOIN ba_tz AS tz
+        ON tz.ID_Z = mtr.deal_id
+
+    INNER JOIN ulab_methods AS method
+        ON method.id = gtp.method_id
+
+    LEFT JOIN ulab_methods_lab AS uml
+        ON uml.method_id = method.id
+
+    WHERE
+        method.is_selection = 0
+        AND {$whereDealId}
+        AND {$where}
+
+    GROUP BY
+        gtp.id,
+        mtr.id
+
+    ORDER BY
+        {$order[$filter['order']]}
+        {$limit}
+");
 
         $dataTotal = $this->DB->Query("
         SELECT gtp.method_id, mtr.id

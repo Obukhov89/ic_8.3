@@ -39,9 +39,11 @@ $(function () {
         // dataType: "json",
         success: function (data) {
             data = JSON.parse(data)
-
+            console.log(data);
             $.each(data, function (i, val) {
-
+                if(val.short_name === '' || val.short_name === 'ОПП' || val.short_name === 'ОК') {
+                    return true
+                }
                 if ( val.users === undefined ) {
                     return true
                 }
@@ -52,6 +54,9 @@ $(function () {
                 $trHeaderTitle.find('th:last-child').after(`<th class="text-center  lab_${val.lab_id} lab_visible" scope="col" colspan="${countUser}">${val.short_name}</th>`)
 
                 $.each(val.users, function (k, user) {
+                    if(user.short_name === 'Д. Дудин') {
+                        //continue;
+                    }
                     $trHeaderSearch.find('th:last-child').after(`<th scope="col" class="text-nowrap lab_${val.lab_id} lab_visible">${user.short_name}</th>`)
 
                     centerCell.push(countCell++)
