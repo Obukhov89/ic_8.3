@@ -6,6 +6,68 @@
  */
 class Probe extends Model
 {
+    /** Cached ID of the lab assigned directly to user 156. */
+    private ?array $readinessExcludedLabIdsForUser156 = null;
+
+    /**
+     * User 156 must not mark readiness for his own assigned lab (ОПП), but
+     * other labs must remain available. Do not exclude every lab whose HEAD_ID
+     * happens to be 156: that can also hide unrelated labs such as ЛФМИ.
+     *
+     * The exclusion applies only while user 156 is viewing the readiness list.
+     */
+    private function getReadinessExcludedLabIdsForUser156(?int $currentUserId = null): array
+    {
+        if ($currentUserId === null) {
+            $currentUserId = (int)($_SESSION['SESS_AUTH']['USER_ID'] ?? 0);
+        }
+
+        if ($currentUserId !== 156) {
+            return [];
+        }
+
+        if ($this->readinessExcludedLabIdsForUser156 !== null) {
+            return $this->readinessExcludedLabIdsForUser156;
+        }
+
+        // Use the application's existing user -> lab mapping instead of
+        // excluding every row sharing HEAD_ID=156.
+        $labModel = new Lab();
+        $labInfo = $labModel->getLabByUserId(156);
+        $labId = (int)($labInfo['ID'] ?? 0);
+        $ids = $labId > 0 ? [$labId => true] : [];
+
+        $this->readinessExcludedLabIdsForUser156 = $ids;
+        return $ids;
+    }
+
+    /**
+     * Synthetic readiness row for methodologies assigned directly to user 277.
+     * Lab ID 100 is already the dedicated user-277 slot in lab-duration logic;
+     * do not translate these methods through the generic method->lab mapping,
+     * which incorrectly resolves them to ОПП (headed by user 156).
+     */
+    private function getUser277ReadinessLab(int $umtrId): array
+    {
+        $user = new User();
+        $user277 = $user->getUserData(277);
+        $shortName = trim((string)($user277['short_name'] ?? ''));
+        if ($shortName === '') {
+            $shortName = 'Пользователь 277';
+        }
+
+        $sent = $this->DB->Query(
+            "SELECT DATE_FORMAT(MAX(date_send), '%d.%m.%Y %H:%i') AS date_send
+             FROM sended_probes
+             WHERE probe_id = " . (int)$umtrId . " AND lab_id = 100"
+        )->Fetch();
+
+        return [
+            'ID' => 100,
+            'short_name' => $shortName,
+            'date_send' => $sent['date_send'] ?? '',
+        ];
+    }
     /**
      * @param $probeId
      * @param $action
@@ -235,56 +297,394 @@ class Probe extends Model
     }
 
     /**
-     * получение рук лабораторий по пробе
-     * @param $umtrId
+     * Методики, которые по действующим правилам относятся к пользователю 277.
+     * Список синхронизирован со специальными выборками в Request::probeInLab().
+     *
+     * @return int[]
+     */
+    private function getUser277MethodIds(): array
+    {
+        return [
+            2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408,
+            2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258,
+            3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 3203,
+            857, 2477, 1604, 1535, 1538, 3145, 1665,
+        ];
+    }
+
+    /**
+     * Определяет, относится ли методика к специальной очереди пользователя 277.
+     * В старых выборках использовался method_id, в новых — new_method_id,
+     * поэтому поддерживаем оба поля до завершения миграции старых данных.
+     */
+    private function isUser277Method(array $row, array $user277MethodIds): bool
+    {
+        $methodId = (int)($row['method_id'] ?? 0);
+        $newMethodId = (int)($row['new_method_id'] ?? 0);
+        $assignedId = (int)($row['assigned_id'] ?? 0);
+
+        return $assignedId === 277
+            || isset($user277MethodIds[$newMethodId])
+            || isset($user277MethodIds[$methodId]);
+    }
+
+    /**
+     * Возвращает лаборатории, относящиеся к обычным методикам пробы.
+     * Методики, ответственные за которые закреплены за пользователем 277,
+     * не должны добавлять лабораторию только из-за общей таблицы соответствий
+     * method -> lab: для них отдельным согласующим является пользователь 277.
+     *
+     * null означает, что для пробы вообще нет данных о методиках и нужно
+     * оставить прежний результат Material::getLabsForProbeWithCheckTz().
+     * Пустой массив означает, что методики найдены, но все относятся к 277.
+     *
+     * @param int $umtrId
+     * @return int[]|null
+     */
+    public function getResponsibleLabIdsByProbe(int $umtrId): ?array
+    {
+        $umtrId = (int)$umtrId;
+        if ($umtrId <= 0) {
+            return null;
+        }
+
+        $sql = $this->DB->Query(
+            "SELECT DISTINCT method_id, new_method_id, assigned_id
+             FROM ulab_gost_to_probe
+             WHERE material_to_request_id = {$umtrId}"
+        );
+
+        $methodModel = new Methods();
+        $user277MethodIds = array_fill_keys($this->getUser277MethodIds(), true);
+        $normalLabIds = [];
+        $user277LabIds = [];
+        $foundMethods = false;
+        $foundNormalMethod = false;
+        $foundNormalMethodMapping = false;
+
+        while ($row = $sql->Fetch()) {
+            $foundMethods = true;
+            $methodId = (int)($row['method_id'] ?? 0);
+            $newMethodId = (int)($row['new_method_id'] ?? 0);
+            $methodForLab = $newMethodId > 0 ? $newMethodId : $methodId;
+            if ($methodForLab <= 0) {
+                continue;
+            }
+
+            $labs = $methodModel->getLab($methodForLab);
+            $isUser277Method = $this->isUser277Method($row, $user277MethodIds);
+
+            if ($isUser277Method) {
+                // Методика относится к специальной очереди пользователя 277,
+                // поэтому сохраняем отдельную кнопку Коптеловой.
+                $user277LabIds[100] = 100;
+
+                // Но это НЕ отменяет фактическую лабораторную привязку метода.
+                // Например, method_id=2366 связан с lab_id=3 (ЛФМИ).
+                // Раньше мы делали continue до добавления этой лаборатории,
+                // поэтому кнопка «Отметить готовность ЛФМИ» пропадала.
+                // Лаборатория пользователя 156 (ОПП) фильтруется ниже отдельно.
+                foreach ($labs as $labId) {
+                    $labId = (int)$labId;
+                    if ($labId > 0) {
+                        $normalLabIds[$labId] = $labId;
+                        $foundNormalMethodMapping = true;
+                    }
+                }
+                continue;
+            }
+
+            $foundNormalMethod = true;
+            if (!empty($labs)) {
+                $foundNormalMethodMapping = true;
+            }
+
+            foreach ($labs as $labId) {
+                $labId = (int)$labId;
+                if ($labId > 0) {
+                    $normalLabIds[$labId] = $labId;
+                }
+            }
+        }
+
+        if (!$foundMethods) {
+            return null;
+        }
+
+        // Собираем лаборатории обычных методик плюс отдельный слот 277,
+        // если в пробе есть методики, закреплённые за этим пользователем.
+        // Общие lab->method-сопоставления для методик 277 не используем.
+        if (!$foundNormalMethodMapping && empty($normalLabIds) && empty($user277LabIds)) {
+            // Если методики есть, но определить лаборатории не удалось,
+            // пусть вызывающий код применит прежний helper как fallback.
+            return null;
+        }
+
+        // Lab 100 — специальный слот user 277, а не обычная лаборатория.
+        // User-specific exclusion is applied in getReadinessLabsForProbe().
+        $labIds = $normalLabIds + $user277LabIds;
+        return array_values(array_unique(array_map('intval', array_values($labIds))));
+    }
+
+    /**
+     * Возвращает список лабораторий для отметки готовности пробы.
+     * Для методик 277 использует отдельный readiness-слот ID 100 вместо общего
+     * lab->method-сопоставления, которое ошибочно добавляло ОПП. Для пользователя
+     * 156 исключает только лабораторию, назначенную ему напрямую, не все лаборатории
+     * с HEAD_ID=156.
+     * Если Material-helper не вернул такие лаборатории, достраиваем минимум полей,
+     * необходимых UI: ID, short_name и date_send.
+     *
+     * @param int $umtrId
+     * @param Material|null $materialModel
      * @return array
+     */
+    public function getReadinessLabsForProbe(int $umtrId, ?Material $materialModel = null): array
+    {
+        $umtrId = (int)$umtrId;
+        if ($umtrId <= 0) {
+            return [];
+        }
+
+        $materialModel = $materialModel ?: new Material();
+        $existingLabs = $materialModel->getLabsForProbeWithCheckTz($umtrId);
+        $labIds = $this->getResponsibleLabIdsByProbe($umtrId);
+
+        $excludedLabIds = $this->getReadinessExcludedLabIdsForUser156();
+
+        // Если методики не найдены/справочник не позволяет определить набор,
+        // сохраняем прежний helper; исключение применяется только для пользователя 156.
+        if ($labIds === null) {
+            $fallbackLabs = is_array($existingLabs) ? $existingLabs : [];
+            return array_values(array_filter($fallbackLabs, static function ($lab) use ($excludedLabIds) {
+                $labId = (int)($lab['ID'] ?? 0);
+                return $labId > 0 && !isset($excludedLabIds[$labId]);
+            }));
+        }
+
+        $labIds = array_values(array_unique(array_filter(array_map('intval', $labIds), static function ($id) {
+            return $id > 0;
+        })));
+        // Exclude only the lab assigned to user 156, and only for viewer 156.
+        // Lab 100 is the explicitly reserved user-277 slot and stays available.
+        $labIds = array_values(array_filter($labIds, static function ($id) use ($excludedLabIds) {
+            return $id === 100 || !isset($excludedLabIds[$id]);
+        }));
+        if (empty($labIds)) {
+            return [];
+        }
+
+        $wantedIds = array_fill_keys($labIds, true);
+        $labsById = [];
+        foreach (is_array($existingLabs) ? $existingLabs : [] as $lab) {
+            $labId = (int)($lab['ID'] ?? 0);
+            if ($labId > 0 && isset($wantedIds[$labId])) {
+                $labsById[$labId] = $lab;
+            }
+        }
+
+        // Never show the generic ba_laba label for ID 100: it represents
+        // the special queue for user 277, not an ordinary lab (in particular,
+        // not ОПП / user 156).
+        if (in_array(100, $labIds, true)) {
+            $labsById[100] = $this->getUser277ReadinessLab($umtrId);
+        }
+
+        $missingIds = array_values(array_diff($labIds, array_keys($labsById)));
+        $missingIds = array_values(array_filter($missingIds, static function ($id) {
+            return (int)$id !== 100;
+        }));
+        if (!empty($missingIds)) {
+            $idsSql = implode(',', array_map('intval', $missingIds));
+            $sql = $this->DB->Query(
+                "SELECT bl.ID, bl.short_name,
+                        DATE_FORMAT(MAX(sp.date_send), '%d.%m.%Y %H:%i') AS date_send
+                 FROM ba_laba bl
+                 LEFT JOIN sended_probes sp
+                   ON sp.lab_id = bl.ID AND sp.probe_id = {$umtrId}
+                 WHERE bl.ID IN ({$idsSql})
+                 GROUP BY bl.ID, bl.short_name"
+            );
+
+            while ($row = $sql->Fetch()) {
+                $labId = (int)($row['ID'] ?? 0);
+                if ($labId > 0) {
+                    $labsById[$labId] = [
+                        'ID' => $labId,
+                        'short_name' => $row['short_name'] ?? '',
+                        'date_send' => $row['date_send'] ?? '',
+                    ];
+                }
+            }
+        }
+
+        // Возвращаем в порядке списка методик и не теряем формат дат
+        // уже полученных от Material-helper записей.
+        $result = [];
+        foreach ($labIds as $labId) {
+            if (isset($labsById[$labId])) {
+                $result[] = $labsById[$labId];
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Получить всех пользователей, которым необходимо подтвердить пробу.
+     * У одной пробы может быть несколько методик и несколько руководителей.
+     * Пользователь 277 добавляется для закреплённых за ним методик; руководители
+     * лабораторий определяются по new_method_id.
+     *
+     * @param int $umtrId
+     * @return array Массив с ключом user_id
      */
     public function getLabHeadByProbe($umtrId)
     {
+        $umtrId = (int)$umtrId;
+        if ($umtrId <= 0) {
+            return [];
+        }
+
         $sql = $this->DB->Query(
-            "select distinct 
-                        new_method_id as method_id 
-                    from ulab_gost_to_probe
-                    where material_to_request_id = {$umtrId}"
+            "SELECT DISTINCT method_id, new_method_id, assigned_id
+             FROM ulab_gost_to_probe
+             WHERE material_to_request_id = {$umtrId}"
         );
 
         $methodModel = new Methods();
         $labModel = new Lab();
         $userModel = new User();
-
         $heads = [];
+        $user277MethodIds = array_fill_keys($this->getUser277MethodIds(), true);
 
         while ($row = $sql->Fetch()) {
+            $methodId = (int)($row['method_id'] ?? 0);
+            $newMethodId = (int)($row['new_method_id'] ?? 0);
 
-            $labs = $methodModel->getLab($row['method_id']);
+            // Для методик, закреплённых за пользователем 277, ответственным
+            // подтверждающим является именно 277. Остальные методики направляем
+            // руководителю лаборатории, к которой относится методика.
+            $isUser277Method = $this->isUser277Method($row, $user277MethodIds);
+            if ($isUser277Method) {
+                $heads[277] = ['user_id' => 277];
+                continue;
+            }
 
+            $methodForLab = $newMethodId > 0 ? $newMethodId : $methodId;
+            if ($methodForLab <= 0) {
+                continue;
+            }
+
+            $labs = $methodModel->getLab($methodForLab);
             foreach ($labs as $lab) {
-                $user = $userModel->checkHeader($labModel->getDepartmentIdByLabId($lab));
+                $lab = (int)$lab;
+                if (in_array($lab, [5, 6], true)) {
+                    continue;
+                }
 
-                if ( empty($user) || in_array($lab, [5, 6]) ) { continue; }
+                $departmentId = $labModel->getDepartmentIdByLabId($lab);
+                $user = $userModel->checkHeader($departmentId);
+                if (empty($user) || empty($user['user_id'])) {
+                    continue;
+                }
 
-                $heads[$lab] = $user;
+                // Один пользователь может руководить несколькими лабораториями;
+                // в таком случае ему требуется только одно подтверждение пробы.
+                $heads[(int)$user['user_id']] = $user;
             }
         }
 
         return $heads;
     }
 
+    /**
+     * Добавить недостающие записи подтверждения, не сбрасывая уже сохранённые.
+     *
+     * @param int $umtrId
+     * @return int Количество добавленных записей
+     */
+    public function ensureLabApproversForProbe($umtrId): int
+    {
+        $umtrId = (int)$umtrId;
+        if ($umtrId <= 0) {
+            return 0;
+        }
+
+        $heads = $this->getLabHeadByProbe($umtrId);
+        if (empty($heads)) {
+            return 0;
+        }
+
+        $existing = [];
+        $rows = $this->DB->Query("SELECT user_id FROM probe_to_lab WHERE umtr_id = {$umtrId}");
+        while ($row = $rows->Fetch()) {
+            $existing[(int)$row['user_id']] = true;
+        }
+
+        $inserted = 0;
+        foreach ($heads as $userId => $user) {
+            $userId = (int)($user['user_id'] ?? $userId);
+            if ($userId <= 0 || isset($existing[$userId])) {
+                continue;
+            }
+
+            $this->DB->Insert(
+                'probe_to_lab',
+                ['umtr_id' => $umtrId, 'user_id' => $userId, 'accept_probe' => 0],
+                '', false, '', true
+            );
+            $existing[$userId] = true;
+            $inserted++;
+        }
+
+        return $inserted;
+    }
 
     /**
-     * отправить пробу руководителям лабораторий
-     * @param $umtrId
+     * Восстановить недостающие назначения для уже переданных проб пользователя 277.
+     * Не затрагивает пробы, которые ещё не передавались руководителям.
+     */
+    public function syncExistingProbeApproversForUser277(): void
+    {
+        $currentYearSuffix = date('y');
+        $methodIds = implode(',', array_map('intval', $this->getUser277MethodIds()));
+        $sql = $this->DB->Query(
+            "SELECT DISTINCT umtr.id
+             FROM ulab_material_to_request umtr
+             INNER JOIN ulab_gost_to_probe ugtp
+                ON ugtp.material_to_request_id = umtr.id
+             INNER JOIN probe_to_lab transferred
+                ON transferred.umtr_id = umtr.id
+             LEFT JOIN probe_to_lab ptl277
+                ON ptl277.umtr_id = umtr.id AND ptl277.user_id = 277
+             INNER JOIN ba_tz ba ON ba.ID_Z = umtr.deal_id
+             WHERE ptl277.id IS NULL
+               AND (ugtp.method_id IN ({$methodIds}) OR ugtp.assigned_id = 277)
+               AND umtr.cipher <> ''
+               AND ba.REQUEST_TITLE LIKE '%/{$currentYearSuffix}'
+               AND ba.STAGE_ID NOT IN ('2', '4', 'WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
+               AND (ba.RESULTS IS NULL OR TRIM(ba.RESULTS) = '')
+               AND NOT EXISTS (SELECT 1 FROM PROTOCOLS done_protocol WHERE done_protocol.ID_TZ = ba.ID)"
+        );
+
+        while ($row = $sql->Fetch()) {
+            $this->ensureLabApproversForProbe((int)$row['id']);
+        }
+    }
+
+    /**
+     * Отправить пробу всем ответственным руководителям лабораторий/методик.
+     * @param int $umtrId
      */
     public function transferProbe($umtrId)
     {
-//        $this->DB->Query("update ulab_material_to_request set `state` = 2 where id = {$umtrId}");
-
-        $heads = $this->getLabHeadByProbe($umtrId);
-
-        foreach ($heads as $user) {
-            $this->DB->Insert('probe_to_lab', ['umtr_id' => $umtrId, 'user_id' => $user['user_id']], '', false, '', true);
+        $umtrId = (int)$umtrId;
+        if ($umtrId <= 0) {
+            return;
         }
 
+        $this->ensureLabApproversForProbe($umtrId);
         $this->addHistory($umtrId, "Передал в пробоподготовку");
     }
 
@@ -332,47 +732,60 @@ class Probe extends Model
      */
     public function getAcceptStatusUser($umtrId, $userId)
     {
-        $row = $this->DB->Query("select accept_probe from probe_to_lab where umtr_id = {$umtrId} and user_id = {$userId}")->Fetch();
-
-        if ( isset($row['accept_probe']) ) {
-            return $row['accept_probe'];
-        } else {
+        $umtrId = (int)$umtrId;
+        $userId = (int)$userId;
+        if ($umtrId <= 0 || $userId <= 0) {
             return -1;
         }
+
+        // Защита от старых дублей: подтверждение пользователя считаем выполненным,
+        // если хотя бы одна его запись уже подтверждена.
+        $row = $this->DB->Query(
+            "SELECT COUNT(*) AS row_count,
+                    MAX(COALESCE(accept_probe, 0)) AS accept_probe
+             FROM probe_to_lab
+             WHERE umtr_id = {$umtrId} AND user_id = {$userId}"
+        )->Fetch();
+
+        if ((int)($row['row_count'] ?? 0) > 0) {
+            return (int)($row['accept_probe'] ?? 0);
+        }
+
+        return -1;
     }
 
 
-	public function getCipherByMtrID($mtrID) {
+    public function getCipherByMtrID($mtrID) {
 
-		$result = [];
+        $result = [];
 
-		$res = $this->DB->Query("SELECT ptm.`cipher`, ptm.`id`
+        $res = $this->DB->Query("SELECT ptm.`cipher`, ptm.`id`
 										FROM `MATERIALS_TO_REQUESTS` mtr, `probe_to_materials` ptm
 										WHERE ptm.`material_request_id` = mtr.`ID` AND mtr.`ID`= {$mtrID}
 										");
 
-		while ($row = $res->Fetch()) {
+        while ($row = $res->Fetch()) {
 
-			$rowArr = [
-				'cipher' => $row['cipher'],
-				'id' => $row['id']
-			];
+            $rowArr = [
+                'cipher' => $row['cipher'],
+                'id' => $row['id']
+            ];
 
 //			$result[] = $row['cipher'];
-			$result[] = $rowArr;
+            $result[] = $rowArr;
 
-		}
+        }
 
-		return $result;
+        return $result;
 
-	}
+    }
 
 
     /**
      * @param $umtrId
      * @return mixed
      */
-	public function getDealIdByProbe($umtrId)
+    public function getDealIdByProbe($umtrId)
     {
         $dealId = $this->DB->Query("select deal_id from ulab_material_to_request where id = {$umtrId}")->Fetch();
 
@@ -383,10 +796,10 @@ class Probe extends Model
      * @param $umtrId
      * @return mixed
      */
-	public function getActIdByProbeAndDeal($umtrId, $dealId)
+    public function getActIdByProbeAndDeal($umtrId, $dealId)
     {
         $act = $this->DB->Query(
-        "
+            "
             SELECT ab.ID
             FROM ACT_BASE ab
             INNER JOIN ulab_material_to_request umtr ON umtr.id = '{$umtrId}'
@@ -397,55 +810,55 @@ class Probe extends Model
     }
 
 
-	public function getProbeByDealId($dealId) : array
-	{
-		$methodModel = new Methods();
-		$userModel = new User();
-		$result = [];
-		$gosts = [];
-		$tester = [];
+    public function getProbeByDealId($dealId) : array
+    {
+        $methodModel = new Methods();
+        $userModel = new User();
+        $result = [];
+        $gosts = [];
+        $tester = [];
 
-		$res = $this->DB->Query("SELECT *, umtr.id as umtr_id 
+        $res = $this->DB->Query("SELECT *, umtr.id as umtr_id 
 										from ulab_material_to_request as umtr
 										left join ulab_gost_to_probe as ugtp ON ugtp.material_to_request_id = umtr.id
 										left join MATERIALS m on umtr.material_id = m.ID
 								WHERE umtr.deal_id = {$dealId} order by umtr.probe_number, ugtp.gost_number");
 
-		while ($row = $res->Fetch()) {
+        while ($row = $res->Fetch()) {
 
-			$method = $methodModel->get($row['method_id']);
-			if (!empty($row['assigned_id'])) {
-				$test = $userModel->getUserShortById($row['assigned_id']);
-			}
+            $method = $methodModel->get($row['method_id']);
+            if (!empty($row['assigned_id'])) {
+                //$test = $userModel->getUserShortById($row['assigned_id']);
+            }
 
-			$gosts[$row['umtr_id']][] = $method['view_gost'];
-			$tester[$row['umtr_id']][] = $test['short_name'];
+            $gosts[$row['umtr_id']][] = $method['view_gost'];
+            //$tester[$row['umtr_id']][] = $test['short_name'];
 
-			$result[$row['umtr_id']] = [
-				'cipher' => !empty($row['cipher']) ? $row['cipher'] : 'Не присвоен шифр',
-				'material' => $row['NAME'],
-				'gost' => $gosts[$row['umtr_id']],
-				'tester' => $tester[$row['umtr_id']],
+            $result[$row['umtr_id']] = [
+                'cipher' => !empty($row['cipher']) ? $row['cipher'] : 'Не присвоен шифр',
+                'material' => $row['NAME'],
+                'gost' => $gosts[$row['umtr_id']],
+                //'tester' => $tester[$row['umtr_id']],
                 'irrevocable' => $row['irrevocable'],
                 'date_probe' => !empty($probe['date_probe']) ? date('d.m.Y', strtotime($probe['date_probe'])) : ''
-			];
+            ];
 
-		}
+        }
 
-		return $result;
-	}
+        return $result;
+    }
 
 
     /**
      * Создает или обновляет Акт приемки проб
      * @param $data
      */
-	public function insertUpdateActProbe($data)
+    public function insertUpdateActProbe($data)
     {
         $historyModel = new History();
         $userModel = new User();
         $requestModel = new Request();
-		$probeModel = new Probe();
+        $probeModel = new Probe();
 
 //        $requestData = $requestModel->getDealById($data['deal_id']);
 
@@ -454,13 +867,13 @@ class Probe extends Model
         $actData =  [
             'ACT_DATE' => $data['actDate'],
             'ID_Z' => $data['deal_id'],
-			'ID_TZ' => $data['tz_id'],
-			'PLACE_PROBE' => $data['samplePlace'],
-			'DATE_PROBE' => $data['sampleDate'],
-			'PROBE_PROIZV' => $data['sampleMaker'],
-			'deliveryman' => $data['deliveryman'],
-			'act_type' => $data['actType'],
-			'SELECTION_TYPE' => isset($data['exampleCheck1'])? 1 : 0,
+            'ID_TZ' => $data['tz_id'],
+            'PLACE_PROBE' => $data['samplePlace'],
+            'DATE_PROBE' => $data['sampleDate'],
+            'PROBE_PROIZV' => $data['sampleMaker'],
+            'deliveryman' => $data['deliveryman'],
+            'act_type' => $data['actType'],
+            'SELECTION_TYPE' => isset($data['exampleCheck1'])? 1 : 0,
         ];
 
         $requestData = [
@@ -583,10 +996,10 @@ class Probe extends Model
         $historyModel->addHistory($history);
     }
 
-	/**
-	 * Создает или обновляет Акт приемки проб
-	 * @param $data
-	 */
+    /**
+     * Создает или обновляет Акт приемки проб
+     * @param $data
+     */
     public function insertUpdateActProbeNew($data)
     {
         $historyModel = new History();
@@ -718,25 +1131,25 @@ class Probe extends Model
 
     public function getNewActNumber() {
 
-		$curYear = date("Y");
+        $curYear = date("Y");
 
-		$maxNumAct = $this->DB->Query(
-			"select max(CONVERT(ACT_NUM, UNSIGNED INTEGER )) as max 
+        $maxNumAct = $this->DB->Query(
+            "select max(CONVERT(ACT_NUM, UNSIGNED INTEGER )) as max 
                 FROM `ACT_BASE` 
                 WHERE `act_type` = 1 AND `ACT_DATE` > '{$curYear}-01-01'"
-		)->Fetch();
+        )->Fetch();
 
-		$num = $maxNumAct['max'] + 1;
+        $num = $maxNumAct['max'] + 1;
 
-		return $num;
-	}
+        return $num;
+    }
 
 
     /**
      * @param $umtrId
      * @return array
      */
-	public function getProbeLab($umtrId)
+    public function getProbeLab($umtrId)
     {
         $sql = $this->DB->Query("select * from `probe_to_lab`  WHERE `umtr_id` = {$umtrId}");
 
@@ -749,96 +1162,52 @@ class Probe extends Model
     }
 
 
-	/**
-	 * @param $idReq
-	 */
-	public function acceptProbe($idReq)
-	{
+    /**
+     * @param $idReq
+     */
+    public function acceptProbe($idReq)
+    {
         $currentDate = date('Y-m-d H:i:s');
-		$this->DB->Query("UPDATE `probe_to_lab` SET `accept_probe` = 1, accept_date = '{$currentDate}' WHERE `id` = {$idReq}");
+        $this->DB->Query("UPDATE `probe_to_lab` SET `accept_probe` = 1, accept_date = '{$currentDate}' WHERE `id` = {$idReq}");
         $sql = $this->DB->Query("select * from `probe_to_lab`  WHERE `id` = {$idReq}")->Fetch();
         $id = $sql['umtr_id'];
         $this->addHistory($id, "Проба принята руководителем лаборатории на испытания");
-	}
+    }
 
-	/**
-	 * @param $idReq
-	 */
-	public function removeAcceptProbe($idReq)
-	{
-		$this->DB->Query("UPDATE `probe_to_lab` SET `accept_probe` = 0 WHERE `id` = {$idReq}");
+    /**
+     * @param $idReq
+     */
+    public function removeAcceptProbe($idReq)
+    {
+        $this->DB->Query("UPDATE `probe_to_lab` SET `accept_probe` = 0 WHERE `id` = {$idReq}");
         $sql = $this->DB->Query("select * from `probe_to_lab`  WHERE `id` = {$idReq}")->Fetch();
         $id = $sql['umtr_id'];
         $this->DB->Query("DELETE FROM `ulab_probe_history` WHERE `probe_id` = {$id} AND `action` LIKE '%рук%'");
-	}
+    }
 
-	public function setLabHeaderByUmtrId($umtr_id)
-	{
-		$sql = $this->DB->Query("select * 
-							from ulab_material_to_request as umtr
-							join ulab_gost_to_probe as ugtp on umtr.id = material_to_request_id 
-							where umtr.id = {$umtr_id}");
+    public function setLabHeaderByUmtrId($umtr_id)
+    {
+        // Сохраняем совместимость со старыми вызовами и используем общий
+        // алгоритм распределения подтверждений.
+        $this->ensureLabApproversForProbe((int)$umtr_id);
+    }
 
-		$methodModel = new Methods();
-		$labModel = new Lab();
-		$userModel = new User();
-
-		$users = [];
-		$labList = [];
-
-		while ($row = $sql->Fetch()) {
-			$labs = $methodModel->getLab($row['method_id']);
-			foreach ($labs as $lab) {
-				$depId = $labModel->getDepartmentIdByLabId($lab);
-				$labList[$lab] = $depId;
-				$user = $userModel->checkHeader($depId);
-				if ( empty($user) || in_array($lab, [5, 6]) ) { continue; }
-
-				$userArr[$user['user_id']] = $user['user_id'];
-			}
-
-		}
-
-		$headerArr = $this->checkLabHeaderByUmtrId($umtr_id);
-
-		if (!empty($headerArr)) {
-			$newHeader = array_diff($headerArr, $userArr);
-
-			foreach ($newHeader as $userId) {
-
-				$data = ['umtr_id' => $umtr_id,
-					'user_id' => $userId];
-
-				$this->DB->Insert('probe_to_lab', $data);
-			}
-		} else {
-			foreach ($userArr as $userId) {
-
-				$data = ['umtr_id' => $umtr_id,
-					'user_id' => $userId];
-
-				$this->DB->Insert('probe_to_lab', $data);
-			}
-		}
-
-	}
-
-	public function checkLabHeaderByUmtrId($umtr_id)
-	{
-		$sql = $this->DB->Query("select * 
+    public function checkLabHeaderByUmtrId($umtr_id)
+    {
+        $sql = $this->DB->Query("select * 
 							from probe_to_lab as ptl 
 							where umtr_id = {$umtr_id}");
 
-		$users = [];
+        $users = [];
 
-		while ($row = $sql->Fetch()) {
-			$users[] = $row['user_id'];
-		}
+        while ($row = $sql->Fetch()) {
+            $users[] = $row['user_id'];
+        }
 
-		return $users;
-	}
+        return $users;
+    }
 
-	public function setSelectionType($id, $prop)
+    public function setSelectionType($id, $prop)
     {
 
         $st = 'NULL';
@@ -1155,16 +1524,23 @@ class Probe extends Model
                 $row['date_probe'] = '';
             }
 
-            $labs = $materialModel->getLabsForProbeWithCheckTz($row['id']);
+            // Для готовности используем отдельный набор лабораторий:
+            // лаборатории только методик 277 тоже должны иметь кнопку отправки,
+            // даже если общий helper не включает их в список по умолчанию.
+            $labs = $probe->getReadinessLabsForProbe((int)$row['id'], $materialModel);
+
             $labsArray = [];
             foreach ($labs as $value) {
                 $labsArray[] = $value['short_name'];
             }
 
             $currentProbeState = 'МФЦ';
-            $currentProbeToLab = $this->DB->Query("SELECT id FROM probe_to_lab WHERE umtr_id = '{$row['id']}'")->Fetch()['id'];
+            $currentProbeToLab = $this->DB->Query("SELECT id FROM probe_to_lab WHERE umtr_id = '{$row['id']}' LIMIT 1")->Fetch()['id'];
             if ($currentProbeToLab) {
                 $currentProbeState = '';
+                // Для старых переданных проб дозаполняем недостающие записи
+                // всех согласующих, чтобы акт показывал реальное число подтверждений.
+                $probe->ensureLabApproversForProbe((int)$row['id']);
             }
 
             $currUser = $user->getCurrentUser();
@@ -1172,16 +1548,46 @@ class Probe extends Model
             $count = ((int)$row['probe_number']) + 1;
             $cipher = empty($row['cipher']) ? ('Не присвоен шифр #' . $count) : $row['cipher'];
 
-            // accept-state (как у тебя)
+            // Статус отражает подтверждение всех ответственных, а не первого,
+            // кто нажал «Принять».
             $acceptStatus = $probe->getAcceptStatus($row['id']);
-            $acceptUser = [];
+            $statusByUser = [];
             foreach ($acceptStatus as $status) {
-                if ($status['accept_probe'] == 1) {
-                    $acceptUser[] = $status['user_info'];
+                $statusUserId = (int)($status['user_id'] ?? 0);
+                if ($statusUserId <= 0) {
+                    continue;
+                }
+
+                // Если в старых данных есть дубликаты, считаем пользователя
+                // подтверждённым, когда хотя бы одна его запись подтверждена.
+                if (!isset($statusByUser[$statusUserId]) || (int)($status['accept_probe'] ?? 0) === 1) {
+                    $statusByUser[$statusUserId] = $status;
                 }
             }
-            if (!empty($acceptUser)) {
-                $currentProbeState = "Проба принята: " . implode(', ', array_column($acceptUser, 'short_name'));
+
+            $acceptedNames = [];
+            $pendingNames = [];
+            foreach ($statusByUser as $status) {
+                $shortName = $status['user_info']['short_name'] ?? ('Пользователь #' . (int)$status['user_id']);
+                if ((int)($status['accept_probe'] ?? 0) === 1) {
+                    $acceptedNames[] = $shortName;
+                } else {
+                    $pendingNames[] = $shortName;
+                }
+            }
+
+            $approversCount = count($statusByUser);
+            $acceptedCount = count($acceptedNames);
+            if ($approversCount > 0) {
+                if ($acceptedCount === $approversCount) {
+                    $currentProbeState = 'Проба принята всеми (' . $acceptedCount . '/' . $approversCount . '): ' . implode(', ', $acceptedNames);
+                } elseif ($acceptedCount > 0) {
+                    $currentProbeState = 'Подтверждено ' . $acceptedCount . ' из ' . $approversCount
+                        . ': ' . implode(', ', $acceptedNames)
+                        . '; ожидают: ' . implode(', ', $pendingNames);
+                } else {
+                    $currentProbeState = 'Ожидает подтверждения: ' . implode(', ', $pendingNames);
+                }
             }
 
             // ВАЖНО: пушим ПЛОСКУЮ строку, чтобы порядок SQL сохранился
@@ -1231,30 +1637,30 @@ class Probe extends Model
      */
     public function updateProbeData($probeId, $data)
     {
-    	$user = new User();
-    	$request = new Request();
-		$requirementModel = new Requirement();
+        $user = new User();
+        $request = new Request();
+        $requirementModel = new Requirement();
 
         $dataSql = $this->prepearTableData('ulab_material_to_request', $data);
         $dealId = $this->getDealIdByProbe($probeId);
 
-		$currentUser = $user->getCurrentUser();
-		$dealName = $request->getDealById($dealId);
-		$tzId = $request->getTzByDealId($dealId)['ID'];
+        $currentUser = $user->getCurrentUser();
+        $dealName = $request->getDealById($dealId);
+        $tzId = $request->getTzByDealId($dealId)['ID'];
         if (!isset($data['irrevocable'])) {
             $this->pre($data);
         }
 
-		$historyData = [
-			'DATE' => date('Y-m-d H:i:s'),
-			'ASSIGNED' => "{$currentUser['NAME']} {$currentUser['LAST_NAME']}",
-			'TZ_ID' => $tzId,
-			'USER_ID' => $currentUser['ID'],
-			'TYPE' => "Изменены данные пробы",
-			'REQUEST' => $dealName['TITLE']
-		];
+        $historyData = [
+            'DATE' => date('Y-m-d H:i:s'),
+            'ASSIGNED' => "{$currentUser['NAME']} {$currentUser['LAST_NAME']}",
+            'TZ_ID' => $tzId,
+            'USER_ID' => $currentUser['ID'],
+            'TYPE' => "Изменены данные пробы",
+            'REQUEST' => $dealName['TITLE']
+        ];
 
-		$requirementModel->saveHistory($historyData);
+        $requirementModel->saveHistory($historyData);
 
         $this->DB->Update('ulab_material_to_request', $dataSql, "where id = {$probeId}");
     }
@@ -1264,8 +1670,17 @@ class Probe extends Model
         $date = date('Y-m-d H:i:s');
 
         $this->DB->Query("INSERT INTO sended_probes(probe_id, date_send, lab_id) VALUES('{$probeId}', '{$date}', '{$lab_id}')");
-        $sql = $this->DB->Query("select * from `ba_laba`  WHERE `ID` = {$lab_id}")->Fetch();
-        $name = $sql['short_name'];
+        if ((int)$lab_id === 100) {
+            $userModel = new User();
+            $user277 = $userModel->getUserData(277);
+            $name = trim((string)($user277['short_name'] ?? ''));
+            if ($name === '') {
+                $name = 'Пользователь 277';
+            }
+        } else {
+            $sql = $this->DB->Query("select * from `ba_laba` WHERE `ID` = " . (int)$lab_id)->Fetch();
+            $name = $sql['short_name'] ?? '';
+        }
         $this->addHistory($probeId, "Проба готова к испытаниям " . $name);
     }
 

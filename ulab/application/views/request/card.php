@@ -485,7 +485,7 @@
                         || $this->data['deal_id'] == 18691 || $this->data['deal_id'] == 18589 || $this->data['deal_id'] == 18820
                         || $this->data['deal_id'] == 18414 || $this->data['deal_id'] == 18886 || $this->data['deal_id'] == 18868
                         || $this->data['deal_id'] == 19165 || $this->data['deal_id'] == 18947 || $this->data['deal_id'] == 19721
-                        || $this->data['deal_id'] == 19833 || $this->data['deal_id'] == 20181): ?>
+                        || $this->data['deal_id'] == 19833 || $this->data['deal_id'] == 20181 || $this->data['deal_id'] == 19486): ?>
                         <a class="no-decoration me-1 reload" data-href="<?=$this->data['attach']['link']?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
@@ -567,7 +567,8 @@
                         || $this->data['deal_id'] == 18724 || $this->data['deal_id'] == 18820 || $this->data['deal_id'] == 18414
                         || $this->data['deal_id'] == 18886 || $this->data['deal_id'] == 18868 || $this->data['deal_id'] == 19165
                         || $this->data['deal_id'] == 19551 || $this->data['deal_id'] == 18947 || $this->data['deal_id'] == 19721
-                            || $this->data['deal_id'] == 19833 || $this->data['deal_id'] == 20181): ?>
+                        || $this->data['deal_id'] == 19833 || $this->data['deal_id'] == 20181 || $this->data['deal_id'] == 19486 || $_SESSION['SESS_AUTH']['USER_ID'] == 61
+                    ): ?>
                         <a class="no-decoration me-1 reloadS" data-href="/ulab/generator/invoiceDoc/<?= $this->data['deal_id'] ?>" title="Сформировать">
                             <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                         </a>
@@ -932,7 +933,7 @@
                                 <?php if (!empty($protocol['sig'])): ?>
                                     <a class="no-decoration me-1"
                                        href="/ulab/protocol/sig/<?=$protocol['id']?>"
-                                       title="ЭЦП" style="color: #000; border: 2px solid black; padding: 2px; width: 100% !important; display: flex; align-items: center; justify-content: flex-end;"
+                                       title="ЭЦП" style="color: #000; border: 2px solid black; padding: 2px; width: 62px !important; display: flex; align-items: center; justify-content: flex-end;"
                                     >
                                         <svg class="icon" width="35" height="35">
                                             <use xlink:href="<?=URI?>/assets/images/icons.svg#ecp"/>

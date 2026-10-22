@@ -11,6 +11,29 @@
     }
     .nd-row { box-sizing: border-box; }
     .nd-row-link a { display: block; width: 100%; text-align: center; }
+    /* Обычные select */
+    select[required]:invalid {
+        border-color: #dc3545;
+        background-color: #fff5f5;
+    }
+
+    /* Select2 */
+    select[required]:invalid + .select2-container .select2-selection {
+        border-color: #dc3545 !important;
+        background-color: #fff5f5;
+    }
+
+    /* Заполненное поле */
+    select[required]:valid + .select2-container .select2-selection {
+        border-color: #dee2e6 !important;
+        background-color: #fff;
+    }
+
+    /* Звездочка */
+    .form-group:has(select[required]):not(:has(.user-norm-protocol)) label::after {
+        content: " *";
+        color: #dc3545;
+    }
 </style>
 <div class="wrapper-card m-auto">
     <header class="header-result mb-3">
@@ -872,14 +895,14 @@
                     </div>
                     <div class="form-group row">
                         <div class="col">
-                            <label for="verify">Подпись в протоколе</label>
-                            <select class="form-select verify w-100 select2" name="protocol[VERIFY][]" multiple="multiple"></select>
+                            <label for="verify">Исследования и испытания проводил</label>
+                            <select class="form-select verify w-100 select2" name="protocol[VERIFY][]" multiple="multiple" required></select>
                         </div>
                     </div>
                     <div class="form-group row">
                         <div class="col-6">
                             <label for="user-create-protocol">Протокол оформил</label>
-                            <select class="form-select user-create-protocol select2" name="protocol[user_create_protocol]"></select>
+                            <select class="form-select user-create-protocol select2" name="protocol[user_create_protocol]" required></select>
                         </div>
                         <div class="col-6 norm-control" style="display: none">
                             <label for="user-norm-protocol">Нормоконтроль</label>
@@ -889,7 +912,7 @@
                     <div class="form-group row">
                         <div class="col-6">
                             <label for="user-appr-protocol">Протокол утвердил</label>
-                            <select class="form-select user-appr-protocol select2" name="protocol[user_appr_protocol]">
+                            <select class="form-select user-appr-protocol select2" name="protocol[user_appr_protocol]" required>
                                 <option value="0" selected></option>
                                 <option value="9">Руководитель ИЦ</option>
                                 <option value="15">Руководитель ЛФМИ</option>
@@ -946,13 +969,13 @@
                             <lable for="dateBegin">Дата начала</lable>
                             <input type="date" class="form-control date-begin <?=$this->data['is_check'] ? 'date-trials' : ''?>"
                                    name="protocol[DATE_BEGIN]" value=""
-                                   title="Редактирование доступно Администраторам и Руководителям ИЦ">
+                                   title="Редактирование доступно Администраторам и Руководителям ИЦ" required>
                         </div>
                         <div class="col">
                             <lable for="dateEnd">Дата окончания</lable>
                             <input type="date" class="form-control date-end <?=$this->data['is_check'] ? 'date-trials' : ''?>"
                                    name="protocol[DATE_END]" value=""
-                                   title="Редактирование доступно Администраторам и Руководителям ИЦ">
+                                   title="Редактирование доступно Администраторам и Руководителям ИЦ" required>
                         </div>
                     </div>
                     <div class="form-group row conditions-wrapper">

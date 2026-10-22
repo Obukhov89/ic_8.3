@@ -252,7 +252,7 @@ class RequestController extends Controller
                 $this->redirect($location);
             }
 
-    // гарантируем main как первую строку
+            // гарантируем main как первую строку
             usort($contacts, function($a,$b){
                 return ((int)($b['is_main'] ?? 0)) <=> ((int)($a['is_main'] ?? 0));
             });
@@ -267,14 +267,14 @@ class RequestController extends Controller
                 $this->redirect($location);
             }
 
-    // все email'ы в порядке строк (только непустые)
+            // все email'ы в порядке строк (только непустые)
             $emails = [];
             foreach ($contacts as $c) {
                 $e = trim((string)($c['email'] ?? ''));
                 if ($e !== '') $emails[] = $e;
             }
 
-    // важно: формат хранения оставить как есть
+            // важно: формат хранения оставить как есть
             $saveMail = addslashes(serialize(array_values($emails)));
             //// блок проверок
         } else {
@@ -310,25 +310,25 @@ class RequestController extends Controller
         }
 
         // ОГРН
-        $valid = $this->validateNumber($_POST['OGRN'], "ОГРН", false, 13);
+        //$valid = $this->validateNumber($_POST['OGRN'], "ОГРН", false, 13);
         if ( !$valid['success'] ) {
             $this->showErrorMessage($valid['error']);
             $this->redirect($location);
         }
 
         // Адрес
-        $valid = $this->validateField($_POST['ADDR'], "Адрес",false);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
+//        $valid = $this->validateField($_POST['ADDR'], "Адрес",false);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
 
         // Фактический адрес
-        $valid = $this->validateField($_POST['ACTUAL_ADDRESS'], "Фактический адрес", false);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
+//        $valid = $this->validateField($_POST['ACTUAL_ADDRESS'], "Фактический адрес", false);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
 
         // Почтовый адрес
         $valid = $this->validateField($_POST['mailingAddress'], "Почтовый адрес", false);
@@ -375,7 +375,7 @@ class RequestController extends Controller
 //        }
 
         // КПП
-        $valid = $this->validateNumber($_POST['KPP'], "КПП", false, 9);
+        //$valid = $this->validateNumber($_POST['KPP'], "КПП", false, 9);
         if ( !$valid['success'] ) {
             $this->showErrorMessage($valid['error']);
             $this->redirect($location);
@@ -846,7 +846,7 @@ class RequestController extends Controller
             $deal = $request->getDealById($dealId);
             $companyDataRequisite = $company->getRequisiteByCompanyId((int)$deal['COMPANY_ID']);
 
-    // ---------- EMAIL'ы строго из ba_tz.SAVE_MAIL ----------
+            // ---------- EMAIL'ы строго из ba_tz.SAVE_MAIL ----------
             $conn = \Bitrix\Main\Application::getConnection();
             $tzRow = $conn->query("
         SELECT SAVE_MAIL
@@ -863,7 +863,7 @@ class RequestController extends Controller
                 }
             }
 
-    // fallback: если SAVE_MAIL пустой — берём RQ_EMAIL
+            // fallback: если SAVE_MAIL пустой — берём RQ_EMAIL
             if (empty($mailList)) {
                 $rqEmail = trim((string)($companyDataRequisite['RQ_EMAIL'] ?? ''));
                 if ($rqEmail !== '') {
@@ -871,7 +871,7 @@ class RequestController extends Controller
                 }
             }
 
-    // убираем дубли mailList
+            // убираем дубли mailList
             $uniq = [];
             $clean = [];
             foreach ($mailList as $e) {
@@ -887,16 +887,16 @@ class RequestController extends Controller
             $mainEmail = $mailList[0] ?? '';
             $allEmails = implode(', ', $mailList);
 
-    // ---------- legacy name/phone ----------
+            // ---------- legacy name/phone ----------
             $legacyName  = (string)($companyDataRequisite['RQ_NAME'] ?? '');
             $legacyPhone = (string)($companyDataRequisite['RQ_PHONE'] ?? '');
 
-    // ---------- читаем отмеченные строки из новой таблицы один раз ----------
+            // ---------- читаем отмеченные строки из новой таблицы один раз ----------
             $hasNew = $contactModel->hasAnyRows($tzIdZ);
             $mainMeta = $hasNew ? $contactModel->getMainMetaRow($tzIdZ) : null;
             $extraMarked = $hasNew ? $contactModel->getExtraRowsMarked($tzIdZ) : [];
 
-    // ---------- собираем строки для "Общей информации" ----------
+            // ---------- собираем строки для "Общей информации" ----------
             $contactsInfo = [];
 
             if ($hasNew) {
@@ -931,7 +931,7 @@ class RequestController extends Controller
                 ];
             }
 
-    // ---------- галочки для попапа email (синхронно с IN_DOC) ----------
+            // ---------- галочки для попапа email (синхронно с IN_DOC) ----------
             $checkedEmailMap = [];
 
             if ($hasNew) {
@@ -951,7 +951,7 @@ class RequestController extends Controller
                 }
             }
 
-    // ---------- отдаем в шаблон ----------
+            // ---------- отдаем в шаблон ----------
             $this->data['contacts_info'] = $contactsInfo;
 
             $this->data['mail_list'] = $mailList;
@@ -1306,17 +1306,17 @@ class RequestController extends Controller
         // Оплата
 
         if ($requestData['is_nds']) {
-                // Извлекаем год из DATE_CREATE_TIMESTAMP
-                $year = date('Y', strtotime($requestData['DATE_SOZD']));
+            // Извлекаем год из DATE_CREATE_TIMESTAMP
+            $year = date('Y', strtotime($requestData['DATE_SOZD']));
 
-                // Если год 2026 и is_nds_7 включен
-                if ($requestData['is_nds_7'] || $year == 2026) {
-                    $this->data['payment']['price'] = $requestData['price_discount'] * (1 + NDS_MULTIPLIER);
-                    $this->data['payment']['surcharge'] = round((float)$requestData['price_discount'] * (1 + NDS_MULTIPLIER) - (float)$requestData['OPLATA'], 2);
-                } else {
-                    $this->data['payment']['price'] = $requestData['price_discount'] * (1 + 0.05);
-                    $this->data['payment']['surcharge'] = round((float)$requestData['price_discount'] * (1 + 0.05) - (float)$requestData['OPLATA'], 2);
-                }
+            // Если год 2026 и is_nds_7 включен
+            if ($requestData['is_nds_7'] || $year == 2026) {
+                $this->data['payment']['price'] = $requestData['price_discount'] * (1 + NDS_MULTIPLIER);
+                $this->data['payment']['surcharge'] = round((float)$requestData['price_discount'] * (1 + NDS_MULTIPLIER) - (float)$requestData['OPLATA'], 2);
+            } else {
+                $this->data['payment']['price'] = $requestData['price_discount'] * (1 + 0.05);
+                $this->data['payment']['surcharge'] = round((float)$requestData['price_discount'] * (1 + 0.05) - (float)$requestData['OPLATA'], 2);
+            }
         } else {
             $this->data['payment']['price'] = $requestData['price_discount'];
             $this->data['payment']['surcharge'] = round((float)$requestData['price_discount'] - (float)$requestData['OPLATA'], 2);
@@ -1421,7 +1421,7 @@ class RequestController extends Controller
                         ($companyData[COMPANY_GOOD] == 0 && empty($requestData['OPLATA']))
                         && empty($requestData['TAKEN_ID_DEAL'])
                         && !in_array($_SESSION['SESS_AUTH']['USER_ID'], [9,33])
-                        && $requestData['ID'] != 18556 && $companyData['ID'] != 347 && $dealId != 20069
+                        && $requestData['ID'] != 18556 && $companyData['ID'] != 347 && $dealId != 20069 && $dealId != 19486
                     ),
                 'why_disable_mail' => $whyDisableMail,
                 'is_enable_ecp'  =>
@@ -1819,6 +1819,15 @@ class RequestController extends Controller
         $this->data['not_sended_tz'] = [];
         $this->data['user_id'] = $_SESSION['SESS_AUTH']['USER_ID'];
         $this->data['statuses'] = $status->getStatusList();
+
+        // Для ранее переданных проб могли сохраниться назначения только
+        // руководителей лабораторий. Перед формированием плашек добавляем
+        // недостающие персональные строки подтверждения пользователя 277.
+        if ((int)$_SESSION['SESS_AUTH']['USER_ID'] === 277) {
+            /** @var Probe $probeModel */
+            $probeModel = $this->model('Probe');
+            $probeModel->syncExistingProbeApproversForUser277();
+        }
 
         if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [11, 13, 32, 15, 87, 282, 24, 277]) ) {
             $this->data['tz_under_consideration'] = $request->tzUnderConsideration($_SESSION['SESS_AUTH']['USER_ID']);

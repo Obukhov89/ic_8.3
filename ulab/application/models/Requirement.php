@@ -20,6 +20,58 @@ class Requirement extends Model
 
 
     /**
+     * Приводит значение исполнителей к массиву ID.
+     *
+     * Поддерживает старый формат (один ID), CSV и новый формат массива
+     * из множественного select.
+     *
+     * @param mixed $value
+     * @return array
+     */
+    private function normalizeAssignedIds($value): array
+    {
+        if ($value === null || $value === '') {
+            return [];
+        }
+
+        $values = is_array($value)
+            ? $value
+            : preg_split('/\s*,\s*/', (string)$value, -1, PREG_SPLIT_NO_EMPTY);
+
+        $ids = [];
+        foreach ($values as $item) {
+            if (is_string($item) && strpos($item, ',') !== false) {
+                $parts = preg_split('/\s*,\s*/', $item, -1, PREG_SPLIT_NO_EMPTY);
+            } else {
+                $parts = [$item];
+            }
+
+            foreach ($parts as $part) {
+                $id = (int)$part;
+                if ($id > 0) {
+                    $ids[$id] = $id;
+                }
+            }
+        }
+
+        return array_values($ids);
+    }
+
+    /**
+     * Сохраняет исполнителей в существующем поле assigned_id.
+     *
+     * Одиночный исполнитель сохраняется как обычный ID,
+     * несколько — как CSV со значениями ID.
+     *
+     * @param mixed $value
+     * @return string
+     */
+    private function serializeAssignedIds($value): string
+    {
+        return implode(',', $this->normalizeAssignedIds($value));
+    }
+
+    /**
      * @param int $dealId
      * @return array
      */
@@ -187,6 +239,7 @@ class Requirement extends Model
         $userModel = new User();
 
         $result = [];
+        $seenAssigned = [];
 
         $sql = $this->DB->Query(
             "select distinct ugtp.assigned_id 
@@ -196,9 +249,18 @@ class Requirement extends Model
         );
 
         while ($row = $sql->Fetch()) {
-            if ( empty($row['assigned_id']) ) { continue; }
+            foreach ($this->normalizeAssignedIds($row['assigned_id']) as $assignedId) {
+                if (isset($seenAssigned[$assignedId])) {
+                    continue;
+                }
 
-            $result[] = $userModel->getUserData($row['assigned_id']);
+                $seenAssigned[$assignedId] = true;
+                $userData = $userModel->getUserData($assignedId);
+
+                if (!empty($userData)) {
+                    $result[] = $userData;
+                }
+            }
         }
 
         return $result;
@@ -783,10 +845,17 @@ class Requirement extends Model
 
             $row['assigned_name'] = 'Не назначен';
 
-            if ( !empty($row['assigned_id']) ) {
-                $user = $userModel->getUserData($row['assigned_id']);
+            $assignedNames = [];
+            foreach ($this->normalizeAssignedIds($row['assigned_id']) as $assignedId) {
+                $user = $userModel->getUserData($assignedId);
 
-                $row['assigned_name'] = $user['short_name'];
+                if (!empty($user['short_name'])) {
+                    $assignedNames[] = $user['short_name'];
+                }
+            }
+
+            if (!empty($assignedNames)) {
+                $row['assigned_name'] = implode(', ', $assignedNames);
             }
 
             $result[] = $row;
@@ -902,7 +971,7 @@ class Requirement extends Model
     {
         $result = [];
 
-        $quarry = $this->DB->Query("SELECT * FROM `Quarry`");
+        $quarry = $this->DB->Query("SELECT * FROM `Quarry` ORDER BY name");
 
         while ($row = $quarry->Fetch()) {
             $result[] = $row;
@@ -1499,6 +1568,10 @@ class Requirement extends Model
 
         $dealId = $requestModel->getDealIdByTzId($tzId);
 
+        if (isset($data['assigned_id'])) {
+            $data['assigned_id'] = $this->serializeAssignedIds($data['assigned_id']);
+            $data['assigned_id'] = "'" . $data['assigned_id'] . "'";
+        }
 
         $this->DB->Update('ulab_gost_to_probe', $data, "where id = {$ugtpId}");
 
@@ -1822,9 +1895,9 @@ class Requirement extends Model
                     2762, 1409, 1406, 1408, 2538, 2673, 2923, 3202,
                     1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912, 3203, 1604, 1535, 1538, 3145, 1665
                 ];
-                if (in_array($row['method_id'], $only277Methods)) {
-                    continue;
-                }
+//                if (in_array($row['method_id'], $only277Methods)) {
+//                    continue;
+//                }
                 $user['is_confirm'] = $this->getHasConfirmUser($dealId, $user['user_id']);
                 $user['date_reply'] = $this->getDateReplyUser($dealId, $user['user_id']);
                 $state[] = $user['is_confirm'];
@@ -2005,8 +2078,8 @@ class Requirement extends Model
         $users = [];
         $labList = [];
         while ($row = $sql->Fetch()) {
-            if ( !empty($row['assigned_id']) ) {
-                $users[$row['assigned_id']] = $row['assigned_id'];
+            foreach ($this->normalizeAssignedIds($row['assigned_id']) as $assignedId) {
+                $users[$assignedId] = $assignedId;
             }
 
             $labs = $methodModel->getLab($row['method_id']);
@@ -3221,8 +3294,8 @@ class Requirement extends Model
                 $userId = $_SESSION['SESS_AUTH']['USER_ID'];
                 $currentDate = date('Y-m-d H:i:s');
 
-                $this->DB->Query("INSERT INTO CHECK_TZ(tz_id, user_sent_id, date_submission, leader, confirm) 
-                                    VALUES('{$tzId}', '{$userId}', '{$currentDate}', 10, 0)");
+//                $this->DB->Query("INSERT INTO CHECK_TZ(tz_id, user_sent_id, date_submission, leader, confirm)
+//                                    VALUES('{$tzId}', '{$userId}', '{$currentDate}', 10, 0)");
             }
         }else if($data['test_for'] == 'own') {
             $response = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$tzId}' AND leader = 10")->Fetch()['id'];
@@ -3345,11 +3418,16 @@ class Requirement extends Model
                     'conditions_id' => $item['tech_condition_id'],
                     'tech_condition_id' => $item['tech_condition_id'],
                     'price' => $item['price'],
-                    'assigned_id' => $item['assigned_id'],
+                    'assigned_id' => $this->serializeAssignedIds($item['assigned_id'] ?? null),
                     'gost_number' => ++$gostNumber,
                 ];
-
-                $this->DB->Insert('ulab_gost_to_probe', $sqlData);
+                $ndId = $item['tech_condition_id'] ?? '';
+                $gtpId = $this->DB->Insert('ulab_gost_to_probe', $sqlData);
+                if($ndId) {
+                    $this->DB->Query("
+        INSERT INTO ulab_gost_to_probe_nd (gtp_id, tech_condition_id) VALUES ({$gtpId}, {$ndId})
+    ");
+                }
             }
         }
     }
@@ -4051,10 +4129,12 @@ class Requirement extends Model
         ");
 
         while($row = $response->Fetch()) {
-            $result[] = $row['assigned_id'];
+            foreach ($this->normalizeAssignedIds($row['assigned_id']) as $assignedId) {
+                $result[$assignedId] = $assignedId;
+            }
         }
 
-        return $result;
+        return array_values($result);
     }
 
     public function getMtrToDeal($dealId)
@@ -4152,7 +4232,7 @@ class Requirement extends Model
             'conditions_id'         => $formData['tech_condition_id'] ?? null,
             'tech_condition_id'     => $formData['tech_condition_id'] ?? null,
             'price'                 => $formData['price'] ?? null,
-            'assigned_id'           => $formData['assigned_id'] ?? null,
+            'assigned_id'           => $this->serializeAssignedIds($formData['assigned_id'] ?? null),
             'gost_number'           => ++$gostNumber,
         ];
 
@@ -4169,8 +4249,14 @@ class Requirement extends Model
      */
     public function setGroupAssignedProbeMethod($umtrId, $infoList)
     {
-        foreach ($infoList as $methodId => $userId) {
-            $this->DB->Update('ulab_gost_to_probe', ['assigned_id' => $userId], "where method_id = {$methodId} and material_to_request_id = {$umtrId}");
+        foreach ($infoList as $methodId => $userIds) {
+            $assignedIds = $this->serializeAssignedIds($userIds);
+
+            $this->DB->Update(
+                'ulab_gost_to_probe',
+                ['assigned_id' => $assignedIds],
+                "where method_id = {$methodId} and material_to_request_id = {$umtrId}"
+            );
         }
     }
 
@@ -4387,7 +4473,7 @@ class Requirement extends Model
                     'conditions_id'         => $newMethodData['tech_condition_id'] ?? null,
                     'tech_condition_id'     => $newMethodData['tech_condition_id'] ?? null,
                     'price'                 => $newMethodData['price'] ?? null,
-                    'assigned_id'           => $newMethodData['assigned_id'] ?? null,
+                    'assigned_id'           => $this->serializeAssignedIds($newMethodData['assigned_id'] ?? null),
                 ];
 
                 $this->DB->Update('ulab_gost_to_probe', $updateData, "where id = {$ugtp['id']}");
@@ -4417,6 +4503,8 @@ class Requirement extends Model
 
     public function replaceMethodListNew($probeId, $oldMethodId, $newMethodData)
     {
+        $newMethodData['assigned_id'] = $this->serializeAssignedIds($newMethodData['assigned_id'] ?? null);
+
         $ugtpResponse = $this->DB->Query("SELECT * FROM ulab_gost_to_probe WHERE material_to_request_id = '{$probeId}' AND method_id = {$oldMethodId}");
 
         while ($value = $ugtpResponse->Fetch()) {

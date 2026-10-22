@@ -346,15 +346,39 @@ class Material extends Model
 
         $response = $this->DB->Query(
             "
-            SELECT DISTINCT bl.short_name, bl.ID, sp.date_send
-            FROM ulab_material_to_request umtr
-            INNER JOIN ulab_gost_to_probe ugtp ON ugtp.material_to_request_id = umtr.id
-            INNER JOIN ulab_methods_lab uml ON uml.method_id = ugtp.method_id
-            INNER JOIN ba_laba bl ON bl.ID = uml.lab_id
-            LEFT JOIN sended_probes sp ON sp.probe_id = umtr.id AND sp.lab_id = bl.ID
-            INNER JOIN ba_tz bt ON bt.ID_Z = umtr.deal_id
-            INNER JOIN CHECK_TZ ct ON ct.tz_id = bt.ID AND ct.leader = bl.HEAD_ID
-            WHERE umtr.id = '{$probeId}' AND bl.ID <> 6
+            SELECT DISTINCT
+    bl.short_name,
+    bl.ID,
+    sp.date_send
+FROM ulab_material_to_request umtr
+INNER JOIN ulab_gost_to_probe ugtp
+    ON ugtp.material_to_request_id = umtr.id
+INNER JOIN ulab_methods_lab uml
+    ON uml.method_id = ugtp.method_id
+INNER JOIN ba_tz bt
+    ON bt.ID_Z = umtr.deal_id
+INNER JOIN ba_laba bl
+    ON bl.ID = uml.lab_id
+    OR (
+        bl.ID = 3
+        AND EXISTS (
+            SELECT 1
+            FROM CHECK_TZ ct277
+            WHERE ct277.tz_id = bt.ID
+              AND ct277.leader = 277
+        )
+    )
+LEFT JOIN sended_probes sp
+    ON sp.probe_id = umtr.id
+    AND sp.lab_id = bl.ID
+INNER JOIN CHECK_TZ ct
+    ON ct.tz_id = bt.ID
+    AND (
+        ct.leader = bl.HEAD_ID
+        OR (bl.ID = 3 AND ct.leader = 277)
+    )
+WHERE umtr.id = '{$probeId}'
+  AND bl.ID <> 6;
             "
         );
 

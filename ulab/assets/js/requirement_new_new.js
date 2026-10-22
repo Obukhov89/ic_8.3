@@ -118,9 +118,9 @@ function getHtmlCharForm(dealTypeId = '', userGroups = []) {
             </div>
             <div class="row justify-content-between method-block mb-2">
                 <div class="col">
-                    <label class="form-label mb-1">Исполнитель</label>
-                    <select class="form-control group-user-select select2" name="method[assigned_id]">
-                        <option value="">Исполнитель</option>
+                    <label class="form-label mb-1">Исполнители</label>
+                    <input type="hidden" name="method[assigned_id][]" value="">
+                    <select class="form-control group-user-select select2" name="method[assigned_id][]" multiple data-placeholder="Исполнители">
                     </select>
                 </div>
                 <div class="col-4">
@@ -175,7 +175,8 @@ function loadCharBlock() {
 
     $charForm.find('.select2').select2({
         theme: 'bootstrap-5',
-        width: '100%' // или width: '100%'
+        width: '100%',
+        closeOnSelect: true
     });
 
     $charForm.find('.method-block:last-child').find('.select2').select2({
@@ -394,7 +395,7 @@ $(function ($) {
                 success: function (data) {
                     $parent.find('.group-price-input').val(parseFloat(data.price))
 
-                    let options = `<option value="">Исполнитель</option>`
+                    let options = ``
                     $.each(data.assigned, function (i, item) {
                         options += `<option value="${item.user_id}">${item.short_name}</option>`
                     })
@@ -1027,11 +1028,9 @@ $(function ($) {
                 let html = ``
                 $.each(json, function (i, item) {
                     let options = ``
+                    const assignedIds = getAssignedIdList(item.assigned_id)
                     $.each(item.method.assigned, function (j, user) {
-                        let selected = ``
-                        if ( user.user_id == item.assigned_id ) {
-                            selected = 'selected'
-                        }
+                        const selected = assignedIds.includes(String(user.user_id)) ? 'selected' : ''
                         options += `<option value="${user.user_id}" ${selected}>${user.user_name}</option>`
                     })
 
@@ -1041,8 +1040,8 @@ $(function ($) {
                                 ${item.method.view_gost}
                             </div>
                             <div class="col-4">
-                                <select class="form-control" name="ga[${item.method.id}]">
-                                    <option value="0">Не назначен</option>
+                                <input type="hidden" name="ga[${item.method.id}][]" value="">
+                                <select class="form-control group-user-select select2" name="ga[${item.method.id}][]" multiple data-placeholder="Исполнители">
                                     ${options}
                                 </select>
                             </div>
@@ -1050,6 +1049,13 @@ $(function ($) {
                 })
 
                 $form.find('.block-group-probe-method').html(html)
+                $form.find('.block-group-probe-method .select2').select2({
+                    theme: 'bootstrap-5',
+                    width: '100%',
+                    closeOnSelect: true,
+                    templateResult: formatState,
+                    templateSelection: formatState
+                })
             }
         })
 
@@ -1169,6 +1175,12 @@ $(function ($) {
             templateResult: formatState,
             templateSelection: formatState,
         })
+        $methodContainer.find('.method-block:last-child').find('.user-select[multiple]').select2({
+            theme: 'bootstrap-5',
+            closeOnSelect: true,
+            templateResult: formatState,
+            templateSelection: formatState,
+        })
     })
 
     $body.on('click', '.disabled_name_for_protocol', function () {
@@ -1199,7 +1211,7 @@ $(function ($) {
             success: function (data) {
                 $parent.find('.price-input').val(parseFloat(data.price))
 
-                let options = `<option value="">Исполнитель</option>`
+                let options = ``
                 $.each(data.assigned, function (i, item) {
                     options += `<option value="${item.user_id}">${item.short_name}</option>`
                 })
@@ -1480,8 +1492,8 @@ function getHtmlMethod(methodList, conditionList, gostNumber = 0, defaultMethod 
                     </div>
                 </div>
                 <div class="col-2">
-                    <select class="form-control user-select select2" name="form[${gostNumber}][assigned_id]">
-                        <option value="">Исполнитель</option>
+                    <input type="hidden" name="form[${gostNumber}][assigned_id][]" value="">
+                    <select class="form-control user-select select2" name="form[${gostNumber}][assigned_id][]" multiple data-placeholder="Исполнители">
                     </select>
                 </div>
                 <div class="col">
@@ -1581,6 +1593,30 @@ function getHtmlOptions(list, id = 0) {
 }
 
 
+function getAssignedIdList(value) {
+    const rawValues = Array.isArray(value) ? value : [value]
+    const result = []
+
+    rawValues.forEach(function (item) {
+        String(item ?? '')
+            .split(',')
+            .map(function (part) {
+                return part.trim()
+            })
+            .filter(function (part) {
+                return part !== '' && /^\d+$/.test(part)
+            })
+            .forEach(function (part) {
+                const id = String(parseInt(part, 10))
+                if (!result.includes(id)) {
+                    result.push(id)
+                }
+            })
+    })
+
+    return result
+}
+
 /**
  *
  * @param methodId
@@ -1589,6 +1625,7 @@ function getHtmlOptions(list, id = 0) {
  */
 function getHtmlOptionAssignedByMethod(methodId, defaultUserId = 0) {
     let htmlOption = ''
+    const defaultUserIds = getAssignedIdList(defaultUserId)
 
     $.ajax({
         method: 'POST',
@@ -1600,12 +1637,8 @@ function getHtmlOptionAssignedByMethod(methodId, defaultUserId = 0) {
         dataType: 'json',
         success: function (data) {
 
-            htmlOption += `<option value="">Не назначен</option>`
             $.each(data.assigned, function (i, item) {
-                let selected = ``
-                if ( item.user_id == defaultUserId ) {
-                    selected = 'selected'
-                }
+                const selected = defaultUserIds.includes(String(item.user_id)) ? 'selected' : ''
                 htmlOption += `<option value="${item.user_id}" ${selected}>${item.short_name}</option>`
             })
         }
@@ -2011,7 +2044,7 @@ function createChild(row) {
         let textConfirmTz = $('.confirmed-tz')
 
         if ( $thisCell.hasClass('assigned_name') ) {
-            $thisCell.html(`<select class="form-control select2">` + getHtmlOptionAssignedByMethod(data.new_method_id, data.assigned_id) + `</select>`)
+            $thisCell.html(`<select class="form-control select2 assigned-select" multiple data-placeholder="Исполнители">` + getHtmlOptionAssignedByMethod(data.new_method_id, data.assigned_id) + `</select>`)
         } else if ( $thisCell.hasClass('tu_view_name') ) {
             $thisCell.html(`<select class="form-control select2 hud" style="width: 500px">` + getHtmlOptionsTu(conditionList, data.tech_condition_id) + `</select>`)
         } else if ( $thisCell.hasClass('method_view_name') && (userGroups.includes('23') || textConfirmTz.length === 0)) {
@@ -2034,6 +2067,16 @@ function createChild(row) {
             templateSelection: formatState,
         })
 
+        if ($thisCell.find('.select2.assigned-select').length > 0) {
+            $thisCell.find('.select2.assigned-select').select2({
+                theme: 'bootstrap-5',
+                width: '100%',
+                closeOnSelect: true,
+                templateResult: formatState,
+                templateSelection: formatState
+            })
+        }
+
         if ($thisCell.find('.select2.hud').length > 0) {
             $thisCell.find('.select2.hud').select2({
                 theme: 'bootstrap-5',
@@ -2045,8 +2088,51 @@ function createChild(row) {
     })
 
 
+    // Сохраняем исполнителей после закрытия выпадающего списка.
+    // Если нужен ещё один исполнитель, пользователь повторно открывает поле и выбирает его.
+    journal.on('select2:close', 'td.save-cell .assigned-select', function () {
+        const $thisCell = $(this).closest('td')
+        const $thisRow = $(this).closest('tr')
+        const tzId = $('#tz_id').val()
+        const val = $(this).val() || []
+        const data = journal.row($thisRow).data()
+
+        $.ajax({
+            url: "/ulab/requirement/updateMethodAjax/",
+            data: {
+                "id": data.id,
+                "tz_id": tzId,
+                "val": val,
+                "lastVal": data.assigned_id,
+                "field": 'assigned',
+            },
+            dataType: "json",
+            method: "POST",
+            success: function (json) {
+                // if (json.success) {
+                journal.ajax.reload()
+                journal.draw()
+
+                $strTotal.text(json.data.price_discount + ' руб.')
+                $strTotalDns.text(round(parseFloat(json.data.price_discount) * dnsMulti, 2))
+                $inputTotal.val(json.data.price)
+                $inputDiscount.val(json.data.price_discount)
+
+                $('#save').removeClass('disabled')
+                // } else {
+                //     alert(`При обновлении возникла ошибка: ${json.error}`)
+                // }
+            }
+        })
+    })
+
+
     // сохраняем изменения в ячейке
     journal.on('change', 'td.save-cell select, td.save-cell input', function () {
+        if ($(this).is('[multiple]')) {
+            return
+        }
+
         const tzId = $('#tz_id').val()
         let $thisCell = $(this).closest('td')
         let $thisRow = $(this).closest('tr')

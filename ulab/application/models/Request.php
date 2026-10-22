@@ -229,29 +229,29 @@ class Request extends Model
             $regx = "/(\d+)$/";
             preg_match($regx, $row['DOGOVOR_NUM'], $match);
             $row['DOGOVOR_NUM'] = $match[1] ?? '';
-			$row['PRICE_FL'] = $row['PRICE'];
-			$price = 0;
-			if ( !empty($row['PRICE']) ) {
-				$price = (float)$row['PRICE'];
+            $row['PRICE_FL'] = $row['PRICE'];
+            $price = 0;
+            if ( !empty($row['PRICE']) ) {
+                $price = (float)$row['PRICE'];
 
-				if ( $row['discount_type'] == 'percent' ) {
-					$price -= $price * $row['DISCOUNT'] / 100;
-				} elseif ( $row['discount_type'] == 'rub' ) {
-					$price -= $row['DISCOUNT'];
-				}
+                if ( $row['discount_type'] == 'percent' ) {
+                    $price -= $price * $row['DISCOUNT'] / 100;
+                } elseif ( $row['discount_type'] == 'rub' ) {
+                    $price -= $row['DISCOUNT'];
+                }
 
 
-				$row['PRICE'] = StringHelper::priceFormatRus($row['PRICE']);
-			} else {
-				$row['PRICE'] = '--';
-			}
+                $row['PRICE'] = StringHelper::priceFormatRus($row['PRICE']);
+            } else {
+                $row['PRICE'] = '--';
+            }
 
-			if ( $price < 0 ) {
-				$price = 0;
-			}
+            if ( $price < 0 ) {
+                $price = 0;
+            }
 
-			$row['price_discount'] = $price;
-			$row['price_ru'] = StringHelper::priceFormatRus($price);
+            $row['price_discount'] = $price;
+            $row['price_ru'] = StringHelper::priceFormatRus($price);
 
             $result = $row;
         }
@@ -263,20 +263,20 @@ class Request extends Model
      * @param $tzId
      * @return bool
      */
-	public function isConfirmTz(int $tzId)
-	{
-		$result = $this->DB->Query("SELECT * FROM `CHECK_TZ` WHERE `tz_id`={$tzId}");
+    public function isConfirmTz(int $tzId)
+    {
+        $result = $this->DB->Query("SELECT * FROM `CHECK_TZ` WHERE `tz_id`={$tzId}");
 
-		if ($result->SelectedRowsCount() > 0) {
-			while ($row = $result->Fetch()) {
-				if ($row['confirm'] == 0 || empty($row['confirm'])) {
-					return false;
-				}
-			}
-			return true;
-		}
-		return false;
-	}
+        if ($result->SelectedRowsCount() > 0) {
+            while ($row = $result->Fetch()) {
+                if ($row['confirm'] == 0 || empty($row['confirm'])) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return false;
+    }
 
     /**
      * @param $tzId
@@ -392,33 +392,33 @@ class Request extends Model
         $this->DB->Query("UPDATE `ba_tz` SET `OPLATA` = `OPLATA` + {$amount}, `DATE_OPLATA` = {$date} WHERE ID_Z = {$dealId}");
     }
 
-	/**
-	 * @param $dealId
-	 * @param $amount
-	 * @param $date
-	 */
+    /**
+     * @param $dealId
+     * @param $amount
+     * @param $date
+     */
     public function addMessage($dealId, $amount)
     {
-		$res = $this->DB->Query("SELECT `REQUEST_TITLE`, `COMPANY_TITLE` FROM `ba_tz` WHERE `ID_Z` = {$dealId}")->Fetch();
-		CModule::IncludeModule('im');
-		$ar = Array(
-			"TO_CHAT_ID" => 855, // ID чата
-			"FROM_USER_ID" => 300, // ID пользователя состоящего в чате
-			"MESSAGE"     => "По заявке [URL=/ulab/request/card/{$dealId}]{$res['REQUEST_TITLE']} {$res['COMPANY_TITLE']}[/URL] внесена оплата в размере {$amount} рублей", // Произвольный текст
-		);
-		CIMChat::AddMessage($ar);
+        $res = $this->DB->Query("SELECT `REQUEST_TITLE`, `COMPANY_TITLE` FROM `ba_tz` WHERE `ID_Z` = {$dealId}")->Fetch();
+        CModule::IncludeModule('im');
+        $ar = Array(
+            "TO_CHAT_ID" => 855, // ID чата
+            "FROM_USER_ID" => 300, // ID пользователя состоящего в чате
+            "MESSAGE"     => "По заявке [URL=/ulab/request/card/{$dealId}]{$res['REQUEST_TITLE']} {$res['COMPANY_TITLE']}[/URL] внесена оплата в размере {$amount} рублей", // Произвольный текст
+        );
+        CIMChat::AddMessage($ar);
 
-		$array = [83];
-		foreach ($array as $a) {
-			$notify = [
-				"NOTIFY_TITLE" => 'что-то там',
-				"TO_USER_ID" => $a,
-				"FROM_USER_ID" => 300,
-				"NOTIFY_TYPE" => IM_NOTIFY_FROM,
-				"NOTIFY_MESSAGE" => "По заявке <a href='/ulab/request/card/{$dealId}'>{$res['REQUEST_TITLE']} {$res['COMPANY_TITLE']}</a> внесена оплата в размере {$amount} рублей",
-			];
-			CIMNotify::Add($notify);
-		}
+        $array = [83];
+        foreach ($array as $a) {
+            $notify = [
+                "NOTIFY_TITLE" => 'что-то там',
+                "TO_USER_ID" => $a,
+                "FROM_USER_ID" => 300,
+                "NOTIFY_TYPE" => IM_NOTIFY_FROM,
+                "NOTIFY_MESSAGE" => "По заявке <a href='/ulab/request/card/{$dealId}'>{$res['REQUEST_TITLE']} {$res['COMPANY_TITLE']}</a> внесена оплата в размере {$amount} рублей",
+            ];
+            CIMNotify::Add($notify);
+        }
     }
 
     /**
@@ -564,9 +564,9 @@ class Request extends Model
         $this->updateTz($dealId, $data);
 
         if ($stage == 2) {
-        	$idTz = $this->getTzIdByDealId($dealId);
-			$this->DB->Query("DELETE FROM CHECK_TZ WHERE tz_id = {$idTz['ID']}");
-		}
+            $idTz = $this->getTzIdByDealId($dealId);
+            $this->DB->Query("DELETE FROM CHECK_TZ WHERE tz_id = {$idTz['ID']}");
+        }
     }
 
     public function getTzIdByDealId(int $dealId)
@@ -997,6 +997,7 @@ WHERE
      */
     public function probeInLab($userId)
     {
+        $currentYearSuffix = date('y');
         if($userId == 282) {
             $userId = 87;
         }
@@ -1006,12 +1007,23 @@ WHERE
                 FROM probe_to_lab ptl
                 join ulab_material_to_request as umtr on umtr.id = ptl.umtr_id
 				join ba_tz as ba on umtr.deal_id = ba.ID_Z
-                left join sended_probes sp ON sp.probe_id = umtr.id
+                LEFT JOIN (
+                    SELECT probe_id, MAX(date_send) AS date_send
+                    FROM sended_probes
+                    GROUP BY probe_id
+                ) sp ON sp.probe_id = umtr.id
                 INNER JOIN `ulab_gost_to_probe` ugtp ON umtr.id = ugtp.`material_to_request_id`
-                AND ugtp.method_id IN (2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408, 
-                                     2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258, 
+                AND (ugtp.method_id IN (2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408,
+                                     2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258,
                                      3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 3203, 857, 2477, 1604, 1535, 1538, 3145, 1665)
-                WHERE ptl.accept_probe = 0 and ba.OPLATA <= 0 and umtr.cipher != '' AND ba.STAGE_ID <> 'LOSE'");
+                     OR ugtp.assigned_id = 277)
+                WHERE ptl.user_id = {$userId} AND ptl.accept_probe = 0
+                  AND ba.REQUEST_TITLE LIKE '%/{$currentYearSuffix}'
+                  AND ba.STAGE_ID NOT IN ('2', '4', 'WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
+                  AND (ba.RESULTS IS NULL OR TRIM(ba.RESULTS) = '')
+                  AND NOT EXISTS (SELECT 1 FROM PROTOCOLS done_protocol WHERE done_protocol.ID_TZ = ba.ID)
+                  AND ba.OPLATA <= 0
+                  AND umtr.cipher != ''");
         } else {
             if($userId == 87) {
                 $stmp = $this->DB->Query(
@@ -1025,7 +1037,12 @@ JOIN CHECK_TZ ct ON ct.tz_id = ba.ID AND ct.leader = {$userId}
 LEFT JOIN ba_laba bl ON bl.HEAD_ID = {$userId}
 LEFT JOIN sended_probes sp ON sp.probe_id = umtr.id AND sp.lab_id = bl.ID
 WHERE
-  ptl.accept_probe = 0
+  ptl.user_id = {$userId}
+  AND ptl.accept_probe = 0
+                  AND ba.REQUEST_TITLE LIKE '%/{$currentYearSuffix}'
+                  AND ba.STAGE_ID NOT IN ('2', '4', 'WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
+                  AND (ba.RESULTS IS NULL OR TRIM(ba.RESULTS) = '')
+                  AND NOT EXISTS (SELECT 1 FROM PROTOCOLS done_protocol WHERE done_protocol.ID_TZ = ba.ID)
   AND ba.OPLATA <= 0
   AND umtr.cipher <> ''
   AND ba.STAGE_ID <> 'LOSE'
@@ -1033,7 +1050,7 @@ WHERE
     SELECT 1
     FROM ulab_gost_to_probe u
     WHERE u.material_to_request_id = umtr.id  AND ptl.user_id = {$userId}
-      AND u.method_id NOT IN (2762,1409,1406,1408,2538,2673,2923,3202,1897,3258,3259,1961,1962,858,856,2255,857,1912, 3203,1604, 1535, 1538, 3145, 1665)
+      AND u.method_id NOT IN (2762,2366,1222,1221,1223,1224,2367,1409,1406,1408,2538,1527,3260,3019,324,2673,2923,3202,1897,3258,3259,1961,1962,703,858,856,2255,855,854,1912,3203,857,2477,1604,1535,1538,3145,1665)
   );");
             } else {
                 $stmp = $this->DB->Query(
@@ -1041,10 +1058,15 @@ WHERE
                 FROM probe_to_lab ptl
                 join ulab_material_to_request as umtr on umtr.id = ptl.umtr_id
 				join ba_tz as ba on umtr.deal_id = ba.ID_Z
-                inner join CHECK_TZ ct ON ct.tz_id = ba.ID AND ct.leader = {$userId}
                 left join ba_laba bl ON bl.HEAD_ID = {$userId}
                 left join sended_probes sp ON sp.probe_id = umtr.id AND sp.lab_id = bl.ID
-                WHERE ptl.accept_probe = 0 and ba.OPLATA <= 0 and umtr.cipher != '' AND ba.STAGE_ID <> 'LOSE'");
+                WHERE ptl.user_id = {$userId} AND ptl.accept_probe = 0
+                  AND ba.REQUEST_TITLE LIKE '%/{$currentYearSuffix}'
+                  AND ba.STAGE_ID NOT IN ('2', '4', 'WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
+                  AND (ba.RESULTS IS NULL OR TRIM(ba.RESULTS) = '')
+                  AND NOT EXISTS (SELECT 1 FROM PROTOCOLS done_protocol WHERE done_protocol.ID_TZ = ba.ID)
+                  AND ba.OPLATA <= 0
+                  AND umtr.cipher != ''");
             }
         }
 //        $stmp = $this->DB->Query(
@@ -1071,8 +1093,7 @@ WHERE
 
     public function probeInLabScop($userId)
     {
-        $year = (int) date("Y", time())%10 ? substr(date("Y", time()), -2) : date("Y", time());
-        $yearLast = $year - 1;
+        $year = date('y');
 //        $stmp = $this->DB->Query(
 //            "SELECT DISTINCT
 //                    ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`
@@ -1096,13 +1117,15 @@ WHERE
     LEFT JOIN sended_probes sp ON sp.probe_id = umtr.id AND sp.lab_id = bl.ID
     WHERE
         umtr.cipher <> ''
-        AND ba.STAGE_ID <> 'LOSE'
+        AND ba.REQUEST_TITLE LIKE '%/{$year}'
+        AND ba.STAGE_ID NOT IN ('2', '4', 'WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
+        AND (ba.RESULTS IS NULL OR TRIM(ba.RESULTS) = '')
+        AND NOT EXISTS (SELECT 1 FROM PROTOCOLS done_protocol WHERE done_protocol.ID_TZ = ba.ID)
         AND NOT EXISTS (
             SELECT 1
             FROM probe_to_lab ptl
             WHERE ptl.umtr_id = umtr.id
         )
-        AND (ba.REQUEST_TITLE LIKE '%/{$year}' OR ba.REQUEST_TITLE LIKE '%/{$yearLast}')
     ORDER BY umtr.update_date DESC, umtr.id DESC
 ");
 
@@ -1136,23 +1159,32 @@ WHERE
      */
     public function probeInLabPayed($userId)
     {
+        $currentYearSuffix = date('y');
         if($userId == 282) {
             $userId = 87;
         }
         if($userId == 277) {
             $stmp = $this->DB->Query(
-            "SELECT DISTINCT ptl.*, ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, 
+                "SELECT DISTINCT ptl.*, ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, 
                    umtr.cipher, DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
             FROM probe_to_lab ptl
             JOIN ulab_material_to_request as umtr ON umtr.id = ptl.umtr_id
             JOIN ba_tz as ba ON umtr.deal_id = ba.ID_Z
             INNER JOIN `ulab_gost_to_probe` ugtp ON umtr.id = ugtp.`material_to_request_id`
-                AND ugtp.method_id IN (2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408, 
-                                     2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258, 
-                                     3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 3203, 857, 1604, 1535, 1538, 3145, 1665)
-            LEFT JOIN CHECK_TZ ctz ON ctz.tz_id = ba.ID
-            LEFT JOIN sended_probes sp ON sp.probe_id = umtr.id
-            WHERE ptl.accept_probe = 0
+                AND (ugtp.method_id IN (2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408,
+                                     2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258,
+                                     3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 3203, 857, 2477, 1604, 1535, 1538, 3145, 1665)
+                     OR ugtp.assigned_id = 277)
+            LEFT JOIN (
+                SELECT probe_id, MAX(date_send) AS date_send
+                FROM sended_probes
+                GROUP BY probe_id
+            ) sp ON sp.probe_id = umtr.id
+            WHERE ptl.user_id = {$userId}
+              AND ptl.accept_probe = 0
+                  AND ba.REQUEST_TITLE LIKE '%/{$currentYearSuffix}'
+                  AND ba.STAGE_ID NOT IN ('2', '4', 'WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
+                  AND (ba.RESULTS IS NULL OR TRIM(ba.RESULTS) = '')
               AND umtr.cipher != ''
             ORDER BY sp.date_send IS NULL, sp.date_send DESC ");
         } else {
@@ -1166,8 +1198,7 @@ WHERE
 FROM probe_to_lab ptl
 JOIN ulab_material_to_request umtr ON umtr.id = ptl.umtr_id
 JOIN ba_tz ba ON ba.ID_Z = umtr.deal_id
-JOIN CHECK_TZ ctz ON ctz.tz_id = ba.ID AND ctz.leader = {$userId}
-
+JOIN CHECK_TZ ct ON ct.tz_id = ba.ID
 LEFT JOIN (
   SELECT HEAD_ID, MIN(ID) AS ID
   FROM ba_laba
@@ -1183,12 +1214,16 @@ LEFT JOIN (
 WHERE
   ptl.user_id = {$userId}
   AND ptl.accept_probe = 0
+                  AND ba.REQUEST_TITLE LIKE '%/{$currentYearSuffix}'
+                  AND ba.STAGE_ID NOT IN ('2', '4', 'WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
+                  AND (ba.RESULTS IS NULL OR TRIM(ba.RESULTS) = '')
   AND umtr.cipher <> ''
+  AND ct.leader = {$userId}
   AND EXISTS (
     SELECT 1
     FROM ulab_gost_to_probe u
     WHERE u.material_to_request_id = umtr.id
-      AND u.method_id NOT IN (2762,1409,1406,1408,2538,2673,2923,3202,1897,3258,3259,1961,1962,858,856,2255,857,1912, 3203,1604, 1535, 1538, 3145, 1665)
+      AND u.method_id NOT IN (2762,2366,1222,1221,1223,1224,2367,1409,1406,1408,2538,1527,3260,3019,324,2673,2923,3202,1897,3258,3259,1961,1962,703,858,856,2255,855,854,1912,3203,857,2477,1604,1535,1538,3145,1665)
   )
 ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             } else {
@@ -1200,7 +1235,11 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                 left join CHECK_TZ ctz ON ctz.tz_id = ba.ID
                 left join ba_laba bl ON bl.HEAD_ID = '{$userId}'
                 left join sended_probes sp ON sp.probe_id = umtr.id AND sp.lab_id = bl.ID
-                WHERE ptl.user_id = {$userId} and ctz.leader = {$userId} AND ptl.accept_probe = 0 and umtr.cipher != '' ORDER BY sp.date_send IS NULL, sp.date_send DESC ");
+                WHERE ptl.user_id = {$userId} AND ptl.accept_probe = 0
+                  AND ba.REQUEST_TITLE LIKE '%/{$currentYearSuffix}'
+                  AND ba.STAGE_ID NOT IN ('2', '4', 'WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
+                  AND (ba.RESULTS IS NULL OR TRIM(ba.RESULTS) = '')
+                  and umtr.cipher != '' ORDER BY sp.date_send IS NULL, sp.date_send DESC ");
             }
         }
 //        $stmp = $this->DB->Query(
@@ -1251,11 +1290,12 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                     from ba_tz as b
                     inner join ulab_material_to_request as probe on b.ID_Z = probe.deal_id
                     inner join ulab_gost_to_probe as method on `probe`.id = `method`.material_to_request_id and (`method`.assigned_id is null or `method`.assigned_id = '') 
+                    left join CHECK_TZ ctz ON ctz.tz_id = b.ID
                     AND method.new_method_id IN (2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408, 
                                      2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258, 
                                      3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 3203, 857,1604, 1535, 1538, 3145, 1665)
                     inner join ulab_methods_lab as lab on lab.method_id = `method`.new_method_id
-                    where b.OPLATA > 0 and b.ACT_NUM is not null and b.DATE_SOZD >= '2023-10-01' and b.STAGE_ID NOT IN ('WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
+                    where b.OPLATA > 0 and ctz.leader = ${userId} and b.ACT_NUM is not null and b.DATE_SOZD >= '2023-10-01' and b.STAGE_ID NOT IN ('WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
                     order by b.id desc "
             );
         } else {
@@ -1266,8 +1306,9 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                     inner join ulab_material_to_request as probe on b.ID_Z = probe.deal_id
                     inner join ulab_gost_to_probe as method on `probe`.id = `method`.material_to_request_id and (`method`.assigned_id is null or `method`.assigned_id = '') 
                     AND method.method_id NOT IN (2762, 1409, 1406, 1408, 2538, 2673, 2923, 3202, 1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912, 3203, 1604, 1535, 1538, 3145, 1665)
+                    left join CHECK_TZ ctz ON ctz.tz_id = b.ID
                     inner join ulab_methods_lab as lab on lab.method_id = `method`.new_method_id and lab.lab_id = {$labInfo['ID']}
-                    where b.OPLATA > 0 and b.ACT_NUM is not null and b.DATE_SOZD >= '2023-10-01' and b.STAGE_ID NOT IN ('WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
+                    where b.OPLATA > 0 and ctz.leader = ${userId} and b.ACT_NUM is not null and b.DATE_SOZD >= '2023-10-01' and b.STAGE_ID NOT IN ('WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
                     order by b.id desc "
                 );
             } else {
@@ -1277,7 +1318,8 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                     inner join ulab_material_to_request as probe on b.ID_Z = probe.deal_id
                     inner join ulab_gost_to_probe as method on `probe`.id = `method`.material_to_request_id and (`method`.assigned_id is null or `method`.assigned_id = '') 
                     inner join ulab_methods_lab as lab on lab.method_id = `method`.new_method_id and lab.lab_id = {$labInfo['ID']}
-                    where b.OPLATA > 0 and b.ACT_NUM is not null and b.DATE_SOZD >= '2023-10-01' and b.STAGE_ID NOT IN ('WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
+                    left join CHECK_TZ ctz ON ctz.tz_id = b.ID
+                    where b.OPLATA > 0 and ctz.leader = ${userId} and b.ACT_NUM is not null and b.DATE_SOZD >= '2023-10-01' and b.STAGE_ID NOT IN ('WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
                     order by b.id desc "
                 );
             }
@@ -1287,7 +1329,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
         $cutoff = strtotime('2026-07-01 00:00:00');
         while ($row = $sql->Fetch()) {
             if ($userId == 277) {
-                    continue;
+                continue;
             }
             $ts = strtotime($row['DATE_CREATE_TIMESTAMP']);
             if ($ts === false) {
@@ -1305,7 +1347,9 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
 
     public function probeScop($userId)
     {
+        $currentYearSuffix = date('y');
         $labModel = new Material();
+        $probeModel = new Probe();
         $userId = (int)$userId;
 
         $stmp = $this->DB->Query("
@@ -1325,69 +1369,72 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
         WHERE
             ptl.accept_probe = 0
             AND ba.OPLATA <= 0
-            AND ba.STAGE_ID <> 'LOSE'
+            AND ba.REQUEST_TITLE LIKE '%/{$currentYearSuffix}'
+            AND ba.STAGE_ID NOT IN ('2', '4', 'WON', 'LOSE', '5', '6', '7', '8', '9', '10', '11', '12', '13')
+            AND (ba.RESULTS IS NULL OR TRIM(ba.RESULTS) = '')
+            AND NOT EXISTS (SELECT 1 FROM PROTOCOLS done_protocol WHERE done_protocol.ID_TZ = ba.ID)
             AND umtr.cipher <> ''
 
             AND EXISTS (
                 SELECT 1
                 FROM ulab_gost_to_probe ugtp
-                    INNER JOIN ulab_methods_lab uml ON uml.method_id = ugtp.method_id
+                    INNER JOIN ulab_methods_lab uml ON uml.method_id = COALESCE(NULLIF(ugtp.new_method_id, 0), ugtp.method_id)
                     INNER JOIN ba_laba bl ON bl.ID = uml.lab_id
                 WHERE
                     ugtp.material_to_request_id = umtr.id
             ) ORDER BY umtr.`update_date` DESC, umtr.`id` DESC
     ");
 
-    $result = [];
-    $labsCache = [];
+        $result = [];
+        $labsCache = [];
 
-    while ($row = $stmp->Fetch()) {
-        $dealId  = $row['ID_Z'];
-        $probeId = (int)$row['probe_id'];
+        while ($row = $stmp->Fetch()) {
+            $dealId  = $row['ID_Z'];
+            $probeId = (int)$row['probe_id'];
 
-        // Подтягиваем lab_info (как у тебя работает во фронте)
-        if (!isset($labsCache[$probeId])) {
-            $labsCache[$probeId] = $labModel->getLabsForProbeWithCheckTz($probeId);
-        }
-        $labs = $labsCache[$probeId];
-
-        // На всякий случай (если данные кривые) — не показываем такие пробы
-        if (empty($labs)) {
-            continue;
-        }
-
-        // Счётчики "всего/готовы" считаем по пробам, у которых есть лабы
-        $result[$dealId]['total_count'] = ($result[$dealId]['total_count'] ?? 0) + 1;
-
-        // Определяем: есть ли хотя бы 1 лаборатория без date_send (тогда есть кнопка "Отметить готовность")
-        $hasNotReadyLab = false;
-        foreach ($labs as $lab) {
-            if (empty($lab['date_send'])) {
-                $hasNotReadyLab = true;
-                break;
+            // Подтягиваем lab_info (как у тебя работает во фронте)
+            if (!isset($labsCache[$probeId])) {
+                $labsCache[$probeId] = $probeModel->getReadinessLabsForProbe($probeId, $labModel);
             }
+            $labs = $labsCache[$probeId];
+
+            // На всякий случай (если данные кривые) — не показываем такие пробы
+            if (empty($labs)) {
+                continue;
+            }
+
+            // Счётчики "всего/готовы" считаем по пробам, у которых есть лабы
+            $result[$dealId]['total_count'] = ($result[$dealId]['total_count'] ?? 0) + 1;
+
+            // Определяем: есть ли хотя бы 1 лаборатория без date_send (тогда есть кнопка "Отметить готовность")
+            $hasNotReadyLab = false;
+            foreach ($labs as $lab) {
+                if (empty($lab['date_send'])) {
+                    $hasNotReadyLab = true;
+                    break;
+                }
+            }
+
+            if (!$hasNotReadyLab) {
+                // все лабы уже готовы → в список не выводим, но считаем в "готовы"
+                $result[$dealId]['sended_count'] = ($result[$dealId]['sended_count'] ?? 0) + 1;
+                continue;
+            }
+
+            // выводим только те, где есть что нажать
+            $row['lab_info'] = $labs;
+            $result[$dealId]['data'][] = $row;
         }
 
-        if (!$hasNotReadyLab) {
-            // все лабы уже готовы → в список не выводим, но считаем в "готовы"
-            $result[$dealId]['sended_count'] = ($result[$dealId]['sended_count'] ?? 0) + 1;
-            continue;
+        // Нормализуем структуру, чтобы шаблон не падал на undefined
+        foreach ($result as $dealId => $block) {
+            $result[$dealId]['data'] = $result[$dealId]['data'] ?? [];
+            $result[$dealId]['sended_count'] = $result[$dealId]['sended_count'] ?? 0;
+            $result[$dealId]['total_count'] = $result[$dealId]['total_count'] ?? count($result[$dealId]['data']);
         }
 
-        // выводим только те, где есть что нажать
-        $row['lab_info'] = $labs;
-        $result[$dealId]['data'][] = $row;
+        return $result;
     }
-
-    // Нормализуем структуру, чтобы шаблон не падал на undefined
-    foreach ($result as $dealId => $block) {
-        $result[$dealId]['data'] = $result[$dealId]['data'] ?? [];
-        $result[$dealId]['sended_count'] = $result[$dealId]['sended_count'] ?? 0;
-        $result[$dealId]['total_count'] = $result[$dealId]['total_count'] ?? count($result[$dealId]['data']);
-    }
-
-    return $result;
-}
 
 
     /**
@@ -1435,8 +1482,8 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                     $where .= "(b.DATE_CREATE_TIMESTAMP >= '{$filter['search']['dateStart']}' AND b.DATE_CREATE_TIMESTAMP <= '{$filter['search']['dateEnd']}') AND ";
                 }
                 // Клиент
-                if ( isset($filter['search']['COMPANY_TITLE']) ) {
-                    $where .= "b.COMPANY_TITLE LIKE '%{$filter['search']['COMPANY_TITLE']}%' AND ";
+                if (isset($filter['search']['COMPANY_TITLE'])) {
+                    $where .= "bcc.TITLE LIKE '%{$filter['search']['COMPANY_TITLE']}%' AND ";
                 }
                 // Крайний срок
                 if ( isset($filter['search']['DEADLINE_TABLE']) ) {
@@ -1672,38 +1719,57 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                     GROUP BY b.ID ORDER BY {$order['by']} {$order['dir']} {$limit}"
         );
 
-        $dataTotal = $this->DB->Query(
-            "SELECT b.ID val
-                    FROM ba_tz AS b
-                    LEFT JOIN ACT_BASE a ON a.ID_TZ = b.ID 
-                    LEFT JOIN CHECK_TZ AS c ON b.ID=c.tz_id
-                    LEFT JOIN KP AS k ON b.ID=k.TZ_ID 
-                    LEFT JOIN PROTOCOLS p ON p.ID_TZ=b.ID 
-                    LEFT JOIN DOGOVOR d ON d.TZ_ID=b.ID
-                    LEFT JOIN assigned_to_request ass ON ass.deal_id = b.ID_Z
-                    LEFT JOIN b_user usr ON ass.user_id = usr.ID
-                    LEFT JOIN b_crm_company bcc ON bcc.ID = b.COMPANY_ID
-                    WHERE b.TYPE_ID != '3'
-                    GROUP BY b.ID"
-        )->SelectedRowsCount();
+        $dataTotalQuery = $this->DB->Query(
+            "SELECT COUNT(*) AS cnt
+     FROM ba_tz AS b
+     WHERE b.TYPE_ID != '3'"
+        );
 
-        $dataFiltered = $this->DB->Query(
-            "SELECT b.ID val
-                    FROM ba_tz AS b
-                    LEFT JOIN ACT_BASE a ON a.ID_TZ = b.ID 
-                    LEFT JOIN CHECK_TZ AS c ON b.ID=c.tz_id
-                    LEFT JOIN KP AS k ON b.ID=k.TZ_ID 
-                    LEFT JOIN PROTOCOLS p ON p.ID_TZ=b.ID
-                    LEFT JOIN DOGOVOR d ON d.TZ_ID=b.ID
-                    LEFT JOIN AKT_VR act ON act.TZ_ID=b.ID 
-                    LEFT JOIN assigned_to_request ass ON ass.deal_id = b.ID_Z
-                    LEFT JOIN b_user usr ON ass.user_id = usr.ID 
-                    LEFT JOIN b_crm_company bcc ON bcc.ID = b.COMPANY_ID    
-                    LEFT JOIN TZ_DOC tzdoc ON tzdoc.TZ_ID = b.ID
-                    {$statusWhere}
-                    WHERE b.TYPE_ID != '3' AND {$where}
-                    GROUP BY b.ID"
-        )->SelectedRowsCount();
+        $dataTotalRow = $dataTotalQuery->Fetch();
+        $dataTotal = (int)$dataTotalRow['cnt'];
+
+        $dataFilteredQuery = $this->DB->Query(
+            "SELECT COUNT(DISTINCT b.ID) AS cnt
+     FROM ba_tz AS b
+
+     LEFT JOIN ACT_BASE AS a
+         ON a.ID_TZ = b.ID
+
+     LEFT JOIN CHECK_TZ AS c
+         ON b.ID = c.tz_id
+
+     LEFT JOIN KP AS k
+         ON b.ID = k.TZ_ID
+
+     LEFT JOIN PROTOCOLS AS p
+         ON p.ID_TZ = b.ID
+
+     LEFT JOIN DOGOVOR AS d
+         ON d.TZ_ID = b.ID
+
+     LEFT JOIN AKT_VR AS act
+         ON act.TZ_ID = b.ID
+
+     LEFT JOIN assigned_to_request AS ass
+         ON ass.deal_id = b.ID_Z
+
+     LEFT JOIN b_user AS usr
+         ON ass.user_id = usr.ID
+
+     LEFT JOIN b_crm_company AS bcc
+         ON bcc.ID = b.COMPANY_ID
+
+     LEFT JOIN TZ_DOC AS tzdoc
+         ON tzdoc.TZ_ID = b.ID
+
+     {$statusWhere}
+
+     WHERE b.TYPE_ID != '3'
+       AND {$where}"
+        );
+
+        $dataFilteredRow = $dataFilteredQuery->Fetch();
+        $dataFiltered = (int)$dataFilteredRow['cnt'];
 
         while ($row = $data->Fetch()) {
             $statusInfo = $statusModel->getStatusesForDeal($row['ID_Z']);
@@ -2126,23 +2192,23 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
      * @return array
      */
     public function savePhoto($file, $dealId) {
-		// проверка что файл формата .png или .jpg //
-		$pattern = "/\.(png|jpg|jpeg)$/i";
-		if ( !preg_match($pattern, $file['name']) ) {
-			$result = [
-				'success' => false,
-				'error' => [
-					'message' => 'Ошибка! Файл должен быть png, jpg, jpeg',
-				]
-			];
+        // проверка что файл формата .png или .jpg //
+        $pattern = "/\.(png|jpg|jpeg)$/i";
+        if ( !preg_match($pattern, $file['name']) ) {
+            $result = [
+                'success' => false,
+                'error' => [
+                    'message' => 'Ошибка! Файл должен быть png, jpg, jpeg',
+                ]
+            ];
 
-			return $result;
-		}
+            return $result;
+        }
 
-		$uploaddir = '/home/bitrix/www/photo/' . $dealId;
+        $uploaddir = '/home/bitrix/www/photo/' . $dealId;
 
-		return $this->saveFile($uploaddir, $file['name'], $file['tmp_name']);
-	}
+        return $this->saveFile($uploaddir, $file['name'], $file['tmp_name']);
+    }
 
 
     /**
@@ -2150,7 +2216,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
      * @param $dealId
      * @return array
      */
-	public function saveAnyFile($path, $file)
+    public function saveAnyFile($path, $file)
     {
         $uploaddir = UPLOAD_DIR . "/{$path}";
 
@@ -2362,15 +2428,15 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             $cipher = $this->getCipherByDealId($row['ID_Z']);
             $arrCipher = [];
 
-			foreach ($cipher as $item) {
-				$arrCipher[] = $item['cipher'];
-			}
+            foreach ($cipher as $item) {
+                $arrCipher[] = $item['cipher'];
+            }
 
-			if (!empty($arrCipher)) {
-				$row['CIPHER'] = implode(', ', $arrCipher);
-			} else {
-				$row['CIPHER'] = '';
-			}
+            if (!empty($arrCipher)) {
+                $row['CIPHER'] = implode(', ', $arrCipher);
+            } else {
+                $row['CIPHER'] = '';
+            }
             if (is_null($row['accept_probe']) || $row['accept_probe'] == '0') {
                 $row['accept_probe'] = '';
             } else {
@@ -2392,7 +2458,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                 }
             }
 
-			$protocols = $this->getProtocolsByTzId($row['b_id']);
+            $protocols = $this->getProtocolsByTzId($row['b_id']);
             $protocolsData = [];
             $protocolsTest = [];
 
@@ -2406,7 +2472,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
 
             $labs = $labModel->getLabByCheckTz($row['tz_id']);
 
-			$row['LAB'] = implode(', <br>', array_column($labs, 'short_name'));
+            $row['LAB'] = implode(', <br>', array_column($labs, 'short_name'));
 
             $result[] = $row;
         }
@@ -2966,36 +3032,36 @@ ORDER BY bt.ID DESC;
         return $result;
     }
 
-	/**
-	 * @param $dealId
-	 */
+    /**
+     * @param $dealId
+     */
     public function getCipherByDealId($dealId)
-	{
-		if ($dealId < 9763) {
-			$cipherArr = $this->DB->Query(
-				"SELECT * FROM MATERIALS_TO_REQUESTS mtr, probe_to_materials ptm WHERE ptm.material_request_id = mtr.ID AND mtr.ID_DEAL = {$dealId}");
-		} else {
-			$cipherArr = $this->DB->Query(
-				"SELECT * FROM ulab_material_to_request mtr WHERE mtr.deal_id = {$dealId}");
-		}
-		$result = [];
+    {
+        if ($dealId < 9763) {
+            $cipherArr = $this->DB->Query(
+                "SELECT * FROM MATERIALS_TO_REQUESTS mtr, probe_to_materials ptm WHERE ptm.material_request_id = mtr.ID AND mtr.ID_DEAL = {$dealId}");
+        } else {
+            $cipherArr = $this->DB->Query(
+                "SELECT * FROM ulab_material_to_request mtr WHERE mtr.deal_id = {$dealId}");
+        }
+        $result = [];
 
-		while ($cipher = $cipherArr->Fetch()) {
-			$result[] = [
-				'cipher' => $cipher['cipher']
-			];
-		}
+        while ($cipher = $cipherArr->Fetch()) {
+            $result[] = [
+                'cipher' => $cipher['cipher']
+            ];
+        }
 
-		return $result;
+        return $result;
 
-	}
+    }
 
     /**
      * добавляет к ответственным в заявке новых ответственных
      * @param int $dealId - ид сделки
      * @param array $arrayUserId - список ид новых ответственных
      */
-	public function addAssignedToRequest(int $dealId, array $arrayUserId)
+    public function addAssignedToRequest(int $dealId, array $arrayUserId)
     {
         $userModel = new User();
 
@@ -3015,18 +3081,18 @@ ORDER BY bt.ID DESC;
     }
 
     public function getStageRequestById($dealId)
-	{
-		$request =  CCrmDeal::GetByID($dealId);
+    {
+        $request =  CCrmDeal::GetByID($dealId);
 
-		return $request['STAGE_ID'];
-	}
+        return $request['STAGE_ID'];
+    }
 
-	public function getTakenDealByDealId($dealId)
-	{
-		$takenDeal = $this->DB->Query("SELECT TAKEN_ID_DEAL FROM ba_tz WHERE ID_Z = {$dealId}")->Fetch();
+    public function getTakenDealByDealId($dealId)
+    {
+        $takenDeal = $this->DB->Query("SELECT TAKEN_ID_DEAL FROM ba_tz WHERE ID_Z = {$dealId}")->Fetch();
 
-		return $takenDeal['TAKEN_ID_DEAL'];
-	}
+        return $takenDeal['TAKEN_ID_DEAL'];
+    }
 
 
     /**
@@ -3482,17 +3548,17 @@ ORDER BY bt.ID DESC;
     }
 
     public function getNextInvoiceNumber()
-	{
-		$year = date("Y");
-		$curNumber = 1;
-		$maxInvoice = $this->DB->Query("SELECT MAX(NUMBER) + 1 as max FROM `INVOICE` WHERE type = 1 and YEAR(DATE) = {$year}")->Fetch();
-		if (!$maxInvoice) {
-			$curNumber = 1;
-		}
-		$curNumber = $maxInvoice['max'];
+    {
+        $year = date("Y");
+        $curNumber = 1;
+        $maxInvoice = $this->DB->Query("SELECT MAX(NUMBER) + 1 as max FROM `INVOICE` WHERE type = 1 and YEAR(DATE) = {$year}")->Fetch();
+        if (!$maxInvoice) {
+            $curNumber = 1;
+        }
+        $curNumber = $maxInvoice['max'];
 
-		return $curNumber;
-	}
+        return $curNumber;
+    }
 
     public function changeMethods()
     {

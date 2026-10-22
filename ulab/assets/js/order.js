@@ -283,30 +283,59 @@ $(function ($) {
 		}
 	})
 
-
-	journalDataTable.on('change', '.upload_pdf', function () {
-		console.log('ok')
-		let docId = $(this).data('tz_doc_id')
-		let dogovorId = $(this).data('dogovor_id')
-		let dealId = $(this).data('deal_id')
-		let actNum = $(this).data('act_num')
-		let tzId = $(this).data('tz_id')
-		let file = $(this)[0].files[0]
-
-		let formData = new FormData()
-
-		if ( tzId !== undefined ) {
-			formData.append("tz_id", tzId)
-		}
-		if ( docId !== undefined && docId !== null ) {
-			formData.append("doc_id", docId)
-		}
-		if ( dogovorId !== undefined ) {
-			formData.append("dogovor_id", dogovorId)
-		}
-		formData.append("file", file, file.name)
-		formData.append("upload_file", true)
+	function openConditionsModal(dealId, actNum) {
 		const conditionsModalForm = $('#conditionsModalForm');
+
+		// При "Да" переходим на акт
+		$('.submit-btn').attr(
+			'href',
+			actNum
+				? '/ulab/probe/card/' + dealId
+				: '/ulab/probe/new/' + dealId
+		);
+
+		$.magnificPopup.open({
+			items: {
+				src: conditionsModalForm,
+				type: 'inline',
+				fixedContentPos: false
+			},
+			closeOnBgClick: false
+		});
+
+		// "Нет" — просто закрыть окно
+		conditionsModalForm
+			.off('click.conditions', '.conditions-no')
+			.on('click.conditions', '.conditions-no', function (e) {
+				e.preventDefault();
+				$.magnificPopup.close();
+			});
+	}
+	journalDataTable.on('change', '.upload_pdf', function () {
+
+		let docId = $(this).data('tz_doc_id');
+		let dogovorId = $(this).data('dogovor_id');
+		let dealId = $(this).data('deal_id');
+		let actNum = $(this).data('act_num');
+		let tzId = $(this).data('tz_id');
+		let file = $(this)[0].files[0];
+
+		let formData = new FormData();
+
+		if (tzId !== undefined) {
+			formData.append('tz_id', tzId);
+		}
+
+		if (docId !== undefined && docId !== null) {
+			formData.append('doc_id', docId);
+		}
+
+		if (dogovorId !== undefined) {
+			formData.append('dogovor_id', dogovorId);
+		}
+
+		formData.append('file', file, file.name);
+		formData.append('upload_file', true);
 
 		$.ajax({
 			url: '/ulab/order/uploadTzDocPdfAjax/',
@@ -315,33 +344,53 @@ $(function ($) {
 			contentType: false,
 			processData: false,
 			cache: false,
-			async: false,
+
 			success: function (json) {
-				console.log('ok2')
-				journalDataTable.ajax.reload()
-				journalDataTable.draw()
-				let currentUserId = BX.message("USER_ID");
-				if (currentUserId == 234 || currentUserId == 212 || currentUserId == 220 || currentUserId == 83 || currentUserId == 123 || currentUserId == 61) {
-					$.magnificPopup.open({
-						items: {
-							src: conditionsModalForm,
-							type: 'inline',
-							fixedContentPos: false
+
+				journalDataTable.ajax.reload();
+				journalDataTable.draw();
+
+				let currentUserId = BX.message('USER_ID');
+
+				if (
+					currentUserId == 234 ||
+					currentUserId == 212 ||
+					currentUserId == 220 ||
+					currentUserId == 83 ||
+					currentUserId == 123 ||
+					currentUserId == 61
+				) {
+
+					// Сначала проверяем, нужно ли вообще показывать окно
+					$.ajax({
+						url: '/ulab/order/checkConditionsModalAjax/',
+						method: 'POST',
+						dataType: 'json',
+						data: {
+							tz_id: tzId,
+							doc_id: docId,
+							dogovor_id: dogovorId,
+							deal_id: dealId
 						},
-						closeOnBgClick: false
+
+						success: function (checkJson) {
+							if (checkJson.show_modal === true) {
+								openConditionsModal(dealId, actNum);
+							}
+						},
+
+						error: function () {
+							console.log('Ошибка проверки условий');
+						}
 					});
-					if (actNum) {
-						$('.submit-btn').attr('href', '/ulab/probe/card/' + dealId);
-					} else {
-						$('.submit-btn').attr('href', '/ulab/probe/new/' + dealId);
-					}
 				}
 			},
+
 			error: function () {
-				console.log('error')
+				console.log('Ошибка загрузки PDF');
 			}
-		})
-	})
+		});
+	});
 
 
 	journalDataTable.on('click', '.popup-with-form', function () {

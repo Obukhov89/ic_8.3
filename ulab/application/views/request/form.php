@@ -100,7 +100,7 @@ if (empty($contacts)) {
 			<div class="form-group row">
 				<label class="col-sm-2 col-form-label">КПП</label>
 				<div class="col-sm-8">
-					<input type="text" name="KPP" class="form-control number-only clearable" value="<?=$this->data['request']['KPP'] ?? ''?>">
+					<input type="text" name="KPP" class="form-control clearable" value="<?=$this->data['request']['KPP'] ?? ''?>">
 				</div>
 				<div class="col-sm-2"></div>
 			</div>
@@ -116,7 +116,7 @@ if (empty($contacts)) {
             <div class="form-group row">
                 <label class="col-sm-2 col-form-label">ОГРН</label>
                 <div class="col-sm-8">
-                    <input type="text" name="OGRN" class="form-control number-only clearable" value="<?=$this->data['request']['OGRN'] ?? ''?>">
+                    <input type="text" name="OGRN" class="form-control clearable" value="<?=$this->data['request']['OGRN'] ?? ''?>">
                 </div>
                 <div class="col-sm-2"></div>
             </div>

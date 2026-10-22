@@ -1,4 +1,4 @@
-	<?php
+<?php
 
 /**
  * Класс контроллер для Техзадания
@@ -203,7 +203,7 @@ class RequirementController extends Controller
             $this->redirect('/request/list/');
         }
 
-        
+
         if ( $tz['ID_Z'] > DEAL_NEW_TZ && $deal['TYPE_ID'] != 7 && !in_array($tz['ID_Z'], [10305, 10577, 10795, 10912, 11060, 11074, 11154, 11303, 11304, 11404, 11497, 11660, 11716, 11693]) ) {
             $this->redirect("/requirement/card_new/{$tzId}");
         }
@@ -324,7 +324,7 @@ class RequirementController extends Controller
         }
 
 //        if ($_SESSION['SESS_AUTH']['USER_ID'] != 61) {
-            $this->redirect("/requirement/card_new_new/{$tzId}");
+        $this->redirect("/requirement/card_new_new/{$tzId}");
 //        }
 
 
@@ -643,7 +643,7 @@ class RequirementController extends Controller
         }
 
         $_SESSION['requirement_post'] = $_POST;
-        
+
         $location = $tz['ID_Z'] >= DEAL_START_NEW_AREA? "/requirement/card/{$tzId}" : "/requirement/card_old/{$tzId}";
 
         $successMsg = 'Техническое задание успешно изменено';
@@ -803,11 +803,11 @@ class RequirementController extends Controller
                 "number" => $actBase['ACT_NUM'],
                 "dat" => '',
             );
-			//TODO: Временно для корресктного вывода проб
+            //TODO: Временно для корресктного вывода проб
 
-			if (isset($actBase['ACT_NUM']) && $actBase['ACT_NUM'] != '0') {
-				$requirement->savingShNumbersToActBase($deal['ID'], $actBase['ACT_NUM']);
-				$sh = json_decode($actBase['PROBE']);
+            if (isset($actBase['ACT_NUM']) && $actBase['ACT_NUM'] != '0') {
+                $requirement->savingShNumbersToActBase($deal['ID'], $actBase['ACT_NUM']);
+                $sh = json_decode($actBase['PROBE']);
 
                 $dateProbe = !empty($actBase['DATE_PROBE']) ? date("d.m.Y", strtotime($actBase['DATE_PROBE'])) : '-';
                 $placeProbe = !empty($actBase['PLACE_PROBE']) ? $_POST['PLACE_PROBE'] : '-';
@@ -830,7 +830,7 @@ class RequirementController extends Controller
                 'gost_method' => $_POST['methods'][$key] ?? [],
                 'gost_conditions' => $_POST['conditions'][$key] ?? [],
                 'price' => $_POST['price'][$key] ?? [],
-				'assigned' => $_POST['assign_method'][$key] ?? []
+                'assigned' => $_POST['assign_method'][$key] ?? []
             ];
 
             $materialDataList[$key] = $item;
@@ -850,7 +850,7 @@ class RequirementController extends Controller
             'DEADLINE' => $_POST['DEADLINE'] ?? date('Y-m-d'),
             'DEADLINE_TABLE' => !empty($_POST['DEADLINE']) ? date('d.m.Y', strtotime($_POST['DEADLINE'])) : date('Y-m-d'),
             'DAY_TO_TEST' => $_POST['DAY_TO_TEST'] ?? '',
-			'type_of_day' => $_POST['type_of_day'] ?? '',
+            'type_of_day' => $_POST['type_of_day'] ?? '',
             'COMMENT_KP' => $_POST['COMMENT_KP'] ?? '',
             'COMMENT_TZ' => $_POST['COMMENT_TZ'] ?? '',
             'PRICE' => $sumPrice,
@@ -863,9 +863,9 @@ class RequirementController extends Controller
             $dataTz['QUARRY_ID'] = $_POST['QUARRY_ID'];
         }
 
-		if (!empty($_POST['taken_certificate'])) {
-			$dataTz['TAKEN_SERT_ISP'] = $_POST['taken_certificate']? 1 : 0;
-		}
+        if (!empty($_POST['taken_certificate'])) {
+            $dataTz['TAKEN_SERT_ISP'] = $_POST['taken_certificate']? 1 : 0;
+        }
 
         if (!empty($_POST['hidden_is_discount'])) {
             $dataTz['DISCOUNT'] = $_POST['DISCOUNT'];
@@ -910,7 +910,7 @@ class RequirementController extends Controller
         if (!empty($invoice)) {
             $this->showWarningMessage("Внимание! По заявке уже выставлен счет! Не забудьте переформировать его, если стоимость работ изменилась!");
         }
-        
+
         if (!empty($materialProbeGost['success'])) {
             unset($_SESSION['requirement_post']);
             $this->showSuccessMessage($successMsg);
@@ -926,14 +926,14 @@ class RequirementController extends Controller
     {
         /** @var Requirement $requirementModel */
         $requirementModel = $this->model('Requirement');
-		/** @var Order $orderModel */
-		$orderModel = $this->model('Order');
+        /** @var Order $orderModel */
+        $orderModel = $this->model('Order');
         /** @var Status $statusModel $tzId */
         $statusModel = $this->model('Status');
-		/** @var User $user */
-		$user = $this->model('User');
-		/** @var Request $request */
-		$request = $this->model('Request');
+        /** @var User $user */
+        $user = $this->model('User');
+        /** @var Request $request */
+        $request = $this->model('Request');
 
         $tzId = $_POST['tz_id'];
         $dealId = $_POST['deal_id'];
@@ -948,8 +948,8 @@ class RequirementController extends Controller
         $requirementModel->updateTzByIdTz($tzId, $dataTz);
 
         if (!empty($_POST['tz']['TAKEN_ID_DEAL'])) {
-			$orderModel->changeOrderByHeadRequest($_POST['tz']['TAKEN_ID_DEAL'], $dealId);
-		}
+            $orderModel->changeOrderByHeadRequest($_POST['tz']['TAKEN_ID_DEAL'], $dealId);
+        }
 
         $requirementModel->updateMaterial($dealId, $_POST['material_id']);
         $requirementModel->updateProbeMethod($dealId, $_POST['material']);
@@ -969,19 +969,19 @@ class RequirementController extends Controller
         if ( !empty($_POST['form_leader']) ) {
             $requirementModel->setTzLabDuration($dealId, $_POST['form_leader']);
         }
-		$currentUser = $user->getCurrentUser();
+        $currentUser = $user->getCurrentUser();
         $dealName = $request->getDealById($dealId);
 
-		$historyData = [
-			'DATE' => date('Y-m-d H:i:s'),
-			'ASSIGNED' => "{$currentUser['NAME']} {$currentUser['LAST_NAME']}",
-			'TZ_ID' => $tzId,
-			'USER_ID' => $currentUser['ID'],
-			'TYPE' => 'Сохранение технического задания.' . ' Цена после сохранения ' . $_POST['tz']['price_discount'],
-			'REQUEST' => $dealName['TITLE']
-		];
+        $historyData = [
+            'DATE' => date('Y-m-d H:i:s'),
+            'ASSIGNED' => "{$currentUser['NAME']} {$currentUser['LAST_NAME']}",
+            'TZ_ID' => $tzId,
+            'USER_ID' => $currentUser['ID'],
+            'TYPE' => 'Сохранение технического задания.' . ' Цена после сохранения ' . $_POST['tz']['price_discount'],
+            'REQUEST' => $dealName['TITLE']
+        ];
 
-		$requirementModel->saveHistory($historyData);
+        $requirementModel->saveHistory($historyData);
 
         $this->showSuccessMessage("Техническое задание успешно изменено");
         $this->redirect("/requirement/card_new/{$tzId}");
@@ -1399,7 +1399,7 @@ class RequirementController extends Controller
 
             $response = $requirement->getGostsByMaterialId((int)$_POST['id']);
         }
-        
+
         echo json_encode($response, JSON_UNESCAPED_UNICODE);
     }
 
@@ -1455,52 +1455,52 @@ class RequirementController extends Controller
         echo json_encode($response, JSON_UNESCAPED_UNICODE);
     }
 
-	public function getTuForGostAjax() {
-		global $APPLICATION;
+    public function getTuForGostAjax() {
+        global $APPLICATION;
 
-		$APPLICATION->RestartBuffer();
+        $APPLICATION->RestartBuffer();
 
-		/** @var Gost $gost */
-		$gost = $this->model('Gost');
+        /** @var Gost $gost */
+        $gost = $this->model('Gost');
 
-		$response = [];
-		$idGost = $_POST['id'];
+        $response = [];
+        $idGost = $_POST['id'];
 
-		$arrTU = $gost->getTuByGostID($idGost);
+        $arrTU = $gost->getTuByGostID($idGost);
 
-		$tu = json_decode($arrTU['ID_TU'], true);
+        $tu = json_decode($arrTU['ID_TU'], true);
 
-		foreach ($tu as $item) {
+        foreach ($tu as $item) {
 
-			$tuForOption = $gost->getGostForOption($item);
+            $tuForOption = $gost->getGostForOption($item);
 
-			$response[] = [
-				'ID' => $tuForOption['ID'],
-				'NORM_TEXT' => $tuForOption['NORM_TEXT'],
-				'GOST' => $tuForOption['GOST'],
-				'SPECIFICATION' => $tuForOption['SPECIFICATION'],
-				'view_gost' => $tuForOption['view_gost']
-			];
-		}
+            $response[] = [
+                'ID' => $tuForOption['ID'],
+                'NORM_TEXT' => $tuForOption['NORM_TEXT'],
+                'GOST' => $tuForOption['GOST'],
+                'SPECIFICATION' => $tuForOption['SPECIFICATION'],
+                'view_gost' => $tuForOption['view_gost']
+            ];
+        }
 
-		echo json_encode($response, JSON_UNESCAPED_UNICODE);
-	}
+        echo json_encode($response, JSON_UNESCAPED_UNICODE);
+    }
 
-	public function getAssignedByGostIdAjax()
-	{
-		/** @var Gost $gost */
-		$gost = $this->model('Gost');
+    public function getAssignedByGostIdAjax()
+    {
+        /** @var Gost $gost */
+        $gost = $this->model('Gost');
 
-		$gostId = $_POST['id'];
+        $gostId = $_POST['id'];
 
-		global $APPLICATION;
+        global $APPLICATION;
 
-		$APPLICATION->RestartBuffer();
+        $APPLICATION->RestartBuffer();
 
-		$assigned = $gost->getAssignedByGostID($gostId);
+        $assigned = $gost->getAssignedByGostID($gostId);
 
-		echo json_encode($assigned, JSON_UNESCAPED_UNICODE);
-	}
+        echo json_encode($assigned, JSON_UNESCAPED_UNICODE);
+    }
 
     public function getUlabAssignedByGostIdAjax()
     {
@@ -1958,10 +1958,10 @@ class RequirementController extends Controller
 
         /** @var Requirement $requirementModel */
         $requirementModel = $this->model('Requirement');
-		/** @var User $user */
-		$user = $this->model('User');
-		/** @var Request $request */
-		$request = $this->model('Request');
+        /** @var User $user */
+        $user = $this->model('User');
+        /** @var Request $request */
+        $request = $this->model('Request');
         $dealId = $requirementModel->getDealIdByTzId($_POST['tz_id']);
         $requestData = $request->getTzByDealId($dealId);
         $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
@@ -1988,21 +1988,28 @@ class RequirementController extends Controller
 
         $result = $requirementModel->updateProbeGost((int)$_POST['tz_id'], (int)$_POST['id'], $arr[$_POST['field']]);
 
-		$currentUser = $user->getCurrentUser();
-		$dealId = $request->getDealIdByTzId($_POST['tz_id']);
-		$dealName = $request->getDealById($dealId);
+        $historyLastVal = is_array($_POST['lastVal'] ?? null)
+            ? implode(',', $_POST['lastVal'])
+            : ($_POST['lastVal'] ?? '');
+        $historyVal = is_array($_POST['val'] ?? null)
+            ? implode(',', $_POST['val'])
+            : ($_POST['val'] ?? '');
+
+        $currentUser = $user->getCurrentUser();
+        $dealId = $request->getDealIdByTzId($_POST['tz_id']);
+        $dealName = $request->getDealById($dealId);
 
 
-		$historyData = [
-			'DATE' => date('Y-m-d H:i:s'),
-			'ASSIGNED' => "{$currentUser['NAME']} {$currentUser['LAST_NAME']}",
-			'TZ_ID' => $_POST['tz_id'],
-			'USER_ID' => $currentUser['ID'],
-			'TYPE' => "Изменены данные в техническом задании: {$_POST['field']}: {$_POST['lastVal']} => {{$_POST['val']}}",
-			'REQUEST' => $dealName['TITLE']
-		];
+        $historyData = [
+            'DATE' => date('Y-m-d H:i:s'),
+            'ASSIGNED' => "{$currentUser['NAME']} {$currentUser['LAST_NAME']}",
+            'TZ_ID' => $_POST['tz_id'],
+            'USER_ID' => $currentUser['ID'],
+            'TYPE' => "Изменены данные в техническом задании: {$_POST['field']}: {$historyLastVal} => {$historyVal}",
+            'REQUEST' => $dealName['TITLE']
+        ];
 
-		$requirementModel->saveHistory($historyData);
+        $requirementModel->saveHistory($historyData);
 
         echo json_encode($result, JSON_UNESCAPED_UNICODE);
     }

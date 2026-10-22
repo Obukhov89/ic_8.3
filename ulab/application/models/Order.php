@@ -1619,4 +1619,36 @@ class Order extends Model {
         $o = $this->DB->Query("SELECT * FROM `b_crm_bank_detail` WHERE `ENTITY_ID` = {$data['id']}")->Fetch();
         $company->setRequisiteByCompanyId($data['id'], $dataBank);
     }
+    public function checkConditionsModalAjax($dealId)
+    {
+        $requestModel = new Request();
+        $dealData = $requestModel->getDealById($dealId);
+        $o = $this->DB->Query("SELECT
+            tz.ID_Z,
+            umtr.id AS umtr_id,
+            umtr.mtr_id,
+            umtr.deal_id,
+            umtr.material_id,
+            umtr.probe_number,
+            umtr.material_number,
+            umtr.cipher,
+            ptl.id AS ptl_id
+        FROM ba_tz AS tz
+        JOIN ulab_material_to_request AS umtr
+            ON umtr.deal_id = tz.ID_Z
+        LEFT JOIN probe_to_lab AS ptl
+            ON ptl.umtr_id = umtr.id
+        WHERE tz.ID_Z = {$dealId}
+          AND ptl.id IS NULL AND umtr.cipher != ''
+        ORDER BY umtr.id;")->Fetch();
+        if (empty($o)) {
+            $o['show_modal'] = false;
+        } else {
+            if($dealData['STAGE_ID'] == 2 || $dealData['STAGE_ID'] == 4 || $dealData['STAGE_ID'] == 'WON' || $dealData['STAGE_ID'] == 'LOSE') {
+                $o['show_modal'] = false;
+            }
+            $o['show_modal'] = true;
+        }
+        return $o;
+    }
 }

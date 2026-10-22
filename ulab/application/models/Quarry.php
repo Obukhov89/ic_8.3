@@ -13,7 +13,7 @@ class Quarry extends Model
     public function getList()
     {
 //        $sql = $this->DB->Query("select * from ulab_quarry");
-        $sql = $this->DB->Query("select * from Quarry");
+        $sql = $this->DB->Query("select * from Quarry ORDER BY name");
 
         $result = [];
 

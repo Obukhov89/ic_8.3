@@ -35,8 +35,21 @@ if (!empty($_GET['TZ_ID'])) {
 
 
 if (!empty($ba_tz['CHECK_IP']) && $ba_tz['CHECK_IP'] == 1) {
-	$file = new Bitrix\Main\IO\File(__DIR__ . '/../Dogovor_ip.docx');
-	$file2 = new Bitrix\Main\IO\File(__DIR__ . '/../Dogovor2_ip.docx');
+    $dogovorSample = $DB->Query(
+        "
+            SELECT dp.sample
+            FROM DOGOVOR d
+            LEFT JOIN dogovor_payment dp ON dp.id = d.payment_id
+            WHERE d.ID = '{$_GET['ID_C']}}'
+            ")->Fetch()['sample'];
+
+    if(empty($dogovorSample)) {
+        $file = new Bitrix\Main\IO\File(__DIR__ . '/../Dogovor_ip.docx');
+        $file2 = new Bitrix\Main\IO\File(__DIR__ . '/../Dogovor2_ip.docx');
+    }else {
+        $file = new Bitrix\Main\IO\File(__DIR__ . "/../{$dogovorSample}_ip.docx");
+        $file2 = new Bitrix\Main\IO\File(__DIR__ . "/../{$dogovorSample}2_ip.docx");
+    }
 } else {
     if(!empty($_GET['ID_C'])) {
         $dogovorSample = $DB->Query(

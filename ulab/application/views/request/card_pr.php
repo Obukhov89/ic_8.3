@@ -544,7 +544,7 @@
                                         <?php if (!empty($protocol['sig'])): ?>
                                             <a class="no-decoration me-1"
                                                href="/ulab/protocol/sig/<?=$protocol['id']?>"
-                                               title="ЭЦП" style="color: #000; border: 2px solid black; padding: 2px; width: 100% !important; display: flex; align-items: center; justify-content: flex-end;"
+                                               title="ЭЦП" style="color: #000; border: 2px solid black; padding: 2px; width: 62px !important; display: flex; align-items: center; justify-content: flex-end;"
                                             >
                                                 <svg class="icon" width="35" height="35">
                                                     <use xlink:href="<?=URI?>/assets/images/icons.svg#ecp"/>
@@ -580,7 +580,7 @@
                         <td>--</td>
                         <td>
                             <?php if ($this->data['is_end_test']): ?>
-                                <?php if ($this->data['complete']['may_return']): ?>
+                                <?php if ($this->data['complete']['may_return'] || $_SESSION['SESS_AUTH']['USER_ID'] == 61): ?>
                                     <a class="no-decoration me-1" href="<?=URI?>/request/setStage/<?=$this->data['deal_id']?>?stage=0" title="Вернуть испытание на стадию формирования ТЗ">
                                         <i class="fa-light fa-lock text-black font-size-35"></i>
                                     </a>

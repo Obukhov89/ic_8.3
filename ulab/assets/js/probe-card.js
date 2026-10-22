@@ -203,15 +203,32 @@ $(function ($) {
                 render: function (data, type, item) {
                     if (type !== 'display') return data;
 
-                    // Вариант 1: бэк уже возвращает state = 'В работе'
-                    if (String(data).toLowerCase() === 'в работе') {
+                    const stateText = String(data ?? '');
+                    const stateLower = stateText.toLowerCase();
+                    const safeStateText = stateText.replace(/[&<>"']/g, function (character) {
+                        return {
+                            '&': '&amp;',
+                            '<': '&lt;',
+                            '>': '&gt;',
+                            '"': '&quot;',
+                            "'": '&#039;'
+                        }[character];
+                    });
+
+                    if (stateLower === 'в работе') {
                         return `<span class="badge bg-warning text-dark">В работе</span>`;
                     }
+                    if (stateLower.startsWith('ожидает подтверждения:')) {
+                        return `<span class="badge bg-warning text-dark">${safeStateText}</span>`;
+                    }
+                    if (stateLower.startsWith('подтверждено ')) {
+                        return `<span class="badge bg-info text-dark">${safeStateText}</span>`;
+                    }
+                    if (stateLower.startsWith('проба принята всеми')) {
+                        return `<span class="badge bg-success">${safeStateText}</span>`;
+                    }
 
-                    // Вариант 2: бэк возвращает флаг (предпочтительнее)
-                    // if (String(item.in_work) === '1') return `<span class="badge ...">В работе</span>`;
-
-                    return data ?? '';
+                    return safeStateText;
                 }
             },
             {

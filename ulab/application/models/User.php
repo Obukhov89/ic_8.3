@@ -62,17 +62,62 @@ class User extends Model
         return $result;
     }
 
+    public function getUsers2()
+    {
+        $order = ["NAME", "LAST_NAME"];
+        $by='ID';
+        $filter = ['ACTIVE' => 'Y'];
+        $tmp = 'sort';
+        $labDepartment = [
+            1 => '55',
+            2 => '78',
+            3 => '57',
+            4 => '56',
+            5 => '54',
+            6 => '68',
+            7 => '72',
+            8 => '73',
+            9 => '58',
+            10 => '66',
+            11 => '67',
+        ];
+
+        $users = $this->DB->Query(
+            "select u.ID, u.NAME, u.LAST_NAME, d.UF_DEPARTMENT from b_uts_user as d, b_user as u 
+                where u.ID = d.VALUE_ID and u.ACTIVE = 'Y'
+                order by d.UF_DEPARTMENT, u.LAST_NAME"
+        );
+        $result = [];
+
+        while ($row = $users->Fetch()) {
+            $name = trim($row['NAME']);
+            $lastName = trim($row['LAST_NAME']);
+            $tmp = unserialize($row['UF_DEPARTMENT']);
+            $userDep = $tmp[0];
+            if (!in_array($userDep, $labDepartment)) {
+                continue;
+            }
+            $row['NAME'] = trim($row['NAME']);
+            $row['LAST_NAME'] = trim($row['LAST_NAME']);
+            $row['user_name'] = "{$name} {$lastName}";
+
+            $result[] = $row;
+        }
+
+        return $result;
+    }
+
     public function getUsersForProtocol()
     {
         $order = ["NAME", "LAST_NAME"];
         $by='ID';
         $filter = ['ACTIVE' => 'Y'];
         $tmp = 'sort';
-        $users = CUser::GetList($by, $order, $filter);
+        $users = $this->getUsers2();
 
         $result = [];
 
-        while ($row = $users->Fetch()) {
+        foreach ($users as $key => $row) {
             $userId = $row['ID'];
             $res = $this->DB->Query("SELECT `permission_id` FROM `ulab_user_permission` WHERE `user_id` = {$userId}")->Fetch();
             if ($res['permission_id'] != '2' && $res['permission_id'] != '3' && $res['permission_id'] != '4'

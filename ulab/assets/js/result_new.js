@@ -1010,9 +1010,18 @@ $(function ($) {
     })
 
 
-    $body.on('click', '.change-trials-date', function () {
-        $('.date-trials').prop('readonly', !$(this).prop('checked')).toggleClass('bg-light-secondary')
-    })
+    function toggleTrialsDate(checkbox) {
+        const checked = checkbox.checked;
+
+        $('#protocolInformation .date-begin, #protocolInformation .date-end')
+            .prop('readonly', !checked)
+            .toggleClass('bg-light-secondary', !checked)
+            .toggleClass('bg-white', checked);
+    }
+
+    $body.on('change', '#protocolInformation .change-trials-date', function () {
+        toggleTrialsDate(this);
+    });
 
     $body.on('click', '.change-trials-conditions', function () {
         $('.condition_input').prop('readonly', !$(this).prop('checked')).toggleClass('bg-light-secondary')
@@ -1306,23 +1315,20 @@ $(function ($) {
                     $.each(data['assigned'], function(key, value) {
                         verify.append(`<option value="${value['user_id']}">${value['user_name']}</option>`);
                     });
-                    verify.append(`<option value="263">Алена Ширлянова</option>`);
-                    verify.append(`<option value="266">Евгений Панарин</option>`);
-                    verify.append(`<option value="272">Сергей Трусов</option>`);
-                    verify.append(`<option value="296">Александр Боков</option>`);
-                    verify.append(`<option value="291">Александр Минченков</option>`);
-                    verify.append(`<option value="274">Михаил Глекин</option>`);
-                    verify.append(`<option value="275">Раиль Ижбулатов</option>`);
-
+                    if(data.is_deal_osk) {
+                        verify.append(`<option value="263">Алена Ширлянова</option>`);
+                        verify.append(`<option value="266">Евгений Панарин</option>`);
+                        verify.append(`<option value="272">Сергей Трусов</option>`);
+                        verify.append(`<option value="296">Александр Боков</option>`);
+                        verify.append(`<option value="291">Александр Минченков</option>`);
+                        verify.append(`<option value="274">Михаил Глекин</option>`);
+                        verify.append(`<option value="275">Раиль Ижбулатов</option>`);
+                    }
                     let userCreateProtocol = protocolInformation.find('.user-create-protocol')
                     userCreateProtocol.append(`<option value=""></option>`);
                     $.each(data['create_users'], function(key, value) {
                         userCreateProtocol.append(`<option value="${value['ID']}">${value['user_name']}</option>`);
                     });
-                    userCreateProtocol.append(`<option value="291">Александр Минченков</option>`);
-                    userCreateProtocol.append(`<option value="274">Михаил Глекин</option>`);
-                    userCreateProtocol.append(`<option value="275">Раиль Ижбулатов</option>`);
-                    userCreateProtocol.append(`<option value="296">Александр Боков</option>`);
 
                     let userNormProtocol = protocolInformation.find('.user-norm-protocol')
                     userNormProtocol.append(`<option value=""></option>`);
@@ -1482,20 +1488,33 @@ $(function ($) {
                         changeTrialsConditions = protocolInformation.find('.change-trials-conditions'),
                         attestatInProtocol = protocolInformation.find('.attestat-in-protocol'),
                         switchAttestat = attestatInProtocol.closest('.switch'),
-                        isChangeTrialsConditions = +data['protocol']['CHANGE_TRIALS_CONDITIONS'] || data['is_deal_nk'],
-                        changeTrialsDate = +data['protocol']['CHANGE_TRIALS_DATE'] || data['is_deal_osk'] || data['is_deal_nk'];
-                    console.log(['protocol']['CHANGE_TRIALS_DATE']);
+
+                        isChangeTrialsConditions =
+                            +data['protocol']['CHANGE_TRIALS_CONDITIONS'] ||
+                            data['is_deal_nk'],
+
+                        isChangeTrialsDate =
+                            +data['protocol']['CHANGE_TRIALS_DATE'];
+
+// Устанавливаем checkbox
+                    protocolInformation
+                        .find('.change-trials-date')
+                        .prop('checked', !!isChangeTrialsDate);
+
+// Даты
                     dateBegin.val(data['dates_trials']['date_begin']);
-                    dateBegin.prop('readonly', !changeTrialsDate);
+                    dateBegin.prop('readonly', !isChangeTrialsDate);
                     dateBegin.data('protocol', protocolId);
-                    changeTrialsDate ? dateBegin.removeClass('bg-light-secondary').addClass('bg-white') :
-                        dateBegin.removeClass('bg-white').addClass('bg-light-secondary');
+                    dateBegin
+                        .toggleClass('bg-light-secondary', !isChangeTrialsDate)
+                        .toggleClass('bg-white', !!isChangeTrialsDate);
 
                     dateEnd.val(data['dates_trials']['date_end']);
-                    dateEnd.prop('readonly', !changeTrialsDate);
+                    dateEnd.prop('readonly', !isChangeTrialsDate);
                     dateEnd.data('protocol', protocolId);
-                    changeTrialsDate ? dateEnd.removeClass('bg-light-secondary').addClass('bg-white') :
-                        dateEnd.removeClass('bg-white').addClass('bg-light-secondary');
+                    dateEnd
+                        .toggleClass('bg-light-secondary', !isChangeTrialsDate)
+                        .toggleClass('bg-white', !!isChangeTrialsDate);
 
                     temp1.val(data['conditions']['TEMP_O']);
                     temp1.prop('readonly', !isChangeTrialsConditions);

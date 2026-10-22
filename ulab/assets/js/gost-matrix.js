@@ -4,19 +4,62 @@ $(function () {
     const $trHeaderSearch = $journal.find('.header-search')
     let journalDataTable = null
 
+    const USER_COL_WIDTH = 180
+    const BASE_COLS = [95, 180, 300] // ширины первых 3 колонок
+    const BASE_WIDTH = BASE_COLS.reduce((a, b) => a + b, 0)
+
+    // сколько колонок сотрудников сейчас показано (с учётом выбранной лаборатории)
+    function visibleUsersCount() {
+        const labId = $('#selectLab').val()
+        if ( !labId || labId == 0 ) {
+            return $trHeaderSearch.find('th.lab_visible').length
+        }
+        return $trHeaderSearch.find(`th.lab_${labId}`).length
+    }
+
+    // <colgroup> с жёсткими ширинами: при table-layout: fixed он главнее ширин ячеек,
+    // поэтому шапка и тело всегда совпадают и колонки не растягиваются
+    function applyColgroup($table, usersCount) {
+        if ( !$table.length ) {
+            return
+        }
+        let cols = BASE_COLS.map(w => `<col style="width:${w}px">`).join('')
+        cols += `<col style="width:${USER_COL_WIDTH}px">`.repeat(usersCount)
+
+        $table.children('colgroup').remove()
+        $table.prepend(`<colgroup>${cols}</colgroup>`)
+    }
+
+    // общая ширина = первые 3 колонки + видимые колонки сотрудников
+    function setTableWidth() {
+        const usersCount = visibleUsersCount()
+        const total = BASE_WIDTH + usersCount * USER_COL_WIDTH + 'px'
+        const wrapper = document.getElementById('journal_matrix_wrapper')
+
+        if ( wrapper ) {
+            wrapper.style.setProperty('--journal-width', total) // читается в CSS с !important
+        }
+
+        applyColgroup($('#journal_matrix'), usersCount)
+        applyColgroup($('#journal_matrix_wrapper .dataTables_scrollHeadInner > table'), usersCount)
+    }
+
     let columns = [
         {
             data: 'num_oa',
-            width: '95px'
+            width: '95px',
+            className: 'text-nowrap'
         },
         {
             data: 'reg_doc',
+            width: '180px',
             render: function (data, type, item) {
                 return `<a href="/ulab/gost/edit/${item.gost_id}">${item.reg_doc} ${item.clause}</a>`
             }
         },
         {
             data: 'name',
+            width: '300px',
             render: function (data, type, item) {
                 if ( item.method_id === null ) {
                     return `Методик не добавлено`
@@ -64,6 +107,7 @@ $(function () {
                     columns.push(
                         {
                             data: null,
+                            width: USER_COL_WIDTH + 'px', // фиксированная ширина колонки сотрудника
                             className: `text-center lab_${val.lab_id} lab_visible`,
                             orderable: false,
                             render: function (data, type, item) {
@@ -77,6 +121,9 @@ $(function () {
 
 
             })
+
+            // без этого таблица сжимается до ширины контейнера и колонки сотрудников становятся узкими
+            setTableWidth()
 
             /*journal requests*/
             journalDataTable = $journal.DataTable({
@@ -100,15 +147,20 @@ $(function () {
                 lengthMenu: [[10, 25, 50, 100, -1], [10,25, 50, 100, "Все"]],
                 pageLength: 25,
                 order: [[ 0, "desc" ]],
-                fixedColumns: {
-                    leftColumns: 3
-                },
                 dom: 'frtB<"bottom"lip>',
                 buttons: dataTablesSettings.buttons,
                 bSortCellsTop: true,
                 scrollX: true,
-                fixedHeader: true,
+                scrollY: '65vh',        // шапка (обе строки) остаётся на месте при прокрутке вниз
+                scrollCollapse: true,   // если строк мало, таблица не растягивается
+                // fixedHeader: true,   // удалено: конфликтует со scrollX/scrollY
             });
+
+            // пересчёт раскладки после каждой перерисовки (фильтры, reload, смена страницы)
+            journalDataTable.on('draw.dt', function () {
+                journalDataTable.columns.adjust()
+                setTableWidth()
+            })
 
             journalDataTable.columns().every( function () {
                 $(this.header()).closest('thead').find('.search:eq('+ this.index() +')').on( 'keyup change clear', function () {
@@ -137,8 +189,18 @@ $(function () {
                         method_id: methodId
                     },
                     success: function (data) {
-                        journalDataTable.ajax.reload()
-                        journalDataTable.draw()
+                        // запоминаем позицию, чтобы после перезагрузки данных экран остался на месте
+                        const $scrollBody = $('#journal_matrix_wrapper .dataTables_scrollBody')
+                        const scrollTop = $scrollBody.scrollTop()
+                        const scrollLeft = $scrollBody.scrollLeft()
+                        const pageScrollTop = $(window).scrollTop()
+
+                        // resetPaging = false: остаёмся на текущей странице.
+                        // Лишний draw() убран: он сбрасывал таблицу на первую страницу.
+                        journalDataTable.ajax.reload(function () {
+                            $scrollBody.scrollTop(scrollTop).scrollLeft(scrollLeft)
+                            $(window).scrollTop(pageScrollTop)
+                        }, false)
                     }
                 })
 
@@ -147,17 +209,27 @@ $(function () {
         }
     })
 
-    $('#selectLab').on('change', function () {
-        let labId = $(this).val()
+    // Фильтр по лаборатории через CSS, а не через .hide()/.show() по узлам:
+    // правило действует и на строки, которые DataTables создаст позже
+    // (смена «Отображать 25/Все», пагинация, сортировка, reload), поэтому состояние не теряется.
+    const $labStyle = $('<style id="journal_lab_style"></style>').appendTo('head')
 
-        if ( labId == 0 ) {
-            $('body').find('.lab_visible').show()
+    function applyLabFilter(labId) {
+        if ( !labId || labId == 0 ) {
+            $labStyle.text('')
         } else {
-            $('body').find('.lab_visible').hide()
-            $('body').find(`.lab_${labId}`).show()
+            $labStyle.text(`#journal_matrix_wrapper .lab_visible:not(.lab_${labId}) { display: none !important; }`)
         }
+    }
+
+    $('#selectLab').on('change', function () {
+        applyLabFilter($(this).val())
+
+        // прижимаем таблицу к левому краю, чтобы ничего не прыгало
+        $('#journal_matrix_wrapper .dataTables_scrollBody, #journal_matrix_wrapper .dataTables_scrollHead').scrollLeft(0)
 
         journalDataTable.columns.adjust()
+        setTableWidth()
     })
 
     $('.filter-btn-reset').on('click', function () {

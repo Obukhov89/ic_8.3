@@ -689,6 +689,21 @@ Class OrderController extends Controller
         $orderModel->setPaymentType($data);
     }
 
+    public function checkConditionsModalAjax()
+    {
+        global $APPLICATION;
+
+        $APPLICATION->RestartBuffer();
+
+        /** @var Order $orderModel */
+        $orderModel = $this->model('Order');
+
+        $dealId = $_POST['deal_id'];
+
+        $r = $orderModel->checkConditionsModalAjax($dealId);
+        echo json_encode($r, JSON_UNESCAPED_UNICODE);
+    }
+
     public function setDogovorPrice()
     {
         global $APPLICATION;

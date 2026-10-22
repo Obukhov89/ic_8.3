@@ -710,7 +710,7 @@ ORDER BY umtr.id, ugtp.gost_number
             }
 
             if (!empty($row['assigned_id'])) {
-                $row['tester'] = $user->getUserShortById($row['assigned_id']);
+                //$row['tester'] = $user->getUserShortById($row['assigned_id']);
             }
 
             $row['rooms_name'] = implode('<br>', array_column($row['rooms'], 'name'));
@@ -3280,7 +3280,7 @@ ORDER BY umtr.id, ugtp.gost_number
 
         $resultModel = new Result();
         $protocolModel = new Protocol();
-
+        $resultModel->pre($data);
         $materialGostList = $this->materialGostList($dealId, false);
 
         $outDiapason = [];
@@ -3627,7 +3627,7 @@ ORDER BY umtr.id, ugtp.gost_number
         }
         // Изменить условия испытаний
         // Проверка на доступ редактирования данных условий окружающей среды(помещения)
-        if (!in_array($permissionInfo['id'], [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) && !in_array($_SESSION['SESS_AUTH']['USER_ID'], [86, 277])) {            unset($data['CHANGE_TRIALS_DATE']);
+        if (!in_array($permissionInfo['id'], [ADMIN_PERMISSION, HEAD_IC_PERMISSION, HEAD_LAB_PERMISSION]) && !in_array($_SESSION['SESS_AUTH']['USER_ID'], [86, 277, 307])) {            unset($data['CHANGE_TRIALS_DATE']);
             unset($data['CHANGE_TRIALS_CONDITIONS']);
         }
 

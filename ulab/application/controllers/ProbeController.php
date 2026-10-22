@@ -109,7 +109,10 @@ class ProbeController extends Controller
             $probeModel->transferProbe((int)$umtrId);
         }
 
-        echo json_encode(['success' => '1'], JSON_UNESCAPED_UNICODE);
+        echo json_encode([
+            'success' => true
+        ], JSON_UNESCAPED_UNICODE);
+
         die();
     }
 
