@@ -1361,8 +1361,8 @@ class ResultController extends Controller
         $resultModel->attachProbe($dealId, $protocolId, $_POST);
         // Сохранение данных результатов испытаний
 
-        $resultModel->updateProbeMethod($dealId, $_POST);
 
+        $resultModel->updateProbeMethod($dealId, $_POST);
         // Стадия заявки
         if (!in_array($deal['STAGE_ID'], ['2', '3', '4', 'WON']) && $deal['TYPE_ID'] !== 'COMPLEX') {
             $request->updateStageDeal($dealId, 1);

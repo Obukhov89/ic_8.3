@@ -178,7 +178,7 @@ class StringHelper {
         return floatval($val);
     }
 
-    public function getInitials($str)
+    public static function getInitials($str)
     {
         return mb_substr($str, 0, 1, 'UTF-8') . '.';
     }

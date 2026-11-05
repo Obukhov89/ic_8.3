@@ -78,7 +78,7 @@ class Requirement extends Model
     public function getMaterialFromTz($dealId = 0)
     {
         $where = "umtr.deal_id >" . DEAL_NEW_RESULT;
-        if ( !empty($dealId) ) {
+        if (!empty($dealId)) {
             $where = "umtr.deal_id = {$dealId}";
         }
 
@@ -106,7 +106,7 @@ class Requirement extends Model
      */
     public function getProbeFromTz(int $dealId)
     {
-        if ( empty($dealId) ) {
+        if (empty($dealId)) {
             return [];
         }
 
@@ -121,7 +121,7 @@ class Requirement extends Model
         );
 
         while ($row = $sql->Fetch()) {
-            if ( empty($row['cipher']) ) {
+            if (empty($row['cipher'])) {
                 $number = $row['probe_number'] + 1;
                 $row['cipher'] = "Не присвоен шифр #{$number}";
             }
@@ -139,7 +139,7 @@ class Requirement extends Model
      */
     public function getLabFromTz(int $dealId)
     {
-        if ( empty($dealId) ) {
+        if (empty($dealId)) {
             return [];
         }
 
@@ -168,7 +168,7 @@ class Requirement extends Model
      */
     public function getProbeFromTzWithoutAct(int $dealId)
     {
-        if ( empty($dealId) ) {
+        if (empty($dealId)) {
             return [];
         }
 
@@ -183,7 +183,7 @@ class Requirement extends Model
         );
 
         while ($row = $sql->Fetch()) {
-            if ( empty($row['cipher']) ) {
+            if (empty($row['cipher'])) {
                 $number = $row['probe_number'] + 1;
                 $row['cipher'] = "Не присвоен шифр #{$number}";
             }
@@ -202,7 +202,7 @@ class Requirement extends Model
     public function getMethodsFromTz($dealId = 0)
     {
         $where = "umtr.deal_id >" . DEAL_NEW_RESULT;
-        if ( !empty($dealId) ) {
+        if (!empty($dealId)) {
             $where = "umtr.deal_id = {$dealId}";
         }
 
@@ -232,7 +232,7 @@ class Requirement extends Model
     public function getAssignedFromTz($dealId = 0)
     {
         $where = "umtr.deal_id >" . DEAL_NEW_RESULT;
-        if ( !empty($dealId) ) {
+        if (!empty($dealId)) {
             $where = "umtr.deal_id = {$dealId}";
         }
 
@@ -285,8 +285,8 @@ class Requirement extends Model
             where material.deal_id = {$dealId}
         ")->Fetch();
 
-        if ( isset($sql['price']) ) {
-            return (float) $sql['price'];
+        if (isset($sql['price'])) {
+            return (float)$sql['price'];
         } else {
             return 0;
         }
@@ -307,13 +307,13 @@ class Requirement extends Model
 
         $tzData = $requestModel->getTzByDealId($dealId);
 
-        if ( $tzData['discount_type'] == 'percent' ) {
+        if ($tzData['discount_type'] == 'percent') {
             $priceDiscount -= $price * $tzData['DISCOUNT'] / 100;
-        } elseif ( $tzData['discount_type'] == 'rub' ) {
+        } elseif ($tzData['discount_type'] == 'rub') {
             $priceDiscount -= $tzData['DISCOUNT'];
         }
 
-        if ( $priceDiscount < 0 ) {
+        if ($priceDiscount < 0) {
             $priceDiscount = 0;
         }
 
@@ -338,11 +338,11 @@ class Requirement extends Model
             "
         )->Fetch()['dogovor_price'];
 
-        if(!$dogovorPrice || $dogovorPrice == '0.00') return false;
+        if (!$dogovorPrice || $dogovorPrice == '0.00') return false;
 
         $checkPrice = $priceArray['PRICE'];
 
-        if($priceArray['price_discrount']) $checkPrice = $priceArray['price_discrount'];
+        if ($priceArray['price_discrount']) $checkPrice = $priceArray['price_discrount'];
 
         return $checkPrice > $dogovorPrice;
     }
@@ -416,16 +416,16 @@ class Requirement extends Model
             'dir' => 'DESC'
         ];
 
-        if ( !empty($filter) ) {
+        if (!empty($filter)) {
             // из $filter собирать строку $where тут
             // формат такой: $where .= "что-то = чему-то AND ";
             // или такой:    $where .= "что-то LIKE '%чему-то%' AND ";
             // слева без пробела, справа всегда AND пробел
 
             // работа с фильтрами
-            if ( !empty($filter['search']) ) {
+            if (!empty($filter['search'])) {
                 // ид материалов из таблицы materials
-                if ( isset($filter['search']['material_id']) ) {
+                if (isset($filter['search']['material_id'])) {
                     $where .= "mtr.material_id = '{$filter['search']['material_id']}' AND ";
                 }
                 // шифр пробы №акт.поряд_номер/год
@@ -439,19 +439,19 @@ class Requirement extends Model
                         $rangeClauses = [];   // условия для диапазонов
 
                         // Парсим шифр: "277.1", "277.1/26", "277.1/25" и т.д.
-                        $parse = function(string $s): ?array {
+                        $parse = function (string $s): ?array {
                             $s = trim($s);
                             if ($s === '') return null;
 
                             // Поддерживаем форматы: "277.1", "277.1/26", "277.1/25" и т.д.
                             if (preg_match('~^(\d+)\.(\d+)(?:/(\d+))?$~', $s, $m)) {
-                                $num   = (int)$m[1];  // 277
+                                $num = (int)$m[1];  // 277
                                 $party = (int)$m[2];  // 1,2,3...
                                 $suffix = isset($m[3]) ? (int)$m[3] : null; // 26, 25, 24 или null
 
                                 return [
-                                    'num'    => $num,
-                                    'party'  => $party,
+                                    'num' => $num,
+                                    'party' => $party,
                                     'suffix' => $suffix,
                                     'cipher' => $num . '.' . $party . ($suffix ? '/' . $suffix : ''),
                                 ];
@@ -466,7 +466,7 @@ class Requirement extends Model
                             // Проверяем, является ли это диапазоном "a-b"
                             if (preg_match('/^(.+?)\s*-\s*(.+)$/u', $p, $m)) {
                                 $from = $parse($m[1]);
-                                $to   = $parse($m[2]);
+                                $to = $parse($m[2]);
 
                                 if ($from && $to) {
                                     // Если номер одинаковый (например, 277.1-277.11)
@@ -536,26 +536,26 @@ class Requirement extends Model
                     }
                 }
 
-                if ( isset($filter['search']['group2']) ) {
+                if (isset($filter['search']['group2'])) {
                     $where .= "mg.name LIKE '%{$filter['search']['group2']}%' and ";
                 }
-                if ( isset($filter['search']['mark']) ) {
+                if (isset($filter['search']['mark'])) {
                     $where .= "mtr.name_for_protocol LIKE '%{$filter['search']['mark']}%' and ";
                 }
-                if ( isset($filter['search']['lab_id']) ) {
+                if (isset($filter['search']['lab_id'])) {
                     $str = implode(',', $filter['search']['lab_id']);
                     $where .= "uml.lab_id in ({$str}) AND ";
                 }
             }
 
             // работа с пагинацией
-            if ( isset($filter['paginate']) ) {
+            if (isset($filter['paginate'])) {
                 $offset = 0;
                 // количество строк на страницу
-                if ( isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0 ) {
+                if (isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0) {
                     $length = $filter['paginate']['length'];
 
-                    if ( isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0 ) {
+                    if (isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0) {
                         $offset = $filter['paginate']['start'];
                     }
                     $limit = "LIMIT {$offset}, {$length}";
@@ -606,7 +606,7 @@ class Requirement extends Model
 
         while ($row = $data->Fetch()) {
 
-            if ( empty($row['cipher']) ) {
+            if (empty($row['cipher'])) {
                 $number = $row['probe_number'] + 1;
                 $row['cipher'] = "Не присвоен шифр #{$number}";
             }
@@ -637,29 +637,29 @@ class Requirement extends Model
             'dir' => 'DESC'
         ];
 
-        if ( !empty($filter) ) {
+        if (!empty($filter)) {
             // из $filter собирать строку $where тут
             // формат такой: $where .= "что-то = чему-то AND ";
             // или такой:    $where .= "что-то LIKE '%чему-то%' AND ";
             // слева без пробела, справа всегда AND пробел
 
             // работа с фильтрами
-            if ( !empty($filter['search']) ) {
+            if (!empty($filter['search'])) {
                 // ид материалов из таблицы materials
-                if ( isset($filter['search']['probe_id']) ) {
+                if (isset($filter['search']['probe_id'])) {
                     $in = implode(', ', $filter['search']['probe_id']);
                     $where .= "mtr.id in ({$in}) AND ";
                 }
             }
 
             // работа с пагинацией
-            if ( isset($filter['paginate']) ) {
+            if (isset($filter['paginate'])) {
                 $offset = 0;
                 // количество строк на страницу
-                if ( isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0 ) {
+                if (isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0) {
                     $length = $filter['paginate']['length'];
 
-                    if ( isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0 ) {
+                    if (isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0) {
                         $offset = $filter['paginate']['start'];
                     }
                     $limit = "LIMIT {$offset}, {$length}";
@@ -794,7 +794,7 @@ class Requirement extends Model
 
         while ($row = $data->Fetch()) {
 
-            if ( empty($row['cipher']) ) {
+            if (empty($row['cipher'])) {
                 $number = $row['probe_number'] + 1;
                 $row['cipher'] = "Не присвоен шифр #{$number}";
             }
@@ -877,17 +877,28 @@ class Requirement extends Model
         $result = [];
 
         $contract = $this->DB->Query(
-            "SELECT d_c.*, d_c.ID d_c_id, d.*, d.ID d_id 
-                    FROM DEALS_TO_CONTRACTS d_c 
-                    INNER JOIN DOGOVOR d ON d_c.ID_CONTRACT=d.ID 
-                    WHERE d_c.ID_DEAL = {$dealId}")->Fetch();
+            "SELECT 
+            d_c.*, 
+            d_c.ID AS d_c_id, 
+            d.*, 
+            d.ID AS d_id
+        FROM DEALS_TO_CONTRACTS d_c
+        INNER JOIN DOGOVOR d ON d_c.ID_CONTRACT = d.ID
+        WHERE d_c.ID_DEAL = {$dealId}"
+        )->Fetch();
 
-        if (count($contract) > 0) {
-            $contract['DATE'] = date("d.m.Y", strtotime($contract['DATE']));
-            $result = $contract;
+        if ($contract === false) {
+            return $result;
         }
 
-        return $result;
+        if (!empty($contract['DATE'])) {
+            $contract['DATE'] = date(
+                'd.m.Y',
+                strtotime($contract['DATE'])
+            );
+        }
+
+        return $contract;
     }
 
 
@@ -899,7 +910,7 @@ class Requirement extends Model
     {
         $result = $this->DB->Query("SELECT DOGOVOR_NUM FROM `ba_tz` WHERE ID_Z = {$dealId} ")->Fetch();
 
-        if ( !empty($result) ) {
+        if (!empty($result)) {
             $idDogovorArr = explode('ID', $result['DOGOVOR_NUM']);
 
             if (isset($idDogovorArr[1])) {
@@ -919,7 +930,7 @@ class Requirement extends Model
         $result = $this->DB->Query("SELECT * FROM `ACT_BASE` WHERE `ID_Z` = {$dealId} order by id desc ")->Fetch();
         $date = strtotime($result['ACT_DATE']);
         $result['date_ru'] = StringHelper::dateRu($result['ACT_DATE']);
-        $result['year'] = (int)date("Y", $date)%10 ? substr(date("Y", $date), -2) : date("Y", $date);
+        $result['year'] = (int)date("Y", $date) % 10 ? substr(date("Y", $date), -2) : date("Y", $date);
 
         return $result;
     }
@@ -929,7 +940,7 @@ class Requirement extends Model
         $result = $this->DB->Query("SELECT * FROM `ACT_BASE` WHERE `ID` = {$actId} order by id desc ")->Fetch();
         $date = strtotime($result['ACT_DATE']);
         $result['date_ru'] = StringHelper::dateRu($result['ACT_DATE']);
-        $result['year'] = (int)date("Y", $date)%10 ? substr(date("Y", $date), -2) : date("Y", $date);
+        $result['year'] = (int)date("Y", $date) % 10 ? substr(date("Y", $date), -2) : date("Y", $date);
 
         return $result;
     }
@@ -964,8 +975,8 @@ class Requirement extends Model
     }
 
     /**
+     * @return array
      * @deprecated
-     *@return array
      */
     public function getQuarry(): array
     {
@@ -992,7 +1003,7 @@ class Requirement extends Model
 
             $row['addMail'] = [];
             foreach ($addMails as $mail) {
-                if ( !empty($mail) ) {
+                if (!empty($mail)) {
                     $row['addMail'][] = $mail;
                 }
             }
@@ -1009,7 +1020,7 @@ class Requirement extends Model
             preg_match($regx, $row['DOGOVOR_NUM'], $match);
             $row['DOGOVOR_NUM'] = $match[1] ?? '';
 
-            if ( !empty($row['PRICE']) ) {
+            if (!empty($row['PRICE'])) {
                 $row['PRICE'] = StringHelper::priceFormatRus($row['PRICE']);
             } else {
                 $row['PRICE'] = '--';
@@ -1038,7 +1049,7 @@ class Requirement extends Model
 
             $row['addMail'] = [];
             foreach ($addMails as $mail) {
-                if ( !empty($mail) ) {
+                if (!empty($mail)) {
                     $row['addMail'][] = $mail;
                 }
             }
@@ -1049,28 +1060,30 @@ class Requirement extends Model
             $probe = unserialize($row['PROBE']);
             $row['PROBE'] = $probe;
 
-            $row['add_info'] = json_decode($row['add_info']);
+            $addInfo = json_decode($row['add_info'] ?? '[]', true);
+
+            $row['add_info'] = is_array($addInfo) ? $addInfo : [];
 
             $regx = "/(\d+)$/";
             preg_match($regx, $row['DOGOVOR_NUM'], $match);
             $row['DOGOVOR_NUM'] = $match[1] ?? '';
 
             $price = 0;
-            if ( !empty($row['PRICE']) ) {
+            if (!empty($row['PRICE'])) {
                 $price = (float)$row['PRICE'];
 
-                if ( $row['discount_type'] == 'percent' ) {
+                if ($row['discount_type'] == 'percent') {
                     $price = (float)$row['PRICE'];
                     $discount = (float)str_replace(',', '.', (string)$row['DISCOUNT']);
 
                     $price = round($price - $price * $discount / 100, 2);
                     $price -= $price * $row['DISCOUNT'] / 100;
-                } elseif ( $row['discount_type'] == 'rub' ) {
+                } elseif ($row['discount_type'] == 'rub') {
                     $price -= $row['DISCOUNT'];
                 }
             }
 
-            if ( $price < 0 ) {
+            if ($price < 0) {
                 $price = 0;
             }
 
@@ -1085,11 +1098,11 @@ class Requirement extends Model
 
 
     /**
-     * @deprecated
      * @param int $dealId
      * @param array $materialDataList
      * @param array $probeDataList
      * @return bool[]|string[]
+     * @deprecated
      */
     public function setMaterialProbeGostToRequest(int $dealId, array $materialDataList, array $probeDataList): array
     {
@@ -1206,7 +1219,7 @@ class Requirement extends Model
                 'OBIEM' => $probeDataList[$keyMaterial]
             ];
 
-            if ( !empty($material['mtr_id']) ) {
+            if (!empty($material['mtr_id'])) {
                 $this->DB->Update('MATERIALS_TO_REQUESTS', $materialData, "WHERE ID = {$material['mtr_id']}");
             } else {
                 $material['mtr_id'] = $this->DB->Insert('MATERIALS_TO_REQUESTS', $materialData);
@@ -1229,7 +1242,7 @@ class Requirement extends Model
 
                 $c = $this->DB->Query("select id from ulab_material_to_request where mtr_id = {$material['mtr_id']} and probe_number = {$k}")->Fetch();
 
-                if ( isset($c['id']) ) {
+                if (isset($c['id'])) {
                     $this->DB->Update('ulab_material_to_request', $dataProbe, "WHERE mtr_id = {$material['mtr_id']} and probe_number = {$k}");
                     $ulabMaterialToRequest = $c['id'];
                 } else {
@@ -1259,7 +1272,7 @@ class Requirement extends Model
 
                     $c2 = $this->DB->Query("select * from ulab_gost_to_probe where material_to_request_id = {$ulabMaterialToRequest} and gost_number = {$key_g}")->SelectedRowsCount();
 
-                    if ( $c2 ) {
+                    if ($c2) {
                         $this->DB->Update('ulab_gost_to_probe', $gostToProbeData, "WHERE material_to_request_id = {$ulabMaterialToRequest} and gost_number = {$key_g}");
                     } else {
                         $gostToProbeData['material_to_request_id'] = $ulabMaterialToRequest;
@@ -1310,11 +1323,11 @@ class Requirement extends Model
 
     /**
      * Удаляет материал из заявки
-     * @deprecated
      * @param $dealId
      * @param $materialId
      * @param $mtrId
      * @param $number
+     * @deprecated
      */
     public function deleteMaterial($dealId, $materialId, $mtrId, $number)
     {
@@ -1373,7 +1386,7 @@ class Requirement extends Model
      */
     public function deleteProbeMethod($tzId, $ugtpId)
     {
-        if ( empty($ugtpId) ) {
+        if (empty($ugtpId)) {
             return [
                 'success' => false,
                 'error' => "Нечего удалять"
@@ -1399,14 +1412,14 @@ class Requirement extends Model
         $sheet = json_decode($results['measuring_sheet'], true);
         $actualValue = $results['deal_id'] >= DEAL_NEW_RESULT ? $results['ugtp_actual_value'] : $value[0];
 
-        if ( $actualValue != '' || $sheet ) {
+        if ($actualValue != '' || $sheet) {
             return [
                 'success' => false,
                 'error' => "Невозможно удалить испытание, по которому уже внесены результаты"
             ];
         }
 
-        if ( empty($results) ) {
+        if (empty($results)) {
             return [
                 'success' => false,
                 'error' => "Нечего удалять"
@@ -1468,7 +1481,7 @@ class Requirement extends Model
         foreach ($labs as $lab) {
             $user = $userModel->checkHeader($labModel->getDepartmentIdByLabId($lab));
 
-            if ( !empty($arrLabs) && !in_array($lab, $arrLabs) ) {
+            if (!empty($arrLabs) && !in_array($lab, $arrLabs)) {
                 $this->deleteConfirmForUser($tzId, $user['user_id']);
             } else {
                 $this->clearConfirmForUser($tzId, $user['user_id']);
@@ -1501,14 +1514,14 @@ class Requirement extends Model
      */
     public function updateProbeGost($tzId, $ugtpId, $data)
     {
-        if ( empty($data) ) {
+        if (empty($data)) {
             return [
                 'success' => false,
                 'error' => "Невозможно обновить"
             ];
         }
 
-        if ( empty($ugtpId) ) {
+        if (empty($ugtpId)) {
             return [
                 'success' => false,
                 'error' => "Нечего обновлять"
@@ -1524,7 +1537,7 @@ class Requirement extends Model
 
         $dealId = $requestModel->getDealIdByTzId($tzId);
 
-        if ( isset($data['price']) && !in_array(23, $userData['groups'])/* && $_SESSION['SESS_AUTH']['USER_ID'] != 60*/ ) {
+        if (isset($data['price']) && !in_array(23, $userData['groups'])/* && $_SESSION['SESS_AUTH']['USER_ID'] != 60*/) {
             $info = $requestModel->getTzByDealId($dealId);
             if ($info['TYPE_ID'] == 'SALE') {
                 return [
@@ -1534,19 +1547,19 @@ class Requirement extends Model
             }
         }
 
-        if ( isset($data['new_method_id']) ) {
+        if (isset($data['new_method_id'])) {
             $method = $methodModel->get($data['new_method_id']);
 
             $data['price'] = $method['price'];
             $data['assigned_id'] = '';
         }
 
-        if ( isset($data['new_method_id']) || isset($data['tech_condition_id']) ) {
+        if (isset($data['new_method_id']) || isset($data['tech_condition_id'])) {
             $ugtpInfo = $this->getGostToProbe($ugtpId);
 
             $methodIdList[] = $ugtpInfo['method_id'];
 
-            if ( isset($data['new_method_id']) && $ugtpInfo['method_id'] !== $data['new_method_id'] ) {
+            if (isset($data['new_method_id']) && $ugtpInfo['method_id'] !== $data['new_method_id']) {
                 $methodIdList[] = $data['new_method_id'];
             }
 
@@ -1608,7 +1621,7 @@ class Requirement extends Model
      */
     public function updateProbeInfo($umtrId, $data)
     {
-        if ( isset($data['is_only_name_for_protocol']) ) {
+        if (isset($data['is_only_name_for_protocol'])) {
             $data['is_only_name_for_protocol'] = 1;
         } else {
             $data['is_only_name_for_protocol'] = 0;
@@ -1649,7 +1662,7 @@ class Requirement extends Model
             where id = {$probeId}"
         )->Fetch();
 
-        if ( !empty($probeData['in_act']) ) {
+        if (!empty($probeData['in_act'])) {
             return [
                 'success' => false,
                 'error' => "Невозможно удалить пробу, по которой сформирован акт."
@@ -1673,7 +1686,7 @@ class Requirement extends Model
             $gtpIds[] = $row['id'];
             $actualValue = $row['deal_id'] >= DEAL_NEW_RESULT ? $row['ugtp_actual_value'] : $value[0];
 
-            if ( $actualValue != '' || $sheet ) {
+            if ($actualValue != '' || $sheet) {
                 return [
                     'success' => false,
                     'error' => "Невозможно удалить пробу. Есть испытания, у которых внесены результаты."
@@ -1681,7 +1694,7 @@ class Requirement extends Model
             }
         }
 
-        if ( !empty($gtpIds) ) {
+        if (!empty($gtpIds)) {
             $strId = implode(',', $gtpIds);
 
             $this->DB->Query("delete from ulab_trial_results where gost_to_probe_id in ({$strId})");
@@ -1734,14 +1747,14 @@ class Requirement extends Model
             $mtrIds[] = $row['id'];
             $actualValue = $dealId >= DEAL_NEW_RESULT ? $row['ugtp_actual_value'] : $value[0];
 
-            if ( !empty($row['cipher']) ) {
+            if (!empty($row['cipher'])) {
                 return [
                     'success' => false,
                     'error' => "Невозможно удалить материал. Есть пробы, по которым сформирован акт."
                 ];
             }
 
-            if ( $actualValue != '' || $sheet ) {
+            if ($actualValue != '' || $sheet) {
                 return [
                     'success' => false,
                     'error' => "Невозможно удалить материал. Есть испытания, у которых внесены результаты."
@@ -1749,7 +1762,7 @@ class Requirement extends Model
             }
         }
 
-        if ( !empty($mtrIds) ) {
+        if (!empty($mtrIds)) {
             $strId = implode(',', $mtrIds);
 
             $this->DB->Query("delete from ulab_gost_to_probe where material_to_request_id in ({$strId})");
@@ -1783,7 +1796,7 @@ class Requirement extends Model
     public function updateMaterial($dealId, $data)
     {
         foreach ($data as $materialId => $newMaterialId) {
-            if ( $materialId != $newMaterialId ) {
+            if ($materialId != $newMaterialId) {
                 $this->DB->Update('ulab_material_to_request', ['material_id' => $newMaterialId], "WHERE deal_id = {$dealId} and material_id = {$materialId}");
             }
         }
@@ -1809,7 +1822,7 @@ class Requirement extends Model
 
             $materialId = (int)$materialId;
 
-            if ( !empty($materialId) ) {
+            if (!empty($materialId)) {
                 $arrMaterial[$materialId] = $materialModel->getById($materialId)['NAME'];
             }
 
@@ -1817,7 +1830,7 @@ class Requirement extends Model
 
                 $sqlProbeData = $this->prepearTableData('ulab_material_to_request', $probeData);
 
-                if ( stripos($probeId, 'new') === false ) {
+                if (stripos($probeId, 'new') === false) {
                     $this->DB->Update('ulab_material_to_request', $sqlProbeData, "WHERE id = {$probeId}");
                 } else {
                     $sqlProbeData['material_id'] = $materialId;
@@ -1829,13 +1842,15 @@ class Requirement extends Model
 
                 // обновляет методы
                 foreach ($probeData['method'] as $ugtpId => $methodData) {
-                    if ( empty($methodData['new_method_id']) ) { continue; }
+                    if (empty($methodData['new_method_id'])) {
+                        continue;
+                    }
                     $methodData['method_id'] = $methodData['new_method_id'];
                     $methodData['conditions_id'] = $methodData['tech_condition_id'];
 
                     $sqlMethodData = $this->prepearTableData('ulab_gost_to_probe', $methodData);
 
-                    if ( stripos($ugtpId, 'new') === false ) {
+                    if (stripos($ugtpId, 'new') === false) {
                         $this->DB->Update('ulab_gost_to_probe', $sqlMethodData, "WHERE id = {$ugtpId}");
                     } else {
                         $sqlMethodData['material_to_request_id'] = $probeId;
@@ -1845,7 +1860,7 @@ class Requirement extends Model
             }
         }
 
-        if ( !empty($arrMaterial) ) {
+        if (!empty($arrMaterial)) {
             $strMaterial = implode(', ', $arrMaterial);
             $requestModel->updateTz($dealId, ['MATERIAL' => "'{$strMaterial}'"]);
         }
@@ -1890,7 +1905,9 @@ class Requirement extends Model
             $labs = $methodModel->getLab($row['method_id']);
             foreach ($labs as $lab) {
                 $user = $userModel->checkHeader($labModel->getDepartmentIdByLabId($lab));
-                if ( empty($user) || in_array($lab, [5]) ) { continue; }
+                if (empty($user) || in_array($lab, [5])) {
+                    continue;
+                }
                 $only277Methods = [
                     2762, 1409, 1406, 1408, 2538, 2673, 2923, 3202,
                     1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912, 3203, 1604, 1535, 1538, 3145, 1665
@@ -1902,12 +1919,12 @@ class Requirement extends Model
                 $user['date_reply'] = $this->getDateReplyUser($dealId, $user['user_id']);
                 $state[] = $user['is_confirm'];
 
-                if ( $_SESSION['SESS_AUTH']['USER_ID'] == $user['user_id'] ) {
+                if ($_SESSION['SESS_AUTH']['USER_ID'] == $user['user_id']) {
                     $labsId['is_curr_user'] = 1;
                     $labsId['curr_user_status'] = $user['is_confirm'];
                 }
 
-                if ( !empty($labDuration[$lab]) ) {
+                if (!empty($labDuration[$lab])) {
                     $user['duration_str'] = "{$labDuration[$lab]['date_start']}; {$labDuration[$lab]['days']} д.";
                 } else {
                     $user['duration_str'] = '';
@@ -1926,12 +1943,12 @@ class Requirement extends Model
                 $user2['date_reply'] = $this->getDateReplyUser($dealId, $user2['user_id']);
                 $state[] = $user2['is_confirm'];
 
-                if ( $_SESSION['SESS_AUTH']['USER_ID'] == 277) {
+                if ($_SESSION['SESS_AUTH']['USER_ID'] == 277) {
                     $labsId['is_curr_user'] = 1;
                     $labsId['curr_user_status'] = $user2['is_confirm'];
                 }
 
-                if ( !empty($labDuration[100]) ) {
+                if (!empty($labDuration[100])) {
                     $user2['duration_str'] = "{$labDuration[100]['date_start']}; {$labDuration[100]['days']} д.";
                 } else {
                     $user2['duration_str'] = '';
@@ -1947,22 +1964,22 @@ class Requirement extends Model
         $tmpUser['is_confirm'] = $this->getHasConfirmUser($dealId, 156);
         $tmpUser['date_reply'] = $this->getDateReplyUser($dealId, $tmpUser['user_id']);
         $state[] = $tmpUser['is_confirm'];
-        if ( $_SESSION['SESS_AUTH']['USER_ID'] == 156 ) {
+        if ($_SESSION['SESS_AUTH']['USER_ID'] == 156) {
             $labsId['is_curr_user'] = 1;
             $labsId['curr_user_status'] = $tmpUser['is_confirm'];
         }
-        if ( !empty($labDuration[6]) ) {
+        if (!empty($labDuration[6])) {
             $tmpUser['duration_str'] = "{$labDuration[6]['date_start']}; {$labDuration[6]['days']} д.";
         } else {
             $tmpUser['duration_str'] = '';
         }
         $labsId['user'][6] = $tmpUser;
 
-        if ( empty($state) || array_search(CHECK_TZ_NOT_SENT, $state) !== false ) {
+        if (empty($state) || array_search(CHECK_TZ_NOT_SENT, $state) !== false) {
             $labsId['check_state'] = CHECK_TZ_NOT_SENT;
-        } elseif ( array_search(CHECK_TZ_NOT_APPROVE, $state) !== false ) {
+        } elseif (array_search(CHECK_TZ_NOT_APPROVE, $state) !== false) {
             $labsId['check_state'] = CHECK_TZ_NOT_APPROVE;
-        } elseif ( array_search(CHECK_TZ_WAIT, $state) !== false ) {
+        } elseif (array_search(CHECK_TZ_WAIT, $state) !== false) {
             $labsId['check_state'] = CHECK_TZ_WAIT;
         } else {
             $labsId['check_state'] = CHECK_TZ_APPROVE;
@@ -1972,17 +1989,17 @@ class Requirement extends Model
         $sertificationResponse = $this->DB->Query("SELECT tests_for FROM ba_tz WHERE ID_Z = '{$dealId}'")->Fetch()['tests_for'];
 
         $isSertification = ($sertificationResponse == 'certification' || $sertificationResponse == 'declaration');
-        if($isSertification) {
+        if ($isSertification) {
             $userData = $userModel->getUserData(10);
             $userData['user_id'] = 10;
             $userData['is_confirm'] = $this->getHasConfirmUser($dealId, 10);
             $userData['date_reply'] = $this->getDateReplyUser($dealId, $userData['user_id']);
             $state[] = $userData['is_confirm'];
-            if ( $_SESSION['SESS_AUTH']['USER_ID'] == 10 ) {
+            if ($_SESSION['SESS_AUTH']['USER_ID'] == 10) {
                 $labsId['is_curr_user'] = 1;
                 $labsId['curr_user_status'] = $userData['is_confirm'];
             }
-            if ( !empty($labDuration[7]) ) {
+            if (!empty($labDuration[7])) {
                 $userData['duration_str'] = "{$labDuration[7]['date_start']}; {$labDuration[7]['days']} д.";
             } else {
                 $userData['duration_str'] = '';
@@ -1990,11 +2007,11 @@ class Requirement extends Model
             $labsId['user'][7] = $userData;
         }
 
-        if ( empty($state) || array_search(CHECK_TZ_NOT_SENT, $state) !== false ) {
+        if (empty($state) || array_search(CHECK_TZ_NOT_SENT, $state) !== false) {
             $labsId['check_state'] = CHECK_TZ_NOT_SENT;
-        } elseif ( array_search(CHECK_TZ_NOT_APPROVE, $state) !== false ) {
+        } elseif (array_search(CHECK_TZ_NOT_APPROVE, $state) !== false) {
             $labsId['check_state'] = CHECK_TZ_NOT_APPROVE;
-        } elseif ( array_search(CHECK_TZ_WAIT, $state) !== false ) {
+        } elseif (array_search(CHECK_TZ_WAIT, $state) !== false) {
             $labsId['check_state'] = CHECK_TZ_WAIT;
         } else {
             $labsId['check_state'] = CHECK_TZ_APPROVE;
@@ -2025,14 +2042,15 @@ class Requirement extends Model
             "
         );
 
-        while($row = $sql->Fetch()) {
+        while ($row = $sql->Fetch()) {
             $result[] = $userModel->getUserData($row['leader']);
         }
 
         return $result;
     }
 
-    public function getSentUser($id) {
+    public function getSentUser($id)
+    {
         $response = [];
 
         if (empty($id) || $id < 0) {
@@ -2087,13 +2105,15 @@ class Requirement extends Model
                 $depId = $labModel->getDepartmentIdByLabId($lab);
                 $labList[$lab] = $depId;
                 $user = $userModel->checkHeader($depId);
-                if ( empty($user) || in_array($lab, [5, 6]) ) { continue; }
+                if (empty($user) || in_array($lab, [5, 6])) {
+                    continue;
+                }
 
                 $users[$user['user_id']] = $user['user_id'];
             }
         }
 
-        if ( !empty($labList) ) {
+        if (!empty($labList)) {
             $labStr = implode(',', $labList);
             $this->DB->Update("ba_tz", ['LABA_ID' => "'{$labStr}'"], "where ID_Z = {$dealId}");
         }
@@ -2124,10 +2144,10 @@ class Requirement extends Model
 
         $dealSertification = $this->DB->Query("SELECT tests_for FROM ba_tz WHERE ID_Z = '{$dealId}'")->Fetch()['tests_for'];
 
-        if($dealSertification == "certification") {
+        if ($dealSertification == "certification") {
             $checkCount = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$tzId}'")->SelectedRowsCount();
 
-            if($checkCount == 1) {
+            if ($checkCount == 1) {
                 $isSertificationDeal = true;
             }
         }
@@ -2145,20 +2165,19 @@ class Requirement extends Model
             }
         }
 
-        if ( empty($stateList)) {
+        if (empty($stateList)) {
             return CHECK_TZ_NOT_SENT;
         }
 
 
-        if($isSertificationDeal) {
+        if ($isSertificationDeal) {
             return CHECK_TZ_NOT_SENT;
         }
 
 
-
-        if ( array_search(CHECK_TZ_NOT_APPROVE, $stateList) !== false ) {
+        if (array_search(CHECK_TZ_NOT_APPROVE, $stateList) !== false) {
             $state = CHECK_TZ_NOT_APPROVE;
-        } else if ( array_search(CHECK_TZ_WAIT, $stateList) !== false ) {
+        } else if (array_search(CHECK_TZ_WAIT, $stateList) !== false) {
             $state = CHECK_TZ_WAIT;
         } else {
             $state = CHECK_TZ_APPROVE;
@@ -2285,11 +2304,11 @@ class Requirement extends Model
      */
     public function confirmTzApprove($tzId, $userId, $dataForLabDuration = [])
     {
-        $tzId   = (int)$tzId;
+        $tzId = (int)$tzId;
         $userId = (int)$userId;
 
         $data = [
-            'confirm'    => 1,
+            'confirm' => 1,
             'date_reply' => date('Y-m-d H:i:s'),
         ];
 
@@ -2306,7 +2325,7 @@ class Requirement extends Model
         if (!empty($dataForLabDuration)) {
 
             $leaderId = (int)($dataForLabDuration['leaderId'] ?? $userId);
-            $dealId   = (int)($dataForLabDuration['dealId'] ?? 0);
+            $dealId = (int)($dataForLabDuration['dealId'] ?? 0);
 
             if ($dealId > 0) {
 
@@ -2315,11 +2334,11 @@ class Requirement extends Model
                     $labId = 100;
                 } else {
                     $labRow = $this->DB->Query("SELECT ID FROM ba_laba WHERE HEAD_ID = '{$leaderId}'")->Fetch();
-                    $labId  = (int)($labRow['ID'] ?? 0);
+                    $labId = (int)($labRow['ID'] ?? 0);
                 }
 
                 if ($labId > 0) {
-                    $days      = (int)($dataForLabDuration['daysLeader'] ?? 0);
+                    $days = (int)($dataForLabDuration['daysLeader'] ?? 0);
                     $dateStart = date('Y-m-d', strtotime($dataForLabDuration['dateLeader'] ?? 'now'));
 
                     $info = $this->DB->Query("
@@ -2378,7 +2397,8 @@ class Requirement extends Model
      * @param $userId
      * @param string $desc
      */
-    public function confirmTzNotApprove($tzId, $userId, $desc = "") {
+    public function confirmTzNotApprove($tzId, $userId, $desc = "")
+    {
         $data = [
             'confirm' => 0,
             'date_return' => date('Y-m-d H:i:s'),
@@ -2490,7 +2510,7 @@ class Requirement extends Model
      */
     public function getHasConfirmUser($dealId, $userId)
     {
-        if ( empty($userId) ) {
+        if (empty($userId)) {
             return CHECK_TZ_NOT_SENT;
         }
 
@@ -2500,7 +2520,7 @@ class Requirement extends Model
 
         $check = $this->DB->Query("select * from CHECK_TZ where tz_id = {$tzId} and leader = {$userId}")->Fetch();
 
-        if ( empty($check) ) {
+        if (empty($check)) {
             return CHECK_TZ_NOT_SENT;
         } elseif ($check['confirm'] == 0 && !empty($check['date_return'])) {
             return CHECK_TZ_NOT_APPROVE;
@@ -2511,7 +2531,7 @@ class Requirement extends Model
 
     public function getDateReplyUser($dealId, $userId)
     {
-        if ( empty($userId) ) {
+        if (empty($userId)) {
             return null;
         }
 
@@ -2520,7 +2540,7 @@ class Requirement extends Model
 
         $check = $this->DB->Query("select * from CHECK_TZ where tz_id = {$tzId} and leader = {$userId}")->Fetch();
 
-        if ( empty($check) ) {
+        if (empty($check)) {
             return null;
         } else {
             return date("d.m.Y H:i:s", strtotime($check['date_reply']));
@@ -2550,11 +2570,11 @@ class Requirement extends Model
         }
 
         $dateStart = date('Y-m-d', strtotime($dateRaw));
-        $days      = (int)$daysRaw;
+        $days = (int)$daysRaw;
 
         $requestModel = new Request();
         $tzRow = $requestModel->getTzIdByDealId($dealId);
-        $tzId  = (int)($tzRow['ID'] ?? 0);
+        $tzId = (int)($tzRow['ID'] ?? 0);
         if ($tzId <= 0) {
             return;
         }
@@ -2576,8 +2596,8 @@ class Requirement extends Model
             $labId = 100;
         } else {
             $labModel = new Lab();
-            $labInfo  = $labModel->getLabByUserId($userId);
-            $labId    = (int)($labInfo['ID'] ?? 0);
+            $labInfo = $labModel->getLabByUserId($userId);
+            $labId = (int)($labInfo['ID'] ?? 0);
             if ($labId <= 0) {
                 return;
             }
@@ -2593,16 +2613,16 @@ class Requirement extends Model
 
         // данные для вставки/обновления (только нужные поля таблицы)
         $durationData = [
-            'deal_id'    => $dealId,
-            'lab_id'     => $labId,
+            'deal_id' => $dealId,
+            'lab_id' => $labId,
             'date_start' => $dateStart,
-            'days'       => $days,
+            'days' => $days,
         ];
         $dataSql = $this->prepearTableData('ulab_tz_lab_duration', $durationData);
 
         if (!empty($current)) {
             // история
-            $current['date_start'] = $current['date_start'] . '. (Утверждено: ' . $check['date_reply']  . ')';
+            $current['date_start'] = $current['date_start'] . '. (Утверждено: ' . $check['date_reply'] . ')';
             $this->DB->Query("
             INSERT INTO ulab_tz_lab_duration_history(deal_id, lab_id, date_start, days)
             VALUES('{$current['deal_id']}', '{$current['lab_id']}', '{$current['date_start']}', '{$current['days']}')
@@ -2630,7 +2650,7 @@ class Requirement extends Model
 
         $labInfo = $labModel->getLabByUserId($_SESSION['SESS_AUTH']['USER_ID']);
 
-        if ( empty($labInfo) ) {
+        if (empty($labInfo)) {
             return [];
         }
 
@@ -2843,6 +2863,7 @@ class Requirement extends Model
 
         return date('Y-m-d', $currentDate);
     }
+
     private function calculateWorkingDaysBetween($startDate, $endDate)
     {
         $holidays = [
@@ -2984,10 +3005,10 @@ class Requirement extends Model
     }
 
     /**
-     * @deprecated
      * @param string $gostName
      * @param int $dealId
      * @return array
+     * @deprecated
      */
     public function getGostsByName(string $gostName, int $dealId): array
     {
@@ -3031,9 +3052,9 @@ class Requirement extends Model
 
 
     /**
-     * @deprecated
      * @param int $gostId
      * @return array
+     * @deprecated
      */
     public function getGostById(int $gostId): array
     {
@@ -3057,9 +3078,9 @@ class Requirement extends Model
 
 
     /**
-     * @deprecated
      * @param int $probeId
      * @return array
+     * @deprecated
      */
     public function getGostsToProbe(int $probeId): array
     {
@@ -3077,13 +3098,15 @@ class Requirement extends Model
 
             /*if ($row['new_method_id']) {
                 $method = $methodModel->get($row['new_method_id']);
-            } else */if ($row['gost_method']) {
+            } else */
+            if ($row['gost_method']) {
                 $method = $this->getGostById($row['gost_method']);
             }
 
             /*if ($row['tech_condition_id']) {
                 $conditions = $tcModel->get($row['tech_condition_id']);
-            } else */if ($row['gost_conditions']) {
+            } else */
+            if ($row['gost_conditions']) {
                 $conditions = $this->getGostById($row['gost_conditions']);
             }
 
@@ -3098,9 +3121,9 @@ class Requirement extends Model
 
 
     /**
-     * @deprecated
      * @param int $probeId
      * @return array
+     * @deprecated
      */
     public function getUlabGostsToProbe(int $probeId): array
     {
@@ -3196,12 +3219,12 @@ class Requirement extends Model
 
                 foreach ($gosts as $k => $i) {
                     $result['methods'][$key][$k]['name'] = $i['method']['view_gost'];
-                    $result['methods'][$key][$k]['id'] = $i['method']['ID']?? $i['method']['id'];
+                    $result['methods'][$key][$k]['id'] = $i['method']['ID'] ?? $i['method']['id'];
                     $result['methods'][$key][$k]['gtp_id'] = $i['gtp_id'];
                     $result['methods'][$key][$k]['is_old'] = $i['method']['is_old'];
 
                     $result['conditions'][$key][$k]['name'] = $i['conditions']['view_gost'];
-                    $result['conditions'][$key][$k]['id'] = $i['conditions']['ID']?? $i['conditions']['id'];
+                    $result['conditions'][$key][$k]['id'] = $i['conditions']['ID'] ?? $i['conditions']['id'];
 
                     //$result['price'][$key][$k] = $i['method']['PRICE'];
                     $result['price'][$key][$k] = (float)$i['price'];
@@ -3258,7 +3281,7 @@ class Requirement extends Model
                     $result['methods'][$key][$k]['assigned_list'] = $i['assigned_list'];
 
                     $result['conditions'][$key][$k]['name'] = $i['conditions']['view_name'];
-                    $result['conditions'][$key][$k]['id'] = $i['conditions']['ID']?? $i['conditions']['id'];
+                    $result['conditions'][$key][$k]['id'] = $i['conditions']['ID'] ?? $i['conditions']['id'];
 
                     $result['price'][$key][$k] = (float)$i['price'];
                     $result['assigned'][$key][$k] = $i['assigned'];
@@ -3280,27 +3303,27 @@ class Requirement extends Model
     {
         $data['TAKEN_SERT_ISP'] = ($data['tests_for'] == 'certification' || $data['tests_for'] == 'declaration') ? 1 : 0;
         $data['add_info'] = json_encode($data['add_info']);
-        if(empty($data['TAKEN_ID_DEAL'])) {
+        if (empty($data['TAKEN_ID_DEAL'])) {
             $data['TAKEN_ID_DEAL'] = 0;
         }
         $sqlData = $this->prepearTableData('ba_tz', $data);
 
         //$this->pre($data, true);
 
-        if($data['tests_for'] == 'certification' || $data['tests_for'] == 'declaration') {
+        if ($data['tests_for'] == 'certification' || $data['tests_for'] == 'declaration') {
             $response = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$tzId}' AND leader = 10")->Fetch()['id'];
 
-            if(!$response) {
+            if (!$response) {
                 $userId = $_SESSION['SESS_AUTH']['USER_ID'];
                 $currentDate = date('Y-m-d H:i:s');
 
 //                $this->DB->Query("INSERT INTO CHECK_TZ(tz_id, user_sent_id, date_submission, leader, confirm)
 //                                    VALUES('{$tzId}', '{$userId}', '{$currentDate}', 10, 0)");
             }
-        }else if($data['test_for'] == 'own') {
+        } else if ($data['test_for'] == 'own') {
             $response = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$tzId}' AND leader = 10")->Fetch()['id'];
 
-            if($response) {
+            if ($response) {
                 $this->DB->Query("DELETE FROM CHECK_TZ WHERE tz_id = '{$tzId}' AND leader = 10"); // delete second
             }
         }
@@ -3326,7 +3349,7 @@ class Requirement extends Model
         $probeNumber = $sql['probe_number'];
         $data['material_number'] = $sql['material_number'];
 
-        if ( !is_numeric($probeNumber) ) {
+        if (!is_numeric($probeNumber)) {
             $probeNumber = -1;
 
             $sql = $this->DB->Query("select max(material_number) as material_number from ulab_material_to_request where deal_id = {$dealId}")->Fetch();
@@ -3340,6 +3363,7 @@ class Requirement extends Model
             $this->DB->Insert('ulab_material_to_request', $data);
         }
     }
+
     public function getMaterialNameById(int $materialId): string
     {
         $row = $this->DB->Query("SELECT NAME FROM MATERIALS WHERE ID = {$materialId}")->Fetch();
@@ -3355,13 +3379,14 @@ class Requirement extends Model
 
         $this->DB->Query($sql);
     }
+
     /**
      * @param $ugtpId
      * @param $data
      */
     public function setCommentGtp($ugtpId, $data)
     {
-        if ( empty($ugtpId) ) {
+        if (empty($ugtpId)) {
             return;
         }
 
@@ -3406,7 +3431,7 @@ class Requirement extends Model
         foreach ($probeIdList as $probeId) {
             $sql = $this->DB->Query("select max(gost_number) as gost_number from ulab_gost_to_probe where material_to_request_id = {$probeId}")->Fetch();
             $gostNumber = $sql['gost_number'];
-            if ( !is_numeric($gostNumber) ) {
+            if (!is_numeric($gostNumber)) {
                 $gostNumber = -1;
             }
 
@@ -3423,7 +3448,7 @@ class Requirement extends Model
                 ];
                 $ndId = $item['tech_condition_id'] ?? '';
                 $gtpId = $this->DB->Insert('ulab_gost_to_probe', $sqlData);
-                if($ndId) {
+                if ($ndId) {
                     $this->DB->Query("
         INSERT INTO ulab_gost_to_probe_nd (gtp_id, tech_condition_id) VALUES ({$gtpId}, {$ndId})
     ");
@@ -3438,7 +3463,7 @@ class Requirement extends Model
      * @return void
      * При добавлении методик проверяет, учавствуют ли уже лаборатории, относящиеся к добавленным методикам
      */
-    public function checkHaveLeader($dealId, $probesArray) : void
+    public function checkHaveLeader($dealId, $probesArray): void
     {
         $idTz = (int)$this->getTzIdByDealId($dealId);
 
@@ -3539,7 +3564,7 @@ class Requirement extends Model
         $mtr = $this->DB->Query("select * from ulab_material_to_request where id = {$umtrId} /*and (child_deal_id is null or child_deal_id = 0)*/")->Fetch();
         $sql = $this->DB->Query("select * from ulab_gost_to_probe where material_to_request_id = {$umtrId}");
 
-        if ( empty($mtr) ) {
+        if (empty($mtr)) {
             return [
                 'success' => false,
                 'error' => "Проба уже перенесена"
@@ -3653,8 +3678,8 @@ class Requirement extends Model
 
         while ($row = $sql->Fetch()) {
             $result[] = [
-                'id' =>   $row['ID_Z'],
-                'title' =>   $row['REQUEST_TITLE'],
+                'id' => $row['ID_Z'],
+                'title' => $row['REQUEST_TITLE'],
             ];
         }
 
@@ -3679,9 +3704,9 @@ class Requirement extends Model
         while ($row = $gosts->Fetch()) {
             if ($row['LFHI']) $response[$row['ID']][] = self::LABS['LFHI'];
             if ($row['LFMI']) $response[$row['ID']][] = self::LABS['LFMI'];
-            if ($row['DSL'])  $response[$row['ID']][] = self::LABS['DSL'];
-            if ($row['LSM'])  $response[$row['ID']][] = self::LABS['LSM'];
-            if ($row['OSK'])  $response[$row['ID']][] = self::LABS['OSK'];
+            if ($row['DSL']) $response[$row['ID']][] = self::LABS['DSL'];
+            if ($row['LSM']) $response[$row['ID']][] = self::LABS['LSM'];
+            if ($row['OSK']) $response[$row['ID']][] = self::LABS['OSK'];
 
             if (empty($row['LFHI']) && empty($row['LFMI']) && empty($row['DSL']) && empty($row['LSM']) && empty($row['OSK'])) {
                 $response[$row['ID']] = [];
@@ -3695,7 +3720,7 @@ class Requirement extends Model
      * @param array $labsId
      * @return array
      */
-    public function getUserByLabId(array $labsId):array
+    public function getUserByLabId(array $labsId): array
     {
         $response = [];
 
@@ -3987,7 +4012,8 @@ class Requirement extends Model
     }
 
     //TODO: Сохранение измененных шифров в ACT_BASE и probe_to_materials
-    public function savingShNumbersToActBase(int $dealId, int $actNum) {
+    public function savingShNumbersToActBase(int $dealId, int $actNum)
+    {
 
         $y_date = $this->getActBase($dealId);
 
@@ -4077,7 +4103,7 @@ class Requirement extends Model
 
         if (!empty($result)) {
             $result['measuring_sheet'] = json_decode($result['measuring_sheet'], true);
-            if ( empty($result['cipher']) ) {
+            if (empty($result['cipher'])) {
                 $number = $result['probe_number'] + 1;
                 $result['cipher'] = "Не присвоен шифр #{$number}";
             }
@@ -4105,7 +4131,7 @@ class Requirement extends Model
 
         if (!empty($result)) {
             $result['measuring_sheet'] = json_decode($result['measuring_sheet'], true);
-            if ( empty($result['cipher']) ) {
+            if (empty($result['cipher'])) {
                 $number = $result['probe_number'] + 1;
                 $result['cipher'] = "Не присвоен шифр #{$number}";
             }
@@ -4128,7 +4154,7 @@ class Requirement extends Model
             WHERE deal_id = {$dealId}
         ");
 
-        while($row = $response->Fetch()) {
+        while ($row = $response->Fetch()) {
             foreach ($this->normalizeAssignedIds($row['assigned_id']) as $assignedId) {
                 $result[$assignedId] = $assignedId;
             }
@@ -4148,7 +4174,7 @@ class Requirement extends Model
             WHERE deal_id = '{$dealId}'
         ");
 
-        while($row = $response->Fetch()) {
+        while ($row = $response->Fetch()) {
             $result[] = $row;
         }
 
@@ -4203,7 +4229,6 @@ class Requirement extends Model
         $dealId = (int)$dealId;
 
 
-
         // 2. Выбрана опция "Нет методики" - удаляем все методики у этой пробы
         if ($methodId === 0) {
             $this->DB->Query("DELETE FROM ulab_gost_to_probe WHERE material_to_request_id = {$probeId}");
@@ -4227,13 +4252,13 @@ class Requirement extends Model
 
         $sqlData = [
             'material_to_request_id' => $probeId,
-            'method_id'             => $methodId,
-            'new_method_id'         => $methodId,
-            'conditions_id'         => $formData['tech_condition_id'] ?? null,
-            'tech_condition_id'     => $formData['tech_condition_id'] ?? null,
-            'price'                 => $formData['price'] ?? null,
-            'assigned_id'           => $this->serializeAssignedIds($formData['assigned_id'] ?? null),
-            'gost_number'           => ++$gostNumber,
+            'method_id' => $methodId,
+            'new_method_id' => $methodId,
+            'conditions_id' => $formData['tech_condition_id'] ?? null,
+            'tech_condition_id' => $formData['tech_condition_id'] ?? null,
+            'price' => $formData['price'] ?? null,
+            'assigned_id' => $this->serializeAssignedIds($formData['assigned_id'] ?? null),
+            'gost_number' => ++$gostNumber,
         ];
 
         $this->DB->Insert('ulab_gost_to_probe', $sqlData);
@@ -4272,20 +4297,18 @@ class Requirement extends Model
     }
 
 
-
-
     /**
      * @param $umtrId
      */
     public function copyProbe($umtrId)
     {
-        if ( empty($umtrId) ) {
+        if (empty($umtrId)) {
             return [];
         }
 
         $umtr = $this->DB->Query("select * from ulab_material_to_request where id = {$umtrId}")->Fetch();
 
-        if ( empty($umtr) ) {
+        if (empty($umtr)) {
             return [];
         }
 
@@ -4323,13 +4346,13 @@ class Requirement extends Model
      */
     public function copyMassiveProbe($umtrId, $count)
     {
-        if ( empty($umtrId) ) {
+        if (empty($umtrId)) {
             return [];
         }
 
         $umtr = $this->DB->Query("select * from ulab_material_to_request where id = {$umtrId}")->Fetch();
 
-        if ( empty($umtr) ) {
+        if (empty($umtr)) {
             return [];
         }
 
@@ -4347,7 +4370,7 @@ class Requirement extends Model
             $ugtpResult[] = $row;
         }
 
-        for($i = 1; $i <= $count; $i++) {
+        for ($i = 1; $i <= $count; $i++) {
             $currentProbeNumber = $umtr['probe_number'] + $i;
 
             $this->DB->Query(
@@ -4404,7 +4427,7 @@ class Requirement extends Model
             "
         );
 
-        while($row = $response->Fetch()) {
+        while ($row = $response->Fetch()) {
             $result[] = $row;
         }
 
@@ -4426,9 +4449,9 @@ class Requirement extends Model
      */
     public function replaceMethodForProbe($probeId, $oldMethodId, $newMethodData)
     {
-        $probeId = (int) $probeId;
-        $oldMethodId = (int) $oldMethodId;
-        $newMethodId = (int) $newMethodData['id'];
+        $probeId = (int)$probeId;
+        $oldMethodId = (int)$oldMethodId;
+        $newMethodId = (int)$newMethodData['id'];
 
         // Получаем все записи с этой пробой и старой методикой
         $ugtpRes = $this->DB->Query(
@@ -4470,10 +4493,10 @@ class Requirement extends Model
             // Если новая методика совпадает со старой — обновить параметры
             if ($newMethodId === $oldMethodId) {
                 $updateData = [
-                    'conditions_id'         => $newMethodData['tech_condition_id'] ?? null,
-                    'tech_condition_id'     => $newMethodData['tech_condition_id'] ?? null,
-                    'price'                 => $newMethodData['price'] ?? null,
-                    'assigned_id'           => $this->serializeAssignedIds($newMethodData['assigned_id'] ?? null),
+                    'conditions_id' => $newMethodData['tech_condition_id'] ?? null,
+                    'tech_condition_id' => $newMethodData['tech_condition_id'] ?? null,
+                    'price' => $newMethodData['price'] ?? null,
+                    'assigned_id' => $this->serializeAssignedIds($newMethodData['assigned_id'] ?? null),
                 ];
 
                 $this->DB->Update('ulab_gost_to_probe', $updateData, "where id = {$ugtp['id']}");
@@ -4483,12 +4506,12 @@ class Requirement extends Model
 
             // Если новая методика отличается — заменить method_id, new_method_id и параметры
             $updateData = [
-                'method_id'             => $newMethodId,
-                'new_method_id'         => $newMethodId,
-                'conditions_id'         => $newMethodData['tech_condition_id'] ?? null,
-                'tech_condition_id'     => $newMethodData['tech_condition_id'] ?? null,
-                'price'                 => $newMethodData['price'] ?? null,
-                'assigned_id'           => $newMethodData['assigned_id'] ?? null,
+                'method_id' => $newMethodId,
+                'new_method_id' => $newMethodId,
+                'conditions_id' => $newMethodData['tech_condition_id'] ?? null,
+                'tech_condition_id' => $newMethodData['tech_condition_id'] ?? null,
+                'price' => $newMethodData['price'] ?? null,
+                'assigned_id' => $newMethodData['assigned_id'] ?? null,
             ];
 
             $this->DB->Update('ulab_gost_to_probe', $updateData, "where id = {$ugtp['id']}");
@@ -4647,9 +4670,9 @@ class Requirement extends Model
     {
         $response = $this->DB->Query("SELECT id FROM dogovor_documents WHERE dogovor_id = '{$dogovorId}' AND type_id = 3 AND is_scan = 0")->Fetch()['id'];
 
-        if($response) {
+        if ($response) {
             return true;
-        }else {
+        } else {
             return false;
         }
     }
@@ -4674,15 +4697,14 @@ class Requirement extends Model
         foreach ($infoByTableReviews as $method) {
             $currentString = $data['formatCipher'];
 
-            for($i = 1; $i <= 8; $i++) {
-                if(stripos($currentString, "{{$i}}") || stripos($currentString, "{{$i}}") == 0) {
+            for ($i = 1; $i <= 8; $i++) {
+                if (stripos($currentString, "{{$i}}") || stripos($currentString, "{{$i}}") == 0) {
                     $currentString = str_replace("{{$i}}", $method[$i - 1], $currentString);
                 }
             }
 
             $dataArray[] = $currentString;
         }
-
 
 
         foreach ($data['ugtpId'] as $key => $value) {
@@ -4692,63 +4714,75 @@ class Requirement extends Model
         unlink($uploadDir);
     }
 
-    public function getTzInformationDataByDealId($dealId)
+    public function getTzInformationDataByDealId($dealId): array
     {
         $response = $this->DB->Query(
             "
-            SELECT tests_for, is_indicate_compliance, compliance, presented_as, protocol_given, add_info, req_inf
-            , probes_to_ic, additional_services, location, tu_sto
-            FROM ba_tz 
-            WHERE ID_Z = '{$dealId}'  
-            "
+        SELECT tests_for, is_indicate_compliance, compliance, presented_as,
+               protocol_given, add_info, req_inf, probes_to_ic,
+               additional_services, location, tu_sto
+        FROM ba_tz
+        WHERE ID_Z = '{$dealId}'
+        "
         )->Fetch();
 
-        $addInfoArray = json_decode($response['add_info'], JSON_UNESCAPED_UNICODE);
+        // Если запись не найдена
+        if (!is_array($response)) {
+            return [];
+        }
+
+        // Декодируем JSON и гарантируем получение массива
+        $addInfoArray = json_decode($response['add_info'] ?? '[]', true);
+
+        if (!is_array($addInfoArray)) {
+            $addInfoArray = [];
+        }
+
         $addInfoResultArray = [];
 
-        if(in_array('passport', $addInfoArray)) {
+        if (in_array('passport', $addInfoArray, true)) {
             $addInfoResultArray[] = 'особые сведения о физических, химических характеристиках продукции (состав, направления формования и т.д.)';
         }
 
-        if(in_array('tu', $addInfoArray)) {
+        if (in_array('tu', $addInfoArray, true)) {
             $addInfoResultArray[] = 'ТУ на производство продукции';
         }
 
-        if(in_array('consist', $addInfoArray)) {
+        if (in_array('consist', $addInfoArray, true)) {
             $addInfoResultArray[] = 'документ о качестве продукции';
         }
 
-        if ($response['req_inf']) {
+        if (!empty($response['req_inf'])) {
             $addInfoResultArray[] = 'иное: ' . $response['req_inf'];
         }
 
         $addInfoResult = implode(', ', $addInfoResultArray);
 
         $testsFor = '';
-        if($response['tests_for'] == 'own' || empty($response['tests_for'])) {
+        if ($response['tests_for'] == 'own' || empty($response['tests_for'])) {
             $testsFor = 'для собственных нужд';
-        }else if($response['tests_for'] == 'certification') {
+        } else if ($response['tests_for'] == 'certification') {
             $testsFor = 'для сертификации';
-        }else if($response['tests_for'] == 'declaration') {
+        } else if ($response['tests_for'] == 'declaration') {
             $testsFor = 'для декларации';
-        }else if($response['tests_for'] == 'forensic') {
+        } else if ($response['tests_for'] == 'forensic') {
             $testsFor = 'для проведения судебной экспертизы';
-        }else {
+        } else {
             $testsFor = '-';
         }
 
         $norm = 'нет';
-        if(strval($response['is_indicate_compliance']) == '0') {
+        if (strval($response['is_indicate_compliance']) == '0') {
             $norm = 'нет';
-        }else if ($response['is_indicate_compliance'] == 1) {
+        } else if ($response['is_indicate_compliance'] == 1) {
             $norm = 'ГОСТ ТУ: ' . ($response['compliance'] ?? '-');
-        }else if ($response['is_indicate_compliance'] == 2) {
+        } else if ($response['is_indicate_compliance'] == 2) {
             $norm = 'ТУ СТО: ' . ($response['tu_sto'] ?? '-');
         }
         $presented_as = '';
-        if($response['presented_as'] == 'protocol' || empty($response['presented_as'])) {
+        if ($response['presented_as'] == 'protocol' || empty($response['presented_as'])) {
             $presented_as = 'ПИ с ЭЦП';
-        } elseif($response['presented_as'] == 'no') {
+        } elseif ($response['presented_as'] == 'no') {
             $presented_as = 'Без выдачи протокола';
         } else {
             $presented_as = 'ПИ на бумажном носителе';

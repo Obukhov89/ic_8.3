@@ -1,23 +1,26 @@
 <?php
 require($_SERVER["DOCUMENT_ROOT"] . "/bitrix/header.php");
 
-if (isset($_GET['ID'])) {
-    if (!in_array($_SESSION['SESS_AUTH']['USER_ID'], 61)) {
-        header('location: /ulab/request/edit/' . $_GET['ID']);
+$userId = $_SESSION['SESS_AUTH']['USER_ID'] ?? null;
+
+// Проверяем доступ пользователя
+if ((int)$userId !== 61) {
+
+    // Редактирование существующей заявки
+    if (isset($_GET['ID']) && $_GET['ID'] !== '') {
+        header('Location: /ulab/request/edit/' . (int)$_GET['ID']);
+        exit;
     }
-} else {
-    if (!in_array($_SESSION['SESS_AUTH']['USER_ID'], 61)) {
-        header('location: /ulab/request/new/');
+
+    // Редактирование через параметр EDIT
+    if (!empty($_GET['EDIT'])) {
+        header('Location: /ulab/request/edit/' . (int)$_GET['EDIT']);
+        exit;
     }
-}
-if (!empty($_GET['EDIT'])) {
-	if (!in_array($_SESSION['SESS_AUTH']['USER_ID'], 61)) {
-		header('location: /ulab/request/edit/' . $_GET['EDIT']);
-	}
-} else {
-	if (!in_array($_SESSION['SESS_AUTH']['USER_ID'], 61)) {
-		header('location: /ulab/request/new/');
-	}
+
+    // Создание новой заявки
+    header('Location: /ulab/request/new/');
+    exit;
 }
 
 $APPLICATION->SetTitle("Формирование заявки на испытания");

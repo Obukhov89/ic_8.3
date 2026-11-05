@@ -30,7 +30,7 @@ class Request extends Model
 
         $requestList = [];
 
-        while ( $row = $cdbResult->Fetch() ) {
+        while ($row = $cdbResult->Fetch()) {
             $requestList[] = $row;
         }
 
@@ -61,9 +61,9 @@ class Request extends Model
 
     public function saveSign($dealId, $base64, $actId = 0)
     {
-        if($dealId == 15554 || $dealId == 16166 || $dealId == 17409) {
+        if ($dealId == 15554 || $dealId == 16166 || $dealId == 17409) {
             $path = "/home/bitrix/www/protocol_generator/archive_client/{$dealId}/{$actId}";
-        }else {
+        } else {
             $path = "/home/bitrix/www/protocol_generator/archive_client/{$dealId}";
         }
 
@@ -71,14 +71,14 @@ class Request extends Model
             $data = substr($base64, strpos($base64, ',') + 1);
             $type = strtolower($type[1]); // jpg, png, gif
 
-            if (!in_array($type, [ 'jpg', 'jpeg', 'gif', 'png' ])) {
+            if (!in_array($type, ['jpg', 'jpeg', 'gif', 'png'])) {
                 return [
                     'success' => false,
                     'error' => "Не корректный тип изображения"
                 ];
             }
 
-            $data = str_replace( ' ', '+', $data );
+            $data = str_replace(' ', '+', $data);
             $data = base64_decode($data);
 
             if ($data === false) {
@@ -94,10 +94,10 @@ class Request extends Model
             ];
         }
 
-        if ( !is_dir($path) ) {
+        if (!is_dir($path)) {
             $mkdirResult = mkdir($path);
 
-            if ( $mkdirResult === false ) {
+            if ($mkdirResult === false) {
                 return [
                     'success' => false,
                     'error' => "Не удалось создать папку"
@@ -107,7 +107,7 @@ class Request extends Model
 
         $saveResult = file_put_contents("{$path}/sign.{$type}", $data);
 
-        if ( $saveResult === false ) {
+        if ($saveResult === false) {
             return [
                 'success' => false,
                 'error' => "Не удалось сохранить файл"
@@ -128,7 +128,7 @@ class Request extends Model
     {
         $result = [];
 
-        if ( empty($companyId) ) {
+        if (empty($companyId)) {
             return $result;
         }
 
@@ -149,13 +149,13 @@ class Request extends Model
 
             $row['endless_text'] = '';
 
-            if($row['date_end']) {
+            if ($row['date_end']) {
                 $currenRuDate = date('d.m.Y', strtotime($row['date_end']));
 
                 $row['endless_text'] = " (срок действия договора до {$currenRuDate})";
             }
 
-            if($row['custom_number']) {
+            if ($row['custom_number']) {
                 $row['NUMBER'] = $row['number_client'];
             }
 
@@ -174,7 +174,7 @@ class Request extends Model
     {
         $result = [];
 
-        if ( empty($companyId) ) {
+        if (empty($companyId)) {
             return $result;
         }
 
@@ -215,7 +215,7 @@ class Request extends Model
             $addMailList = unserialize($row['SAVE_MAIL']);
             $row['addMail'] = [];
             foreach ($addMailList as $mail) {
-                if ( !empty($mail) ) {
+                if (!empty($mail)) {
                     $row['addMail'][] = $mail;
                 }
             }
@@ -231,12 +231,12 @@ class Request extends Model
             $row['DOGOVOR_NUM'] = $match[1] ?? '';
             $row['PRICE_FL'] = $row['PRICE'];
             $price = 0;
-            if ( !empty($row['PRICE']) ) {
+            if (!empty($row['PRICE'])) {
                 $price = (float)$row['PRICE'];
 
-                if ( $row['discount_type'] == 'percent' ) {
+                if ($row['discount_type'] == 'percent') {
                     $price -= $price * $row['DISCOUNT'] / 100;
-                } elseif ( $row['discount_type'] == 'rub' ) {
+                } elseif ($row['discount_type'] == 'rub') {
                     $price -= $row['DISCOUNT'];
                 }
 
@@ -246,7 +246,7 @@ class Request extends Model
                 $row['PRICE'] = '--';
             }
 
-            if ( $price < 0 ) {
+            if ($price < 0) {
                 $price = 0;
             }
 
@@ -300,7 +300,8 @@ class Request extends Model
      * @param $tzId
      * @return array
      */
-    public function getProtocols($tzId) {
+    public function getProtocols($tzId)
+    {
         $protocols = $this->DB->Query("SELECT * FROM `PROTOCOLS` WHERE `ID_TZ`={$tzId}");
 
         $result = [];
@@ -362,20 +363,20 @@ class Request extends Model
         $dealData = $this->getDealById($newDealId);
 
         $data = [
-            'TYPE_ID' =>        $this->quoteStr($dealData['TYPE_ID']),
-            'ASSIGNED' =>       $this->quoteStr($dealData['ASSIGNED']),
-            'REQUEST_TITLE' =>  $this->quoteStr($dealData['TITLE']),
-            'STAGE_ID' =>       $this->quoteStr('NEW'),
-            'TZ' =>             $this->quoteStr($ba_tz['TZ']),
-            'OBJECT' =>         $this->quoteStr($ba_tz['OBJECT']),
+            'TYPE_ID' => $this->quoteStr($dealData['TYPE_ID']),
+            'ASSIGNED' => $this->quoteStr($dealData['ASSIGNED']),
+            'REQUEST_TITLE' => $this->quoteStr($dealData['TITLE']),
+            'STAGE_ID' => $this->quoteStr('NEW'),
+            'TZ' => $this->quoteStr($ba_tz['TZ']),
+            'OBJECT' => $this->quoteStr($ba_tz['OBJECT']),
 //            'PROBE' =>          $this->quoteStr($ba_tz['PROBE']),
-            'SAVE_MAIL' =>      $this->quoteStr($ba_tz['SAVE_MAIL']),
-            'MATERIAL' =>       $this->quoteStr($ba_tz['MATERIAL']),
-            'COMPANY_ID' =>     $this->quoteStr($ba_tz['COMPANY_ID']),
-            'COMPANY_TITLE' =>  $this->quoteStr($ba_tz['COMPANY_TITLE']),
-            'DESCRIPTION' =>    $this->quoteStr($ba_tz['DESCRIPTION']),
-            'PRICE' =>          $this->quoteStr($totalPrice),
-            'LABA_ID' =>        $this->quoteStr($ba_tz['LABA_ID']),
+            'SAVE_MAIL' => $this->quoteStr($ba_tz['SAVE_MAIL']),
+            'MATERIAL' => $this->quoteStr($ba_tz['MATERIAL']),
+            'COMPANY_ID' => $this->quoteStr($ba_tz['COMPANY_ID']),
+            'COMPANY_TITLE' => $this->quoteStr($ba_tz['COMPANY_TITLE']),
+            'DESCRIPTION' => $this->quoteStr($ba_tz['DESCRIPTION']),
+            'PRICE' => $this->quoteStr($totalPrice),
+            'LABA_ID' => $this->quoteStr($ba_tz['LABA_ID']),
         ];
 
         $this->addTz($newDealId, $data);
@@ -401,10 +402,10 @@ class Request extends Model
     {
         $res = $this->DB->Query("SELECT `REQUEST_TITLE`, `COMPANY_TITLE` FROM `ba_tz` WHERE `ID_Z` = {$dealId}")->Fetch();
         CModule::IncludeModule('im');
-        $ar = Array(
+        $ar = array(
             "TO_CHAT_ID" => 855, // ID чата
             "FROM_USER_ID" => 300, // ID пользователя состоящего в чате
-            "MESSAGE"     => "По заявке [URL=/ulab/request/card/{$dealId}]{$res['REQUEST_TITLE']} {$res['COMPANY_TITLE']}[/URL] внесена оплата в размере {$amount} рублей", // Произвольный текст
+            "MESSAGE" => "По заявке [URL=/ulab/request/card/{$dealId}]{$res['REQUEST_TITLE']} {$res['COMPANY_TITLE']}[/URL] внесена оплата в размере {$amount} рублей", // Произвольный текст
         );
         CIMChat::AddMessage($ar);
 
@@ -432,44 +433,34 @@ class Request extends Model
         return $this->DB->Update('ba_tz', $data, $where);
     }
 
-    public function getCountDeal($type = '')
+    public function getCountDeal(string $type = ''): int
     {
-//        $typeFilter = [];
-//
-//        if ( !empty($type) ) {
-//            $typeFilter = [
-//                'TYPE_ID' => "'{$type}'"
-//            ];
-//        }
-//
-//        $curYear = date("Y");
-//        $deals = CCrmDeal::GetList(['DATE_CREATE' => 'DESC'], ['>DATE_CREATE' => "01.01.{$curYear} 00:00:00", '!TYPE_ID' => "1"]); // TODO: разобраться
-//
-//        // TODO: разобраться
-//        $count = $deals->SelectedRowsCount();
-//
-//        return $count;
+        $curYear = date('Y');
 
-        $curYear = date("Y");
-        $nameType = $type['type'];
+        $type = $this->DB->ForSql($type);
 
-        $sql = $this->DB->Query("select max(request_number) as `count` from ba_tz where year(DATE_CREATE_TIMESTAMP) = {$curYear} AND TYPE_ID = '{$nameType}'")->Fetch();
+        $sql = $this->DB->Query("
+            SELECT MAX(request_number) AS count
+            FROM ba_tz
+            WHERE YEAR(DATE_CREATE_TIMESTAMP) = {$curYear}
+            AND TYPE_ID = '{$type}'
+        ")->Fetch();
 
-        return $sql['count']?? 0;
+        return (int)($sql['count'] ?? 0);
     }
 
     public function getCurrentY()
     {
-        return (int)date("Y")%10 ? substr(date("Y"), -2) : date("Y");
+        return (int)date("Y") % 10 ? substr(date("Y"), -2) : date("Y");
     }
 
     /**
      * @param $data
      * @return false|int
      */
-    public function create( $data )
+    public function create($data)
     {
-        $year = (int)date("Y")%10 ? substr(date("Y"), -2) : date("Y");
+        $year = (int)date("Y") % 10 ? substr(date("Y"), -2) : date("Y");
         $countDeal = $this->getCountDeal() + 1;
 
         $newDeal = new CCrmDeal;
@@ -479,8 +470,8 @@ class Request extends Model
             $title = "{$data['type_rus']} №{$countDeal}/{$year}";
             $tmp = $this->DB->Query("SELECT ID FROM `b_crm_deal` WHERE `TITLE` = '{$title}'")->Fetch();
 
-            if ( empty($tmp) ) {
-                if($countDeal == 394) {
+            if (empty($tmp)) {
+                if ($countDeal == 394) {
                     $countDeal++;
                 } else {
                     break;
@@ -505,7 +496,7 @@ class Request extends Model
             'UF_CRM_1571643970' => $data['arrAssigned'],
         ];
 
-        if ( $result ) {
+        if ($result) {
             $newDeal->Update($newDeal,
                 $arDealUpdate,
                 true,
@@ -515,7 +506,6 @@ class Request extends Model
         }
 
 
-
         return $result;
     }
 
@@ -523,7 +513,7 @@ class Request extends Model
      * @param $data
      * @return bool
      */
-    public function update( $data ): bool
+    public function update($data): bool
     {
         $deal = new CCrmDeal;
 
@@ -597,7 +587,7 @@ class Request extends Model
 
     public function fillAssigned()
     {
-        if ( !isset($_COOKIE['test']) ) {
+        if (!isset($_COOKIE['test'])) {
             return;
         }
 
@@ -605,12 +595,12 @@ class Request extends Model
 
         $baTz = $this->DB->Query("SELECT ID_Z FROM `ba_tz` WHERE 1");
 
-        while($row = $baTz->Fetch()) {
+        while ($row = $baTz->Fetch()) {
             $userFields = $USER_FIELD_MANAGER->GetUserFields('CRM_DEAL', $row['ID_Z']);
 
-            if ( !empty($row['ID_Z']) ) {
+            if (!empty($row['ID_Z'])) {
                 $deal = CCrmDeal::GetByID($row['ID_Z']);
-                if ( !empty($deal['ASSIGNED_BY_ID']) ) {
+                if (!empty($deal['ASSIGNED_BY_ID'])) {
                     $data = [
                         'deal_id' => $row['ID_Z'],
                         'user_id' => (int)$deal['ASSIGNED_BY_ID'],
@@ -673,13 +663,13 @@ class Request extends Model
             $shortName = StringHelper::shortName($name);
 
             $resultData = [
-                'user_id'       => $row['user_id'],
-                'name'          => trim($name),
-                'last_name'     => trim($lastName),
-                'user_name'     => "{$name} {$lastName}",
-                'short_name'    => "{$shortName}. {$lastName}",
-                'is_main'       => $row['is_main'],
-                'department'    => $user["UF_DEPARTMENT"],
+                'user_id' => $row['user_id'],
+                'name' => trim($name),
+                'last_name' => trim($lastName),
+                'user_name' => "{$name} {$lastName}",
+                'short_name' => "{$shortName}. {$lastName}",
+                'is_main' => $row['is_main'],
+                'department' => $user["UF_DEPARTMENT"],
             ];
 
             $result[] = $resultData;
@@ -693,7 +683,7 @@ class Request extends Model
 
             $deal = CCrmDeal::GetByID($dealId);
 
-            if ( !empty($deal['ASSIGNED_BY_ID']) ) {
+            if (!empty($deal['ASSIGNED_BY_ID'])) {
                 $user = CUser::GetByID($deal['ASSIGNED_BY_ID'])->Fetch();
                 $name = trim($user['NAME']);
                 $lastName = trim($user['LAST_NAME']);
@@ -719,13 +709,13 @@ class Request extends Model
                 $shortName = StringHelper::shortName($name);
 
                 $resultData = [
-                    'user_id'       => $ass,
-                    'name'          => $name,
-                    'last_name'     => $lastName,
-                    'user_name'     => "{$lastName} {$name}",
-                    'short_name'    => "{$shortName}. {$lastName}",
-                    'is_main'       => 0,
-                    'department'    => $user["UF_DEPARTMENT"],
+                    'user_id' => $ass,
+                    'name' => $name,
+                    'last_name' => $lastName,
+                    'user_name' => "{$lastName} {$name}",
+                    'short_name' => "{$shortName}. {$lastName}",
+                    'is_main' => 0,
+                    'department' => $user["UF_DEPARTMENT"],
                 ];
 
                 $result[] = $resultData;
@@ -743,11 +733,11 @@ class Request extends Model
      */
     public function tzUnderConsideration($userId)
     {
-        if($userId == 282) {
+        if ($userId == 282) {
             $userId = 87;
         }
         $labModel = new Lab();
-        $year = (int) date("Y", time())%10 ? substr(date("Y", time()), -2) : date("Y", time());
+        $year = (int)date("Y", time()) % 10 ? substr(date("Y", time()), -2) : date("Y", time());
         $yearLast = $year - 1;
         $labInfo = $labModel->getLabByUserId($userId);
         //TODO: почему account not null?
@@ -762,7 +752,7 @@ class Request extends Model
                         AND ch.`tz_id` = ba.`ID` AND (ba.REQUEST_TITLE LIKE '%/{$year}' or ba.REQUEST_TITLE LIKE '%/{$yearLast}')
                     ORDER BY ch.`date_submission` DESC"
         );*/
-        if($userId == 277) {
+        if ($userId == 277) {
             $stmp = $this->DB->Query(
                 "SELECT DISTINCT 
                         ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, ba.`NUM_P`, ba.`tests_for`,
@@ -787,7 +777,7 @@ class Request extends Model
                     ORDER BY ch.`date_submission` DESC"
             );
         } else {
-            if($userId == 87) {
+            if ($userId == 87) {
                 $stmp = $this->DB->Query(
                     "SELECT DISTINCT 
                         ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, ba.`NUM_P`, ba.`tests_for`,
@@ -838,7 +828,7 @@ class Request extends Model
         $result = [];
 
         while ($row = $stmp->Fetch()) {
-            if($row['STAGE_ID'] == 2 || $row['STAGE_ID'] == 4 || $row['STAGE_ID'] == 'WON' || $row['STAGE_ID'] == 'LOSE') {
+            if ($row['STAGE_ID'] == 2 || $row['STAGE_ID'] == 4 || $row['STAGE_ID'] == 'WON' || $row['STAGE_ID'] == 'LOSE') {
                 continue;
             }
             if ((!empty($row['utldid']) || !empty($row['status_id'])) && ($row['REQUEST_TITLE'] !== 'ИЦ №20/26')) {
@@ -857,7 +847,7 @@ class Request extends Model
 
     public function tzUnderConsideration2($userId)
     {
-        $year = (int) date("Y", time())%10 ? substr(date("Y", time()), -2) : date("Y", time());
+        $year = (int)date("Y", time()) % 10 ? substr(date("Y", time()), -2) : date("Y", time());
         $yearLast = $year - 1;
 
         //TODO: почему account not null?
@@ -917,7 +907,7 @@ ORDER BY ch.date_submission DESC;"
 
     public function tzUnderConsideration3($userId)
     {
-        $year = (int) date("Y", time())%10 ? substr(date("Y", time()), -2) : date("Y", time());
+        $year = (int)date("Y", time()) % 10 ? substr(date("Y", time()), -2) : date("Y", time());
         $yearLast = $year - 1;
 
         //TODO: почему account not null?
@@ -961,22 +951,22 @@ WHERE
 
         $result = [];
         while ($row = $stmp->Fetch()) {
-            if(!empty($row['RESULTS'])) {
+            if (!empty($row['RESULTS'])) {
                 continue;
             }
             if ($row['STAGE_ID'] == 'LOSE') {
                 continue;
             }
-            if(strpos($row['REQUEST_TITLE'], 'Н') !== false) {
+            if (strpos($row['REQUEST_TITLE'], 'Н') !== false) {
                 continue;
             }
             $test = $this->getProtocolsByTzId($row['TZID']);
-            if(!empty($test)) {
+            if (!empty($test)) {
                 continue;
             }
             $result[$row['ID_Z']]['data'][] = $row;
 
-            if($row['date_send']) {
+            if ($row['date_send']) {
                 $result[$row['ID_Z']]['sended_count'] = !empty($result[$row['ID_Z']]['sended_count']) ? $result[$row['ID_Z']]['sended_count'] + 1 : 1;
             }
         }
@@ -998,10 +988,10 @@ WHERE
     public function probeInLab($userId)
     {
         $currentYearSuffix = date('y');
-        if($userId == 282) {
+        if ($userId == 282) {
             $userId = 87;
         }
-        if($userId == 277) {
+        if ($userId == 277) {
             $stmp = $this->DB->Query(
                 "SELECT DISTINCT ptl.umtr_id, ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, umtr.cipher, DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
                 FROM probe_to_lab ptl
@@ -1025,7 +1015,7 @@ WHERE
                   AND ba.OPLATA <= 0
                   AND umtr.cipher != ''");
         } else {
-            if($userId == 87) {
+            if ($userId == 87) {
                 $stmp = $this->DB->Query(
                     "SELECT DISTINCT
   ptl.umtr_id, ba.REQUEST_TITLE, ba.COMPANY_TITLE, ba.ID_Z, umtr.cipher,
@@ -1081,7 +1071,7 @@ WHERE
         $result = [];
 
         while ($row = $stmp->Fetch()) {
-            if($row['date_send']) {
+            if ($row['date_send']) {
                 continue;
                 //$result[$row['ID_Z']]['sended_count'] = !empty($result[$row['ID_Z']]['sended_count']) ? $result[$row['ID_Z']]['sended_count'] + 1 : 1;
             }
@@ -1132,7 +1122,7 @@ WHERE
         $result = [];
 
         while ($row = $stmp->Fetch()) {
-            if($row['ID_Z'] == '16510' || $row['ID_Z'] == '16292' || $row['ID_Z'] == '16130'
+            if ($row['ID_Z'] == '16510' || $row['ID_Z'] == '16292' || $row['ID_Z'] == '16130'
                 || $row['ID_Z'] == '16073' || $row['ID_Z'] == '16067' || $row['ID_Z'] == '15926'
                 || $row['ID_Z'] == '15914' || $row['ID_Z'] == '15826' || $row['ID_Z'] == '15811'
                 || $row['ID_Z'] == '15737' || $row['ID_Z'] == '15648' || $row['ID_Z'] == '15667'
@@ -1144,7 +1134,7 @@ WHERE
             }
             $result[$row['ID_Z']]['data'][] = $row;
 
-            if($row['date_send']) {
+            if ($row['date_send']) {
                 $result[$row['ID_Z']]['sended_count'] = !empty($result[$row['ID_Z']]['sended_count']) ? $result[$row['ID_Z']]['sended_count'] + 1 : 1;
             }
         }
@@ -1160,10 +1150,10 @@ WHERE
     public function probeInLabPayed($userId)
     {
         $currentYearSuffix = date('y');
-        if($userId == 282) {
+        if ($userId == 282) {
             $userId = 87;
         }
-        if($userId == 277) {
+        if ($userId == 277) {
             $stmp = $this->DB->Query(
                 "SELECT DISTINCT ptl.*, ba.`REQUEST_TITLE`, ba.`COMPANY_TITLE`, ba.`ID_Z`, 
                    umtr.cipher, DATE_FORMAT(sp.date_send, '%d.%m.%Y %H:%i') as date_send
@@ -1188,7 +1178,7 @@ WHERE
               AND umtr.cipher != ''
             ORDER BY sp.date_send IS NULL, sp.date_send DESC ");
         } else {
-            if($userId == 87) {
+            if ($userId == 87) {
                 $stmp = $this->DB->Query(
                     "SELECT
   ptl.id, ptl.umtr_id, ptl.user_id, ptl.accept_probe,          -- лучше явно, не ptl.*
@@ -1254,15 +1244,19 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
         $result = [];
 
         while ($row = $stmp->Fetch()) {
-            if($row['REQUEST_TITLE'] === 'ИЦ №1206/25') {
+            if ($row['REQUEST_TITLE'] === 'ИЦ №1206/25') {
                 continue;
             }
-            if ($userId == 277) { if ( $row['REQUEST_TITLE'] === 'ИЦ №920/26' || $row['REQUEST_TITLE'] === 'ИЦ №926/26' || $row['REQUEST_TITLE'] === 'ИЦ №881/26' || $row['REQUEST_TITLE'] === 'ИЦ №886/26' || $row['REQUEST_TITLE'] === 'ИЦ №815/26' || $row['REQUEST_TITLE'] === 'ИЦ №437/26' || $row['REQUEST_TITLE'] === 'ИЦ №800/26' || $row['REQUEST_TITLE'] === 'ИЦ №774/26' || $row['REQUEST_TITLE'] === 'ИЦ №3026/24' || $row['REQUEST_TITLE'] === 'ИЦ №623/26' || $row['REQUEST_TITLE'] === 'ИЦ №629/26' || $row['REQUEST_TITLE'] === 'ИЦ №486/26' || $row['REQUEST_TITLE'] === 'ИЦ №401/26' || $row['REQUEST_TITLE'] === 'ИЦ №655/26' || $row['REQUEST_TITLE'] === 'ИЦ №208/26' || $row['REQUEST_TITLE'] === 'ИЦ №442/26' || $row['REQUEST_TITLE'] === 'ИЦ №478/26' || $row['REQUEST_TITLE'] === 'ИЦ №322/26' || $row['REQUEST_TITLE'] === 'ИЦ №266/26' || $row['REQUEST_TITLE'] === 'ИЦ №291/26' || $row['REQUEST_TITLE'] === 'ИЦ №2363/25' || $row['REQUEST_TITLE'] === 'ИЦ №2022/25' || $row['REQUEST_TITLE'] === 'ИЦ №926/25' ) { continue; } }
-            if($row['date_send']) {
+            if ($userId == 277) {
+                if ($row['REQUEST_TITLE'] === 'ИЦ №920/26' || $row['REQUEST_TITLE'] === 'ИЦ №926/26' || $row['REQUEST_TITLE'] === 'ИЦ №881/26' || $row['REQUEST_TITLE'] === 'ИЦ №886/26' || $row['REQUEST_TITLE'] === 'ИЦ №815/26' || $row['REQUEST_TITLE'] === 'ИЦ №437/26' || $row['REQUEST_TITLE'] === 'ИЦ №800/26' || $row['REQUEST_TITLE'] === 'ИЦ №774/26' || $row['REQUEST_TITLE'] === 'ИЦ №3026/24' || $row['REQUEST_TITLE'] === 'ИЦ №623/26' || $row['REQUEST_TITLE'] === 'ИЦ №629/26' || $row['REQUEST_TITLE'] === 'ИЦ №486/26' || $row['REQUEST_TITLE'] === 'ИЦ №401/26' || $row['REQUEST_TITLE'] === 'ИЦ №655/26' || $row['REQUEST_TITLE'] === 'ИЦ №208/26' || $row['REQUEST_TITLE'] === 'ИЦ №442/26' || $row['REQUEST_TITLE'] === 'ИЦ №478/26' || $row['REQUEST_TITLE'] === 'ИЦ №322/26' || $row['REQUEST_TITLE'] === 'ИЦ №266/26' || $row['REQUEST_TITLE'] === 'ИЦ №291/26' || $row['REQUEST_TITLE'] === 'ИЦ №2363/25' || $row['REQUEST_TITLE'] === 'ИЦ №2022/25' || $row['REQUEST_TITLE'] === 'ИЦ №926/25') {
+                    continue;
+                }
+            }
+            if ($row['date_send']) {
                 $result[$row['ID_Z']]['data'][] = $row;
             }
 
-            if($row['date_send']) {
+            if ($row['date_send']) {
                 $result[$row['ID_Z']]['sended_count'] = !empty($result[$row['ID_Z']]['sended_count']) ? $result[$row['ID_Z']]['sended_count'] + 1 : 1;
             }
         }
@@ -1278,13 +1272,13 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
      */
     public function getRequestListNoSetAssigned($userId)
     {
-        if($userId == 282) {
+        if ($userId == 282) {
             $userId = 87;
         }
         $labModel = new Lab();
 
         $labInfo = $labModel->getLabByUserId($userId);
-        if($userId == 277) {
+        if ($userId == 277) {
             $sql = $this->DB->Query(
                 "select distinct b.ID, b.ID_Z, b.REQUEST_TITLE, b.DATE_CREATE_TIMESTAMP
                     from ba_tz as b
@@ -1299,7 +1293,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                     order by b.id desc "
             );
         } else {
-            if($userId == 87) {
+            if ($userId == 87) {
                 $sql = $this->DB->Query(
                     "select distinct b.ID, b.ID_Z, b.REQUEST_TITLE, b.DATE_CREATE_TIMESTAMP
                     from ba_tz as b
@@ -1389,7 +1383,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
         $labsCache = [];
 
         while ($row = $stmp->Fetch()) {
-            $dealId  = $row['ID_Z'];
+            $dealId = $row['ID_Z'];
             $probeId = (int)$row['probe_id'];
 
             // Подтягиваем lab_info (как у тебя работает во фронте)
@@ -1458,27 +1452,27 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
         $statusLeft = "";
         $groupId = 0;
 
-        if ( !empty($filter) ) {
+        if (!empty($filter)) {
             // из $filter собирать строку $where тут
             // формат такой: $where .= "что-то = чему-то AND ";
             // или такой:    $where .= "что-то LIKE '%чему-то%' AND ";
             // слева без пробела, справа всегда AND пробел
 
             // работа с фильтрами
-            if ( !empty($filter['search']) ) {
+            if (!empty($filter['search'])) {
                 // Заявка
-                if ( isset($filter['search']['requestTitle']) ) {
+                if (isset($filter['search']['requestTitle'])) {
                     $where .= "b.REQUEST_TITLE LIKE '%{$filter['search']['requestTitle']}%' AND ";
                 }
                 // ID заявки
-                if ( isset($filter['search']['deal_id']) ) {
+                if (isset($filter['search']['deal_id'])) {
                     $where .= "b.ID_Z = {$filter['search']['deal_id']} AND ";
                 }
                 // Дата
-                if ( isset($filter['search']['DATE_CREATE_TIMESTAMP']) ) {
+                if (isset($filter['search']['DATE_CREATE_TIMESTAMP'])) {
                     $where .= "LOCATE('{$filter['search']['DATE_CREATE_TIMESTAMP']}', DATE_FORMAT(b.DATE_CREATE_TIMESTAMP, '%d.%m.%Y')) > 0 AND ";
                 }
-                if ( isset($filter['search']['dateStart']) ) {
+                if (isset($filter['search']['dateStart'])) {
                     $where .= "(b.DATE_CREATE_TIMESTAMP >= '{$filter['search']['dateStart']}' AND b.DATE_CREATE_TIMESTAMP <= '{$filter['search']['dateEnd']}') AND ";
                 }
                 // Клиент
@@ -1486,61 +1480,61 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                     $where .= "bcc.TITLE LIKE '%{$filter['search']['COMPANY_TITLE']}%' AND ";
                 }
                 // Крайний срок
-                if ( isset($filter['search']['DEADLINE_TABLE']) ) {
+                if (isset($filter['search']['DEADLINE_TABLE'])) {
                     $where .= "b.DEADLINE_TABLE LIKE '%{$filter['search']['DEADLINE_TABLE']}%' AND ";
                 }
                 // Счет
-                if ( isset($filter['search']['ACCOUNT']) ) {
+                if (isset($filter['search']['ACCOUNT'])) {
                     $where .= "b.ACCOUNT LIKE '%{$filter['search']['ACCOUNT']}%' AND ";
                 }
                 // Объект испытаний
-                if ( isset($filter['search']['MATERIAL']) ) {
+                if (isset($filter['search']['MATERIAL'])) {
                     $where .= "b.MATERIAL LIKE '%{$filter['search']['MATERIAL']}%' AND ";
                 }
                 // Ответственный
-                if ( isset($filter['search']['ASSIGNED']) ) {
+                if (isset($filter['search']['ASSIGNED'])) {
                     $where .= "usr.LAST_NAME LIKE '%{$filter['search']['ASSIGNED']}%' AND ";
                 }
                 // Акт ПП
-                if ( isset($filter['search']['NUM_ACT_TABLE']) ) {
+                if (isset($filter['search']['NUM_ACT_TABLE'])) {
                     $where .= "b.NUM_ACT_TABLE LIKE '%{$filter['search']['NUM_ACT_TABLE']}%' AND ";
                 }
                 // ТЗ
-                if ( isset($filter['search']['tz']) ) {
+                if (isset($filter['search']['tz'])) {
 //                    $where .= "b.ID LIKE '%{$filter['search']['tz']}%' AND ";
-                    if ( $filter['search']['tz'] == 'n' ) {
+                    if ($filter['search']['tz'] == 'n') {
                         $where .= "tzdoc.pdf is null AND ";
-                    } else if ( $filter['search']['tz'] == 'y' ) {
+                    } else if ($filter['search']['tz'] == 'y') {
                         $where .= "tzdoc.pdf is not null AND ";
                     }
 
                 }
                 // Договор
-                if ( isset($filter['search']['DOGOVOR_TABLE']) ) {
+                if (isset($filter['search']['DOGOVOR_TABLE'])) {
                     $where .= "d.NUMBER LIKE '%{$filter['search']['DOGOVOR_TABLE']}%' AND ";
                 }
                 // Стоимость
-                if ( isset($filter['search']['price_discount']) ) {
+                if (isset($filter['search']['price_discount'])) {
                     $where .= "b.price_discount = '{$filter['search']['price_discount']}' AND ";
                 }
                 // Дата оплаты
-                if ( isset($filter['search']['DATE_OPLATA']) ) {
+                if (isset($filter['search']['DATE_OPLATA'])) {
                     $where .= "b.DATE_OPLATA LIKE '%{$filter['search']['DATE_OPLATA']}%' AND ";
                 }
                 // Производитель
-                if ( isset($filter['search']['MANUFACTURER_TITLE']) ) {
+                if (isset($filter['search']['MANUFACTURER_TITLE'])) {
                     $where .= "b.MANUFACTURER_TITLE LIKE '%{$filter['search']['MANUFACTURER_TITLE']}%' AND ";
                 }
                 // Последнее изменение (пользователь)
-                if ( isset($filter['search']['USER_HISTORY']) ) {
+                if (isset($filter['search']['USER_HISTORY'])) {
                     $where .= "b.USER_HISTORY LIKE '%{$filter['search']['USER_HISTORY']}%' AND ";
                 }
                 // Лаборатории
-                if ( isset($filter['search']['lab']) ) {
+                if (isset($filter['search']['lab'])) {
                     $where .= "b.LABA_ID LIKE '%{$filter['search']['lab']}%' AND ";
                 }
                 // Протокол
-                if ( isset($filter['search']['PROTOCOLS']) && !empty($filter['search']['PROTOCOLS']) ) {
+                if (isset($filter['search']['PROTOCOLS']) && !empty($filter['search']['PROTOCOLS'])) {
                     $where .= "p.NUMBER_AND_YEAR LIKE '%{$filter['search']['PROTOCOLS']}%' AND ";
                 }
 
@@ -1561,8 +1555,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                             $statusWhere .= " INNER JOIN PROTOCOLS {$aliasP} ON {$aliasP}.ID = {$aliasUmtr}.protocol_id AND {$aliasP}.NUMBER IS NULL ";
 
                             $groupConditions[] = "({$aliasTsh}.id IS NOT NULL AND {$aliasP}.id IS NOT NULL)";
-                        }
-                        // 2. Обработка групп (например, "g 1")
+                        } // 2. Обработка групп (например, "g 1")
                         else if (strpos((string)$stageValue, 'g') === 0) {
                             $groupId = explode(' ', $stageValue)[1];
                             $statuses = $statusModel->getStatusesForGroup($groupId);
@@ -1584,8 +1577,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                             if (!empty($subGroupConditions)) {
                                 $groupConditions[] = "(" . implode(' AND ', $subGroupConditions) . ")";
                             }
-                        }
-                        // 3. Обработка конкретных ID статусов
+                        } // 3. Обработка конкретных ID статусов
                         else {
                             $prStatus = "";
                             $prWhere = "";
@@ -1610,7 +1602,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                     }
                 }
             }
-            if ( isset($filter['search']['certification']) ) {
+            if (isset($filter['search']['certification'])) {
                 $certificationFilter = $filter['search']['certification'] ?? 'all';
                 if ($certificationFilter === 'certification') {
                     // Фильтр для сертификационных заявок (с буквой "С")
@@ -1622,8 +1614,8 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             }
 
             // работа с сортировкой
-            if ( !empty($filter['order']) ) {
-                if ( $filter['order']['dir'] === 'asc' ) {
+            if (!empty($filter['order'])) {
+                if ($filter['order']['dir'] === 'asc') {
                     $order['dir'] = 'ASC';
                 }
 
@@ -1671,13 +1663,13 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             }
 
             // работа с пагинацией
-            if ( isset($filter['paginate']) ) {
+            if (isset($filter['paginate'])) {
                 $offset = 0;
                 // количество строк на страницу
-                if ( isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0 ) {
+                if (isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0) {
                     $length = $filter['paginate']['length'];
 
-                    if ( isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0 ) {
+                    if (isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0) {
                         $offset = $filter['paginate']['start'];
                     }
                     $limit = "LIMIT {$offset}, {$length}";
@@ -1775,7 +1767,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             $statusInfo = $statusModel->getStatusesForDeal($row['ID_Z']);
             $stage = $this->getStage($row);
 
-            if($row['custom_number']) {
+            if ($row['custom_number']) {
                 $row['DOGOVOR_TABLE'] = "{$row['cnt']} {$row['nmb']} от {$row['dt']}";
             }
 
@@ -1805,7 +1797,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                 $arrAss[] = $item['short_name'];
             }
 
-            if ( !empty($arrAss) ) {
+            if (!empty($arrAss)) {
                 $row['ASSIGNED'] = implode(', ', $arrAss);
             }
 
@@ -1838,7 +1830,6 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             }
 
 
-
             $row['bgCheck'] = $mangoClass;
 
             $row['bgConfirm'] = $greenClass;
@@ -1847,7 +1838,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
 
             $row['b_tz_id'] = $isExistTz ? $row['b_id'] : '';
 
-            if ( empty($row['price_discount']) ) {
+            if (empty($row['price_discount'])) {
                 $row['price_discount'] = $row['PRICE'];
             }
 
@@ -1870,10 +1861,10 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
 //            } else
             if (round($row['price_discount'], 2) && round($row['OPLATA'], 2) >= round($row['price_discount'], 2) || !$row['price_discount']) {
                 $row['bgPrice'] = 'bg-green-transp';
-            } elseif(!$row['TAKEN_ID_DEAL']) {
+            } elseif (!$row['TAKEN_ID_DEAL']) {
                 $row['bgPrice'] = 'bg-light-red';
             }
-            if($row['TAKEN_ID_DEAL']) {
+            if ($row['TAKEN_ID_DEAL']) {
                 $row['bgPrice'] = 'bg-green-transp';
             }
 
@@ -1925,12 +1916,12 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
 
             $row['TAKEN_SERT_ISP'] = (int)$row['TAKEN_SERT_ISP'];
 
-            $row['YEAR_ACT'] = !empty($row['DEADLINE']) ? date('Y',  strtotime($row['DATE_ACT'])) : '';
+            $row['YEAR_ACT'] = !empty($row['DEADLINE']) ? date('Y', strtotime($row['DATE_ACT'])) : '';
 
-            $row['DEADLINE_TABLE'] = !empty($row['DEADLINE_TABLE']) ? date('d.m.Y',  strtotime($row['DEADLINE_TABLE'])) : '';
-            $row['deadlineISO'] = !empty($row['DEADLINE_TABLE']) ? date('Y-m-d',  strtotime($row['DEADLINE_TABLE'])) : '';//TODO: Проверить почему не всегда записывается поле DEADLINE и заменить
+            $row['DEADLINE_TABLE'] = !empty($row['DEADLINE_TABLE']) ? date('d.m.Y', strtotime($row['DEADLINE_TABLE'])) : '';
+            $row['deadlineISO'] = !empty($row['DEADLINE_TABLE']) ? date('Y-m-d', strtotime($row['DEADLINE_TABLE'])) : '';//TODO: Проверить почему не всегда записывается поле DEADLINE и заменить
 
-            $row['dateOplataISO'] = !empty($row['DATE_OPLATA']) ? date('Y-m-d',  strtotime($row['DATE_OPLATA'])) : '';
+            $row['dateOplataISO'] = !empty($row['DATE_OPLATA']) ? date('Y-m-d', strtotime($row['DATE_OPLATA'])) : '';
 
             $textColor = '';
             if (date('Y-m-d') > $row['deadlineISO']
@@ -1941,11 +1932,11 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             $row['textColor'] = $textColor;
 
             $row['DATE_CREATE_TIMESTAMP'] = !empty($row['DATE_CREATE_TIMESTAMP']) && $row['DATE_CREATE_TIMESTAMP'] != "0000-00-00 00:00:00"
-                ? date('Y-m-d',  strtotime($row['DATE_CREATE_TIMESTAMP']))
+                ? date('Y-m-d', strtotime($row['DATE_CREATE_TIMESTAMP']))
                 : '';
 
             $row['dateCreateRu'] = !empty($row['DATE_CREATE_TIMESTAMP']) && $row['DATE_CREATE_TIMESTAMP'] != "0000-00-00 00:00:00"
-                ? date('d.m.Y',  strtotime($row['DATE_CREATE_TIMESTAMP']))
+                ? date('d.m.Y', strtotime($row['DATE_CREATE_TIMESTAMP']))
                 : '';
 
             $result[] = $row;
@@ -2070,11 +2061,11 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             $row['ACT_NUM']
             && in_array($row['STAGE_ID'], ['NEW', 'PREPARATION', 'PREPAYMENT_INVOICE', 'EXECUTING'])
         ) {
-            $bgColor='bg-yellow';
+            $bgColor = 'bg-yellow';
             $title = 'Пробы получены. Проводятся испытания';
         }
 
-        if ( !empty($row['price_discount']) ) {
+        if (!empty($row['price_discount'])) {
             $row['PRICE'] = $row['price_discount'];
         }
 
@@ -2116,7 +2107,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
 
             if (empty($row['date_reply']) && empty($row['date_return'])) {
                 $status = 'На рассмотрении руководителя лаборатории';
-            } elseif (!empty($row['date_reply']) && empty($row['date_return']) &&  !empty($row['confirm'])) {
+            } elseif (!empty($row['date_reply']) && empty($row['date_return']) && !empty($row['confirm'])) {
                 $status = 'Заявка принята руководителем. Счет не выставлен.';
                 $bgColor = 'bg-light-pink';
             }
@@ -2191,10 +2182,11 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
      * @param $dealId
      * @return array
      */
-    public function savePhoto($file, $dealId) {
+    public function savePhoto($file, $dealId)
+    {
         // проверка что файл формата .png или .jpg //
         $pattern = "/\.(png|jpg|jpeg)$/i";
-        if ( !preg_match($pattern, $file['name']) ) {
+        if (!preg_match($pattern, $file['name'])) {
             $result = [
                 'success' => false,
                 'error' => [
@@ -2253,52 +2245,52 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
         $permissionModel = new Permission();
         $perm = $permissionModel->getUserPermission($_SESSION['SESS_AUTH']['USER_ID']);
 
-        if ( $perm['view_name'] == 'lab' ) {
+        if ($perm['view_name'] == 'lab') {
 //            $where .= "ass.user_id = '{$_SESSION['SESS_AUTH']['USER_ID']}' AND ";
         }
 
-        if ( !empty($filter) ) {
+        if (!empty($filter)) {
             // из $filter собирать строку $where тут
             // формат такой: $where .= "что-то = чему-то AND ";
             // или такой:    $where .= "что-то LIKE '%чему-то%' AND ";
             // слева без пробела, справа всегда AND пробел
 
             // работа с фильтрами
-            if ( !empty($filter['search']) ) {
+            if (!empty($filter['search'])) {
                 // Заявка
-                if ( isset($filter['search']['REQUEST_TITLE']) ) {
+                if (isset($filter['search']['REQUEST_TITLE'])) {
                     $where .= "b.REQUEST_TITLE LIKE '%{$filter['search']['REQUEST_TITLE']}%' AND ";
                 }
                 // Дата
-                if ( isset($filter['search']['DATE_ACT']) ) {
+                if (isset($filter['search']['DATE_ACT'])) {
                     $where .= "LOCATE('{$filter['search']['DATE_ACT']}', DATE_FORMAT(a.ACT_DATE, '%d.%m.%Y')) > 0 AND ";
                 }
-                if ( isset($filter['search']['dateStart']) ) {
+                if (isset($filter['search']['dateStart'])) {
                     $where .= "(a.ACT_DATE >= '{$filter['search']['dateStart']}' AND a.ACT_DATE <= '{$filter['search']['dateEnd']}') AND ";
                 }
                 // Клиент
-                if ( isset($filter['search']['COMPANY_TITLE']) ) {
+                if (isset($filter['search']['COMPANY_TITLE'])) {
                     $where .= "b.COMPANY_TITLE LIKE '%{$filter['search']['COMPANY_TITLE']}%' AND ";
                 }
                 // Объект испытаний
-                if ( isset($filter['search']['MATERIAL']) ) {
+                if (isset($filter['search']['MATERIAL'])) {
                     $where .= "b.MATERIAL LIKE '%{$filter['search']['MATERIAL']}%' AND ";
                 }
                 // Ответственный
-                if ( isset($filter['search']['ASSIGNED']) ) {
+                if (isset($filter['search']['ASSIGNED'])) {
 //                    $where .= "b.ASSIGNED LIKE '%{$filter['search']['ASSIGNED']}%' AND ";
                     $where .= "(u.NAME LIKE '%{$filter['search']['ASSIGNED']}%' OR u.LAST_NAME LIKE '%{$filter['search']['ASSIGNED']}%') AND ";
                 }
                 // Акт ПП
-                if ( isset($filter['search']['NUM_ACT_TABLE']) ) {
+                if (isset($filter['search']['NUM_ACT_TABLE'])) {
                     $where .= "b.NUM_ACT_TABLE LIKE '%{$filter['search']['NUM_ACT_TABLE']}%' AND ";
                 }
                 // Договор
-                if ( isset($filter['search']['DOGOVOR_TABLE']) ) {
+                if (isset($filter['search']['DOGOVOR_TABLE'])) {
                     $where .= "b.DOGOVOR_TABLE LIKE '%{$filter['search']['DOGOVOR_TABLE']}%' AND ";
                 }
                 // Лаборатории
-                if ( isset($filter['search']['lab']) ) {
+                if (isset($filter['search']['lab'])) {
                     $where .= "b.LABA_ID LIKE '%{$filter['search']['lab']}%' AND ";
                 }
                 if (isset($filter['search']['selectIrrevocable'])) {
@@ -2309,7 +2301,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                     $where .= "ptl.accept_probe = {$filter['search']['selectAcceptProbe']} AND ";
                 }
                 // везде
-                if ( isset($filter['search']['everywhere']) ) {
+                if (isset($filter['search']['everywhere'])) {
                     $where .=
                         "(
                         b.NUM_ACT_TABLE LIKE '%{$filter['search']['everywhere']}%' 
@@ -2324,8 +2316,8 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             }
 
             // работа с сортировкой
-            if ( !empty($filter['order']) ) {
-                if ( $filter['order']['dir'] === 'asc' ) {
+            if (!empty($filter['order'])) {
+                if ($filter['order']['dir'] === 'asc') {
                     $order['dir'] = 'ASC';
                 }
 
@@ -2357,13 +2349,13 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             }
 
             // работа с пагинацией
-            if ( isset($filter['paginate']) ) {
+            if (isset($filter['paginate'])) {
                 $offset = 0;
                 // количество строк на страницу
-                if ( isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0 ) {
+                if (isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0) {
                     $length = $filter['paginate']['length'];
 
-                    if ( isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0 ) {
+                    if (isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0) {
                         $offset = $filter['paginate']['start'];
                     }
                     $limit = "LIMIT {$offset}, {$length}";
@@ -2413,7 +2405,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
         )->SelectedRowsCount();
 
         while ($row = $data->Fetch()) {
-            $row['DATE_ACT'] = !empty($row['DATE_ACT']) ? date('d.m.Y',  strtotime($row['DATE_ACT'])) : '';
+            $row['DATE_ACT'] = !empty($row['DATE_ACT']) ? date('d.m.Y', strtotime($row['DATE_ACT'])) : '';
 
             $assigned = $this->getAssignedByDealId($row['ID_Z']);
             $arrAss = [];
@@ -2421,7 +2413,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                 $arrAss[] = $item['short_name'];
             }
 
-            if ( !empty($arrAss) ) {
+            if (!empty($arrAss)) {
                 $row['ASSIGNED'] = implode(', ', $arrAss);
             }
 
@@ -2444,7 +2436,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             }
             if (is_null($row['irrevocable']) || $row['irrevocable'] == '0') {
                 $row['irrevocable'] = '';
-            } elseif(isset($row['date_last_update_actual_value'])) {
+            } elseif (isset($row['date_last_update_actual_value'])) {
                 $givenDateTime = new DateTime($row['date_last_update_actual_value']);
                 $currentDateTime = new DateTime();
 
@@ -2498,67 +2490,67 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             'dir' => 'DESC'
         ];
 
-        if ( !empty($filter) ) {
+        if (!empty($filter)) {
             // из $filter собирать строку $where тут
             // формат такой: $where .= "что-то = чему-то AND ";
             // или такой:    $where .= "что-то LIKE '%чему-то%' AND ";
             // слева без пробела, справа всегда AND пробел
 
             // работа с фильтрами
-            if ( !empty($filter['search']) ) {
+            if (!empty($filter['search'])) {
                 // Заявка
-                if ( isset($filter['search']['REQUEST_TITLE']) ) {
+                if (isset($filter['search']['REQUEST_TITLE'])) {
                     $where .= "b.REQUEST_TITLE LIKE '%{$filter['search']['REQUEST_TITLE']}%' AND ";
                 }
                 // №
-                if ( isset($filter['search']['ACCOUNT']) ) {
+                if (isset($filter['search']['ACCOUNT'])) {
                     $where .= "b.ACCOUNT LIKE '%{$filter['search']['ACCOUNT']}%' AND ";
                 }
                 // Дата
-                if ( isset($filter['search']['DATE']) ) {
+                if (isset($filter['search']['DATE'])) {
                     $where .= "LOCATE('{$filter['search']['DATE']}', DATE_FORMAT(i.DATE, '%d.%m.%Y')) > 0 AND ";
                 }
                 // Дата
-                if ( isset($filter['search']['DATE_ACT_VR']) ) {
+                if (isset($filter['search']['DATE_ACT_VR'])) {
                     $where .= "LOCATE('{$filter['search']['DATE_ACT_VR']}', DATE_FORMAT(a.DATE, '%d.%m.%Y')) > 0 AND ";
                 }
                 // Сумма
-                if ( isset($filter['search']['PRICE']) ) {
+                if (isset($filter['search']['PRICE'])) {
                     $where .= "b.PRICE LIKE '%{$filter['search']['PRICE']}%' AND ";
                 }
                 // Act VR
-                if ( isset($filter['search']['ACT_VR']) ) {
+                if (isset($filter['search']['ACT_VR'])) {
                     $where .= "a.NUMBER LIKE '%{$filter['search']['ACT_VR']}%' AND ";
                 }
-                if ( isset($filter['search']['dateStart']) ) {
+                if (isset($filter['search']['dateStart'])) {
                     $where .= "(i.DATE >= '{$filter['search']['dateStart']}' AND i.DATE <= '{$filter['search']['dateEnd']}') AND ";
                 }
                 // Клиент
-                if ( isset($filter['search']['COMPANY_TITLE']) ) {
+                if (isset($filter['search']['COMPANY_TITLE'])) {
                     $where .= "b.COMPANY_TITLE LIKE '%{$filter['search']['COMPANY_TITLE']}%' AND ";
                 }
                 // Объект испытаний
-                if ( isset($filter['search']['MATERIAL']) ) {
+                if (isset($filter['search']['MATERIAL'])) {
                     $where .= "b.MATERIAL LIKE '%{$filter['search']['MATERIAL']}%' AND ";
                 }
                 // Ответственный
-                if ( isset($filter['search']['ASSIGNED']) ) {
+                if (isset($filter['search']['ASSIGNED'])) {
                     $where .= "b.ASSIGNED LIKE '%{$filter['search']['ASSIGNED']}%' AND ";
                 }
                 // Акт ПП
-                if ( isset($filter['search']['NUM_ACT_TABLE']) ) {
+                if (isset($filter['search']['NUM_ACT_TABLE'])) {
                     $where .= "b.NUM_ACT_TABLE LIKE '%{$filter['search']['NUM_ACT_TABLE']}%' AND ";
                 }
                 // Договор
-                if ( isset($filter['search']['DOGOVOR_TABLE']) ) {
+                if (isset($filter['search']['DOGOVOR_TABLE'])) {
                     $where .= "b.DOGOVOR_TABLE LIKE '%{$filter['search']['DOGOVOR_TABLE']}%' AND ";
                 }
                 // Лаборатории
-                if ( isset($filter['search']['lab']) ) {
+                if (isset($filter['search']['lab'])) {
                     $where .= "b.LABA_ID LIKE '%{$filter['search']['lab']}%' AND ";
                 }
                 // Стадия
-                if ( isset($filter['search']['stage']) ) {
+                if (isset($filter['search']['stage'])) {
                     switch ($filter['search']['stage']) { // PRICE OPLATA
                         case '0': // Счет не оплачен
                             $where .= "b.PRICE > 0 and (b.OPLATA = 0 or b.OPLATA is NULL) AND ";
@@ -2577,8 +2569,8 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             }
 
             // работа с сортировкой
-            if ( !empty($filter['order']) ) {
-                if ( $filter['order']['dir'] === 'asc' ) {
+            if (!empty($filter['order'])) {
+                if ($filter['order']['dir'] === 'asc') {
                     $order['dir'] = 'ASC';
                 }
 
@@ -2622,13 +2614,13 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             }
 
             // работа с пагинацией
-            if ( isset($filter['paginate']) ) {
+            if (isset($filter['paginate'])) {
                 $offset = 0;
                 // количество строк на страницу
-                if ( isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0 ) {
+                if (isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0) {
                     $length = $filter['paginate']['length'];
 
-                    if ( isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0 ) {
+                    if (isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0) {
                         $offset = $filter['paginate']['start'];
                     }
                     $limit = "LIMIT {$offset}, {$length}";
@@ -2674,9 +2666,9 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
 
         while ($row = $data->Fetch()) {
             $row['STAGE_NUMBER'] = '';
-            $row['DATE'] = !empty($row['DATE']) ? date('d.m.Y',  strtotime($row['DATE'])) : '';
-            $row['DATE_ACT_VR'] = !empty($row['DATE_ACT_VR']) ? date('d.m.Y',  strtotime($row['DATE_ACT_VR'])) : '';
-            $row['SEND_DATE_ACT_VR'] = !empty($row['SEND_DATE_ACT_VR']) ? date('d.m.Y',  strtotime($row['SEND_DATE_ACT_VR'])) : '';
+            $row['DATE'] = !empty($row['DATE']) ? date('d.m.Y', strtotime($row['DATE'])) : '';
+            $row['DATE_ACT_VR'] = !empty($row['DATE_ACT_VR']) ? date('d.m.Y', strtotime($row['DATE_ACT_VR'])) : '';
+            $row['SEND_DATE_ACT_VR'] = !empty($row['SEND_DATE_ACT_VR']) ? date('d.m.Y', strtotime($row['SEND_DATE_ACT_VR'])) : '';
 
             $assigned = $this->getAssignedByDealId($row['ID_Z']);
             $arrAss = [];
@@ -2684,7 +2676,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
                 $arrAss[] = $item['short_name'];
             }
 
-            if ( !empty($arrAss) ) {
+            if (!empty($arrAss)) {
                 $row['ASSIGNED'] = implode(', ', $arrAss);
             }
 
@@ -2733,7 +2725,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
      */
     public function getConfirmNotAccountTz()
     {
-        $year = date("Y", time())%10 ? substr(date("Y", time()), -2) : date("Y", time());
+        $year = date("Y", time()) % 10 ? substr(date("Y", time()), -2) : date("Y", time());
 
         $lastYear = (int)$year - 1;
 
@@ -2784,7 +2776,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
 
         $result = [];
         while ($row = $smtp->Fetch()) {
-            if($row['STAGE_ID'] == 2 || $row['STAGE_ID'] == 4 || $row['STAGE_ID'] == 'WON' || $row['STAGE_ID'] == 'LOSE') {
+            if ($row['STAGE_ID'] == 2 || $row['STAGE_ID'] == 4 || $row['STAGE_ID'] == 'WON' || $row['STAGE_ID'] == 'LOSE') {
                 continue;
             }
             $idz4 = $row['ID_Z'];
@@ -2914,7 +2906,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
      */
     public function getReturnedTz($userId)
     {
-        $year = date("Y", time())%10 ? substr(date("Y", time()), -2) : date("Y", time());
+        $year = date("Y", time()) % 10 ? substr(date("Y", time()), -2) : date("Y", time());
 
         $lastYear = (int)$year - 1;
 
@@ -2971,7 +2963,7 @@ ORDER BY sp.date_send IS NULL, sp.date_send DESC; ");
             "
         );
 
-        while($row = $response->Fetch()) {
+        while ($row = $response->Fetch()) {
             $currentUser = $userModel->getUserData($row['user_return']);
 
             $result[] = [
@@ -3016,7 +3008,7 @@ ORDER BY bt.ID DESC;
         //$this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
         $result = [];
         while ($row = $smtp->Fetch()) {
-            if($_SESSION['SESS_AUTH']['USER_ID'] == 212 || $_SESSION['SESS_AUTH']['USER_ID'] == 220 || $_SESSION['SESS_AUTH']['USER_ID'] == 234) {
+            if ($_SESSION['SESS_AUTH']['USER_ID'] == 212 || $_SESSION['SESS_AUTH']['USER_ID'] == 220 || $_SESSION['SESS_AUTH']['USER_ID'] == 234) {
                 if (mb_stripos($row['REQUEST_TITLE'], 'ОСК') !== false) {
                     continue;
                 }
@@ -3024,7 +3016,7 @@ ORDER BY bt.ID DESC;
             if ($row['not_need_send2']) {
                 continue;
             }
-            if($row['STAGE_ID'] == 2 || $row['STAGE_ID'] == 4 || $row['STAGE_ID'] == 'WON' || $row['STAGE_ID'] == 'LOSE') {
+            if ($row['STAGE_ID'] == 2 || $row['STAGE_ID'] == 4 || $row['STAGE_ID'] == 'WON' || $row['STAGE_ID'] == 'LOSE') {
                 continue;
             }
             $result[] = $row;
@@ -3082,7 +3074,7 @@ ORDER BY bt.ID DESC;
 
     public function getStageRequestById($dealId)
     {
-        $request =  CCrmDeal::GetByID($dealId);
+        $request = CCrmDeal::GetByID($dealId);
 
         return $request['STAGE_ID'];
     }
@@ -3107,8 +3099,8 @@ ORDER BY bt.ID DESC;
 
         while ($row = $sql->Fetch()) {
             $result[] = [
-                'id' =>   $row['ID_Z'],
-                'title' =>   $row['REQUEST_TITLE'],
+                'id' => $row['ID_Z'],
+                'title' => $row['REQUEST_TITLE'],
             ];
         }
 
@@ -3126,7 +3118,7 @@ ORDER BY bt.ID DESC;
          SELECT ID_Z, STAGE_ID FROM ba_tz
         ");
 
-        while($row = $response->Fetch()) {
+        while ($row = $response->Fetch()) {
             switch ($row['STAGE_ID']) {
                 case '1':
                     $this->DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) 
@@ -3261,7 +3253,7 @@ ORDER BY bt.ID DESC;
     {
         $response = $this->DB->Query("SELECT TZ_ID FROM AKT_VR");
 
-        while($row = $response->Fetch()) {
+        while ($row = $response->Fetch()) {
             $dealId = $this->DB->Query("SELECT ID_Z FROM ba_tz WHERE ID = '{$row['TZ_ID']}'")->Fetch()['ID_Z'];
 
             $this->DB->Query("DELETE FROM tz_status_history WHERE deal_id = '{$dealId}' AND status_id = 21");
@@ -3274,8 +3266,8 @@ ORDER BY bt.ID DESC;
     {
         $response = $this->DB->Query("SELECT ID_Z as deal_id, STAGE_ID stage FROM ba_tz WHERE STAGE_ID = '4' OR STAGE_ID = 'WON'");
 
-        while($row = $response->Fetch()) {
-            if($row['stage'] === 'WON') {
+        while ($row = $response->Fetch()) {
+            if ($row['stage'] === 'WON') {
                 $this->DB->Query("DELETE FROM tz_status_history WHERE status_id IN (2, 4, 9, 10, 12, 13, 16, 18, 21, 22) AND deal_id = '{$row['deal_id']}'");
 
                 $this->DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) 
@@ -3290,7 +3282,7 @@ ORDER BY bt.ID DESC;
                                           ('{$row['deal_id']}', 61, 21, '2024-06-10 12:00:00'),
                                           ('{$row['deal_id']}', 61, 22, '2024-06-10 12:00:00')
                                           ");
-            }else {
+            } else {
                 $this->DB->Query("DELETE FROM tz_status_history WHERE status_id IN (2, 4, 9, 10, 12, 13, 16, 18, 21) AND deal_id = '{$row['deal_id']}'");
 
                 $this->DB->Query("INSERT INTO tz_status_history(deal_id, user_id, status_id, date) 
@@ -3343,36 +3335,36 @@ ORDER BY bt.ID DESC;
 
             $protocolResponse = $this->DB->Query("SELECT NUMBER FROM PROTOCOLS WHERE ID_TZ = {$row['ba_id']}");
 
-            while($protocolRow = $protocolResponse->Fetch()) {
+            while ($protocolRow = $protocolResponse->Fetch()) {
                 $protocols[] = $protocolRow['NUMBER'];
             }
 
-            if(!in_array('', $protocols) && count($protocols) > 0) {
+            if (!in_array('', $protocols) && count($protocols) > 0) {
                 $result[$row['ID_Z']][] = 20;
             }
 
             $assignedIds = $requirementModel->getAssignedGostToProbe($row['ID_Z']);
 
-            if(!in_array(0, $assignedIds) && !in_array('', $assignedIds)) {
+            if (!in_array(0, $assignedIds) && !in_array('', $assignedIds)) {
                 $result[$row['ID_Z']][] = 15;
             }
 
-            if($row['is_take_probe']) $result[$row['ID_Z']][] = 10;
-            if($row['is_create_tz']) $result[$row['ID_Z']][] = 2;
-            if($row['is_send_kp']) $result[$row['ID_Z']][] = 3;
-            if($row['is_send_dogovor']) $result[$row['ID_Z']][] = 7;
-            if($row['is_send_tz']) $result[$row['ID_Z']][] = 8;
-            if($row['is_take_tz']) $result[$row['ID_Z']][] = 9;
-            if($row['is_send_check']) $result[$row['ID_Z']][] = 4;
+            if ($row['is_take_probe']) $result[$row['ID_Z']][] = 10;
+            if ($row['is_create_tz']) $result[$row['ID_Z']][] = 2;
+            if ($row['is_send_kp']) $result[$row['ID_Z']][] = 3;
+            if ($row['is_send_dogovor']) $result[$row['ID_Z']][] = 7;
+            if ($row['is_send_tz']) $result[$row['ID_Z']][] = 8;
+            if ($row['is_take_tz']) $result[$row['ID_Z']][] = 9;
+            if ($row['is_send_check']) $result[$row['ID_Z']][] = 4;
 
-            if($row['oplata'] && $row['price']) {
-                if(floatval($row['oplata']) < floatval($row['price'])) $result[$row['ID_Z']][] = 13;
+            if ($row['oplata'] && $row['price']) {
+                if (floatval($row['oplata']) < floatval($row['price'])) $result[$row['ID_Z']][] = 13;
                 else {
                     $result[$row['ID_Z']][] = 13;
                     $result[$row['ID_Z']][] = 14;
                 }
 
-                if($row['is_take_probe']) {
+                if ($row['is_take_probe']) {
                     $result[$row['ID_Z']][] = 16;
                     $result[$row['ID_Z']][] = 12;
 
@@ -3381,35 +3373,35 @@ ORDER BY bt.ID DESC;
 
             $startTrials = $this->getTrials($row['ID_Z']);
 
-            if($startTrials[0] != 0) {
-                foreach($startTrials as $trial) {
+            if ($startTrials[0] != 0) {
+                foreach ($startTrials as $trial) {
                     $result[$row['ID_Z']][] = $trial;
                 }
             }
 
-            if($row['stage_id'] == '4') {
+            if ($row['stage_id'] == '4') {
                 $result[$row['ID_Z']][] = 21;
             }
 
-            if($row['stage_id'] == 'WON') {
+            if ($row['stage_id'] == 'WON') {
                 $result[$row['ID_Z']][] = 22;
             }
 
-            if($row['stage_id'] == 'LOSE') {
+            if ($row['stage_id'] == 'LOSE') {
                 $result[$row['ID_Z']][] = 23;
             }
 
             $checkTz = $this->getCheck($row['ba_id']);
 
-            if(count($checkTz) <= 0) {
+            if (count($checkTz) <= 0) {
                 $result[$row['ID_Z']][] = 4;
                 $result[$row['ID_Z']][] = 6;
             }
 
-            if($row['is_send_check']) {
+            if ($row['is_send_check']) {
                 if (in_array(1, $checkTz) && !in_array(0, $checkTz)) {
                     $result[$row['ID_Z']][] = 6;
-                } else if(!in_array(1, $checkTz) && in_array(0, $checkTz)) {
+                } else if (!in_array(1, $checkTz) && in_array(0, $checkTz)) {
                     $result[$row['ID_Z']][] = 5;
                 }
             }
@@ -3436,15 +3428,15 @@ ORDER BY bt.ID DESC;
             WHERE umtr.deal_id = '{$deal_id}'
         ");
 
-        while($row = $response->Fetch()) {
+        while ($row = $response->Fetch()) {
             $result[$row['ugtp_id']] = $row['ust_stage'];
         }
 
-        if(!in_array('start', $result) && !in_array('pause', $result) && !in_array('', $result)) {
+        if (!in_array('start', $result) && !in_array('pause', $result) && !in_array('', $result)) {
             return [12, 16, 17, 18, 19];
-        }else if(in_array('start', $result)) {
+        } else if (in_array('start', $result)) {
             return [12, 16, 17];
-        }else {
+        } else {
             return [0];
         }
     }
@@ -3459,7 +3451,7 @@ ORDER BY bt.ID DESC;
             "
         );
 
-        while($row = $response->Fetch()) {
+        while ($row = $response->Fetch()) {
             $result[] = $row['confirm'];
         }
 
@@ -3476,15 +3468,15 @@ ORDER BY bt.ID DESC;
 
         $ugtpArr = [];
 
-        while($row = $response->Fetch()) {
-            $ugtpArr []= $row;
+        while ($row = $response->Fetch()) {
+            $ugtpArr [] = $row;
         }
 
         $materialData = $this->DB->Query("SELECT * FROM ulab_material_to_request WHERE id = '{$materialToRequestId}'")->Fetch();
 
         $startNumber = $this->DB->Query("SELECT max(probe_number) as probe_number FROM ulab_material_to_request WHERE deal_id = '{$materialData['deal_id']}'")->Fetch()['probe_number'];
 
-        for($i = 1; $i <= $count; $i++) {
+        for ($i = 1; $i <= $count; $i++) {
             $number = $startNumber + $i;
 
             $this->DB->Query(
@@ -3518,7 +3510,7 @@ ORDER BY bt.ID DESC;
                 "
             )->Fetch()['id'];
 
-            foreach($ugtpArr as $row) {
+            foreach ($ugtpArr as $row) {
                 $json = json_encode(json_decode($row['measuring_sheet'], JSON_UNESCAPED_UNICODE), JSON_UNESCAPED_UNICODE);
 
                 $this->DB->Query(
@@ -3567,7 +3559,7 @@ ORDER BY bt.ID DESC;
                                         LEFT JOIN ulab_gost_to_probe ugtp ON ugtp.material_to_request_id = umtr.id
                                         WHERE umtr.deal_id = 15008 AND umtr.id <= 87656 AND umtr.id >= 86533 AND ugtp.method_id = 1334");
 
-        while($row = $response->Fetch()) {
+        while ($row = $response->Fetch()) {
             $this->DB->Query("UPDATE ulab_gost_to_probe SET method_id = 1337 WHERE id = {$row['id']}");
         }
     }
@@ -3582,7 +3574,7 @@ ORDER BY bt.ID DESC;
             "
         );
 
-        while($row = $response->Fetch()) {
+        while ($row = $response->Fetch()) {
             $this->DB->Query("UPDATE ulab_gost_to_probe SET tech_condition_id = '' WHERE material_to_request_id = '{$row['id']}'");
         }
     }
@@ -3671,7 +3663,7 @@ ORDER BY bt.ID DESC;
 
         $greyBg = true;
 
-        while($row = $response->Fetch()) {
+        while ($row = $response->Fetch()) {
             $row['user_short'] = $userModel->getUserData($row['user_id'])['short_name'];
             $row['date'] = date('d.m.Y H:i', strtotime($row['date_comment']));
 
@@ -3685,6 +3677,7 @@ ORDER BY bt.ID DESC;
 
         return $result;
     }
+
     public function getDateRequestUPD($dealId)
     {
         $result = $this->DB->Query("SELECT date FROM request_upd WHERE deal_id = '{$dealId}'")->Fetch()['date'];
@@ -3695,6 +3688,7 @@ ORDER BY bt.ID DESC;
         }
         return $result2;
     }
+
     public function requestUPD($dealId, $text)
     {
         $userModel = new User();
@@ -3702,7 +3696,7 @@ ORDER BY bt.ID DESC;
         $userfio = $user['user_name'];
         CModule::IncludeModule('im');
         $res = $this->DB->Query("SELECT `REQUEST_TITLE`, `COMPANY_TITLE` FROM `ba_tz` WHERE `ID_Z` = {$dealId}")->Fetch();
-        if(!empty($text)) {
+        if (!empty($text)) {
             $ar = array(
                 "TO_CHAT_ID" => 3523, // ID чата
                 "FROM_USER_ID" => 61, // ID пользователя состоящего в чате
@@ -3738,7 +3732,7 @@ ORDER BY bt.ID DESC;
             "
         );
 
-        while($row = $response->Fetch()) {
+        while ($row = $response->Fetch()) {
             $row['user_short'] = $userModel->getUserData($row['user_id'])['short_name'];
             $result[] = $row;
         }
@@ -3759,9 +3753,9 @@ ORDER BY bt.ID DESC;
             "
         );
 
-        while($row = $response->Fetch()) {
+        while ($row = $response->Fetch()) {
             $labId = $row['lab_id'];
-            if($labId == 100) {
+            if ($labId == 100) {
                 $row['user_short'] = $userModel->getUserData(277)['short_name'];
             } else {
                 $sql = $this->DB->Query("SELECT HEAD_ID FROM ba_laba WHERE ID = '{$labId}'")->Fetch()['HEAD_ID'];

@@ -2339,6 +2339,7 @@ class DocumentGenerator extends Model
             ];
         }
 
+
         $createProtocolUser = $userModel->getUserShortById($protocol['user_create_protocol']);
         $createProtocolUserArr = [
             'WorkPos' => $createProtocolUser['work_position'],
@@ -2557,7 +2558,7 @@ class DocumentGenerator extends Model
             'Point' => '',
             'OtborProb' => htmlspecialchars($selectionType),
             'table_verify' => $verifyArr['WorkPos'] . ' ' . $verifyArr['IC'] . ' ООО "УралНИИстром __________' . htmlspecialchars($verifyArr['Ispolnitel']),
-            'verify_arr' => htmlspecialchars($verifyArr),
+            'verify_arr' => htmlspecialchars($verifyArr['Ispolnitel']),
             'mestoSboraProbe' => (!empty($protocol['PLACE_PROBE']) ? htmlspecialchars(trim($protocol['PLACE_PROBE'])) : '-') . '; ' . (!empty($protocol['DATE_PROBE']) && $protocol['DATE_PROBE'] != '0000-00-00' ? date('d.m.Y', strtotime($protocol['DATE_PROBE'])) : '-'),
             'mestoSboraProbe2' => (!empty($protocol['PLACE_PROBE']) ? htmlspecialchars(trim($protocol['PLACE_PROBE'])) : '-'),
             'dateOtborProbe' => (!empty($protocol['DATE_PROBE']) && $protocol['DATE_PROBE'] != '0000-00-00' ? date('d.m.Y', strtotime($protocol['DATE_PROBE'])) : '-'),
@@ -3952,7 +3953,7 @@ class DocumentGenerator extends Model
         foreach ($table_ob as $itemMater) {
             $table_oborud->addRow();
             $table_oborud->addCell()->addText($itemMater['Name'], array('size' => 10), $cellHCentered);
-            $table_oborud->addCell(RowSpan)->addText($itemMater['Poverka'], array('size' => 10), $cellHCentered);
+            $table_oborud->addCell()->addText($itemMater['Poverka'], array('size' => 10), $cellHCentered);
         }
 
         //Зерновой состав общий

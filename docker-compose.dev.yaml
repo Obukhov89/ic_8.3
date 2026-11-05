@@ -2,7 +2,7 @@ services:
   app:
     build:
       context: ./
-      dockerfile: docker/php/dev.Dockerfile
+      dockerfile: docker/php/update.Dockerfile
     entrypoint: ["/usr/local/bin/app-entrypoint.sh"]
     networks:
       - traefik_net
@@ -20,8 +20,8 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik_net"
-      - "traefik.http.routers.ic-app.rule=Host(`ic.dev.local`)"
-      - "traefik.http.services.ic-app.loadbalancer.server.port=80"
+      - "traefik.http.routers.ic-update-app.rule=Host(`ic.update.local`)"
+      - "traefik.http.services.ic-update-app.loadbalancer.server.port=80"
     env_file:
       - .env
     depends_on:
@@ -65,12 +65,13 @@ services:
     networks:
       - push-net
     volumes:
-      - ./docker/redis/data:/data
+      - redis-data:/data
 
 volumes:
   protocol-generator-data:
   upload-data:
   mysql-data:
+  redis-data:
 
 networks:
   app-net:

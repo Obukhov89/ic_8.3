@@ -3280,7 +3280,7 @@ ORDER BY umtr.id, ugtp.gost_number
 
         $resultModel = new Result();
         $protocolModel = new Protocol();
-        $resultModel->pre($data);
+
         $materialGostList = $this->materialGostList($dealId, false);
 
         $outDiapason = [];

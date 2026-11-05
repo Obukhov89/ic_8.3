@@ -33,5 +33,5 @@ if [ -d "/var/www/html/protocol_generator" ]; then
 fi
 
 # Запускаем supervisord
-echo "==> Starting supervisord"
-exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf
+echo "==> Starting Apache"
+exec apache2-foreground
