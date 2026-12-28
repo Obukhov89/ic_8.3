@@ -1,7 +1,7 @@
 <div class="filters mb-4">
     <div class="row">
         <div class="col">
-            <input type="date" id="inputDateStart" class="form-control filter filter-date-start" value="2022-12-15" placeholder="Введите дату начала:">
+            <input type="date" id="inputDateStart" class="form-control filter filter-date-start" value="2026-12-01" placeholder="Введите дату начала:">
         </div>
 
         <div class="col">

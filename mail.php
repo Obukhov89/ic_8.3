@@ -25,7 +25,7 @@ function mail_to ($addr, $name, $client_name, $msg, $attachment, $subj, $newAtta
         $passowrd = 'pqlidazmqzqcumyo';
     }else {
         $username = 'lab@2170812.ru';
-        $passowrd = 'mxfzdbscinknqwgn';
+        $passowrd = 'qsttbfgsotuuqlsh';
     }
 
 
@@ -46,7 +46,7 @@ function mail_to ($addr, $name, $client_name, $msg, $attachment, $subj, $newAtta
 
     if ($_SESSION['SESS_AUTH']['USER_ID'] == 61) {
         //Для аккаунта тех. поддержки перехватываем письмо ВСЕ письма отправляем только на тестовый адрес
-        $testEmail = 'darkshine445@gmail.com';
+        $testEmail = 'DarkShineOff@yandex.ru';
         $mail->addAddress($testEmail, $client_name);
 //        if ( !is_array($addr) ) {
 //            $emails = explode(',', $addr);
@@ -235,7 +235,49 @@ $msg1 = '';
 //print_r($_GET);
 //echo "</pre>";
 //die();
+function getProtocolMailSubject($DB, $protocolId, $fallback = '')
+{
+    $protocolId = (int)$protocolId;
 
+    if ($protocolId <= 0) {
+        return $fallback;
+    }
+
+    $protocol = $DB->Query("
+        SELECT NUMBER, NUMBER_AND_YEAR, DATE
+        FROM PROTOCOLS
+        WHERE ID = " . $protocolId . "
+        LIMIT 1
+    ")->Fetch();
+
+    if (!$protocol) {
+        return $fallback;
+    }
+
+    // Сначала используем номер вместе с годом
+    $number = trim((string)$protocol['NUMBER_AND_YEAR']);
+
+    // Если он пустой, используем обычный номер
+    if ($number === '') {
+        $number = trim((string)$protocol['NUMBER']);
+    }
+
+    $date = '';
+
+    if (!empty($protocol['DATE'])) {
+        $timestamp = strtotime($protocol['DATE']);
+
+        if ($timestamp !== false) {
+            $date = date('d.m.Y', $timestamp);
+        }
+    }
+
+    if ($number === '' || $date === '') {
+        return $fallback;
+    }
+
+    return 'ПИ № ' . $number . ' от ' . $date;
+}
 switch ($_GET['TYPE']) {
     case '1':
         $msg1 = "<html>
@@ -654,7 +696,13 @@ switch ($_GET['TYPE']) {
         $yearProtocol = !empty($_GET['YEAR']) ? $_GET['YEAR'] : '';
 
         $idP = !empty($_GET['ID_P']) ? $_GET['ID_P'] : '';
+        $fallbackProtocolSubject = "Протокол испытаний от Испытательного центра ООО УралНИИстром. Заявка " . $_GET['TITLE'];
 
+        $protocolSubject = getProtocolMailSubject(
+            $DB,
+            $idP,
+            $fallbackProtocolSubject
+        );
 
         $tzId = !empty($_GET['TZ_ID']) ? $_GET['TZ_ID'] : '';
 
@@ -758,14 +806,14 @@ switch ($_GET['TYPE']) {
                 $attach[] = "/home/bitrix/www/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $idP . "/" . $filePdf  . '.sig';
             }
 
-            $subj1= "Протокол испытаний от Испытательного центра ООО УралНИИстром. Заявка ".$_GET['TITLE'];
+            $subj1 = $protocolSubject;
 
             $request1 = "UPDATE `PROTOCOLS` SET `PROTOCOL_SEND_DATETIME`='".date("Y-m-d H:i:s")."' WHERE `ID`=" . $idP;
         } else {
             $attach[] = "/home/bitrix/www/protocol_generator/archive/" . $tzId . $yearProtocol . "/" . $filePdf;
 //            $attach[] = "/home/bitrix/www/protocol_generator/archive/" . $tzId  . $yearProtocol . "/" . $fileSig;
 
-            $subj1= "Протокол испытаний от Испытательного центра ООО УралНИИстром. Заявка ".$_GET['TITLE'];
+            $subj1 = $protocolSubject;
             $request1 = "UPDATE `ba_tz` SET `PROTOCOL_SEND_DATE`='".date('Y-m-d')."' WHERE `ID`=" . $tzId;
         }
 
@@ -1341,6 +1389,9 @@ switch ($_GET['TYPE']) {
         break;
     case '12':
         $fileNamePdf2 = [];
+        $protocolSubjects = [];
+
+        $fallbackProtocolSubject = "Протокол испытаний от Испытательного центра ООО УралНИИстром. Заявка " . $_GET['TITLE'];
         foreach ($_GET['PROTOCOLS'] as $value) {
             $protocolDataArray = explode("|N", $value);
 
@@ -1357,7 +1408,15 @@ switch ($_GET['TYPE']) {
             $yearProtocol = !empty($_GET['YEAR']) ? $_GET['YEAR'] : '';
 
             $idP = !empty($_GET['ID_P']) ? $_GET['ID_P'] : '';
+            $currentProtocolSubject = getProtocolMailSubject(
+                $DB,
+                $idP,
+                ''
+            );
 
+            if (!empty($currentProtocolSubject)) {
+                $protocolSubjects[] = $currentProtocolSubject;
+            }
 
             $tzId = !empty($_GET['TZ_ID']) ? $_GET['TZ_ID'] : '';
 
@@ -1380,6 +1439,11 @@ switch ($_GET['TYPE']) {
                 $request1 = "UPDATE `ba_tz` SET `PROTOCOL_SEND_DATE`='".date('Y-m-d')."' WHERE `ID`=" . $tzId;
             }
         }
+        $protocolSubjects = array_unique($protocolSubjects);
+
+        $subj1 = !empty($protocolSubjects)
+            ? implode('; ', $protocolSubjects)
+            : $fallbackProtocolSubject;
         $fileNamePdf2 = implode("<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;", $fileNamePdf2);
         $msg1 = "<html>
 					<head>

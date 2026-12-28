@@ -47,7 +47,11 @@ if(!empty($_GET['OB_ID'])){
 }
 
 $arr_out = [];
-
+if($res[0]['reason_id'] == 1) {
+    $reason = 'По причине поломки оборудования';
+} else {
+    $reason = 'На основании анализа использования и с целью сокращения трудозатрат на их метрологическое обеспечение';
+}
 // подразделение ИЦ
 if(!empty($res[0]['place_of_installation_or_storage'])){
   $res_laba = $DB_Conn->select("SELECT * from ba_laba where ID = {?}", array($res[0]['place_of_installation_or_storage']));
@@ -124,6 +128,7 @@ $document->setValues([
   'LONG_STORAGE_DATE' => $arr_out['LONG_STORAGE_DATE'],
   'Assigned' => $arr_out['Assigned'],
   'IDENT' => $arr_out['IDENT'],
+  'REASON' => $reason,
 
   'Table' => new DocumentGenerator\DataProvider\ArrayDataProvider(
     $arr_table,

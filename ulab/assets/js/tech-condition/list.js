@@ -41,11 +41,11 @@ $(function () {
             },
             {
                 data: 'name',
-                render: $.fn.dataTable.render.ellipsis(32, true)
+                render: $.fn.dataTable.render.ellipsis(1000, true)
             },
             {
                 data: 'measured_properties_name',
-                render: $.fn.dataTable.render.ellipsis(32, true)
+                render: $.fn.dataTable.render.ellipsis(1000, true)
             },
             {
                 data: 'unit_rus'

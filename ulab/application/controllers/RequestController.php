@@ -7,7 +7,7 @@ use Bitrix\Crm\EntityRequisite;
 class RequestController extends Controller
 {
     //ID ТЗ с которого начинается рефакторинг ТЗ (TODO: Для новых лабораторий удалить, так же убрать из карточки card.php)
-    const TZ_REFACTORING_START_ID = 7433;
+    const TZ_REFACTORING_START_ID = 1;
 
 
     private function secretCode( $id )
@@ -59,12 +59,15 @@ class RequestController extends Controller
 
         $this->data['materials'] = $material->getList(true);
 
-        $this->data['companies'] = $company->getList();
+        /** @var Counterparty $counterparty */
+        $counterparty = $this->model('Counterparty');
+        $this->data['counterparty'] = $counterparty->getById((int)($this->data['request']['company_id'] ?? 0));
 
         $this->data['contracts'] = [];
 
         $this->addCSS("/assets/plugins/popup/main.popup.bundle.css");
         $this->addJs('/assets/plugins/popup/main.popup.bundle.js');
+        $this->addJS('/assets/js/counterparty-search.js?v=' . rand());
 
         $this->view('form');
     }
@@ -91,7 +94,7 @@ class RequestController extends Controller
         $company = $this->model('Company');
         /** @var Status $statusModel */
         $statusModel = $this->model('Status');
-        if ($dealId > 19894) {
+        if ($dealId > 0) {
             $contactModel = $this->model('Contact');
         }
 
@@ -115,7 +118,7 @@ class RequestController extends Controller
             $this->data['request'] = $_SESSION['request_post'];
 
             unset($_SESSION['request_post']);
-            if ($dealId > 19894) {
+            if ($dealId > 0) {
                 if (!empty($this->data['request']['CONTACTS_JSON'])) {
                     $tmp = json_decode($this->data['request']['CONTACTS_JSON'], true);
                     if (is_array($tmp)) {
@@ -133,7 +136,7 @@ class RequestController extends Controller
 
             $clientCompany = $company->getRequisiteByCompanyId($deal['COMPANY_ID']);
             $baTz = $request->getTzByDealId($dealId);
-            if ($dealId > 19894) {
+            if ($dealId > 0) {
                 $this->data['request']['contacts'] = $contactModel->loadForTz($dealId, $clientCompany, $baTz);
             }
 
@@ -184,9 +187,12 @@ class RequestController extends Controller
         $this->data['clients'] = $user->getAssignedUserList();
         $this->data['clients_main'] = $user->getAssignedUserList(true);
         $this->data['materials'] = $material->getList(true);
-        $this->data['companies'] = $company->getList();
+        /** @var Counterparty $counterparty */
+        $counterparty = $this->model('Counterparty');
+        $this->data['counterparty'] = $counterparty->getById((int)($this->data['request']['company_id'] ?? $deal['COMPANY_ID']));
 
         //// конец блока заполнения select и datalist
+        $this->addJS('/assets/js/counterparty-search.js?v=' . rand());
         $this->view('form');
     }
 
@@ -210,22 +216,10 @@ class RequestController extends Controller
         $statusModel = $this->model('Status');
         $location   = empty($_POST['id'])? '/request/new/' : "/request/edit/{$_POST['id']}";
         $successMsg = empty($_POST['id'])? 'Заявка успешно создана' : "Заявка успешно изменена";
-        if ($_SESSION['SESS_AUTH']['USER_ID'] != 212 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 220 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 234 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 58 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 114 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 83 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 123 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 116 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 270 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 272 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 228 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 60 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 224 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 286 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 291 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 296 &&
+        if ($_SESSION['SESS_AUTH']['USER_ID'] != 331 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 334 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 339 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 355 &&
             $_SESSION['SESS_AUTH']['USER_ID'] != 61) {
             $this->showErrorMessage("Запрещено");
             $this->redirect($location);
@@ -239,7 +233,7 @@ class RequestController extends Controller
         foreach ($_POST['id_assign'] as $k => $ass) {
             $_SESSION['request_post']['assign'][$k]['user_id'] = $ass;
         }
-        if(empty($_POST['id']) || $_POST['id'] > 19894) {
+        if(empty($_POST['id']) || $_POST['id'] > 0) {
             /** @var Contact $contactModel */
             $contactModel = $this->model('Contact');
 
@@ -284,37 +278,34 @@ class RequestController extends Controller
             $saveMail = serialize($_POST['addEmail']);
         }
         // Клиент *
-        $valid = $this->validateField($_POST['company'], "Клиент");
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
+//        $valid = $this->validateField($_POST['company'], "Клиент");
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
 
         // Полное наименование компании
-        $valid = $this->validateField($_POST['CompanyFullName'], "Полное наименование компании", false, 1000);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
+//        $valid = $this->validateField($_POST['CompanyFullName'], "Полное наименование компании", false, 1000);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
 
-        // ИНН
-        if ( strlen($_POST['INN']) !== 0 && strlen($_POST['INN']) !== 9 && strlen($_POST['INN']) !== 10 && strlen($_POST['INN']) !== 12 ) {
-            $l = strlen($_POST['INN']);
-            $this->showErrorMessage("В поле ИНН введено {$l} символов. Должно быть 9, 10 или 12");
-            $this->redirect($location);
-        }
-        $valid = $this->validateNumber($_POST['INN'], "ИНН", false, 12);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
+        // Клиент - только ранее заведенный в справочнике
+        /** @var Counterparty $counterparty */
+        $counterparty = $this->model('Counterparty');
+        $client = $counterparty->getById((int)($_POST['company_id'] ?? 0));
+        if ( empty($client) ) {
+            $this->showErrorMessage("Выберите контрагента из справочника");
             $this->redirect($location);
         }
 
         // ОГРН
-        //$valid = $this->validateNumber($_POST['OGRN'], "ОГРН", false, 13);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
+//        $valid = $this->validateNumber($_POST['OGRN'], "ОГРН", false, 13);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
 
         // Адрес
 //        $valid = $this->validateField($_POST['ADDR'], "Адрес",false);
@@ -331,11 +322,11 @@ class RequestController extends Controller
 //        }
 
         // Почтовый адрес
-        $valid = $this->validateField($_POST['mailingAddress'], "Почтовый адрес", false);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
+//        $valid = $this->validateField($_POST['mailingAddress'], "Почтовый адрес", false);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
 
         // E-mail для договора
 //        $valid = $this->validateEmail($_POST['EMAIL'], false);
@@ -376,66 +367,66 @@ class RequestController extends Controller
 
         // КПП
         //$valid = $this->validateNumber($_POST['KPP'], "КПП", false, 9);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
 
         // Должность руководителя
-        $valid = $this->validateField($_POST['Position2'], "Должность руководителя", false);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
-
-        // Должность руководителя в родительном падеже
-        $valid = $this->validateField($_POST['PositionGenitive'], "Должность руководителя в родительном падеже", false);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
-
-        // ФИО руководителя
-        $valid = $this->validateField($_POST['DirectorFIO'], "ФИО руководителя", false);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
-
-        // Расчетный счет
-        $valid = $this->validateField($_POST['RaschSchet'], "Расчетный счет", false);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
-
-        // Кор. счёт
-        $valid = $this->validateField($_POST['KSchet'], "Кор. счёт", false);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
-
-        // Лицевой счёт
-        $valid = $this->validateField($_POST['l_schet'], "Лицевой счёт", false);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
-
-        // БИК
-        $valid = $this->validateField($_POST['BIK'], "БИК", false);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
-
-        // Наименование банка
-        $valid = $this->validateField($_POST['BankName'], "Наименование банка", false);
-        if ( !$valid['success'] ) {
-            $this->showErrorMessage($valid['error']);
-            $this->redirect($location);
-        }
+//        $valid = $this->validateField($_POST['Position2'], "Должность руководителя", false);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
+//
+//        // Должность руководителя в родительном падеже
+//        $valid = $this->validateField($_POST['PositionGenitive'], "Должность руководителя в родительном падеже", false);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
+//
+//        // ФИО руководителя
+//        $valid = $this->validateField($_POST['DirectorFIO'], "ФИО руководителя", false);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
+//
+//        // Расчетный счет
+//        $valid = $this->validateField($_POST['RaschSchet'], "Расчетный счет", false);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
+//
+//        // Кор. счёт
+//        $valid = $this->validateField($_POST['KSchet'], "Кор. счёт", false);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
+//
+//        // Лицевой счёт
+//        $valid = $this->validateField($_POST['l_schet'], "Лицевой счёт", false);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
+//
+//        // БИК
+//        $valid = $this->validateField($_POST['BIK'], "БИК", false);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
+//
+//        // Наименование банка
+//        $valid = $this->validateField($_POST['BankName'], "Наименование банка", false);
+//        if ( !$valid['success'] ) {
+//            $this->showErrorMessage($valid['error']);
+//            $this->redirect($location);
+//        }
 
         // Материал для исследования *
         foreach ($_POST['material'] as $item) {
@@ -461,20 +452,10 @@ class RequestController extends Controller
 
         //// конец блок проверок
 
-        $resetId = 1;
-        if ( empty($_POST['company_id']) ) {
-            $companyId = $company->add($_POST['company']);
-
-            if ( $companyId === false ) {
-                $this->showErrorMessage("Не удалось создать нового Клиента");
-                $this->redirect($location);
-            }
-        } else {
-            $companyId = $_POST['company_id'];
-
-            $requisite = $company->getRequisiteByCompanyId($companyId);
-            //$resetId = $requisite['PRESET_ID'];
-        }
+        global $DB;
+        $companyId = (int)$client['ID'];
+        $companyTitle = $DB->ForSql(htmlspecialchars($client['TITLE']));
+        $clientInfo = $counterparty->getInfo($companyId);
 
         switch ($_POST['REQ_TYPE']) {
             case 'SALE':
@@ -501,6 +482,9 @@ class RequestController extends Controller
             case '8':
                 $type = "Н";
                 break;
+            case '12':
+                $type = "НИИ";
+                break;
             default:
                 $type = "ИЦ";
         }
@@ -518,66 +502,65 @@ class RequestController extends Controller
             'arrAssigned' => $arrAssigned,
         ];
 
-        $dataBank = [
-            'ENTITY_ID'                 => $companyId,
-            'ENTITY_TYPE_ID'            => CCrmOwnerType::Company,
-            'PRESET_ID'                 => $resetId,
-            'NAME'                      => $_POST['company'],
-            'SORT'                      => 500,
-            'ACTIVE'                    => 'Y',
-            'RQ_INN'                    => $_POST['INN'],
-            'RQ_ACCOUNTANT'             => $_POST['ADDR'],
-            'RQ_OGRN'                   => $_POST['OGRN'],
-            'RQ_OGRNIP'                 => $_POST['OGRNIP'],
-            'RQ_EMAIL' => $mainEmail,   // можно оставить, чтобы в CRM тоже был основной email
-            'RQ_PHONE' => $mainPhone,
-            'RQ_NAME'  => $mainName,
-            'RQ_KPP'                    => $_POST['KPP'],
-            'RQ_COMPANY_REG_DATE'       => $_POST['Position2'],
-            'RQ_COMPANY_FULL_NAME'      => $_POST['CompanyFullName'],
-            'RQ_DIRECTOR'               => $_POST['DirectorFIO'],
-            'RQ_ACC_NUM'                => $_POST['RaschSchet'],
-            'RQ_COR_ACC_NUM'            => $_POST['KSchet'],
-            'RQ_BIK'                    => $_POST['BIK'],
-            'RQ_BANK_NAME'              => $_POST['BankName'],
-            'RQ_FIRST_NAME'             => $_POST['EMAIL'],
-            'RQ_COMPANY_NAME'           => $_POST['mailingAddress'],
-            'RQ_ADDR'                   => [
-                1 => [
-                    'ADDRESS_1' => $_POST["ACTUAL_ADDRESS"],
-                    'ADDRESS_2' => $_POST['ACTS_BASIS'],
-                    'REGION'    => $_POST['OGRNIP']
-                ]
-            ],
-            'COMMENTS'                  => $_POST['l_schet'],
-        ];
-
-
         $orderName = '';
+        $numDogovor = $_POST['NUM_DOGOVOR'] ?? '';
 
-        if ( !empty($_POST['NUM_DOGOVOR']) ) {
-            $contract = $order->getContractById($_POST['NUM_DOGOVOR']);
+        if ( !empty($numDogovor) ) {
+            $contract = $order->getContractById($numDogovor);
             if (!empty($contract)) {
-                $orderName = $contract['cont'];
+                // Тип выбранного документа должен совпадать с переключателем "Договор / Счет-оферта".
+                // Иначе (смена типа) привязку сбрасываем: новый документ будет без номера,
+                // номер присвоится при формировании из своего реестра.
+                $isOfferContract = ((int)$contract['type_id'] === 2 || $contract['CONTRACT_TYPE'] === 'Счет-оферта');
+                $isOfferSelected = ((int)($_POST['order_type'] ?? 1) === 2);
+
+                if ($isOfferContract !== $isOfferSelected) {
+                    $numDogovor = '';
+                } else {
+                    $orderName = $contract['cont'];
+                }
             }
         }
 
         $dataTz = [
-            'COMPANY_TITLE' => '"' . htmlspecialchars($_POST['company']) . '"', //TODO: надо убрать из таблицы это поле
+            'COMPANY_TITLE' => '"' . $companyTitle . '"', //TODO: надо убрать из таблицы это поле
             'COMPANY_ID' => $companyId,
             'TYPE_ID' => "'{$_POST['REQ_TYPE']}'",
-            'CHECK_IP' => isset($_POST['check_ip'])? '1' : '0',
+            'CHECK_IP' => $clientInfo['check_ip']? '1' : '0',
             'SAVE_MAIL' => "'{$saveMail}'",
-            'DOGOVOR_NUM' => "'{$_POST['NUM_DOGOVOR']}'",
+            'DOGOVOR_NUM' => "'{$numDogovor}'",
             'DOGOVOR_TABLE' => "'{$orderName}'",
-            'POSIT_LEADS' => "'{$_POST['PositionGenitive']}'",
+            'POSIT_LEADS' => "'" . $DB->ForSql($clientInfo['PositionGenitive']) . "'",
             'order_type' => $_POST['order_type']
         ];
 
+        // Ставка НДС из формы: tz[is_nds] = 0, 5 или 7.
+        // Поддерживаем также nds_rate и плоское is_nds для совместимости.
+        $ndsRatePosted = null;
+        $hasNdsRatePosted = false;
 
-        $requisiteResult = $company->setRequisiteByCompanyId($companyId, $dataBank);
-        if ( !$requisiteResult['success'] ) {
-            $this->showErrorMessage($requisiteResult['error']);
+        if (isset($_POST['tz']) && is_array($_POST['tz']) && array_key_exists('is_nds', $_POST['tz'])) {
+            $ndsRatePosted = $_POST['tz']['is_nds'];
+            $hasNdsRatePosted = true;
+        } elseif (array_key_exists('nds_rate', $_POST)) {
+            $ndsRatePosted = $_POST['nds_rate'];
+            $hasNdsRatePosted = true;
+        } elseif (array_key_exists('is_nds', $_POST)) {
+            $ndsRatePosted = $_POST['is_nds'];
+            $hasNdsRatePosted = true;
+        }
+
+        if ($hasNdsRatePosted) {
+            $dataTz['is_nds'] = $request->normalizeNdsRate($ndsRatePosted, 7);
+        } elseif (empty($_POST['id'])) {
+            // Для новой заявки ставка по умолчанию — 7%.
+            $dataTz['is_nds'] = 7;
+        }
+
+        // в заявке меняются только контакты, реквизиты правятся в справочнике
+        $contactError = $counterparty->saveMainContact($companyId, (string)$mainName, (string)$mainPhone, (string)$mainEmail);
+        if ( $contactError !== '' ) {
+            $this->showErrorMessage($contactError);
             $this->redirect($location);
         }
 
@@ -629,8 +612,6 @@ class RequestController extends Controller
                 $materialDataList[] = $item;
             }
 
-            $dataRequest['is_nds'] = 1;
-
             $dealId = $request->create( $dataRequest );
 
             if ( $dealId === false ) {
@@ -659,7 +640,7 @@ class RequestController extends Controller
 
             $material->setMaterialToRequest($dealId, $materialDataList);
         }
-        if ($dealId > 19894) {
+        if ($dealId > 0) {
             try {
                 $contactModel->saveForTz((int)$dealId, $contacts);
             } catch (\Throwable $e) {
@@ -668,8 +649,8 @@ class RequestController extends Controller
             }
         }
         $order->deleteContractFromRequest($dealId);
-        if ( !empty($_POST['NUM_DOGOVOR']) ) {
-            $order->setContractToRequest($dealId, $_POST['NUM_DOGOVOR']);
+        if ( !empty($numDogovor) ) {
+            $order->setContractToRequest($dealId, $numDogovor);
         }
 
         $resultSet = $user->setAssignedUserList($dealId, $_POST['id_assign']);
@@ -711,22 +692,10 @@ class RequestController extends Controller
         if (empty($dealId)) {
             $this->redirect('/request/list/');
         }
-        if ($_SESSION['SESS_AUTH']['USER_ID'] != 212 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 220 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 234 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 58 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 114 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 83 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 123 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 116 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 270 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 272 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 228 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 60 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 224 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 286 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 291 &&
-            $_SESSION['SESS_AUTH']['USER_ID'] != 296 &&
+        if ($_SESSION['SESS_AUTH']['USER_ID'] != 331 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 334 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 339 &&
+            $_SESSION['SESS_AUTH']['USER_ID'] != 355 &&
             $_SESSION['SESS_AUTH']['USER_ID'] != 61) {
             $this->showErrorMessage("Запрещено");
             $this->redirect('/request/list/');
@@ -837,7 +806,7 @@ class RequestController extends Controller
         $permissionModel = $this->model('Permission');
         /** @var Status $statusModel */
         $statusModel = $this->model('Status');
-        if ($dealId > 19894) {
+        if ($dealId > 0) {
             /** @var Contact $contactModel */
             $contactModel = $this->model('Contact');
 
@@ -1054,7 +1023,7 @@ class RequestController extends Controller
         $this->data['request'] = $requestData;
         $this->data['quarry']  = $quarry;
 
-        $this->data['is_deal_nk'] = $deal['TYPE_ID'] == 4 && $dealId < DEAL_NEW_NK;
+        $this->data['is_deal_nk'] = $deal['TYPE_ID'] == 4 && $dealId < 1;
         $this->data['is_deal_pr'] = $deal['TYPE_ID'] == 7;
         $this->data['is_deal_sc'] = $deal['TYPE_ID'] == 8;
         $this->data['is_deal_osk'] = $deal['TYPE_ID'] == 'COMPLEX';
@@ -1102,7 +1071,7 @@ class RequestController extends Controller
         $this->data['date_tz_create'] = date('d.m.Y', strtotime($deal['DATE_CREATE']));
 
         $mailList = $requestData['addMail'] ?? [];
-        if ($dealId > 19894) {
+        if ($dealId > 0) {
             if (!is_array($mailList)) {
                 $mailList = [];
             }
@@ -1158,7 +1127,7 @@ class RequestController extends Controller
         $this->data['comment_history'] = $request->getCommentsHistoryByDealId($dealId);
 
         // ТЗ
-        $this->data['tz']['tz_link'] = $dealId >= DEAL_START_NEW_AREA? URI."/requirement/card/{$requestData['ID']}" : URI."/requirement/card_old/{$requestData['ID']}";
+        $this->data['tz']['tz_link'] = $dealId >= 1? URI."/requirement/card/{$requestData['ID']}" : URI."/requirement/card_old/{$requestData['ID']}";
         $this->data['tz']['check'] = !empty($requestData['ID']) && (!empty($requestData['TZ']) || $isExistTz);
         $this->data['tz']['number'] = $requestData['ID'] ?? '';
         $this->data['tz']['date'] = !empty($requestData['DATE_SOZD'])? StringHelper::dateRu($requestData['DATE_SOZD']) : '--';
@@ -1169,7 +1138,7 @@ class RequestController extends Controller
 
 
         // Коммерческое предложение
-        $this->data['proposal']['link'] = $dealId >= DEAL_START_NEW_AREA? "/ulab/generator/CommercialOffer/{$dealId}" : "/protocol_generator/kp.php?ID={$dealId}&TZ_ID={$requestData['ID']}";
+        $this->data['proposal']['link'] = $dealId >= 1? "/ulab/generator/CommercialOffer/{$dealId}" : "/protocol_generator/kp.php?ID={$dealId}&TZ_ID={$requestData['ID']}";
         $this->data['proposal']['check'] = !empty($proposalData['ID']);
         $this->data['proposal']['number'] = $proposalData['ID'] ?? 'Не сформировано';
         $this->data['proposal']['date'] = !empty($proposalData['DATE'])? StringHelper::dateRu($proposalData['DATE']) : '--';
@@ -1233,9 +1202,9 @@ class RequestController extends Controller
         $regx = "/№(\d+)/";
         preg_match($regx, $newDeal['TITLE'], $match);
         $this->data['request-number'] = $match[1] ?? $dealId;
-        $ttt = $dealId >= DEAL_START_NEW_AREA ?
-            ($dealId >= DEAL_NEW_RESULT ? $isResults : !empty($countResults['count_utr'])) : !empty($requestData['RESULTS']);
-        $this->data['attach']['link'] = $dealId >= DEAL_START_NEW_AREA? "/ulab/generator/TechnicalSpecification/{$dealId}" : "/protocol_generator/tz_doc.php?ID={$dealId}&TZ_ID={$requestData['ID']}";
+        $ttt = $dealId >= 1 ?
+            ($dealId >= 1 ? $isResults : !empty($countResults['count_utr'])) : !empty($requestData['RESULTS']);
+        $this->data['attach']['link'] = $dealId >= 1? "/ulab/generator/TechnicalSpecification/{$dealId}" : "/protocol_generator/tz_doc.php?ID={$dealId}&TZ_ID={$requestData['ID']}";
 //        $this->data['attach']['check'] = !empty($tzDoc);
         $this->data['attach']['number'] = isset($tzDoc['TZ_ID'])
             ? ($tzDoc['number'] == 0
@@ -1303,24 +1272,19 @@ class RequestController extends Controller
 
         $this->data['user_id'] = $_SESSION['SESS_AUTH']['USER_ID'];
 
-        // Оплата
-
-        if ($requestData['is_nds']) {
-            // Извлекаем год из DATE_CREATE_TIMESTAMP
-            $year = date('Y', strtotime($requestData['DATE_SOZD']));
-
-            // Если год 2026 и is_nds_7 включен
-            if ($requestData['is_nds_7'] || $year == 2026) {
-                $this->data['payment']['price'] = $requestData['price_discount'] * (1 + NDS_MULTIPLIER);
-                $this->data['payment']['surcharge'] = round((float)$requestData['price_discount'] * (1 + NDS_MULTIPLIER) - (float)$requestData['OPLATA'], 2);
-            } else {
-                $this->data['payment']['price'] = $requestData['price_discount'] * (1 + 0.05);
-                $this->data['payment']['surcharge'] = round((float)$requestData['price_discount'] * (1 + 0.05) - (float)$requestData['OPLATA'], 2);
-            }
-        } else {
-            $this->data['payment']['price'] = $requestData['price_discount'];
-            $this->data['payment']['surcharge'] = round((float)$requestData['price_discount'] - (float)$requestData['OPLATA'], 2);
+        // Оплата: используем сохранённую ставку НДС 0 / 5 / 7%.
+        if($requestData['is_nds'] == '1' && is_null($requestData['is_nds_7'])) {
+            $requestData['nds_rate'] = 7;
         }
+        $ndsRate = isset($requestData['nds_rate'])
+            ? (int)$requestData['nds_rate']
+            : $request->getNdsRate($requestData);
+        $ndsMultiplier = $ndsRate / 100;
+        $this->data['payment']['price'] = (float)$requestData['price_discount'] * (1 + $ndsMultiplier);
+        $this->data['payment']['surcharge'] = round(
+            (float)$requestData['price_discount'] * (1 + $ndsMultiplier) - (float)$requestData['OPLATA'],
+            2
+        );
 
         $this->data['payment']['check'] = !empty($requestData['price_discount']) && $isExistTz && $this->data['payment']['surcharge'] == 0;
         $this->data['payment']['is_disable_form'] = ((float)$requestData['OPLATA'] == (float)$requestData['price_discount']) && ($_SESSION['SESS_AUTH']['USER_ID'] != 25);
@@ -1343,7 +1307,7 @@ class RequestController extends Controller
 
         // Акт приемки проб
         if($dealId != 15554 && $dealId != 16166 && $dealId != 17409) {
-            $this->data['sample']['link'] = $dealId >= DEAL_START_NEW_AREA || $dealId == 9735 ? "/ulab/generator/actSampleDocument/{$dealId}" : "/protocol_generator/probe_all.php?ID={$dealId}";
+            $this->data['sample']['link'] = $dealId >= 1 || $dealId == 9735 ? "/ulab/generator/actSampleDocument/{$dealId}" : "/protocol_generator/probe_all.php?ID={$dealId}";
             $this->data['sample']['check'] = !empty($requestData['ACT_NUM']);
             $this->data['sample']['number'] = $requestData['ACT_NUM'] . "/" . date("Y", strtotime($requestData['DATE_ACT']));
             $this->data['sample']['date'] = !empty($requestData['DATE_ACT']) ? StringHelper::dateRu($requestData['DATE_ACT']) : '';
@@ -1378,7 +1342,7 @@ class RequestController extends Controller
 
             $yearDir = date("Y", strtotime($protocol['DATE']));
             $dir  = PROTOCOL_PATH . "archive/{$requestData['ID']}{$yearDir}/{$protocol['ID']}/";
-            $link = $dealId >= DEAL_START_NEW_AREA ? "/ulab/generator/ProtocolDocument/{$protocol['ID']}" : "/protocol_generator/protocol_multiple_protocols.php?ID={$dealId}&TZ_ID={$requestData['ID']}&PROTOCOL_ID={$protocol['ID']}";
+            $link = $dealId >= 1 ? "/ulab/generator/ProtocolDocument/{$protocol['ID']}" : "/protocol_generator/protocol_multiple_protocols.php?ID={$dealId}&TZ_ID={$requestData['ID']}&PROTOCOL_ID={$protocol['ID']}";
 
             $whyDisableMail = '';
             if ( empty($protocol['NUMBER']) ) {
@@ -1389,7 +1353,7 @@ class RequestController extends Controller
             }
             if($requestData['ID'] != 18556) {
                 if (($companyData[COMPANY_GOOD] == 0 && empty($requestData['OPLATA']))
-                    && empty($requestData['TAKEN_ID_DEAL'] && $dealId != 20069)
+                    && empty($requestData['TAKEN_ID_DEAL'] && $dealId != 20069) && $dealId != 20816 && $dealId != 20820 && $dealId != 20980 && $dealId != 20981
                 ) {
                     $whyDisableMail .= "Заявка не оплачена";
                 }
@@ -1421,7 +1385,7 @@ class RequestController extends Controller
                         ($companyData[COMPANY_GOOD] == 0 && empty($requestData['OPLATA']))
                         && empty($requestData['TAKEN_ID_DEAL'])
                         && !in_array($_SESSION['SESS_AUTH']['USER_ID'], [9,33])
-                        && $requestData['ID'] != 18556 && $companyData['ID'] != 347 && $dealId != 20069 && $dealId != 19486
+                        && $requestData['ID'] != 18556 && $companyData['ID'] != 347 && $dealId != 20069 && $dealId != 19486 && $dealId != 20382 && $dealId != 20745 && $dealId != 20816 && $dealId != 20820 && $dealId != 20980 && $dealId != 20981
                     ),
                 'why_disable_mail' => $whyDisableMail,
                 'is_enable_ecp'  =>
@@ -1443,8 +1407,8 @@ class RequestController extends Controller
 //
         // Результаты испытаний
         //$this->data['results']['check'] = $dealId >= DEAL_START_NEW_AREA ? !empty($countResults['count_utr']) : !empty($requestData['RESULTS']);
-        $this->data['results']['check'] = $dealId >= DEAL_START_NEW_AREA ?
-            ($dealId >= DEAL_NEW_RESULT ? $isResults : !empty($countResults['count_utr'])) : !empty($requestData['RESULTS']);
+        $this->data['results']['check'] = $dealId >= 1 ?
+            ($dealId >= 1 ? $isResults : !empty($countResults['count_utr'])) : !empty($requestData['RESULTS']);
         $this->data['results']['is_disabled'] = (!$this->data['is_deal_pr'] && !$requestData['order_type'] == 2 && !$this->data['is_deal_osk'] && !$this->data['is_deal_sc'] && empty($requestData['TAKEN_ID_DEAL'])) &&
             (empty($requestData) || empty($requestData['ACT_NUM']) || empty($invoiceData)) /*|| !$isConfirm
             || (!$this->data['payment']['check'] && !$this->data['is_good_company'])*/;
@@ -1558,19 +1522,27 @@ class RequestController extends Controller
             }
         }
 
-        // Договор
+        // Договор и счет-оферта: файлы текущего привязанного документа
+        // и всех ранее сформированных по заявке (при смене типа файлы не пропадают)
         $this->data['file']['order']['files'] = [];
+        $this->data['file']['order']['dir'] = '';
+        $requestDocs = [];
         if (!empty($dogovorData)) {
-            $dir = PROTOCOL_PATH . "archive_dog/{$dogovorData['ID']}/";
-            $path = "/protocol_generator/archive_dog/{$dogovorData['ID']}/";
+            $requestDocs[$dogovorData['ID']] = $dogovorData;
+        }
+        foreach ($this->model('Order')->getContractsByRequest((int)$dealId, (int)$tzId) as $doc) {
+            $requestDocs[$doc['ID']] = $doc;
+        }
+
+        foreach ($requestDocs as $doc) {
+            $dir = PROTOCOL_PATH . "archive_dog/{$doc['ID']}/";
+            $path = "/protocol_generator/archive_dog/{$doc['ID']}/";
             $files = $request->getFilesFromDir($dir);
 
-            $this->data['file']['order']['dir'] = $path;
             foreach ($files as $file) {
-                $originalFile = $file;
                 $displayFile = $file;
 
-                $parts = explode("/", $dogovorData['NUMBER']);
+                $parts = explode("/", $doc['NUMBER']);
                 $number = $parts[0];
                 if (preg_match('/SO_([0-9]+)_/', $file, $matches)) {
                     $displayFile = str_replace("SO_", "СО № ", $file);
@@ -1583,11 +1555,13 @@ class RequestController extends Controller
                 }
 
                 $this->data['file']['order']['files'][] = [
-                    'original' => $originalFile,
-                    'display' => $displayFile
+                    'dir'      => $path,
+                    'original' => $file,
+                    'display'  => $displayFile
                 ];
             }
         }
+
 
         // Счет-оферта
         $this->data['file']['offer']['files'] = [];
@@ -1836,7 +1810,7 @@ class RequestController extends Controller
             $this->data['request_list_not_assigned'] = $request->getRequestListNoSetAssigned($_SESSION['SESS_AUTH']['USER_ID']);
         }
 
-        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [10]) ) {
+        if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [10, 305]) ) {
             $this->data['tz_under_consideration'] = $request->tzUnderConsideration($_SESSION['SESS_AUTH']['USER_ID']);
         }
         if ( in_array($_SESSION['SESS_AUTH']['USER_ID'], [156]) ) {

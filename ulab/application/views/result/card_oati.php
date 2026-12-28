@@ -263,7 +263,7 @@
                                             <br>
                                             <input class="form-check-input selected-probe scale-1_5 cursor-pointer mt-2"
                                                    type="radio" name="selected_probe" value="" title="Все пробы"
-                                                <?= $this->data['selected'] ? '' : 'checked' ?>>
+                                                    <?= $this->data['selected'] ? '' : 'checked' ?>>
                                         </th>
                                         <th class="border-0">Номер протокола</th>
                                         <th class="border-0">Дата протокола</th>
@@ -539,7 +539,7 @@
                                                                 <input class="form-check-input edit-results"
                                                                        name="edit_results"
                                                                        type="checkbox"
-                                                                    <?= $val['EDIT_RESULTS'] ? 'checked' : '' ?>
+                                                                        <?= $val['EDIT_RESULTS'] ? 'checked' : '' ?>
                                                                        onchange="form.submit()">
                                                                 <span class="slider"></span>
                                                             </label>
@@ -573,7 +573,7 @@
                                                                 <input class="form-check-input protocol-is-invalid"
                                                                        name="protocol_is_invalid"
                                                                        type="checkbox"
-                                                                    <?= $val['INVALID'] ? 'checked' : '' ?>>
+                                                                        <?= $val['INVALID'] ? 'checked' : '' ?>>
                                                                 <span class="slider"></span>
                                                             </label>
                                                         </form>
@@ -889,6 +889,7 @@
                                 <option value="70">Тампонаж (16 управление) ЭЦП</option>
                                 <option value="71">Тампонаж (МП-3) ЭЦП</option>
                                 <option value="72">Отрыв прямой метод ЭЦП</option>
+                                <option value="73">Тампонаж Косарева (МП-3) ЭЦП</option>
 
                             </select>
                         </div>
@@ -1097,6 +1098,7 @@
                             <lable for="objectDescription">Описание объекта</lable>
                             <lable class="osk2 osk3" style="margin-left: 20px; display: none">Возраст</lable>
                             <lable class="osk4" style="margin-left: 20px; display: none">Проектный класс бетона</lable>
+                            <lable class="osk5" style="margin-left: 20px; display: none">Сутки</lable>
                             <div class="d-flex">
                                 <div class="form-check osk1" style="display: none;">
                                     <input class="form-check-input" type="radio" name="objectProbePreset"
@@ -1178,6 +1180,21 @@
                                            data-full="M 500">
                                     <lable class="form-check-label">M 500</lable>
                                 </div>
+                                <div class="form-check osk5" style="display: none; margin-left: 161px;">
+                                    <input class="form-check-input" type="radio" name="dayObjectProbePreset4"
+                                           data-full="1">
+                                    <lable class="form-check-label">1</lable>
+                                </div>
+                                <div class="form-check osk5" style="margin-left: 10px; display: none;">
+                                    <input class="form-check-input" type="radio" name="dayObjectProbePreset4"
+                                           data-full="7">
+                                    <lable class="form-check-label">7</lable>
+                                </div>
+                                <div class="form-check osk5" style="margin-left: 10px; display: none;">
+                                    <input class="form-check-input" type="radio" name="dayObjectProbePreset4"
+                                           data-full="28">
+                                    <lable class="form-check-label">28</lable>
+                                </div>
                             </div>
                             <textarea class="form-control mw-100 object-description"
                                       id="objectDescription" name="protocol[DESCRIPTION]"></textarea>
@@ -1205,10 +1222,37 @@
                             <textarea class="form-control mw-100 place-probe"
                                       id="placeProbe" name="protocol[PLACE_PROBE]"></textarea>
                         </div>
+                        <?php if ($_GET['protocol_id'] <= 30544 ): ?>
                         <div class="form-group col">
                             <lable for="dateProbe">Дата отбора проб</lable>
                             <input type="date" class="form-control date-probe" name="protocol[DATE_PROBE]" value="">
+                            <div class="osk5" style="display: none;">
+                                <lable for="dateArrival">Дата поступления проб</lable>
+                                <input type="date" class="form-control date-arrival" id="dateArrival" value="" readonly
+                                       title="Рассчитывается автоматически: дата отбора проб + 1 день">
+                            </div>
                         </div>
+                        <?php endif; ?>
+                        <?php if ($_GET['protocol_id'] > 30544 ): ?>
+                        <div class="form-group col">
+                            <lable>Дата отбора проб</lable>
+                            <div class="col" style="display: flex; align-items: center; gap: 40px;">
+                                <div style="display: flex; align-items: center">
+                                    <p style="padding-right: 15px; margin: 0;">с</p>
+                                    <input type="date" class="form-control date-probe-start" name="protocol[DATE_PROBE_START]" value="" style="width: 110px !important;">
+                                </div>
+                                <div style="display: flex; align-items: center">
+                                    <p style="padding-right: 15px; margin: 0;">по</p>
+                                    <input type="date" class="form-control date-probe-end" name="protocol[DATE_PROBE_END]" value="" style="width: 110px !important;">
+                                </div>
+                            </div>
+                            <div class="osk5" style="display: none;">
+                                <lable for="dateArrival">Дата поступления проб</lable>
+                                <input type="date" class="form-control date-arrival" id="dateArrival" value="" readonly
+                                       title="Рассчитывается автоматически: дата начала отбора проб + 1 день">
+                            </div>
+                        </div>
+                        <?php endif; ?>
                     </div>
                     <div class="row">
                         <div class="form-group col osk1" style="display: none;">
@@ -1285,12 +1329,12 @@
                             <input type="number" step="0.1" class="form-control osk-3-fact" id="osk3Fact"
                                    name="protocol[osk_3_fact]">
                         </div>
-                        <div class="form-group col osk4" style="display: none;">
+                        <div class="form-group col osk4 osk45" style="display: none;">
                             <lable>Нормативное значение показателя</lable>
-                            <input type="number" step="0.1" class="form-control osk-4-norm" id="osk4Norm"
+                            <input type="text" class="form-control osk-4-norm" id="osk4Norm"
                                    name="protocol[osk_4_norm]">
                         </div>
-                        <div class="form-group col osk4" style="display: none;">
+                        <div class="form-group col osk4 osk45" style="display: none;">
                             <lable>Фактическое значение показателя</lable>
                             <input type="number" step="0.1" class="form-control osk-4-fact" id="osk4Fact"
                                    name="protocol[osk_4_fact]">

@@ -795,7 +795,12 @@ class OborudController extends Controller
         /** @var Oborud $oborudModel */
         $oborudModel = $this->model('Oborud');
 
-        $oborudModel->setLongStorage((int)$_POST['oborud_id'], $_POST['form'], $_POST['change_oborud_id']);
+        $oborudModel->setLongStorage(
+            (int)$_POST['oborud_id'],
+            $_POST['form'],
+            $_POST['change_oborud_id'],
+            (int)$_POST['reason_id']          // <-- добавили
+        );
 
         $this->showSuccessMessage("Оборудование на длительном хранении");
 

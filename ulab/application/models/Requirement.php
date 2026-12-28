@@ -78,7 +78,7 @@ class Requirement extends Model
     public function getMaterialFromTz($dealId = 0)
     {
         $where = "umtr.deal_id >" . DEAL_NEW_RESULT;
-        if (!empty($dealId)) {
+        if ( !empty($dealId) ) {
             $where = "umtr.deal_id = {$dealId}";
         }
 
@@ -106,7 +106,7 @@ class Requirement extends Model
      */
     public function getProbeFromTz(int $dealId)
     {
-        if (empty($dealId)) {
+        if ( empty($dealId) ) {
             return [];
         }
 
@@ -121,7 +121,7 @@ class Requirement extends Model
         );
 
         while ($row = $sql->Fetch()) {
-            if (empty($row['cipher'])) {
+            if ( empty($row['cipher']) ) {
                 $number = $row['probe_number'] + 1;
                 $row['cipher'] = "Не присвоен шифр #{$number}";
             }
@@ -139,7 +139,7 @@ class Requirement extends Model
      */
     public function getLabFromTz(int $dealId)
     {
-        if (empty($dealId)) {
+        if ( empty($dealId) ) {
             return [];
         }
 
@@ -168,7 +168,7 @@ class Requirement extends Model
      */
     public function getProbeFromTzWithoutAct(int $dealId)
     {
-        if (empty($dealId)) {
+        if ( empty($dealId) ) {
             return [];
         }
 
@@ -183,7 +183,7 @@ class Requirement extends Model
         );
 
         while ($row = $sql->Fetch()) {
-            if (empty($row['cipher'])) {
+            if ( empty($row['cipher']) ) {
                 $number = $row['probe_number'] + 1;
                 $row['cipher'] = "Не присвоен шифр #{$number}";
             }
@@ -202,7 +202,7 @@ class Requirement extends Model
     public function getMethodsFromTz($dealId = 0)
     {
         $where = "umtr.deal_id >" . DEAL_NEW_RESULT;
-        if (!empty($dealId)) {
+        if ( !empty($dealId) ) {
             $where = "umtr.deal_id = {$dealId}";
         }
 
@@ -232,7 +232,7 @@ class Requirement extends Model
     public function getAssignedFromTz($dealId = 0)
     {
         $where = "umtr.deal_id >" . DEAL_NEW_RESULT;
-        if (!empty($dealId)) {
+        if ( !empty($dealId) ) {
             $where = "umtr.deal_id = {$dealId}";
         }
 
@@ -285,8 +285,8 @@ class Requirement extends Model
             where material.deal_id = {$dealId}
         ")->Fetch();
 
-        if (isset($sql['price'])) {
-            return (float)$sql['price'];
+        if ( isset($sql['price']) ) {
+            return (float) $sql['price'];
         } else {
             return 0;
         }
@@ -307,13 +307,13 @@ class Requirement extends Model
 
         $tzData = $requestModel->getTzByDealId($dealId);
 
-        if ($tzData['discount_type'] == 'percent') {
+        if ( $tzData['discount_type'] == 'percent' ) {
             $priceDiscount -= $price * $tzData['DISCOUNT'] / 100;
-        } elseif ($tzData['discount_type'] == 'rub') {
+        } elseif ( $tzData['discount_type'] == 'rub' ) {
             $priceDiscount -= $tzData['DISCOUNT'];
         }
 
-        if ($priceDiscount < 0) {
+        if ( $priceDiscount < 0 ) {
             $priceDiscount = 0;
         }
 
@@ -338,11 +338,11 @@ class Requirement extends Model
             "
         )->Fetch()['dogovor_price'];
 
-        if (!$dogovorPrice || $dogovorPrice == '0.00') return false;
+        if(!$dogovorPrice || $dogovorPrice == '0.00') return false;
 
         $checkPrice = $priceArray['PRICE'];
 
-        if ($priceArray['price_discrount']) $checkPrice = $priceArray['price_discrount'];
+        if($priceArray['price_discrount']) $checkPrice = $priceArray['price_discrount'];
 
         return $checkPrice > $dogovorPrice;
     }
@@ -403,6 +403,38 @@ class Requirement extends Model
 
 
     /**
+     * Порядковые номера проб внутри группы (объект + экземпляр объекта) по сделке.
+     * Нужны для подписи «Не присвоен шифр #N»: probe_number после удаления/копирования
+     * может содержать дыры, а подпись должна идти подряд с единицы.
+     * @param int $dealId
+     * @return array [probe_id => rank (с 1)]
+     */
+    public function getProbeRankMap($dealId)
+    {
+        $dealId = (int)$dealId;
+        $map = [];
+        if ($dealId <= 0) {
+            return $map;
+        }
+
+        $sql = $this->DB->Query(
+            "SELECT id, material_id, material_number
+             FROM ulab_material_to_request
+             WHERE deal_id = {$dealId}
+             ORDER BY material_id ASC, material_number ASC, probe_number ASC, id ASC"
+        );
+
+        $counters = [];
+        while ($row = $sql->Fetch()) {
+            $key = $row['material_id'] . '|' . $row['material_number'];
+            $counters[$key] = ($counters[$key] ?? 0) + 1;
+            $map[(int)$row['id']] = $counters[$key];
+        }
+
+        return $map;
+    }
+
+    /**
      * @param $dealId
      * @param $filter
      * @return array
@@ -416,16 +448,16 @@ class Requirement extends Model
             'dir' => 'DESC'
         ];
 
-        if (!empty($filter)) {
+        if ( !empty($filter) ) {
             // из $filter собирать строку $where тут
             // формат такой: $where .= "что-то = чему-то AND ";
             // или такой:    $where .= "что-то LIKE '%чему-то%' AND ";
             // слева без пробела, справа всегда AND пробел
 
             // работа с фильтрами
-            if (!empty($filter['search'])) {
+            if ( !empty($filter['search']) ) {
                 // ид материалов из таблицы materials
-                if (isset($filter['search']['material_id'])) {
+                if ( isset($filter['search']['material_id']) ) {
                     $where .= "mtr.material_id = '{$filter['search']['material_id']}' AND ";
                 }
                 // шифр пробы №акт.поряд_номер/год
@@ -439,19 +471,19 @@ class Requirement extends Model
                         $rangeClauses = [];   // условия для диапазонов
 
                         // Парсим шифр: "277.1", "277.1/26", "277.1/25" и т.д.
-                        $parse = function (string $s): ?array {
+                        $parse = function(string $s): ?array {
                             $s = trim($s);
                             if ($s === '') return null;
 
                             // Поддерживаем форматы: "277.1", "277.1/26", "277.1/25" и т.д.
                             if (preg_match('~^(\d+)\.(\d+)(?:/(\d+))?$~', $s, $m)) {
-                                $num = (int)$m[1];  // 277
+                                $num   = (int)$m[1];  // 277
                                 $party = (int)$m[2];  // 1,2,3...
                                 $suffix = isset($m[3]) ? (int)$m[3] : null; // 26, 25, 24 или null
 
                                 return [
-                                    'num' => $num,
-                                    'party' => $party,
+                                    'num'    => $num,
+                                    'party'  => $party,
                                     'suffix' => $suffix,
                                     'cipher' => $num . '.' . $party . ($suffix ? '/' . $suffix : ''),
                                 ];
@@ -466,7 +498,7 @@ class Requirement extends Model
                             // Проверяем, является ли это диапазоном "a-b"
                             if (preg_match('/^(.+?)\s*-\s*(.+)$/u', $p, $m)) {
                                 $from = $parse($m[1]);
-                                $to = $parse($m[2]);
+                                $to   = $parse($m[2]);
 
                                 if ($from && $to) {
                                     // Если номер одинаковый (например, 277.1-277.11)
@@ -536,26 +568,26 @@ class Requirement extends Model
                     }
                 }
 
-                if (isset($filter['search']['group2'])) {
+                if ( isset($filter['search']['group2']) ) {
                     $where .= "mg.name LIKE '%{$filter['search']['group2']}%' and ";
                 }
-                if (isset($filter['search']['mark'])) {
+                if ( isset($filter['search']['mark']) ) {
                     $where .= "mtr.name_for_protocol LIKE '%{$filter['search']['mark']}%' and ";
                 }
-                if (isset($filter['search']['lab_id'])) {
+                if ( isset($filter['search']['lab_id']) ) {
                     $str = implode(',', $filter['search']['lab_id']);
                     $where .= "uml.lab_id in ({$str}) AND ";
                 }
             }
 
             // работа с пагинацией
-            if (isset($filter['paginate'])) {
+            if ( isset($filter['paginate']) ) {
                 $offset = 0;
                 // количество строк на страницу
-                if (isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0) {
+                if ( isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0 ) {
                     $length = $filter['paginate']['length'];
 
-                    if (isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0) {
+                    if ( isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0 ) {
                         $offset = $filter['paginate']['start'];
                     }
                     $limit = "LIMIT {$offset}, {$length}";
@@ -566,7 +598,7 @@ class Requirement extends Model
 
         $data = $this->DB->Query(
             "SELECT 
-                        mtr.*, m.NAME as material_name, COUNT(DISTINCT gtp.method_id) as count_methods, mg.name as material_group_name
+                        mtr.*, m.NAME as material_name, COUNT(DISTINCT gtp.id) as count_methods, mg.name as material_group_name
                     FROM ulab_material_to_request as mtr
                     inner join MATERIALS as m ON m.ID = mtr.material_id
                     left join materials_groups as mg ON mtr.group = mg.id
@@ -603,12 +635,13 @@ class Requirement extends Model
         )->SelectedRowsCount();
 
         $result = [];
+        $rankMap = $this->getProbeRankMap($dealId);
 
         while ($row = $data->Fetch()) {
 
-            if (empty($row['cipher'])) {
-                $number = $row['probe_number'] + 1;
-                $row['cipher'] = "Не присвоен шифр #{$number}";
+            $row['probe_rank'] = $rankMap[(int)$row['id']] ?? ((int)$row['probe_number'] + 1);
+            if ( empty($row['cipher']) ) {
+                $row['cipher'] = "Не присвоен шифр #{$row['probe_rank']}";
             }
 
             $result[] = $row;
@@ -637,29 +670,29 @@ class Requirement extends Model
             'dir' => 'DESC'
         ];
 
-        if (!empty($filter)) {
+        if ( !empty($filter) ) {
             // из $filter собирать строку $where тут
             // формат такой: $where .= "что-то = чему-то AND ";
             // или такой:    $where .= "что-то LIKE '%чему-то%' AND ";
             // слева без пробела, справа всегда AND пробел
 
             // работа с фильтрами
-            if (!empty($filter['search'])) {
+            if ( !empty($filter['search']) ) {
                 // ид материалов из таблицы materials
-                if (isset($filter['search']['probe_id'])) {
+                if ( isset($filter['search']['probe_id']) ) {
                     $in = implode(', ', $filter['search']['probe_id']);
                     $where .= "mtr.id in ({$in}) AND ";
                 }
             }
 
             // работа с пагинацией
-            if (isset($filter['paginate'])) {
+            if ( isset($filter['paginate']) ) {
                 $offset = 0;
                 // количество строк на страницу
-                if (isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0) {
+                if ( isset($filter['paginate']['length']) && $filter['paginate']['length'] > 0 ) {
                     $length = $filter['paginate']['length'];
 
-                    if (isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0) {
+                    if ( isset($filter['paginate']['start']) && $filter['paginate']['start'] > 0 ) {
                         $offset = $filter['paginate']['start'];
                     }
                     $limit = "LIMIT {$offset}, {$length}";
@@ -791,11 +824,12 @@ class Requirement extends Model
         )->SelectedRowsCount();
 
         $result = [];
+        $rankMap = $this->getProbeRankMap($dealId);
 
         while ($row = $data->Fetch()) {
 
-            if (empty($row['cipher'])) {
-                $number = $row['probe_number'] + 1;
+            if ( empty($row['cipher']) ) {
+                $number = $rankMap[(int)$row['material_to_request_id']] ?? ((int)$row['probe_number'] + 1);
                 $row['cipher'] = "Не присвоен шифр #{$number}";
             }
 
@@ -877,28 +911,22 @@ class Requirement extends Model
         $result = [];
 
         $contract = $this->DB->Query(
-            "SELECT 
-            d_c.*, 
-            d_c.ID AS d_c_id, 
-            d.*, 
-            d.ID AS d_id
-        FROM DEALS_TO_CONTRACTS d_c
-        INNER JOIN DOGOVOR d ON d_c.ID_CONTRACT = d.ID
-        WHERE d_c.ID_DEAL = {$dealId}"
-        )->Fetch();
+            "SELECT d_c.*, d_c.ID d_c_id, d.*, d.ID d_id 
+                    FROM DEALS_TO_CONTRACTS d_c 
+                    INNER JOIN DOGOVOR d ON d_c.ID_CONTRACT=d.ID 
+                    WHERE d_c.ID_DEAL = {$dealId}")->Fetch();
 
-        if ($contract === false) {
-            return $result;
+        if (is_array($contract) && count($contract) > 0) {
+            if (!empty($contract['DATE'])) {
+                $ts = strtotime($contract['DATE']);
+                if ($ts !== false) {
+                    $contract['DATE'] = date("d.m.Y", $ts);
+                }
+            }
+            $result = $contract;
         }
 
-        if (!empty($contract['DATE'])) {
-            $contract['DATE'] = date(
-                'd.m.Y',
-                strtotime($contract['DATE'])
-            );
-        }
-
-        return $contract;
+        return $result;
     }
 
 
@@ -910,7 +938,7 @@ class Requirement extends Model
     {
         $result = $this->DB->Query("SELECT DOGOVOR_NUM FROM `ba_tz` WHERE ID_Z = {$dealId} ")->Fetch();
 
-        if (!empty($result)) {
+        if ( !empty($result) ) {
             $idDogovorArr = explode('ID', $result['DOGOVOR_NUM']);
 
             if (isset($idDogovorArr[1])) {
@@ -930,7 +958,7 @@ class Requirement extends Model
         $result = $this->DB->Query("SELECT * FROM `ACT_BASE` WHERE `ID_Z` = {$dealId} order by id desc ")->Fetch();
         $date = strtotime($result['ACT_DATE']);
         $result['date_ru'] = StringHelper::dateRu($result['ACT_DATE']);
-        $result['year'] = (int)date("Y", $date) % 10 ? substr(date("Y", $date), -2) : date("Y", $date);
+        $result['year'] = (int)date("Y", $date)%10 ? substr(date("Y", $date), -2) : date("Y", $date);
 
         return $result;
     }
@@ -940,7 +968,7 @@ class Requirement extends Model
         $result = $this->DB->Query("SELECT * FROM `ACT_BASE` WHERE `ID` = {$actId} order by id desc ")->Fetch();
         $date = strtotime($result['ACT_DATE']);
         $result['date_ru'] = StringHelper::dateRu($result['ACT_DATE']);
-        $result['year'] = (int)date("Y", $date) % 10 ? substr(date("Y", $date), -2) : date("Y", $date);
+        $result['year'] = (int)date("Y", $date)%10 ? substr(date("Y", $date), -2) : date("Y", $date);
 
         return $result;
     }
@@ -975,8 +1003,8 @@ class Requirement extends Model
     }
 
     /**
-     * @return array
      * @deprecated
+     *@return array
      */
     public function getQuarry(): array
     {
@@ -1003,7 +1031,7 @@ class Requirement extends Model
 
             $row['addMail'] = [];
             foreach ($addMails as $mail) {
-                if (!empty($mail)) {
+                if ( !empty($mail) ) {
                     $row['addMail'][] = $mail;
                 }
             }
@@ -1014,13 +1042,14 @@ class Requirement extends Model
             $probe = unserialize($row['PROBE']);
             $row['PROBE'] = $probe;
 
-            $row['add_info'] = json_decode($row['add_info']);
+            $row['add_info'] = json_decode((string)($row['add_info'] ?? ''), true);
+            $row['add_info'] = is_array($row['add_info']) ? $row['add_info'] : [];
 
             $regx = "/(\d+)$/";
             preg_match($regx, $row['DOGOVOR_NUM'], $match);
             $row['DOGOVOR_NUM'] = $match[1] ?? '';
 
-            if (!empty($row['PRICE'])) {
+            if ( !empty($row['PRICE']) ) {
                 $row['PRICE'] = StringHelper::priceFormatRus($row['PRICE']);
             } else {
                 $row['PRICE'] = '--';
@@ -1049,7 +1078,7 @@ class Requirement extends Model
 
             $row['addMail'] = [];
             foreach ($addMails as $mail) {
-                if (!empty($mail)) {
+                if ( !empty($mail) ) {
                     $row['addMail'][] = $mail;
                 }
             }
@@ -1060,30 +1089,29 @@ class Requirement extends Model
             $probe = unserialize($row['PROBE']);
             $row['PROBE'] = $probe;
 
-            $addInfo = json_decode($row['add_info'] ?? '[]', true);
-
-            $row['add_info'] = is_array($addInfo) ? $addInfo : [];
+            $row['add_info'] = json_decode((string)($row['add_info'] ?? ''), true);
+            $row['add_info'] = is_array($row['add_info']) ? $row['add_info'] : [];
 
             $regx = "/(\d+)$/";
             preg_match($regx, $row['DOGOVOR_NUM'], $match);
             $row['DOGOVOR_NUM'] = $match[1] ?? '';
 
             $price = 0;
-            if (!empty($row['PRICE'])) {
+            if ( !empty($row['PRICE']) ) {
                 $price = (float)$row['PRICE'];
 
-                if ($row['discount_type'] == 'percent') {
+                if ( $row['discount_type'] == 'percent' ) {
                     $price = (float)$row['PRICE'];
                     $discount = (float)str_replace(',', '.', (string)$row['DISCOUNT']);
 
                     $price = round($price - $price * $discount / 100, 2);
                     $price -= $price * $row['DISCOUNT'] / 100;
-                } elseif ($row['discount_type'] == 'rub') {
+                } elseif ( $row['discount_type'] == 'rub' ) {
                     $price -= $row['DISCOUNT'];
                 }
             }
 
-            if ($price < 0) {
+            if ( $price < 0 ) {
                 $price = 0;
             }
 
@@ -1098,11 +1126,11 @@ class Requirement extends Model
 
 
     /**
+     * @deprecated
      * @param int $dealId
      * @param array $materialDataList
      * @param array $probeDataList
      * @return bool[]|string[]
-     * @deprecated
      */
     public function setMaterialProbeGostToRequest(int $dealId, array $materialDataList, array $probeDataList): array
     {
@@ -1219,7 +1247,7 @@ class Requirement extends Model
                 'OBIEM' => $probeDataList[$keyMaterial]
             ];
 
-            if (!empty($material['mtr_id'])) {
+            if ( !empty($material['mtr_id']) ) {
                 $this->DB->Update('MATERIALS_TO_REQUESTS', $materialData, "WHERE ID = {$material['mtr_id']}");
             } else {
                 $material['mtr_id'] = $this->DB->Insert('MATERIALS_TO_REQUESTS', $materialData);
@@ -1242,7 +1270,7 @@ class Requirement extends Model
 
                 $c = $this->DB->Query("select id from ulab_material_to_request where mtr_id = {$material['mtr_id']} and probe_number = {$k}")->Fetch();
 
-                if (isset($c['id'])) {
+                if ( isset($c['id']) ) {
                     $this->DB->Update('ulab_material_to_request', $dataProbe, "WHERE mtr_id = {$material['mtr_id']} and probe_number = {$k}");
                     $ulabMaterialToRequest = $c['id'];
                 } else {
@@ -1272,7 +1300,7 @@ class Requirement extends Model
 
                     $c2 = $this->DB->Query("select * from ulab_gost_to_probe where material_to_request_id = {$ulabMaterialToRequest} and gost_number = {$key_g}")->SelectedRowsCount();
 
-                    if ($c2) {
+                    if ( $c2 ) {
                         $this->DB->Update('ulab_gost_to_probe', $gostToProbeData, "WHERE material_to_request_id = {$ulabMaterialToRequest} and gost_number = {$key_g}");
                     } else {
                         $gostToProbeData['material_to_request_id'] = $ulabMaterialToRequest;
@@ -1323,11 +1351,11 @@ class Requirement extends Model
 
     /**
      * Удаляет материал из заявки
+     * @deprecated
      * @param $dealId
      * @param $materialId
      * @param $mtrId
      * @param $number
-     * @deprecated
      */
     public function deleteMaterial($dealId, $materialId, $mtrId, $number)
     {
@@ -1384,9 +1412,9 @@ class Requirement extends Model
      * @param $ugtpId
      * @return array
      */
-    public function deleteProbeMethod($tzId, $ugtpId)
+    public function deleteProbeMethod($tzId, $ugtpId, bool $resetConfirm = true)
     {
-        if (empty($ugtpId)) {
+        if ( empty($ugtpId) ) {
             return [
                 'success' => false,
                 'error' => "Нечего удалять"
@@ -1412,14 +1440,14 @@ class Requirement extends Model
         $sheet = json_decode($results['measuring_sheet'], true);
         $actualValue = $results['deal_id'] >= DEAL_NEW_RESULT ? $results['ugtp_actual_value'] : $value[0];
 
-        if ($actualValue != '' || $sheet) {
+        if ( $actualValue != '' || $sheet ) {
             return [
                 'success' => false,
                 'error' => "Невозможно удалить испытание, по которому уже внесены результаты"
             ];
         }
 
-        if (empty($results)) {
+        if ( empty($results) ) {
             return [
                 'success' => false,
                 'error' => "Нечего удалять"
@@ -1429,14 +1457,21 @@ class Requirement extends Model
 
         $methodId = $this->DB->Query("SELECT method_id FROM ulab_gost_to_probe WHERE id = '{$ugtpId}'")->Fetch()['method_id'];
         $labs = $methodModel->getLab($methodId);
-        foreach ($labs as $lab) {
-            $l = $lab['lab_id'];
-            $user222 = $userModel->checkHeader($labModel->getDepartmentIdByLabId($lab));
-            $user2222 = $user222['user_id'];
+        foreach ((array)$labs as $lab) {
+            // getLab() отдаёт id лабораторий (строки), а не строки таблицы: обращение $lab['lab_id']
+            // давало «Cannot access offset of type string on string» при удалении методики.
+            $l = is_array($lab) ? (int)($lab['lab_id'] ?? $lab['id'] ?? 0) : (int)$lab;
+            if ($l <= 0) {
+                continue;
+            }
+            $user222 = $userModel->checkHeader($labModel->getDepartmentIdByLabId($l));
+            $user2222 = (int)($user222['user_id'] ?? 0);
             $info = $this->DB->Query("select * from ulab_tz_lab_duration where deal_id = {$ID_Z} and lab_id = {$l}")->Fetch();
-            $info3 = $this->DB->Query("select date_reply from CHECK_TZ where tz_id = {$tzId} and leader = {$user2222}")->Fetch();
-            $info['date_start'] = $info['date_start'] . '. (Утверждено: ' . date('Y-m-d H:i:s', strtotime($info3['date_reply'])) . ')';
-            $this->DB->Query("INSERT INTO ulab_tz_lab_duration_history(deal_id, lab_id, date_start, days) VALUES('{$info['deal_id']}', '{$info['lab_id']}', '{$info['date_start']}', '{$info['days']}')");
+            if (!empty($info)) {
+                $info3 = $this->DB->Query("select date_reply from CHECK_TZ where tz_id = {$tzId} and leader = {$user2222}")->Fetch();
+                $info['date_start'] = $info['date_start'] . '. (Утверждено: ' . date('Y-m-d H:i:s', strtotime($info3['date_reply'] ?? '')) . ')';
+                $this->DB->Query("INSERT INTO ulab_tz_lab_duration_history(deal_id, lab_id, date_start, days) VALUES('{$info['deal_id']}', '{$info['lab_id']}', '{$info['date_start']}', '{$info['days']}')");
+            }
             $this->DB->Query("delete from ulab_tz_lab_duration where deal_id = {$ID_Z} and lab_id = {$l}");
         }
         $this->DB->Query("delete from ulab_gost_to_probe where id = {$ugtpId}");
@@ -1481,9 +1516,10 @@ class Requirement extends Model
         foreach ($labs as $lab) {
             $user = $userModel->checkHeader($labModel->getDepartmentIdByLabId($lab));
 
-            if (!empty($arrLabs) && !in_array($lab, $arrLabs)) {
+            if ( !empty($arrLabs) && !in_array($lab, $arrLabs) ) {
+                // В заявке не осталось методик этой лаборатории — руководитель больше не нужен.
                 $this->deleteConfirmForUser($tzId, $user['user_id']);
-            } else {
+            } elseif ($resetConfirm) {
                 $this->clearConfirmForUser($tzId, $user['user_id']);
             }
         }
@@ -1512,16 +1548,16 @@ class Requirement extends Model
      * @param $data - ['key' => val]
      * @return array
      */
-    public function updateProbeGost($tzId, $ugtpId, $data)
+    public function updateProbeGost($tzId, $ugtpId, $data, bool $resetConfirm = true)
     {
-        if (empty($data)) {
+        if ( empty($data) ) {
             return [
                 'success' => false,
                 'error' => "Невозможно обновить"
             ];
         }
 
-        if (empty($ugtpId)) {
+        if ( empty($ugtpId) ) {
             return [
                 'success' => false,
                 'error' => "Нечего обновлять"
@@ -1537,7 +1573,7 @@ class Requirement extends Model
 
         $dealId = $requestModel->getDealIdByTzId($tzId);
 
-        if (isset($data['price']) && !in_array(23, $userData['groups'])/* && $_SESSION['SESS_AUTH']['USER_ID'] != 60*/) {
+        if ( isset($data['price']) && !in_array(23, $userData['groups'])/* && $_SESSION['SESS_AUTH']['USER_ID'] != 60*/ ) {
             $info = $requestModel->getTzByDealId($dealId);
             if ($info['TYPE_ID'] == 'SALE') {
                 return [
@@ -1547,19 +1583,19 @@ class Requirement extends Model
             }
         }
 
-        if (isset($data['new_method_id'])) {
+        if ( isset($data['new_method_id']) ) {
             $method = $methodModel->get($data['new_method_id']);
 
             $data['price'] = $method['price'];
             $data['assigned_id'] = '';
         }
 
-        if (isset($data['new_method_id']) || isset($data['tech_condition_id'])) {
+        if ( $resetConfirm && (isset($data['new_method_id']) || isset($data['tech_condition_id'])) ) {
             $ugtpInfo = $this->getGostToProbe($ugtpId);
 
             $methodIdList[] = $ugtpInfo['method_id'];
 
-            if (isset($data['new_method_id']) && $ugtpInfo['method_id'] !== $data['new_method_id']) {
+            if ( isset($data['new_method_id']) && $ugtpInfo['method_id'] !== $data['new_method_id'] ) {
                 $methodIdList[] = $data['new_method_id'];
             }
 
@@ -1608,7 +1644,64 @@ class Requirement extends Model
      */
     public function updateMaterialTz($dealId, $oldMaterial, $newMaterialId)
     {
-        $this->DB->Update('ulab_material_to_request', ['material_id' => $newMaterialId], "where deal_id = {$dealId} and material_id = {$oldMaterial}");
+        $dealId = (int)$dealId;
+        $oldMaterial = (int)$oldMaterial;
+        $newMaterialId = (int)$newMaterialId;
+        if ($dealId <= 0 || $oldMaterial <= 0 || $newMaterialId <= 0 || $oldMaterial === $newMaterialId) {
+            return;
+        }
+
+        // Сохраняем номер исходной группы и, если целевой материал уже есть в заявке,
+        // берём номер его группы. Без этого после объединения материалов строки с
+        // одинаковыми probe_number показывались как повторные «Не присвоен шифр #1».
+        $source = $this->DB->Query(
+            "SELECT MIN(material_number) AS material_number
+             FROM ulab_material_to_request
+             WHERE deal_id = {$dealId} AND material_id = {$oldMaterial}"
+        )->Fetch();
+        if (empty($source) || $source['material_number'] === null) {
+            return;
+        }
+
+        $target = $this->DB->Query(
+            "SELECT MIN(material_number) AS material_number
+             FROM ulab_material_to_request
+             WHERE deal_id = {$dealId} AND material_id = {$newMaterialId}"
+        )->Fetch();
+
+        $this->DB->Update(
+            'ulab_material_to_request',
+            ['material_id' => $newMaterialId],
+            "where deal_id = {$dealId} and material_id = {$oldMaterial}"
+        );
+
+        $materialNumber = ($target && $target['material_number'] !== null)
+            ? (int)$target['material_number']
+            : (int)$source['material_number'];
+        $this->DB->Query(
+            "UPDATE ulab_material_to_request
+             SET material_number = {$materialNumber}
+             WHERE deal_id = {$dealId} AND material_id = {$newMaterialId}"
+        );
+
+        // Объединённая группа получает непрерывные номера проб. Сначала сохраняем
+        // прежний порядок (номер группы/пробы), затем ID — для стабильного результата.
+        $rows = $this->DB->Query(
+            "SELECT id
+             FROM ulab_material_to_request
+             WHERE deal_id = {$dealId} AND material_id = {$newMaterialId}
+             ORDER BY probe_number ASC, id ASC"
+        );
+        $probeNumber = 0;
+        while ($row = $rows->Fetch()) {
+            $probeId = (int)$row['id'];
+            $this->DB->Query(
+                "UPDATE ulab_material_to_request
+                 SET material_number = {$materialNumber}, probe_number = {$probeNumber}
+                 WHERE id = {$probeId} AND deal_id = {$dealId}"
+            );
+            $probeNumber++;
+        }
 
         // обновляем материалы в ba_tz
         $this->updateMaterialInDeal($dealId);
@@ -1621,10 +1714,10 @@ class Requirement extends Model
      */
     public function updateProbeInfo($umtrId, $data)
     {
-        if (isset($data['is_only_name_for_protocol'])) {
-            $data['is_only_name_for_protocol'] = 1;
-        } else {
-            $data['is_only_name_for_protocol'] = 0;
+        // Обновляем флаг только если он явно передан. Это важно для частичных
+        // черновых операций, например inline-редактирования маркировки.
+        if (array_key_exists('is_only_name_for_protocol', $data)) {
+            $data['is_only_name_for_protocol'] = (int)((bool)$data['is_only_name_for_protocol']);
         }
 
         $sqlData = $this->prepearTableData('ulab_material_to_request', $data);
@@ -1662,7 +1755,7 @@ class Requirement extends Model
             where id = {$probeId}"
         )->Fetch();
 
-        if (!empty($probeData['in_act'])) {
+        if ( !empty($probeData['in_act']) ) {
             return [
                 'success' => false,
                 'error' => "Невозможно удалить пробу, по которой сформирован акт."
@@ -1686,7 +1779,7 @@ class Requirement extends Model
             $gtpIds[] = $row['id'];
             $actualValue = $row['deal_id'] >= DEAL_NEW_RESULT ? $row['ugtp_actual_value'] : $value[0];
 
-            if ($actualValue != '' || $sheet) {
+            if ( $actualValue != '' || $sheet ) {
                 return [
                     'success' => false,
                     'error' => "Невозможно удалить пробу. Есть испытания, у которых внесены результаты."
@@ -1694,7 +1787,7 @@ class Requirement extends Model
             }
         }
 
-        if (!empty($gtpIds)) {
+        if ( !empty($gtpIds) ) {
             $strId = implode(',', $gtpIds);
 
             $this->DB->Query("delete from ulab_trial_results where gost_to_probe_id in ({$strId})");
@@ -1747,14 +1840,14 @@ class Requirement extends Model
             $mtrIds[] = $row['id'];
             $actualValue = $dealId >= DEAL_NEW_RESULT ? $row['ugtp_actual_value'] : $value[0];
 
-            if (!empty($row['cipher'])) {
+            if ( !empty($row['cipher']) ) {
                 return [
                     'success' => false,
                     'error' => "Невозможно удалить материал. Есть пробы, по которым сформирован акт."
                 ];
             }
 
-            if ($actualValue != '' || $sheet) {
+            if ( $actualValue != '' || $sheet ) {
                 return [
                     'success' => false,
                     'error' => "Невозможно удалить материал. Есть испытания, у которых внесены результаты."
@@ -1762,7 +1855,7 @@ class Requirement extends Model
             }
         }
 
-        if (!empty($mtrIds)) {
+        if ( !empty($mtrIds) ) {
             $strId = implode(',', $mtrIds);
 
             $this->DB->Query("delete from ulab_gost_to_probe where material_to_request_id in ({$strId})");
@@ -1796,7 +1889,7 @@ class Requirement extends Model
     public function updateMaterial($dealId, $data)
     {
         foreach ($data as $materialId => $newMaterialId) {
-            if ($materialId != $newMaterialId) {
+            if ( $materialId != $newMaterialId ) {
                 $this->DB->Update('ulab_material_to_request', ['material_id' => $newMaterialId], "WHERE deal_id = {$dealId} and material_id = {$materialId}");
             }
         }
@@ -1822,7 +1915,7 @@ class Requirement extends Model
 
             $materialId = (int)$materialId;
 
-            if (!empty($materialId)) {
+            if ( !empty($materialId) ) {
                 $arrMaterial[$materialId] = $materialModel->getById($materialId)['NAME'];
             }
 
@@ -1830,7 +1923,7 @@ class Requirement extends Model
 
                 $sqlProbeData = $this->prepearTableData('ulab_material_to_request', $probeData);
 
-                if (stripos($probeId, 'new') === false) {
+                if ( stripos($probeId, 'new') === false ) {
                     $this->DB->Update('ulab_material_to_request', $sqlProbeData, "WHERE id = {$probeId}");
                 } else {
                     $sqlProbeData['material_id'] = $materialId;
@@ -1842,15 +1935,13 @@ class Requirement extends Model
 
                 // обновляет методы
                 foreach ($probeData['method'] as $ugtpId => $methodData) {
-                    if (empty($methodData['new_method_id'])) {
-                        continue;
-                    }
+                    if ( empty($methodData['new_method_id']) ) { continue; }
                     $methodData['method_id'] = $methodData['new_method_id'];
                     $methodData['conditions_id'] = $methodData['tech_condition_id'];
 
                     $sqlMethodData = $this->prepearTableData('ulab_gost_to_probe', $methodData);
 
-                    if (stripos($ugtpId, 'new') === false) {
+                    if ( stripos($ugtpId, 'new') === false ) {
                         $this->DB->Update('ulab_gost_to_probe', $sqlMethodData, "WHERE id = {$ugtpId}");
                     } else {
                         $sqlMethodData['material_to_request_id'] = $probeId;
@@ -1860,7 +1951,7 @@ class Requirement extends Model
             }
         }
 
-        if (!empty($arrMaterial)) {
+        if ( !empty($arrMaterial) ) {
             $strMaterial = implode(', ', $arrMaterial);
             $requestModel->updateTz($dealId, ['MATERIAL' => "'{$strMaterial}'"]);
         }
@@ -1905,9 +1996,7 @@ class Requirement extends Model
             $labs = $methodModel->getLab($row['method_id']);
             foreach ($labs as $lab) {
                 $user = $userModel->checkHeader($labModel->getDepartmentIdByLabId($lab));
-                if (empty($user) || in_array($lab, [5])) {
-                    continue;
-                }
+                if ( empty($user) || in_array($lab, [5]) ) { continue; }
                 $only277Methods = [
                     2762, 1409, 1406, 1408, 2538, 2673, 2923, 3202,
                     1897, 3258, 3259, 1961, 1962, 858, 856, 2255, 857, 1912, 3203, 1604, 1535, 1538, 3145, 1665
@@ -1919,12 +2008,12 @@ class Requirement extends Model
                 $user['date_reply'] = $this->getDateReplyUser($dealId, $user['user_id']);
                 $state[] = $user['is_confirm'];
 
-                if ($_SESSION['SESS_AUTH']['USER_ID'] == $user['user_id']) {
+                if ( $_SESSION['SESS_AUTH']['USER_ID'] == $user['user_id'] ) {
                     $labsId['is_curr_user'] = 1;
                     $labsId['curr_user_status'] = $user['is_confirm'];
                 }
 
-                if (!empty($labDuration[$lab])) {
+                if ( !empty($labDuration[$lab]) ) {
                     $user['duration_str'] = "{$labDuration[$lab]['date_start']}; {$labDuration[$lab]['days']} д.";
                 } else {
                     $user['duration_str'] = '';
@@ -1943,12 +2032,12 @@ class Requirement extends Model
                 $user2['date_reply'] = $this->getDateReplyUser($dealId, $user2['user_id']);
                 $state[] = $user2['is_confirm'];
 
-                if ($_SESSION['SESS_AUTH']['USER_ID'] == 277) {
+                if ( $_SESSION['SESS_AUTH']['USER_ID'] == 277) {
                     $labsId['is_curr_user'] = 1;
                     $labsId['curr_user_status'] = $user2['is_confirm'];
                 }
 
-                if (!empty($labDuration[100])) {
+                if ( !empty($labDuration[100]) ) {
                     $user2['duration_str'] = "{$labDuration[100]['date_start']}; {$labDuration[100]['days']} д.";
                 } else {
                     $user2['duration_str'] = '';
@@ -1959,27 +2048,45 @@ class Requirement extends Model
         }
 
         // Скопина
-        $tmpUser = $userModel->getUserData(156);
-        $tmpUser['user_id'] = 156;
-        $tmpUser['is_confirm'] = $this->getHasConfirmUser($dealId, 156);
-        $tmpUser['date_reply'] = $this->getDateReplyUser($dealId, $tmpUser['user_id']);
-        $state[] = $tmpUser['is_confirm'];
-        if ($_SESSION['SESS_AUTH']['USER_ID'] == 156) {
-            $labsId['is_curr_user'] = 1;
-            $labsId['curr_user_status'] = $tmpUser['is_confirm'];
-        }
-        if (!empty($labDuration[6])) {
-            $tmpUser['duration_str'] = "{$labDuration[6]['date_start']}; {$labDuration[6]['days']} д.";
-        } else {
-            $tmpUser['duration_str'] = '';
-        }
-        $labsId['user'][6] = $tmpUser;
+//        $tmpUser = $userModel->getUserData(156);
+//        $tmpUser['user_id'] = 156;
+//        $tmpUser['is_confirm'] = $this->getHasConfirmUser($dealId, 156);
+//        $tmpUser['date_reply'] = $this->getDateReplyUser($dealId, $tmpUser['user_id']);
+//        $state[] = $tmpUser['is_confirm'];
+//        if ( $_SESSION['SESS_AUTH']['USER_ID'] == 156 ) {
+//            $labsId['is_curr_user'] = 1;
+//            $labsId['curr_user_status'] = $tmpUser['is_confirm'];
+//        }
+//        if ( !empty($labDuration[6]) ) {
+//            $tmpUser['duration_str'] = "{$labDuration[6]['date_start']}; {$labDuration[6]['days']} д.";
+//        } else {
+//            $tmpUser['duration_str'] = '';
+//        }
+//        $labsId['user'][6] = $tmpUser;
 
-        if (empty($state) || array_search(CHECK_TZ_NOT_SENT, $state) !== false) {
+        if($dealId == 20862) {
+            $tmpUser87 = $userModel->getUserData(87);
+            $tmpUser87['user_id'] = 87;
+            $tmpUser87['is_confirm'] = $this->getHasConfirmUser($dealId, 87);
+            $tmpUser87['date_reply'] = $this->getDateReplyUser($dealId, $tmpUser87['user_id']);
+            $state[] = $tmpUser87['is_confirm'];
+            if ( $_SESSION['SESS_AUTH']['USER_ID'] == 87 ) {
+                $labsId['is_curr_user'] = 1;
+                $labsId['curr_user_status'] = $tmpUser87['is_confirm'];
+            }
+            if ( !empty($labDuration[2]) ) {
+                $tmpUser87['duration_str'] = "{$labDuration[2]['date_start']}; {$labDuration[2]['days']} д.";
+            } else {
+                $tmpUser87['duration_str'] = '';
+            }
+            $labsId['user'][2] = $tmpUser87;
+        }
+
+        if ( empty($state) || array_search(CHECK_TZ_NOT_SENT, $state) !== false ) {
             $labsId['check_state'] = CHECK_TZ_NOT_SENT;
-        } elseif (array_search(CHECK_TZ_NOT_APPROVE, $state) !== false) {
+        } elseif ( array_search(CHECK_TZ_NOT_APPROVE, $state) !== false ) {
             $labsId['check_state'] = CHECK_TZ_NOT_APPROVE;
-        } elseif (array_search(CHECK_TZ_WAIT, $state) !== false) {
+        } elseif ( array_search(CHECK_TZ_WAIT, $state) !== false ) {
             $labsId['check_state'] = CHECK_TZ_WAIT;
         } else {
             $labsId['check_state'] = CHECK_TZ_APPROVE;
@@ -1989,17 +2096,17 @@ class Requirement extends Model
         $sertificationResponse = $this->DB->Query("SELECT tests_for FROM ba_tz WHERE ID_Z = '{$dealId}'")->Fetch()['tests_for'];
 
         $isSertification = ($sertificationResponse == 'certification' || $sertificationResponse == 'declaration');
-        if ($isSertification) {
+        if($isSertification) {
             $userData = $userModel->getUserData(10);
             $userData['user_id'] = 10;
             $userData['is_confirm'] = $this->getHasConfirmUser($dealId, 10);
             $userData['date_reply'] = $this->getDateReplyUser($dealId, $userData['user_id']);
             $state[] = $userData['is_confirm'];
-            if ($_SESSION['SESS_AUTH']['USER_ID'] == 10) {
+            if ( $_SESSION['SESS_AUTH']['USER_ID'] == 10 ) {
                 $labsId['is_curr_user'] = 1;
                 $labsId['curr_user_status'] = $userData['is_confirm'];
             }
-            if (!empty($labDuration[7])) {
+            if ( !empty($labDuration[7]) ) {
                 $userData['duration_str'] = "{$labDuration[7]['date_start']}; {$labDuration[7]['days']} д.";
             } else {
                 $userData['duration_str'] = '';
@@ -2007,11 +2114,11 @@ class Requirement extends Model
             $labsId['user'][7] = $userData;
         }
 
-        if (empty($state) || array_search(CHECK_TZ_NOT_SENT, $state) !== false) {
+        if ( empty($state) || array_search(CHECK_TZ_NOT_SENT, $state) !== false ) {
             $labsId['check_state'] = CHECK_TZ_NOT_SENT;
-        } elseif (array_search(CHECK_TZ_NOT_APPROVE, $state) !== false) {
+        } elseif ( array_search(CHECK_TZ_NOT_APPROVE, $state) !== false ) {
             $labsId['check_state'] = CHECK_TZ_NOT_APPROVE;
-        } elseif (array_search(CHECK_TZ_WAIT, $state) !== false) {
+        } elseif ( array_search(CHECK_TZ_WAIT, $state) !== false ) {
             $labsId['check_state'] = CHECK_TZ_WAIT;
         } else {
             $labsId['check_state'] = CHECK_TZ_APPROVE;
@@ -2042,15 +2149,14 @@ class Requirement extends Model
             "
         );
 
-        while ($row = $sql->Fetch()) {
+        while($row = $sql->Fetch()) {
             $result[] = $userModel->getUserData($row['leader']);
         }
 
         return $result;
     }
 
-    public function getSentUser($id)
-    {
+    public function getSentUser($id) {
         $response = [];
 
         if (empty($id) || $id < 0) {
@@ -2105,15 +2211,13 @@ class Requirement extends Model
                 $depId = $labModel->getDepartmentIdByLabId($lab);
                 $labList[$lab] = $depId;
                 $user = $userModel->checkHeader($depId);
-                if (empty($user) || in_array($lab, [5, 6])) {
-                    continue;
-                }
+                if ( empty($user) || in_array($lab, [5, 6]) ) { continue; }
 
                 $users[$user['user_id']] = $user['user_id'];
             }
         }
 
-        if (!empty($labList)) {
+        if ( !empty($labList) ) {
             $labStr = implode(',', $labList);
             $this->DB->Update("ba_tz", ['LABA_ID' => "'{$labStr}'"], "where ID_Z = {$dealId}");
         }
@@ -2144,10 +2248,10 @@ class Requirement extends Model
 
         $dealSertification = $this->DB->Query("SELECT tests_for FROM ba_tz WHERE ID_Z = '{$dealId}'")->Fetch()['tests_for'];
 
-        if ($dealSertification == "certification") {
+        if($dealSertification == "certification") {
             $checkCount = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$tzId}'")->SelectedRowsCount();
 
-            if ($checkCount == 1) {
+            if($checkCount == 1) {
                 $isSertificationDeal = true;
             }
         }
@@ -2156,28 +2260,29 @@ class Requirement extends Model
 
         $stateList = [];
         while ($row = $sql->Fetch()) {
-            if ($row['confirm'] == 1 && empty($row['date_return'])) {
+            if ($row['confirm'] == 1) {
                 $stateList[] = CHECK_TZ_APPROVE;
-            } else if ($row['confirm'] == 0 && empty($row['date_return'])) {
-                $stateList[] = CHECK_TZ_WAIT;
-            } else {
+            } elseif (!empty($row['date_return'])) {
                 $stateList[] = CHECK_TZ_NOT_APPROVE;
+            } else {
+                $stateList[] = CHECK_TZ_WAIT;
             }
         }
 
-        if (empty($stateList)) {
+        if ( empty($stateList)) {
             return CHECK_TZ_NOT_SENT;
         }
 
 
-        if ($isSertificationDeal) {
+        if($isSertificationDeal) {
             return CHECK_TZ_NOT_SENT;
         }
 
 
-        if (array_search(CHECK_TZ_NOT_APPROVE, $stateList) !== false) {
+
+        if ( array_search(CHECK_TZ_NOT_APPROVE, $stateList) !== false ) {
             $state = CHECK_TZ_NOT_APPROVE;
-        } else if (array_search(CHECK_TZ_WAIT, $stateList) !== false) {
+        } else if ( array_search(CHECK_TZ_WAIT, $stateList) !== false ) {
             $state = CHECK_TZ_WAIT;
         } else {
             $state = CHECK_TZ_APPROVE;
@@ -2221,15 +2326,28 @@ class Requirement extends Model
      * @param $dealId
      * @param $userList
      */
-    public function confirmTzSentUsers($dealId, $userList)
+    public function confirmTzSentUsers($dealId, $userList, $replies = [])
     {
         $requestModel = new Request();
 
         $tzId = $requestModel->getTzIdByDealId($dealId)['ID'];
 
+        // Сообщения менеджера руководителям, вернувшим ТЗ (необязательные). Сохраняем до сброса возврата.
+        $this->saveReturnReplies((int)$tzId, (array)$userList, (array)$replies);
+
         //$this->confirmTzClear($tzId);
 
         foreach ($userList as $userId) {
+            $userId = (int)$userId;
+            // Руководитель уже может быть в списке (например, Апанович при сертификации) — не дублируем строку.
+            $exists = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = {$tzId} AND leader = {$userId}")->Fetch();
+            if ($exists) {
+                $this->DB->Query(
+                    "UPDATE CHECK_TZ SET confirm = 0, date_submission = '" . date('Y-m-d H:i:s') . "', user_sent_id = " . (int)$_SESSION['SESS_AUTH']['USER_ID'] . ", date_reply = NULL, date_return = NULL, desc_return = NULL
+                     WHERE tz_id = {$tzId} AND leader = {$userId}"
+                );
+                continue;
+            }
             $data = [
                 'tz_id' => $tzId,
                 'user_sent_id' => $_SESSION['SESS_AUTH']['USER_ID'],
@@ -2248,11 +2366,13 @@ class Requirement extends Model
      * @param $dealId
      * @param $userList
      */
-    public function confirmTzSentUsersForCanceled($dealId, $userList)
+    public function confirmTzSentUsersForCanceled($dealId, $userList, $replies = [])
     {
         $requestModel = new Request();
 
         $tzId = $requestModel->getTzIdByDealId($dealId)['ID'];
+
+        $this->saveReturnReplies((int)$tzId, (array)$userList, (array)$replies);
 
         foreach ($userList as $value) {
             $this->DB->Query("UPDATE CHECK_TZ SET date_return = NULL, desc_return = NULL WHERE tz_id = '{$tzId}' AND leader = '{$value}'");
@@ -2304,11 +2424,11 @@ class Requirement extends Model
      */
     public function confirmTzApprove($tzId, $userId, $dataForLabDuration = [])
     {
-        $tzId = (int)$tzId;
+        $tzId   = (int)$tzId;
         $userId = (int)$userId;
 
         $data = [
-            'confirm' => 1,
+            'confirm'    => 1,
             'date_reply' => date('Y-m-d H:i:s'),
         ];
 
@@ -2325,7 +2445,7 @@ class Requirement extends Model
         if (!empty($dataForLabDuration)) {
 
             $leaderId = (int)($dataForLabDuration['leaderId'] ?? $userId);
-            $dealId = (int)($dataForLabDuration['dealId'] ?? 0);
+            $dealId   = (int)($dataForLabDuration['dealId'] ?? 0);
 
             if ($dealId > 0) {
 
@@ -2334,11 +2454,11 @@ class Requirement extends Model
                     $labId = 100;
                 } else {
                     $labRow = $this->DB->Query("SELECT ID FROM ba_laba WHERE HEAD_ID = '{$leaderId}'")->Fetch();
-                    $labId = (int)($labRow['ID'] ?? 0);
+                    $labId  = (int)($labRow['ID'] ?? 0);
                 }
 
                 if ($labId > 0) {
-                    $days = (int)($dataForLabDuration['daysLeader'] ?? 0);
+                    $days      = (int)($dataForLabDuration['daysLeader'] ?? 0);
                     $dateStart = date('Y-m-d', strtotime($dataForLabDuration['dateLeader'] ?? 'now'));
 
                     $info = $this->DB->Query("
@@ -2397,8 +2517,7 @@ class Requirement extends Model
      * @param $userId
      * @param string $desc
      */
-    public function confirmTzNotApprove($tzId, $userId, $desc = "")
-    {
+    public function confirmTzNotApprove($tzId, $userId, $desc = "") {
         $data = [
             'confirm' => 0,
             'date_return' => date('Y-m-d H:i:s'),
@@ -2454,7 +2573,12 @@ class Requirement extends Model
 
         $result = [];
 
+        $repliesByReturn = $this->getReturnRepliesByTz((int)$tzId);
+
         while ($row = $sql->Fetch()) {
+            // Сообщения менеджера руководителю в ответ на этот возврат (вся цепочка).
+            $row['replies'] = $repliesByReturn[(int)$row['id']] ?? [];
+
             $userReturnInfo = $userModel->getUserShortById($row['user_return']);
             $userFixInfo = $userModel->getUserShortById($row['user_fixed']);
 
@@ -2470,6 +2594,145 @@ class Requirement extends Model
         return $result;
     }
 
+
+    // ------------------------------------------------------------------------
+    // Ответы менеджера на возврат ТЗ руководителем (таблица check_tz_return_reply, см. SQL-миграцию).
+    // Если таблицы ещё нет — функции тихо ничего не делают, остальной код работает как раньше.
+    // ------------------------------------------------------------------------
+
+    private function returnReplyTableExists(): bool
+    {
+        static $exists = null;
+        if ($exists === null) {
+            $row = $this->DB->Query("SHOW TABLES LIKE 'check_tz_return_reply'")->Fetch();
+            $exists = !empty($row);
+        }
+        return $exists;
+    }
+
+    /**
+     * Сохраняет сообщения менеджера руководителям, которые вернули ТЗ.
+     * Принимаются только для руководителей из списка отправки и только если у них есть возврат.
+     *
+     * @param int   $tzId
+     * @param array $userList id руководителей, которым отправляется ТЗ
+     * @param array $replies  [id руководителя => текст сообщения]
+     */
+    public function saveReturnReplies(int $tzId, array $userList, array $replies): void
+    {
+        if (!$replies || !$this->returnReplyTableExists()) {
+            return;
+        }
+
+        $currentUserId = (int)($_SESSION['SESS_AUTH']['USER_ID'] ?? 0);
+        $allowed = array_map('intval', $userList);
+
+        foreach ($replies as $leaderId => $text) {
+            $leaderId = (int)$leaderId;
+            $text = trim((string)$text);
+            if ($leaderId <= 0 || $text === '' || !in_array($leaderId, $allowed, true)) {
+                continue;
+            }
+
+            // Ответ привязываем к последнему возврату этого руководителя. Нет возврата — нет и ответа.
+            $return = $this->DB->Query(
+                "SELECT id FROM check_tz_return WHERE tz_id = {$tzId} AND user_return = {$leaderId} ORDER BY id DESC LIMIT 1"
+            )->Fetch();
+            if (empty($return)) {
+                continue;
+            }
+
+            $data = [
+                'return_id' => (int)$return['id'],
+                'tz_id' => $tzId,
+                'leader_id' => $leaderId,
+                'user_id' => $currentUserId,
+                'date_reply' => date('Y-m-d H:i:s'),
+                'text' => mb_substr($text, 0, 5000),
+            ];
+            $sqlData = $this->prepearTableData('check_tz_return_reply', $data);
+            $this->DB->Insert('check_tz_return_reply', $sqlData);
+        }
+    }
+
+    /**
+     * Все ответы по ТЗ, сгруппированные по id возврата.
+     * @return array [return_id => [ ['text','date','user_name', ...], ... ]]
+     */
+    public function getReturnRepliesByTz(int $tzId): array
+    {
+        $result = [];
+        if ($tzId <= 0 || !$this->returnReplyTableExists()) {
+            return $result;
+        }
+
+        $userModel = new User();
+        $sql = $this->DB->Query("SELECT * FROM check_tz_return_reply WHERE tz_id = {$tzId} ORDER BY id ASC");
+        while ($row = $sql->Fetch()) {
+            $userInfo = $userModel->getUserShortById($row['user_id']);
+            $result[(int)$row['return_id']][] = [
+                'id' => (int)$row['id'],
+                'leader_id' => (int)$row['leader_id'],
+                'user_name' => $userInfo['short_name'] ?? '',
+                'date' => date('d.m.Y H:i:s', strtotime($row['date_reply'])),
+                'text' => $row['text'],
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Возврат руководителя и ответы менеджера на него, пока ТЗ снова ждёт решения именно этого руководителя.
+     * Форма та же, что у плашки в списке заявок: причина возврата и под ней ответы.
+     * @return array|null ['desc','return_date','replies'=>[['user_name','date','text'],...]]
+     */
+    public function getPendingReplyForLeader(int $tzId, int $leaderId): ?array
+    {
+        if ($tzId <= 0 || $leaderId <= 0 || !$this->returnReplyTableExists()) {
+            return null;
+        }
+
+        $check = $this->DB->Query("SELECT confirm, date_return FROM CHECK_TZ WHERE tz_id = {$tzId} AND leader = {$leaderId}")->Fetch();
+        // Показываем, только пока ТЗ ждёт решения именно этого руководителя.
+        if (empty($check) || (int)$check['confirm'] !== 0 || !empty($check['date_return'])) {
+            return null;
+        }
+
+        // Только последний возврат этого руководителя: если он вернул ТЗ ещё раз, старые ответы уже неактуальны.
+        $return = $this->DB->Query(
+            "SELECT id, desc_return, date_return FROM check_tz_return
+             WHERE tz_id = {$tzId} AND user_return = {$leaderId} ORDER BY id DESC LIMIT 1"
+        )->Fetch();
+        if (empty($return)) {
+            return null;
+        }
+
+        $userModel = new User();
+        $replies = [];
+        $sql = $this->DB->Query(
+            "SELECT * FROM check_tz_return_reply
+             WHERE tz_id = {$tzId} AND leader_id = {$leaderId} AND return_id = " . (int)$return['id'] . "
+             ORDER BY id ASC"
+        );
+        while ($row = $sql->Fetch()) {
+            $userInfo = $userModel->getUserShortById($row['user_id']);
+            $replies[] = [
+                'user_name' => $userInfo['short_name'] ?? '',
+                'date' => date('d.m.Y H:i', strtotime($row['date_reply'])),
+                'text' => $row['text'],
+            ];
+        }
+        if (!$replies) {
+            return null;
+        }
+
+        return [
+            'desc' => $return['desc_return'] ? $return['desc_return'] : '--',
+            'return_date' => $return['date_return'] ? date('d.m.Y H:i', strtotime($return['date_return'])) : '',
+            'replies' => $replies,
+        ];
+    }
 
     public function setConfirmTzFix($id, $tzId, $leaderId)
     {
@@ -2510,7 +2773,7 @@ class Requirement extends Model
      */
     public function getHasConfirmUser($dealId, $userId)
     {
-        if (empty($userId)) {
+        if ( empty($userId) ) {
             return CHECK_TZ_NOT_SENT;
         }
 
@@ -2520,7 +2783,7 @@ class Requirement extends Model
 
         $check = $this->DB->Query("select * from CHECK_TZ where tz_id = {$tzId} and leader = {$userId}")->Fetch();
 
-        if (empty($check)) {
+        if ( empty($check) ) {
             return CHECK_TZ_NOT_SENT;
         } elseif ($check['confirm'] == 0 && !empty($check['date_return'])) {
             return CHECK_TZ_NOT_APPROVE;
@@ -2531,7 +2794,7 @@ class Requirement extends Model
 
     public function getDateReplyUser($dealId, $userId)
     {
-        if (empty($userId)) {
+        if ( empty($userId) ) {
             return null;
         }
 
@@ -2540,7 +2803,7 @@ class Requirement extends Model
 
         $check = $this->DB->Query("select * from CHECK_TZ where tz_id = {$tzId} and leader = {$userId}")->Fetch();
 
-        if (empty($check)) {
+        if ( empty($check) ) {
             return null;
         } else {
             return date("d.m.Y H:i:s", strtotime($check['date_reply']));
@@ -2570,11 +2833,11 @@ class Requirement extends Model
         }
 
         $dateStart = date('Y-m-d', strtotime($dateRaw));
-        $days = (int)$daysRaw;
+        $days      = (int)$daysRaw;
 
         $requestModel = new Request();
         $tzRow = $requestModel->getTzIdByDealId($dealId);
-        $tzId = (int)($tzRow['ID'] ?? 0);
+        $tzId  = (int)($tzRow['ID'] ?? 0);
         if ($tzId <= 0) {
             return;
         }
@@ -2596,8 +2859,8 @@ class Requirement extends Model
             $labId = 100;
         } else {
             $labModel = new Lab();
-            $labInfo = $labModel->getLabByUserId($userId);
-            $labId = (int)($labInfo['ID'] ?? 0);
+            $labInfo  = $labModel->getLabByUserId($userId);
+            $labId    = (int)($labInfo['ID'] ?? 0);
             if ($labId <= 0) {
                 return;
             }
@@ -2613,16 +2876,16 @@ class Requirement extends Model
 
         // данные для вставки/обновления (только нужные поля таблицы)
         $durationData = [
-            'deal_id' => $dealId,
-            'lab_id' => $labId,
+            'deal_id'    => $dealId,
+            'lab_id'     => $labId,
             'date_start' => $dateStart,
-            'days' => $days,
+            'days'       => $days,
         ];
         $dataSql = $this->prepearTableData('ulab_tz_lab_duration', $durationData);
 
         if (!empty($current)) {
             // история
-            $current['date_start'] = $current['date_start'] . '. (Утверждено: ' . $check['date_reply'] . ')';
+            $current['date_start'] = $current['date_start'] . '. (Утверждено: ' . $check['date_reply']  . ')';
             $this->DB->Query("
             INSERT INTO ulab_tz_lab_duration_history(deal_id, lab_id, date_start, days)
             VALUES('{$current['deal_id']}', '{$current['lab_id']}', '{$current['date_start']}', '{$current['days']}')
@@ -2650,7 +2913,7 @@ class Requirement extends Model
 
         $labInfo = $labModel->getLabByUserId($_SESSION['SESS_AUTH']['USER_ID']);
 
-        if (empty($labInfo)) {
+        if ( empty($labInfo) ) {
             return [];
         }
 
@@ -2729,124 +2992,600 @@ class Requirement extends Model
     private function addWorkingDays($startDate, $workingDaysToAdd)
     {
         $holidays = [
-            "2025-01-01",
-            "2025-01-02",
-            "2025-01-03",
-            "2025-01-04",
-            "2025-01-05",
-            "2025-01-06",
-            "2025-01-07",
-            "2025-01-08",
-            "2025-01-11",
-            "2025-01-12",
-            "2025-01-18",
-            "2025-01-19",
-            "2025-01-25",
-            "2025-01-26",
-            "2025-02-01",
-            "2025-02-02",
-            "2025-02-08",
-            "2025-02-09",
-            "2025-02-15",
-            "2025-02-16",
-            "2025-02-22",
-            "2025-02-23",
-            "2025-03-01",
-            "2025-03-02",
-            "2025-03-08",
-            "2025-03-09",
-            "2025-03-15",
-            "2025-03-16",
-            "2025-03-22",
-            "2025-03-23",
-            "2025-03-29",
-            "2025-03-30",
-            "2025-04-05",
-            "2025-04-06",
-            "2025-04-12",
-            "2025-04-13",
-            "2025-04-19",
-            "2025-04-20",
-            "2025-04-26",
-            "2025-04-27",
-            "2025-05-01",
-            "2025-05-02",
-            "2025-05-03",
-            "2025-05-04",
-            "2025-05-08",
-            "2025-05-09",
-            "2025-05-10",
-            "2025-05-11",
-            "2025-05-17",
-            "2025-05-18",
-            "2025-05-24",
-            "2025-05-25",
-            "2025-05-31",
-            "2025-06-01",
-            "2025-06-07",
-            "2025-06-08",
-            "2025-06-12",
-            "2025-06-13",
-            "2025-06-14",
-            "2025-06-15",
-            "2025-06-21",
-            "2025-06-22",
-            "2025-06-28",
-            "2025-06-29",
-            "2025-07-05",
-            "2025-07-06",
-            "2025-07-12",
-            "2025-07-13",
-            "2025-07-19",
-            "2025-07-20",
-            "2025-07-26",
-            "2025-07-27",
-            "2025-08-02",
-            "2025-08-03",
-            "2025-08-09",
-            "2025-08-10",
-            "2025-08-16",
-            "2025-08-17",
-            "2025-08-23",
-            "2025-08-24",
-            "2025-08-30",
-            "2025-08-31",
-            "2025-09-06",
-            "2025-09-07",
-            "2025-09-13",
-            "2025-09-14",
-            "2025-09-20",
-            "2025-09-21",
-            "2025-09-27",
-            "2025-09-28",
-            "2025-10-04",
-            "2025-10-05",
-            "2025-10-11",
-            "2025-10-12",
-            "2025-10-18",
-            "2025-10-19",
-            "2025-10-25",
-            "2025-10-26",
-            "2025-11-02",
-            "2025-11-03",
-            "2025-11-04",
-            "2025-11-08",
-            "2025-11-09",
-            "2025-11-15",
-            "2025-11-16",
-            "2025-11-22",
-            "2025-11-23",
-            "2025-11-29",
-            "2025-11-30",
-            "2025-12-06",
-            "2025-12-07",
-            "2025-12-13",
-            "2025-12-14",
-            "2025-12-20",
-            "2025-12-21",
-            "2025-12-27",
-            "2025-12-28",
-            "2025-12-31"
+            // 2026 — КонсультантПлюс (118 дней)
+            "2026-01-01",
+            "2026-01-02",
+            "2026-01-03",
+            "2026-01-04",
+            "2026-01-05",
+            "2026-01-06",
+            "2026-01-07",
+            "2026-01-08",
+            "2026-01-09",
+            "2026-01-10",
+            "2026-01-11",
+            "2026-01-17",
+            "2026-01-18",
+            "2026-01-24",
+            "2026-01-25",
+            "2026-01-31",
+            "2026-02-01",
+            "2026-02-07",
+            "2026-02-08",
+            "2026-02-14",
+            "2026-02-15",
+            "2026-02-21",
+            "2026-02-22",
+            "2026-02-23",
+            "2026-02-28",
+            "2026-03-01",
+            "2026-03-07",
+            "2026-03-08",
+            "2026-03-09",
+            "2026-03-14",
+            "2026-03-15",
+            "2026-03-21",
+            "2026-03-22",
+            "2026-03-28",
+            "2026-03-29",
+            "2026-04-04",
+            "2026-04-05",
+            "2026-04-11",
+            "2026-04-12",
+            "2026-04-18",
+            "2026-04-19",
+            "2026-04-25",
+            "2026-04-26",
+            "2026-05-01",
+            "2026-05-02",
+            "2026-05-03",
+            "2026-05-09",
+            "2026-05-10",
+            "2026-05-11",
+            "2026-05-16",
+            "2026-05-17",
+            "2026-05-23",
+            "2026-05-24",
+            "2026-05-30",
+            "2026-05-31",
+            "2026-06-06",
+            "2026-06-07",
+            "2026-06-12",
+            "2026-06-13",
+            "2026-06-14",
+            "2026-06-20",
+            "2026-06-21",
+            "2026-06-27",
+            "2026-06-28",
+            "2026-07-04",
+            "2026-07-05",
+            "2026-07-11",
+            "2026-07-12",
+            "2026-07-18",
+            "2026-07-19",
+            "2026-07-25",
+            "2026-07-26",
+            "2026-08-01",
+            "2026-08-02",
+            "2026-08-08",
+            "2026-08-09",
+            "2026-08-15",
+            "2026-08-16",
+            "2026-08-22",
+            "2026-08-23",
+            "2026-08-29",
+            "2026-08-30",
+            "2026-09-05",
+            "2026-09-06",
+            "2026-09-12",
+            "2026-09-13",
+            "2026-09-19",
+            "2026-09-20",
+            "2026-09-26",
+            "2026-09-27",
+            "2026-10-03",
+            "2026-10-04",
+            "2026-10-10",
+            "2026-10-11",
+            "2026-10-17",
+            "2026-10-18",
+            "2026-10-24",
+            "2026-10-25",
+            "2026-10-31",
+            "2026-11-01",
+            "2026-11-04",
+            "2026-11-07",
+            "2026-11-08",
+            "2026-11-14",
+            "2026-11-15",
+            "2026-11-21",
+            "2026-11-22",
+            "2026-11-28",
+            "2026-11-29",
+            "2026-12-05",
+            "2026-12-06",
+            "2026-12-12",
+            "2026-12-13",
+            "2026-12-19",
+            "2026-12-20",
+            "2026-12-26",
+            "2026-12-27",
+            "2026-12-31",
+
+            // 2027 — КонсультантПлюс (118 дней)
+            "2027-01-01",
+            "2027-01-02",
+            "2027-01-03",
+            "2027-01-04",
+            "2027-01-05",
+            "2027-01-06",
+            "2027-01-07",
+            "2027-01-08",
+            "2027-01-09",
+            "2027-01-10",
+            "2027-01-16",
+            "2027-01-17",
+            "2027-01-23",
+            "2027-01-24",
+            "2027-01-30",
+            "2027-01-31",
+            "2027-02-06",
+            "2027-02-07",
+            "2027-02-13",
+            "2027-02-14",
+            "2027-02-21",
+            "2027-02-22",
+            "2027-02-23",
+            "2027-02-27",
+            "2027-02-28",
+            "2027-03-06",
+            "2027-03-07",
+            "2027-03-08",
+            "2027-03-13",
+            "2027-03-14",
+            "2027-03-20",
+            "2027-03-21",
+            "2027-03-27",
+            "2027-03-28",
+            "2027-04-03",
+            "2027-04-04",
+            "2027-04-10",
+            "2027-04-11",
+            "2027-04-17",
+            "2027-04-18",
+            "2027-04-24",
+            "2027-04-25",
+            "2027-05-01",
+            "2027-05-02",
+            "2027-05-03",
+            "2027-05-08",
+            "2027-05-09",
+            "2027-05-10",
+            "2027-05-15",
+            "2027-05-16",
+            "2027-05-22",
+            "2027-05-23",
+            "2027-05-29",
+            "2027-05-30",
+            "2027-06-05",
+            "2027-06-06",
+            "2027-06-12",
+            "2027-06-13",
+            "2027-06-14",
+            "2027-06-19",
+            "2027-06-20",
+            "2027-06-26",
+            "2027-06-27",
+            "2027-07-03",
+            "2027-07-04",
+            "2027-07-10",
+            "2027-07-11",
+            "2027-07-17",
+            "2027-07-18",
+            "2027-07-24",
+            "2027-07-25",
+            "2027-07-31",
+            "2027-08-01",
+            "2027-08-07",
+            "2027-08-08",
+            "2027-08-14",
+            "2027-08-15",
+            "2027-08-21",
+            "2027-08-22",
+            "2027-08-28",
+            "2027-08-29",
+            "2027-09-04",
+            "2027-09-05",
+            "2027-09-11",
+            "2027-09-12",
+            "2027-09-18",
+            "2027-09-19",
+            "2027-09-25",
+            "2027-09-26",
+            "2027-10-02",
+            "2027-10-03",
+            "2027-10-09",
+            "2027-10-10",
+            "2027-10-16",
+            "2027-10-17",
+            "2027-10-23",
+            "2027-10-24",
+            "2027-10-30",
+            "2027-10-31",
+            "2027-11-04",
+            "2027-11-05",
+            "2027-11-06",
+            "2027-11-07",
+            "2027-11-13",
+            "2027-11-14",
+            "2027-11-20",
+            "2027-11-21",
+            "2027-11-27",
+            "2027-11-28",
+            "2027-12-04",
+            "2027-12-05",
+            "2027-12-11",
+            "2027-12-12",
+            "2027-12-18",
+            "2027-12-19",
+            "2027-12-25",
+            "2027-12-26",
+            "2027-12-31",
+
+            // 2028 — предварительный расчет
+            "2028-01-01",
+            "2028-01-02",
+            "2028-01-03",
+            "2028-01-04",
+            "2028-01-05",
+            "2028-01-06",
+            "2028-01-07",
+            "2028-01-08",
+            "2028-01-09",
+            "2028-01-15",
+            "2028-01-16",
+            "2028-01-22",
+            "2028-01-23",
+            "2028-01-29",
+            "2028-01-30",
+            "2028-02-05",
+            "2028-02-06",
+            "2028-02-12",
+            "2028-02-13",
+            "2028-02-19",
+            "2028-02-20",
+            "2028-02-23",
+            "2028-02-26",
+            "2028-02-27",
+            "2028-03-04",
+            "2028-03-05",
+            "2028-03-08",
+            "2028-03-11",
+            "2028-03-12",
+            "2028-03-18",
+            "2028-03-19",
+            "2028-03-25",
+            "2028-03-26",
+            "2028-04-01",
+            "2028-04-02",
+            "2028-04-08",
+            "2028-04-09",
+            "2028-04-15",
+            "2028-04-16",
+            "2028-04-22",
+            "2028-04-23",
+            "2028-04-29",
+            "2028-04-30",
+            "2028-05-01",
+            "2028-05-06",
+            "2028-05-07",
+            "2028-05-09",
+            "2028-05-13",
+            "2028-05-14",
+            "2028-05-20",
+            "2028-05-21",
+            "2028-05-27",
+            "2028-05-28",
+            "2028-06-03",
+            "2028-06-04",
+            "2028-06-10",
+            "2028-06-11",
+            "2028-06-12",
+            "2028-06-17",
+            "2028-06-18",
+            "2028-06-24",
+            "2028-06-25",
+            "2028-07-01",
+            "2028-07-02",
+            "2028-07-08",
+            "2028-07-09",
+            "2028-07-15",
+            "2028-07-16",
+            "2028-07-22",
+            "2028-07-23",
+            "2028-07-29",
+            "2028-07-30",
+            "2028-08-05",
+            "2028-08-06",
+            "2028-08-12",
+            "2028-08-13",
+            "2028-08-19",
+            "2028-08-20",
+            "2028-08-26",
+            "2028-08-27",
+            "2028-09-02",
+            "2028-09-03",
+            "2028-09-09",
+            "2028-09-10",
+            "2028-09-16",
+            "2028-09-17",
+            "2028-09-23",
+            "2028-09-24",
+            "2028-09-30",
+            "2028-10-01",
+            "2028-10-07",
+            "2028-10-08",
+            "2028-10-14",
+            "2028-10-15",
+            "2028-10-21",
+            "2028-10-22",
+            "2028-10-28",
+            "2028-10-29",
+            "2028-11-04",
+            "2028-11-05",
+            "2028-11-06",
+            "2028-11-11",
+            "2028-11-12",
+            "2028-11-18",
+            "2028-11-19",
+            "2028-11-25",
+            "2028-11-26",
+            "2028-12-02",
+            "2028-12-03",
+            "2028-12-09",
+            "2028-12-10",
+            "2028-12-16",
+            "2028-12-17",
+            "2028-12-23",
+            "2028-12-24",
+            "2028-12-30",
+            "2028-12-31",
+
+            // 2029 — предварительный расчет
+            "2029-01-01",
+            "2029-01-02",
+            "2029-01-03",
+            "2029-01-04",
+            "2029-01-05",
+            "2029-01-06",
+            "2029-01-07",
+            "2029-01-08",
+            "2029-01-13",
+            "2029-01-14",
+            "2029-01-20",
+            "2029-01-21",
+            "2029-01-27",
+            "2029-01-28",
+            "2029-02-03",
+            "2029-02-04",
+            "2029-02-10",
+            "2029-02-11",
+            "2029-02-17",
+            "2029-02-18",
+            "2029-02-23",
+            "2029-02-24",
+            "2029-02-25",
+            "2029-03-03",
+            "2029-03-04",
+            "2029-03-08",
+            "2029-03-10",
+            "2029-03-11",
+            "2029-03-17",
+            "2029-03-18",
+            "2029-03-24",
+            "2029-03-25",
+            "2029-03-31",
+            "2029-04-01",
+            "2029-04-07",
+            "2029-04-08",
+            "2029-04-14",
+            "2029-04-15",
+            "2029-04-21",
+            "2029-04-22",
+            "2029-04-28",
+            "2029-04-29",
+            "2029-05-01",
+            "2029-05-05",
+            "2029-05-06",
+            "2029-05-09",
+            "2029-05-12",
+            "2029-05-13",
+            "2029-05-19",
+            "2029-05-20",
+            "2029-05-26",
+            "2029-05-27",
+            "2029-06-02",
+            "2029-06-03",
+            "2029-06-09",
+            "2029-06-10",
+            "2029-06-12",
+            "2029-06-16",
+            "2029-06-17",
+            "2029-06-23",
+            "2029-06-24",
+            "2029-06-30",
+            "2029-07-01",
+            "2029-07-07",
+            "2029-07-08",
+            "2029-07-14",
+            "2029-07-15",
+            "2029-07-21",
+            "2029-07-22",
+            "2029-07-28",
+            "2029-07-29",
+            "2029-08-04",
+            "2029-08-05",
+            "2029-08-11",
+            "2029-08-12",
+            "2029-08-18",
+            "2029-08-19",
+            "2029-08-25",
+            "2029-08-26",
+            "2029-09-01",
+            "2029-09-02",
+            "2029-09-08",
+            "2029-09-09",
+            "2029-09-15",
+            "2029-09-16",
+            "2029-09-22",
+            "2029-09-23",
+            "2029-09-29",
+            "2029-09-30",
+            "2029-10-06",
+            "2029-10-07",
+            "2029-10-13",
+            "2029-10-14",
+            "2029-10-20",
+            "2029-10-21",
+            "2029-10-27",
+            "2029-10-28",
+            "2029-11-03",
+            "2029-11-04",
+            "2029-11-05",
+            "2029-11-10",
+            "2029-11-11",
+            "2029-11-17",
+            "2029-11-18",
+            "2029-11-24",
+            "2029-11-25",
+            "2029-12-01",
+            "2029-12-02",
+            "2029-12-08",
+            "2029-12-09",
+            "2029-12-15",
+            "2029-12-16",
+            "2029-12-22",
+            "2029-12-23",
+            "2029-12-29",
+            "2029-12-30",
+
+            // 2030 — предварительный расчет
+            "2030-01-01",
+            "2030-01-02",
+            "2030-01-03",
+            "2030-01-04",
+            "2030-01-05",
+            "2030-01-06",
+            "2030-01-07",
+            "2030-01-08",
+            "2030-01-12",
+            "2030-01-13",
+            "2030-01-19",
+            "2030-01-20",
+            "2030-01-26",
+            "2030-01-27",
+            "2030-02-02",
+            "2030-02-03",
+            "2030-02-09",
+            "2030-02-10",
+            "2030-02-16",
+            "2030-02-17",
+            "2030-02-23",
+            "2030-02-24",
+            "2030-02-25",
+            "2030-03-02",
+            "2030-03-03",
+            "2030-03-08",
+            "2030-03-09",
+            "2030-03-10",
+            "2030-03-16",
+            "2030-03-17",
+            "2030-03-23",
+            "2030-03-24",
+            "2030-03-30",
+            "2030-03-31",
+            "2030-04-06",
+            "2030-04-07",
+            "2030-04-13",
+            "2030-04-14",
+            "2030-04-20",
+            "2030-04-21",
+            "2030-04-27",
+            "2030-04-28",
+            "2030-05-01",
+            "2030-05-04",
+            "2030-05-05",
+            "2030-05-09",
+            "2030-05-11",
+            "2030-05-12",
+            "2030-05-18",
+            "2030-05-19",
+            "2030-05-25",
+            "2030-05-26",
+            "2030-06-01",
+            "2030-06-02",
+            "2030-06-08",
+            "2030-06-09",
+            "2030-06-12",
+            "2030-06-15",
+            "2030-06-16",
+            "2030-06-22",
+            "2030-06-23",
+            "2030-06-29",
+            "2030-06-30",
+            "2030-07-06",
+            "2030-07-07",
+            "2030-07-13",
+            "2030-07-14",
+            "2030-07-20",
+            "2030-07-21",
+            "2030-07-27",
+            "2030-07-28",
+            "2030-08-03",
+            "2030-08-04",
+            "2030-08-10",
+            "2030-08-11",
+            "2030-08-17",
+            "2030-08-18",
+            "2030-08-24",
+            "2030-08-25",
+            "2030-08-31",
+            "2030-09-01",
+            "2030-09-07",
+            "2030-09-08",
+            "2030-09-14",
+            "2030-09-15",
+            "2030-09-21",
+            "2030-09-22",
+            "2030-09-28",
+            "2030-09-29",
+            "2030-10-05",
+            "2030-10-06",
+            "2030-10-12",
+            "2030-10-13",
+            "2030-10-19",
+            "2030-10-20",
+            "2030-10-26",
+            "2030-10-27",
+            "2030-11-02",
+            "2030-11-03",
+            "2030-11-04",
+            "2030-11-09",
+            "2030-11-10",
+            "2030-11-16",
+            "2030-11-17",
+            "2030-11-23",
+            "2030-11-24",
+            "2030-11-30",
+            "2030-12-01",
+            "2030-12-07",
+            "2030-12-08",
+            "2030-12-14",
+            "2030-12-15",
+            "2030-12-21",
+            "2030-12-22",
+            "2030-12-28",
+            "2030-12-29"
         ];
 
         $currentDate = strtotime($startDate);
@@ -2863,128 +3602,603 @@ class Requirement extends Model
 
         return date('Y-m-d', $currentDate);
     }
-
     private function calculateWorkingDaysBetween($startDate, $endDate)
     {
         $holidays = [
-            "2025-01-01",
-            "2025-01-02",
-            "2025-01-03",
-            "2025-01-04",
-            "2025-01-05",
-            "2025-01-06",
-            "2025-01-07",
-            "2025-01-08",
-            "2025-01-11",
-            "2025-01-12",
-            "2025-01-18",
-            "2025-01-19",
-            "2025-01-25",
-            "2025-01-26",
-            "2025-02-01",
-            "2025-02-02",
-            "2025-02-08",
-            "2025-02-09",
-            "2025-02-15",
-            "2025-02-16",
-            "2025-02-22",
-            "2025-02-23",
-            "2025-03-01",
-            "2025-03-02",
-            "2025-03-08",
-            "2025-03-09",
-            "2025-03-15",
-            "2025-03-16",
-            "2025-03-22",
-            "2025-03-23",
-            "2025-03-29",
-            "2025-03-30",
-            "2025-04-05",
-            "2025-04-06",
-            "2025-04-12",
-            "2025-04-13",
-            "2025-04-19",
-            "2025-04-20",
-            "2025-04-26",
-            "2025-04-27",
-            "2025-05-01",
-            "2025-05-02",
-            "2025-05-03",
-            "2025-05-04",
-            "2025-05-08",
-            "2025-05-09",
-            "2025-05-10",
-            "2025-05-11",
-            "2025-05-17",
-            "2025-05-18",
-            "2025-05-24",
-            "2025-05-25",
-            "2025-05-31",
-            "2025-06-01",
-            "2025-06-07",
-            "2025-06-08",
-            "2025-06-12",
-            "2025-06-13",
-            "2025-06-14",
-            "2025-06-15",
-            "2025-06-21",
-            "2025-06-22",
-            "2025-06-28",
-            "2025-06-29",
-            "2025-07-05",
-            "2025-07-06",
-            "2025-07-12",
-            "2025-07-13",
-            "2025-07-19",
-            "2025-07-20",
-            "2025-07-26",
-            "2025-07-27",
-            "2025-08-02",
-            "2025-08-03",
-            "2025-08-09",
-            "2025-08-10",
-            "2025-08-16",
-            "2025-08-17",
-            "2025-08-23",
-            "2025-08-24",
-            "2025-08-30",
-            "2025-08-31",
-            "2025-09-06",
-            "2025-09-07",
-            "2025-09-13",
-            "2025-09-14",
-            "2025-09-20",
-            "2025-09-21",
-            "2025-09-27",
-            "2025-09-28",
-            "2025-10-04",
-            "2025-10-05",
-            "2025-10-11",
-            "2025-10-12",
-            "2025-10-18",
-            "2025-10-19",
-            "2025-10-25",
-            "2025-10-26",
-            "2025-11-02",
-            "2025-11-03",
-            "2025-11-04",
-            "2025-11-08",
-            "2025-11-09",
-            "2025-11-15",
-            "2025-11-16",
-            "2025-11-22",
-            "2025-11-23",
-            "2025-11-29",
-            "2025-11-30",
-            "2025-12-06",
-            "2025-12-07",
-            "2025-12-13",
-            "2025-12-14",
-            "2025-12-20",
-            "2025-12-21",
-            "2025-12-27",
-            "2025-12-28",
-            "2025-12-31"
+            // 2026 — КонсультантПлюс (118 дней)
+            "2026-01-01",
+            "2026-01-02",
+            "2026-01-03",
+            "2026-01-04",
+            "2026-01-05",
+            "2026-01-06",
+            "2026-01-07",
+            "2026-01-08",
+            "2026-01-09",
+            "2026-01-10",
+            "2026-01-11",
+            "2026-01-17",
+            "2026-01-18",
+            "2026-01-24",
+            "2026-01-25",
+            "2026-01-31",
+            "2026-02-01",
+            "2026-02-07",
+            "2026-02-08",
+            "2026-02-14",
+            "2026-02-15",
+            "2026-02-21",
+            "2026-02-22",
+            "2026-02-23",
+            "2026-02-28",
+            "2026-03-01",
+            "2026-03-07",
+            "2026-03-08",
+            "2026-03-09",
+            "2026-03-14",
+            "2026-03-15",
+            "2026-03-21",
+            "2026-03-22",
+            "2026-03-28",
+            "2026-03-29",
+            "2026-04-04",
+            "2026-04-05",
+            "2026-04-11",
+            "2026-04-12",
+            "2026-04-18",
+            "2026-04-19",
+            "2026-04-25",
+            "2026-04-26",
+            "2026-05-01",
+            "2026-05-02",
+            "2026-05-03",
+            "2026-05-09",
+            "2026-05-10",
+            "2026-05-11",
+            "2026-05-16",
+            "2026-05-17",
+            "2026-05-23",
+            "2026-05-24",
+            "2026-05-30",
+            "2026-05-31",
+            "2026-06-06",
+            "2026-06-07",
+            "2026-06-12",
+            "2026-06-13",
+            "2026-06-14",
+            "2026-06-20",
+            "2026-06-21",
+            "2026-06-27",
+            "2026-06-28",
+            "2026-07-04",
+            "2026-07-05",
+            "2026-07-11",
+            "2026-07-12",
+            "2026-07-18",
+            "2026-07-19",
+            "2026-07-25",
+            "2026-07-26",
+            "2026-08-01",
+            "2026-08-02",
+            "2026-08-08",
+            "2026-08-09",
+            "2026-08-15",
+            "2026-08-16",
+            "2026-08-22",
+            "2026-08-23",
+            "2026-08-29",
+            "2026-08-30",
+            "2026-09-05",
+            "2026-09-06",
+            "2026-09-12",
+            "2026-09-13",
+            "2026-09-19",
+            "2026-09-20",
+            "2026-09-26",
+            "2026-09-27",
+            "2026-10-03",
+            "2026-10-04",
+            "2026-10-10",
+            "2026-10-11",
+            "2026-10-17",
+            "2026-10-18",
+            "2026-10-24",
+            "2026-10-25",
+            "2026-10-31",
+            "2026-11-01",
+            "2026-11-04",
+            "2026-11-07",
+            "2026-11-08",
+            "2026-11-14",
+            "2026-11-15",
+            "2026-11-21",
+            "2026-11-22",
+            "2026-11-28",
+            "2026-11-29",
+            "2026-12-05",
+            "2026-12-06",
+            "2026-12-12",
+            "2026-12-13",
+            "2026-12-19",
+            "2026-12-20",
+            "2026-12-26",
+            "2026-12-27",
+            "2026-12-31",
+
+            // 2027 — КонсультантПлюс (118 дней)
+            "2027-01-01",
+            "2027-01-02",
+            "2027-01-03",
+            "2027-01-04",
+            "2027-01-05",
+            "2027-01-06",
+            "2027-01-07",
+            "2027-01-08",
+            "2027-01-09",
+            "2027-01-10",
+            "2027-01-16",
+            "2027-01-17",
+            "2027-01-23",
+            "2027-01-24",
+            "2027-01-30",
+            "2027-01-31",
+            "2027-02-06",
+            "2027-02-07",
+            "2027-02-13",
+            "2027-02-14",
+            "2027-02-21",
+            "2027-02-22",
+            "2027-02-23",
+            "2027-02-27",
+            "2027-02-28",
+            "2027-03-06",
+            "2027-03-07",
+            "2027-03-08",
+            "2027-03-13",
+            "2027-03-14",
+            "2027-03-20",
+            "2027-03-21",
+            "2027-03-27",
+            "2027-03-28",
+            "2027-04-03",
+            "2027-04-04",
+            "2027-04-10",
+            "2027-04-11",
+            "2027-04-17",
+            "2027-04-18",
+            "2027-04-24",
+            "2027-04-25",
+            "2027-05-01",
+            "2027-05-02",
+            "2027-05-03",
+            "2027-05-08",
+            "2027-05-09",
+            "2027-05-10",
+            "2027-05-15",
+            "2027-05-16",
+            "2027-05-22",
+            "2027-05-23",
+            "2027-05-29",
+            "2027-05-30",
+            "2027-06-05",
+            "2027-06-06",
+            "2027-06-12",
+            "2027-06-13",
+            "2027-06-14",
+            "2027-06-19",
+            "2027-06-20",
+            "2027-06-26",
+            "2027-06-27",
+            "2027-07-03",
+            "2027-07-04",
+            "2027-07-10",
+            "2027-07-11",
+            "2027-07-17",
+            "2027-07-18",
+            "2027-07-24",
+            "2027-07-25",
+            "2027-07-31",
+            "2027-08-01",
+            "2027-08-07",
+            "2027-08-08",
+            "2027-08-14",
+            "2027-08-15",
+            "2027-08-21",
+            "2027-08-22",
+            "2027-08-28",
+            "2027-08-29",
+            "2027-09-04",
+            "2027-09-05",
+            "2027-09-11",
+            "2027-09-12",
+            "2027-09-18",
+            "2027-09-19",
+            "2027-09-25",
+            "2027-09-26",
+            "2027-10-02",
+            "2027-10-03",
+            "2027-10-09",
+            "2027-10-10",
+            "2027-10-16",
+            "2027-10-17",
+            "2027-10-23",
+            "2027-10-24",
+            "2027-10-30",
+            "2027-10-31",
+            "2027-11-04",
+            "2027-11-05",
+            "2027-11-06",
+            "2027-11-07",
+            "2027-11-13",
+            "2027-11-14",
+            "2027-11-20",
+            "2027-11-21",
+            "2027-11-27",
+            "2027-11-28",
+            "2027-12-04",
+            "2027-12-05",
+            "2027-12-11",
+            "2027-12-12",
+            "2027-12-18",
+            "2027-12-19",
+            "2027-12-25",
+            "2027-12-26",
+            "2027-12-31",
+
+            // 2028 — предварительный расчет
+            "2028-01-01",
+            "2028-01-02",
+            "2028-01-03",
+            "2028-01-04",
+            "2028-01-05",
+            "2028-01-06",
+            "2028-01-07",
+            "2028-01-08",
+            "2028-01-09",
+            "2028-01-15",
+            "2028-01-16",
+            "2028-01-22",
+            "2028-01-23",
+            "2028-01-29",
+            "2028-01-30",
+            "2028-02-05",
+            "2028-02-06",
+            "2028-02-12",
+            "2028-02-13",
+            "2028-02-19",
+            "2028-02-20",
+            "2028-02-23",
+            "2028-02-26",
+            "2028-02-27",
+            "2028-03-04",
+            "2028-03-05",
+            "2028-03-08",
+            "2028-03-11",
+            "2028-03-12",
+            "2028-03-18",
+            "2028-03-19",
+            "2028-03-25",
+            "2028-03-26",
+            "2028-04-01",
+            "2028-04-02",
+            "2028-04-08",
+            "2028-04-09",
+            "2028-04-15",
+            "2028-04-16",
+            "2028-04-22",
+            "2028-04-23",
+            "2028-04-29",
+            "2028-04-30",
+            "2028-05-01",
+            "2028-05-06",
+            "2028-05-07",
+            "2028-05-09",
+            "2028-05-13",
+            "2028-05-14",
+            "2028-05-20",
+            "2028-05-21",
+            "2028-05-27",
+            "2028-05-28",
+            "2028-06-03",
+            "2028-06-04",
+            "2028-06-10",
+            "2028-06-11",
+            "2028-06-12",
+            "2028-06-17",
+            "2028-06-18",
+            "2028-06-24",
+            "2028-06-25",
+            "2028-07-01",
+            "2028-07-02",
+            "2028-07-08",
+            "2028-07-09",
+            "2028-07-15",
+            "2028-07-16",
+            "2028-07-22",
+            "2028-07-23",
+            "2028-07-29",
+            "2028-07-30",
+            "2028-08-05",
+            "2028-08-06",
+            "2028-08-12",
+            "2028-08-13",
+            "2028-08-19",
+            "2028-08-20",
+            "2028-08-26",
+            "2028-08-27",
+            "2028-09-02",
+            "2028-09-03",
+            "2028-09-09",
+            "2028-09-10",
+            "2028-09-16",
+            "2028-09-17",
+            "2028-09-23",
+            "2028-09-24",
+            "2028-09-30",
+            "2028-10-01",
+            "2028-10-07",
+            "2028-10-08",
+            "2028-10-14",
+            "2028-10-15",
+            "2028-10-21",
+            "2028-10-22",
+            "2028-10-28",
+            "2028-10-29",
+            "2028-11-04",
+            "2028-11-05",
+            "2028-11-06",
+            "2028-11-11",
+            "2028-11-12",
+            "2028-11-18",
+            "2028-11-19",
+            "2028-11-25",
+            "2028-11-26",
+            "2028-12-02",
+            "2028-12-03",
+            "2028-12-09",
+            "2028-12-10",
+            "2028-12-16",
+            "2028-12-17",
+            "2028-12-23",
+            "2028-12-24",
+            "2028-12-30",
+            "2028-12-31",
+
+            // 2029 — предварительный расчет
+            "2029-01-01",
+            "2029-01-02",
+            "2029-01-03",
+            "2029-01-04",
+            "2029-01-05",
+            "2029-01-06",
+            "2029-01-07",
+            "2029-01-08",
+            "2029-01-13",
+            "2029-01-14",
+            "2029-01-20",
+            "2029-01-21",
+            "2029-01-27",
+            "2029-01-28",
+            "2029-02-03",
+            "2029-02-04",
+            "2029-02-10",
+            "2029-02-11",
+            "2029-02-17",
+            "2029-02-18",
+            "2029-02-23",
+            "2029-02-24",
+            "2029-02-25",
+            "2029-03-03",
+            "2029-03-04",
+            "2029-03-08",
+            "2029-03-10",
+            "2029-03-11",
+            "2029-03-17",
+            "2029-03-18",
+            "2029-03-24",
+            "2029-03-25",
+            "2029-03-31",
+            "2029-04-01",
+            "2029-04-07",
+            "2029-04-08",
+            "2029-04-14",
+            "2029-04-15",
+            "2029-04-21",
+            "2029-04-22",
+            "2029-04-28",
+            "2029-04-29",
+            "2029-05-01",
+            "2029-05-05",
+            "2029-05-06",
+            "2029-05-09",
+            "2029-05-12",
+            "2029-05-13",
+            "2029-05-19",
+            "2029-05-20",
+            "2029-05-26",
+            "2029-05-27",
+            "2029-06-02",
+            "2029-06-03",
+            "2029-06-09",
+            "2029-06-10",
+            "2029-06-12",
+            "2029-06-16",
+            "2029-06-17",
+            "2029-06-23",
+            "2029-06-24",
+            "2029-06-30",
+            "2029-07-01",
+            "2029-07-07",
+            "2029-07-08",
+            "2029-07-14",
+            "2029-07-15",
+            "2029-07-21",
+            "2029-07-22",
+            "2029-07-28",
+            "2029-07-29",
+            "2029-08-04",
+            "2029-08-05",
+            "2029-08-11",
+            "2029-08-12",
+            "2029-08-18",
+            "2029-08-19",
+            "2029-08-25",
+            "2029-08-26",
+            "2029-09-01",
+            "2029-09-02",
+            "2029-09-08",
+            "2029-09-09",
+            "2029-09-15",
+            "2029-09-16",
+            "2029-09-22",
+            "2029-09-23",
+            "2029-09-29",
+            "2029-09-30",
+            "2029-10-06",
+            "2029-10-07",
+            "2029-10-13",
+            "2029-10-14",
+            "2029-10-20",
+            "2029-10-21",
+            "2029-10-27",
+            "2029-10-28",
+            "2029-11-03",
+            "2029-11-04",
+            "2029-11-05",
+            "2029-11-10",
+            "2029-11-11",
+            "2029-11-17",
+            "2029-11-18",
+            "2029-11-24",
+            "2029-11-25",
+            "2029-12-01",
+            "2029-12-02",
+            "2029-12-08",
+            "2029-12-09",
+            "2029-12-15",
+            "2029-12-16",
+            "2029-12-22",
+            "2029-12-23",
+            "2029-12-29",
+            "2029-12-30",
+
+            // 2030 — предварительный расчет
+            "2030-01-01",
+            "2030-01-02",
+            "2030-01-03",
+            "2030-01-04",
+            "2030-01-05",
+            "2030-01-06",
+            "2030-01-07",
+            "2030-01-08",
+            "2030-01-12",
+            "2030-01-13",
+            "2030-01-19",
+            "2030-01-20",
+            "2030-01-26",
+            "2030-01-27",
+            "2030-02-02",
+            "2030-02-03",
+            "2030-02-09",
+            "2030-02-10",
+            "2030-02-16",
+            "2030-02-17",
+            "2030-02-23",
+            "2030-02-24",
+            "2030-02-25",
+            "2030-03-02",
+            "2030-03-03",
+            "2030-03-08",
+            "2030-03-09",
+            "2030-03-10",
+            "2030-03-16",
+            "2030-03-17",
+            "2030-03-23",
+            "2030-03-24",
+            "2030-03-30",
+            "2030-03-31",
+            "2030-04-06",
+            "2030-04-07",
+            "2030-04-13",
+            "2030-04-14",
+            "2030-04-20",
+            "2030-04-21",
+            "2030-04-27",
+            "2030-04-28",
+            "2030-05-01",
+            "2030-05-04",
+            "2030-05-05",
+            "2030-05-09",
+            "2030-05-11",
+            "2030-05-12",
+            "2030-05-18",
+            "2030-05-19",
+            "2030-05-25",
+            "2030-05-26",
+            "2030-06-01",
+            "2030-06-02",
+            "2030-06-08",
+            "2030-06-09",
+            "2030-06-12",
+            "2030-06-15",
+            "2030-06-16",
+            "2030-06-22",
+            "2030-06-23",
+            "2030-06-29",
+            "2030-06-30",
+            "2030-07-06",
+            "2030-07-07",
+            "2030-07-13",
+            "2030-07-14",
+            "2030-07-20",
+            "2030-07-21",
+            "2030-07-27",
+            "2030-07-28",
+            "2030-08-03",
+            "2030-08-04",
+            "2030-08-10",
+            "2030-08-11",
+            "2030-08-17",
+            "2030-08-18",
+            "2030-08-24",
+            "2030-08-25",
+            "2030-08-31",
+            "2030-09-01",
+            "2030-09-07",
+            "2030-09-08",
+            "2030-09-14",
+            "2030-09-15",
+            "2030-09-21",
+            "2030-09-22",
+            "2030-09-28",
+            "2030-09-29",
+            "2030-10-05",
+            "2030-10-06",
+            "2030-10-12",
+            "2030-10-13",
+            "2030-10-19",
+            "2030-10-20",
+            "2030-10-26",
+            "2030-10-27",
+            "2030-11-02",
+            "2030-11-03",
+            "2030-11-04",
+            "2030-11-09",
+            "2030-11-10",
+            "2030-11-16",
+            "2030-11-17",
+            "2030-11-23",
+            "2030-11-24",
+            "2030-11-30",
+            "2030-12-01",
+            "2030-12-07",
+            "2030-12-08",
+            "2030-12-14",
+            "2030-12-15",
+            "2030-12-21",
+            "2030-12-22",
+            "2030-12-28",
+            "2030-12-29"
         ];
 
         $workingDays = 0;
@@ -3005,10 +4219,10 @@ class Requirement extends Model
     }
 
     /**
+     * @deprecated
      * @param string $gostName
      * @param int $dealId
      * @return array
-     * @deprecated
      */
     public function getGostsByName(string $gostName, int $dealId): array
     {
@@ -3052,9 +4266,9 @@ class Requirement extends Model
 
 
     /**
+     * @deprecated
      * @param int $gostId
      * @return array
-     * @deprecated
      */
     public function getGostById(int $gostId): array
     {
@@ -3078,9 +4292,9 @@ class Requirement extends Model
 
 
     /**
+     * @deprecated
      * @param int $probeId
      * @return array
-     * @deprecated
      */
     public function getGostsToProbe(int $probeId): array
     {
@@ -3098,15 +4312,13 @@ class Requirement extends Model
 
             /*if ($row['new_method_id']) {
                 $method = $methodModel->get($row['new_method_id']);
-            } else */
-            if ($row['gost_method']) {
+            } else */if ($row['gost_method']) {
                 $method = $this->getGostById($row['gost_method']);
             }
 
             /*if ($row['tech_condition_id']) {
                 $conditions = $tcModel->get($row['tech_condition_id']);
-            } else */
-            if ($row['gost_conditions']) {
+            } else */if ($row['gost_conditions']) {
                 $conditions = $this->getGostById($row['gost_conditions']);
             }
 
@@ -3121,9 +4333,9 @@ class Requirement extends Model
 
 
     /**
+     * @deprecated
      * @param int $probeId
      * @return array
-     * @deprecated
      */
     public function getUlabGostsToProbe(int $probeId): array
     {
@@ -3219,12 +4431,12 @@ class Requirement extends Model
 
                 foreach ($gosts as $k => $i) {
                     $result['methods'][$key][$k]['name'] = $i['method']['view_gost'];
-                    $result['methods'][$key][$k]['id'] = $i['method']['ID'] ?? $i['method']['id'];
+                    $result['methods'][$key][$k]['id'] = $i['method']['ID']?? $i['method']['id'];
                     $result['methods'][$key][$k]['gtp_id'] = $i['gtp_id'];
                     $result['methods'][$key][$k]['is_old'] = $i['method']['is_old'];
 
                     $result['conditions'][$key][$k]['name'] = $i['conditions']['view_gost'];
-                    $result['conditions'][$key][$k]['id'] = $i['conditions']['ID'] ?? $i['conditions']['id'];
+                    $result['conditions'][$key][$k]['id'] = $i['conditions']['ID']?? $i['conditions']['id'];
 
                     //$result['price'][$key][$k] = $i['method']['PRICE'];
                     $result['price'][$key][$k] = (float)$i['price'];
@@ -3281,7 +4493,7 @@ class Requirement extends Model
                     $result['methods'][$key][$k]['assigned_list'] = $i['assigned_list'];
 
                     $result['conditions'][$key][$k]['name'] = $i['conditions']['view_name'];
-                    $result['conditions'][$key][$k]['id'] = $i['conditions']['ID'] ?? $i['conditions']['id'];
+                    $result['conditions'][$key][$k]['id'] = $i['conditions']['ID']?? $i['conditions']['id'];
 
                     $result['price'][$key][$k] = (float)$i['price'];
                     $result['assigned'][$key][$k] = $i['assigned'];
@@ -3303,29 +4515,19 @@ class Requirement extends Model
     {
         $data['TAKEN_SERT_ISP'] = ($data['tests_for'] == 'certification' || $data['tests_for'] == 'declaration') ? 1 : 0;
         $data['add_info'] = json_encode($data['add_info']);
-        if (empty($data['TAKEN_ID_DEAL'])) {
+        if(empty($data['TAKEN_ID_DEAL'])) {
             $data['TAKEN_ID_DEAL'] = 0;
         }
         $sqlData = $this->prepearTableData('ba_tz', $data);
 
         //$this->pre($data, true);
 
-        if ($data['tests_for'] == 'certification' || $data['tests_for'] == 'declaration') {
-            $response = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$tzId}' AND leader = 10")->Fetch()['id'];
-
-            if (!$response) {
-                $userId = $_SESSION['SESS_AUTH']['USER_ID'];
-                $currentDate = date('Y-m-d H:i:s');
-
-//                $this->DB->Query("INSERT INTO CHECK_TZ(tz_id, user_sent_id, date_submission, leader, confirm)
-//                                    VALUES('{$tzId}', '{$userId}', '{$currentDate}', 10, 0)");
-            }
-        } else if ($data['test_for'] == 'own') {
-            $response = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = '{$tzId}' AND leader = 10")->Fetch()['id'];
-
-            if ($response) {
-                $this->DB->Query("DELETE FROM CHECK_TZ WHERE tz_id = '{$tzId}' AND leader = 10"); // delete second
-            }
+        // Сертификация/декларирование: Апанович (id 10) показывается в списке ответственных и уходит
+        // на согласование обычной формой «Передать» (автоматически её не добавляем).
+        // Тип заявки сменили с сертификации — её строка согласования больше не нужна.
+        if (isset($data['tests_for']) && $data['tests_for'] != 'certification' && $data['tests_for'] != 'declaration') {
+            $tzIdInt = (int)$tzId;
+            $this->DB->Query("DELETE FROM CHECK_TZ WHERE tz_id = {$tzIdInt} AND leader = 10");
         }
 
         $where = "WHERE ID = {$tzId}";
@@ -3349,7 +4551,7 @@ class Requirement extends Model
         $probeNumber = $sql['probe_number'];
         $data['material_number'] = $sql['material_number'];
 
-        if (!is_numeric($probeNumber)) {
+        if ( !is_numeric($probeNumber) ) {
             $probeNumber = -1;
 
             $sql = $this->DB->Query("select max(material_number) as material_number from ulab_material_to_request where deal_id = {$dealId}")->Fetch();
@@ -3363,7 +4565,6 @@ class Requirement extends Model
             $this->DB->Insert('ulab_material_to_request', $data);
         }
     }
-
     public function getMaterialNameById(int $materialId): string
     {
         $row = $this->DB->Query("SELECT NAME FROM MATERIALS WHERE ID = {$materialId}")->Fetch();
@@ -3379,14 +4580,13 @@ class Requirement extends Model
 
         $this->DB->Query($sql);
     }
-
     /**
      * @param $ugtpId
      * @param $data
      */
     public function setCommentGtp($ugtpId, $data)
     {
-        if (empty($ugtpId)) {
+        if ( empty($ugtpId) ) {
             return;
         }
 
@@ -3428,10 +4628,11 @@ class Requirement extends Model
      */
     public function addMethodsToProbe($probeIdList, $data)
     {
+        $createdIds = [];
         foreach ($probeIdList as $probeId) {
             $sql = $this->DB->Query("select max(gost_number) as gost_number from ulab_gost_to_probe where material_to_request_id = {$probeId}")->Fetch();
             $gostNumber = $sql['gost_number'];
-            if (!is_numeric($gostNumber)) {
+            if ( !is_numeric($gostNumber) ) {
                 $gostNumber = -1;
             }
 
@@ -3448,13 +4649,15 @@ class Requirement extends Model
                 ];
                 $ndId = $item['tech_condition_id'] ?? '';
                 $gtpId = $this->DB->Insert('ulab_gost_to_probe', $sqlData);
-                if ($ndId) {
+                $createdIds[] = (int)$gtpId;
+                if($ndId) {
                     $this->DB->Query("
         INSERT INTO ulab_gost_to_probe_nd (gtp_id, tech_condition_id) VALUES ({$gtpId}, {$ndId})
     ");
                 }
             }
         }
+        return $createdIds;
     }
 
     /**
@@ -3463,7 +4666,7 @@ class Requirement extends Model
      * @return void
      * При добавлении методик проверяет, учавствуют ли уже лаборатории, относящиеся к добавленным методикам
      */
-    public function checkHaveLeader($dealId, $probesArray): void
+    public function checkHaveLeader($dealId, $probesArray) : void
     {
         $idTz = (int)$this->getTzIdByDealId($dealId);
 
@@ -3564,7 +4767,7 @@ class Requirement extends Model
         $mtr = $this->DB->Query("select * from ulab_material_to_request where id = {$umtrId} /*and (child_deal_id is null or child_deal_id = 0)*/")->Fetch();
         $sql = $this->DB->Query("select * from ulab_gost_to_probe where material_to_request_id = {$umtrId}");
 
-        if (empty($mtr)) {
+        if ( empty($mtr) ) {
             return [
                 'success' => false,
                 'error' => "Проба уже перенесена"
@@ -3678,8 +4881,8 @@ class Requirement extends Model
 
         while ($row = $sql->Fetch()) {
             $result[] = [
-                'id' => $row['ID_Z'],
-                'title' => $row['REQUEST_TITLE'],
+                'id' =>   $row['ID_Z'],
+                'title' =>   $row['REQUEST_TITLE'],
             ];
         }
 
@@ -3704,9 +4907,9 @@ class Requirement extends Model
         while ($row = $gosts->Fetch()) {
             if ($row['LFHI']) $response[$row['ID']][] = self::LABS['LFHI'];
             if ($row['LFMI']) $response[$row['ID']][] = self::LABS['LFMI'];
-            if ($row['DSL']) $response[$row['ID']][] = self::LABS['DSL'];
-            if ($row['LSM']) $response[$row['ID']][] = self::LABS['LSM'];
-            if ($row['OSK']) $response[$row['ID']][] = self::LABS['OSK'];
+            if ($row['DSL'])  $response[$row['ID']][] = self::LABS['DSL'];
+            if ($row['LSM'])  $response[$row['ID']][] = self::LABS['LSM'];
+            if ($row['OSK'])  $response[$row['ID']][] = self::LABS['OSK'];
 
             if (empty($row['LFHI']) && empty($row['LFMI']) && empty($row['DSL']) && empty($row['LSM']) && empty($row['OSK'])) {
                 $response[$row['ID']] = [];
@@ -3720,7 +4923,7 @@ class Requirement extends Model
      * @param array $labsId
      * @return array
      */
-    public function getUserByLabId(array $labsId): array
+    public function getUserByLabId(array $labsId):array
     {
         $response = [];
 
@@ -4012,8 +5215,7 @@ class Requirement extends Model
     }
 
     //TODO: Сохранение измененных шифров в ACT_BASE и probe_to_materials
-    public function savingShNumbersToActBase(int $dealId, int $actNum)
-    {
+    public function savingShNumbersToActBase(int $dealId, int $actNum) {
 
         $y_date = $this->getActBase($dealId);
 
@@ -4103,7 +5305,7 @@ class Requirement extends Model
 
         if (!empty($result)) {
             $result['measuring_sheet'] = json_decode($result['measuring_sheet'], true);
-            if (empty($result['cipher'])) {
+            if ( empty($result['cipher']) ) {
                 $number = $result['probe_number'] + 1;
                 $result['cipher'] = "Не присвоен шифр #{$number}";
             }
@@ -4131,7 +5333,7 @@ class Requirement extends Model
 
         if (!empty($result)) {
             $result['measuring_sheet'] = json_decode($result['measuring_sheet'], true);
-            if (empty($result['cipher'])) {
+            if ( empty($result['cipher']) ) {
                 $number = $result['probe_number'] + 1;
                 $result['cipher'] = "Не присвоен шифр #{$number}";
             }
@@ -4154,7 +5356,7 @@ class Requirement extends Model
             WHERE deal_id = {$dealId}
         ");
 
-        while ($row = $response->Fetch()) {
+        while($row = $response->Fetch()) {
             foreach ($this->normalizeAssignedIds($row['assigned_id']) as $assignedId) {
                 $result[$assignedId] = $assignedId;
             }
@@ -4174,7 +5376,7 @@ class Requirement extends Model
             WHERE deal_id = '{$dealId}'
         ");
 
-        while ($row = $response->Fetch()) {
+        while($row = $response->Fetch()) {
             $result[] = $row;
         }
 
@@ -4229,6 +5431,7 @@ class Requirement extends Model
         $dealId = (int)$dealId;
 
 
+
         // 2. Выбрана опция "Нет методики" - удаляем все методики у этой пробы
         if ($methodId === 0) {
             $this->DB->Query("DELETE FROM ulab_gost_to_probe WHERE material_to_request_id = {$probeId}");
@@ -4252,13 +5455,13 @@ class Requirement extends Model
 
         $sqlData = [
             'material_to_request_id' => $probeId,
-            'method_id' => $methodId,
-            'new_method_id' => $methodId,
-            'conditions_id' => $formData['tech_condition_id'] ?? null,
-            'tech_condition_id' => $formData['tech_condition_id'] ?? null,
-            'price' => $formData['price'] ?? null,
-            'assigned_id' => $this->serializeAssignedIds($formData['assigned_id'] ?? null),
-            'gost_number' => ++$gostNumber,
+            'method_id'             => $methodId,
+            'new_method_id'         => $methodId,
+            'conditions_id'         => $formData['tech_condition_id'] ?? null,
+            'tech_condition_id'     => $formData['tech_condition_id'] ?? null,
+            'price'                 => $formData['price'] ?? null,
+            'assigned_id'           => $this->serializeAssignedIds($formData['assigned_id'] ?? null),
+            'gost_number'           => ++$gostNumber,
         ];
 
         $this->DB->Insert('ulab_gost_to_probe', $sqlData);
@@ -4297,18 +5500,20 @@ class Requirement extends Model
     }
 
 
+
+
     /**
      * @param $umtrId
      */
     public function copyProbe($umtrId)
     {
-        if (empty($umtrId)) {
+        if ( empty($umtrId) ) {
             return [];
         }
 
         $umtr = $this->DB->Query("select * from ulab_material_to_request where id = {$umtrId}")->Fetch();
 
-        if (empty($umtr)) {
+        if ( empty($umtr) ) {
             return [];
         }
 
@@ -4346,13 +5551,13 @@ class Requirement extends Model
      */
     public function copyMassiveProbe($umtrId, $count)
     {
-        if (empty($umtrId)) {
+        if ( empty($umtrId) ) {
             return [];
         }
 
         $umtr = $this->DB->Query("select * from ulab_material_to_request where id = {$umtrId}")->Fetch();
 
-        if (empty($umtr)) {
+        if ( empty($umtr) ) {
             return [];
         }
 
@@ -4370,7 +5575,7 @@ class Requirement extends Model
             $ugtpResult[] = $row;
         }
 
-        for ($i = 1; $i <= $count; $i++) {
+        for($i = 1; $i <= $count; $i++) {
             $currentProbeNumber = $umtr['probe_number'] + $i;
 
             $this->DB->Query(
@@ -4427,7 +5632,7 @@ class Requirement extends Model
             "
         );
 
-        while ($row = $response->Fetch()) {
+        while($row = $response->Fetch()) {
             $result[] = $row;
         }
 
@@ -4447,11 +5652,888 @@ class Requirement extends Model
      * @param array $newMethodData Параметры нового метода
      * @return void
      */
+    /**
+     * Вычисляет новых руководителей по итоговому состоянию изменённых методик.
+     * Использует ту же бизнес-логику, что Request::getLabHeadByProbe():
+     * специальные методики направляются пользователю 277, обычные — руководителю
+     * лаборатории по связке Methods::getLab() -> Lab::getDepartmentIdByLabId() -> User::checkHeader().
+     */
+    public function getDraftLeaderCandidates(int $tzId, int $dealId, array $operations): array
+    {
+        $tzId = (int)$tzId;
+        $dealId = (int)$dealId;
+        if ($tzId <= 0 || $dealId <= 0 || (int)$this->getDealIdByTzId($tzId) !== $dealId) {
+            throw new RuntimeException('Заявка или техническое задание не найдены.');
+        }
+
+        // Если ТЗ ещё ни разу не отправлялось на подтверждение, порядок согласования
+        // при его первом сохранении остаётся штатным.
+        $hasCheckRows = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = {$tzId} LIMIT 1")->Fetch();
+        if (empty($hasCheckRows)) {
+            return [];
+        }
+
+        $replacedMethodRows = [];
+        $deletedMethodRows = [];
+        $remainingMethodRows = [];
+        $changedMethodRows = $this->getDraftChangedMethodRows($dealId, $operations, $replacedMethodRows, $deletedMethodRows, $remainingMethodRows);
+        // Пользователь 156 (Скопин) есть во всех заявках: при любом изменении проб/методик
+        // ей должна быть доступна повторная отправка, даже если её методики не затронуты.
+        $alwaysLeaders = $this->getDraftAlwaysNotifiedLeaderIds();
+        $hasAnyChange = false;
+        foreach ($operations as $op) {
+            if (is_array($op) && (string)($op['type'] ?? '') !== '' && (string)$op['type'] !== 'group_type') {
+                $hasAnyChange = true;
+                break;
+            }
+        }
+        if (!$changedMethodRows && !$replacedMethodRows && !$deletedMethodRows && !$hasAnyChange) {
+            return [];
+        }
+
+        // Затронуты руководители итоговых методик и руководители прежних методик,
+        // которые были заменены (их часть ТЗ тоже изменилась).
+        $required = array_merge(
+            $this->getDraftLeaderIdsForMethodRows($changedMethodRows),
+            $this->getDraftLeaderIdsForMethodRows($replacedMethodRows)
+        );
+        // Удалили методику: её руководителю нужно переотправить ТЗ, если в заявке остались
+        // другие методики его лаборатории (иначе он просто пропадёт из согласования).
+        if ($deletedMethodRows) {
+            $remainingLeaders = $this->getDraftLeaderIdsForMethodRows($remainingMethodRows);
+            $required = array_merge(
+                $required,
+                array_intersect($this->getDraftLeaderIdsForMethodRows($deletedMethodRows), $remainingLeaders)
+            );
+        }
+        if ($hasAnyChange) {
+            $required = array_merge($required, $alwaysLeaders);
+        }
+        $required = array_values(array_unique(array_filter(array_map('intval', $required))));
+        if (!$required) {
+            return [];
+        }
+
+        // $existing[leader] = true, если подтверждение уже дано и его нужно сбросить;
+        // false — руководитель уже в списке, но ждёт ответа/вернул ТЗ (повторно слать нечего).
+        $existing = [];
+        $res = $this->DB->Query("SELECT leader, confirm, date_return FROM CHECK_TZ WHERE tz_id = {$tzId}");
+        while ($row = $res->Fetch()) {
+            $leaderId = (int)$row['leader'];
+            $needsReset = ((int)$row['confirm'] === 1 && empty($row['date_return']));
+            // Для «постоянных» руководителей предлагаем переотправку и после возврата ТЗ.
+            if (in_array($leaderId, $alwaysLeaders, true) && !empty($row['date_return'])) {
+                $needsReset = true;
+            }
+            $existing[$leaderId] = !empty($existing[$leaderId]) || $needsReset;
+        }
+
+        $isNew = [];
+        $newIds = [];
+        foreach ($required as $id) {
+            if ($id <= 0) {
+                continue;
+            }
+            if (!array_key_exists($id, $existing)) {
+                $isNew[$id] = true;
+                $newIds[] = $id;
+            } elseif ($existing[$id]) {
+                $isNew[$id] = false;
+                $newIds[] = $id;
+            }
+        }
+        if (!$newIds) {
+            return [];
+        }
+
+        $idSql = implode(',', array_map('intval', $newIds));
+        $names = [];
+        $users = $this->DB->Query("SELECT ID, NAME, LAST_NAME, SECOND_NAME FROM b_user WHERE ID IN ({$idSql})");
+        while ($user = $users->Fetch()) {
+            $id = (int)$user['ID'];
+            $last = trim((string)($user['LAST_NAME'] ?? ''));
+            $first = trim((string)($user['NAME'] ?? ''));
+            $second = trim((string)($user['SECOND_NAME'] ?? ''));
+            $initials = ($first !== '' ? mb_substr($first, 0, 1, 'UTF-8') . '.' : '')
+                . ($second !== '' ? mb_substr($second, 0, 1, 'UTF-8') . '.' : '');
+            $label = trim($last . ' ' . $initials);
+            if ($label === '') {
+                $label = trim($last . ' ' . $first . ' ' . $second);
+            }
+            $names[$id] = $label !== '' ? $label : ('Пользователь #' . $id);
+        }
+
+        $result = [];
+        foreach ($newIds as $id) {
+            $result[] = [
+                'id' => $id,
+                'name' => $names[$id] ?? ('Пользователь #' . $id),
+                'is_new' => !empty($isNew[$id]),
+            ];
+        }
+        return $result;
+    }
+
+    /**
+     * Строит итоговый набор методик, затронутых черновиком. Операции применяются
+     * по порядку, поэтому промежуточная методика, которую затем ещё раз заменили
+     * или удалили, не добавит ошибочного руководителя в окно подтверждения.
+     */
+    private function getDraftChangedMethodRows(int $dealId, array $operations, array &$replacedRows = [], array &$deletedRows = [], array &$remainingRows = []): array
+    {
+        $byProbe = [];
+        $baseByMethodRowId = [];
+        $baseRows = $this->DB->Query(
+            "SELECT gtp.id, gtp.material_to_request_id, gtp.method_id, gtp.new_method_id, gtp.assigned_id
+             FROM ulab_gost_to_probe gtp
+             INNER JOIN ulab_material_to_request umtr ON umtr.id = gtp.material_to_request_id
+             WHERE umtr.deal_id = {$dealId}"
+        );
+        while ($row = $baseRows->Fetch()) {
+            $probeKey = (string)$row['material_to_request_id'];
+            $rowId = (string)$row['id'];
+            $item = [
+                'id' => $rowId,
+                'probe_id' => $probeKey,
+                'method_id' => (int)($row['method_id'] ?? 0),
+                'new_method_id' => (int)($row['new_method_id'] ?? 0),
+                'assigned_id' => (string)($row['assigned_id'] ?? ''),
+                '_draft_candidate' => false,
+            ];
+            $byProbe[$probeKey][$rowId] = $item;
+            $baseByMethodRowId[$rowId] = $item;
+        }
+
+        $syntheticId = 0;
+        $user277MethodIds = $this->getDraftUser277MethodIds();
+        foreach ($operations as $op) {
+            if (!is_array($op)) {
+                continue;
+            }
+            $type = (string)($op['type'] ?? '');
+
+            if ($type === 'copy_probe') {
+                $probeKey = (string)($op['temp_probe_id'] ?? ($op['row']['id'] ?? ''));
+                if ($probeKey === '') {
+                    continue;
+                }
+                $byProbe[$probeKey] = [];
+                foreach (($op['method_snapshot'] ?? []) as $index => $method) {
+                    if (!is_array($method)) {
+                        continue;
+                    }
+                    $rowId = (string)($method['id'] ?? ('draft_copy_' . $probeKey . '_' . $index));
+                    $methodId = (int)($method['new_method_id'] ?? $method['method_id'] ?? 0);
+                    $byProbe[$probeKey][$rowId] = [
+                        'id' => $rowId,
+                        'probe_id' => $probeKey,
+                        'method_id' => $methodId,
+                        'new_method_id' => $methodId,
+                        'assigned_id' => $method['assigned_id'] ?? '',
+                        '_draft_candidate' => true,
+                    ];
+                }
+                continue;
+            }
+
+            if ($type === 'add_material' || $type === 'add_probes') {
+                // У новых проб пока нет методик. Создаём контейнер, чтобы последующие
+                // операции (например добавление испытаний к свежей пробе) могли их найти.
+                $newRows = $type === 'add_material'
+                    ? [['rows' => ($op['rows'] ?? [])]]
+                    : ($op['groups'] ?? []);
+                foreach ($newRows as $group) {
+                    foreach (($group['rows'] ?? []) as $probe) {
+                        if (isset($probe['id'])) {
+                            $probeKey = (string)$probe['id'];
+                            if (!isset($byProbe[$probeKey])) {
+                                $byProbe[$probeKey] = [];
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
+
+            if ($type === 'add_methods') {
+                foreach (($op['probe_ids'] ?? []) as $originalProbeId) {
+                    $probeKey = (string)$originalProbeId;
+                    if (!isset($byProbe[$probeKey])) {
+                        $byProbe[$probeKey] = [];
+                    }
+                    $temporaryIds = $op['temp_gtp_ids'][$probeKey] ?? [];
+                    foreach (($op['methods'] ?? []) as $index => $method) {
+                        if (!is_array($method)) {
+                            continue;
+                        }
+                        $methodId = (int)($method['new_method_id'] ?? $method['id'] ?? 0);
+                        if ($methodId <= 0) {
+                            continue;
+                        }
+                        $rowId = (string)($temporaryIds[$index] ?? ('draft_add_' . (++$syntheticId)));
+                        $byProbe[$probeKey][$rowId] = [
+                            'id' => $rowId,
+                            'probe_id' => $probeKey,
+                            'method_id' => $methodId,
+                            'new_method_id' => $methodId,
+                            'assigned_id' => $method['assigned_id'] ?? [],
+                            '_draft_candidate' => true,
+                        ];
+                    }
+                }
+                continue;
+            }
+
+            if ($type === 'replace_method') {
+                $oldId = (int)($op['old_method_id'] ?? 0);
+                $method = $op['method'] ?? [];
+                $newId = (int)($method['id'] ?? 0);
+                if ($oldId <= 0 || $newId <= 0) {
+                    continue;
+                }
+                foreach (($op['probe_ids'] ?? []) as $originalProbeId) {
+                    $probeKey = (string)$originalProbeId;
+                    foreach (($byProbe[$probeKey] ?? []) as $rowId => $row) {
+                        if ((int)($row['new_method_id'] ?? 0) !== $oldId) {
+                            continue;
+                        }
+                        $byProbe[$probeKey][$rowId]['method_id'] = $newId;
+                        $byProbe[$probeKey][$rowId]['new_method_id'] = $newId;
+                        $byProbe[$probeKey][$rowId]['assigned_id'] = $method['assigned_id'] ?? [];
+                        $byProbe[$probeKey][$rowId]['_draft_candidate'] = true;
+                    }
+                }
+                continue;
+            }
+
+            if ($type === 'delete_methods') {
+                $methodId = (int)($op['method_id'] ?? 0);
+                foreach (($op['probe_ids'] ?? []) as $originalProbeId) {
+                    $probeKey = (string)$originalProbeId;
+                    foreach (($byProbe[$probeKey] ?? []) as $rowId => $row) {
+                        if ((int)($row['new_method_id'] ?? 0) === $methodId) {
+                            if (isset($baseByMethodRowId[(string)$rowId])) {
+                                $deletedRows[] = $baseByMethodRowId[(string)$rowId];
+                            }
+                            unset($byProbe[$probeKey][$rowId]);
+                        }
+                    }
+                }
+                continue;
+            }
+
+            if ($type === 'delete_method_row') {
+                $gtpId = (string)($op['gtp_id'] ?? '');
+                foreach ($byProbe as $probeKey => $rows) {
+                    if (isset($byProbe[$probeKey][$gtpId])) {
+                        if (isset($baseByMethodRowId[$gtpId])) {
+                            $deletedRows[] = $baseByMethodRowId[$gtpId];
+                        }
+                        unset($byProbe[$probeKey][$gtpId]);
+                    }
+                }
+                continue;
+            }
+
+            if ($type === 'delete_probes') {
+                foreach (($op['probe_ids'] ?? []) as $probeId) {
+                    foreach (($byProbe[(string)$probeId] ?? []) as $rowId => $row) {
+                        if (isset($baseByMethodRowId[(string)$rowId])) {
+                            $deletedRows[] = $baseByMethodRowId[(string)$rowId];
+                        }
+                    }
+                    unset($byProbe[(string)$probeId]);
+                }
+                continue;
+            }
+
+            if ($type === 'update_method') {
+                $probeKey = (string)($op['probe_id'] ?? '');
+                $rowId = (string)($op['gtp_id'] ?? '');
+                $field = (string)($op['field'] ?? '');
+                if (!isset($byProbe[$probeKey][$rowId])) {
+                    continue;
+                }
+                if ($field === 'method') {
+                    $methodId = (int)($op['value'] ?? 0);
+                    $byProbe[$probeKey][$rowId]['method_id'] = $methodId;
+                    $byProbe[$probeKey][$rowId]['new_method_id'] = $methodId;
+                    $byProbe[$probeKey][$rowId]['assigned_id'] = [];
+                    $byProbe[$probeKey][$rowId]['_draft_candidate'] = true;
+                } elseif ($field === 'assigned') {
+                    $newAssigned = $op['value'] ?? [];
+                    $rowForRouting = $byProbe[$probeKey][$rowId];
+                    $oldRoutesTo277 = $this->isDraftUser277Method($rowForRouting, $user277MethodIds);
+                    $rowForRouting['assigned_id'] = $newAssigned;
+                    $newRoutesTo277 = $this->isDraftUser277Method($rowForRouting, $user277MethodIds);
+                    $byProbe[$probeKey][$rowId]['assigned_id'] = $newAssigned;
+                    // Изменение обычных исполнителей не создаёт нового согласующего.
+                    // Отслеживаем только переключение специальной очереди пользователя 277.
+                    if ($oldRoutesTo277 !== $newRoutesTo277) {
+                        $byProbe[$probeKey][$rowId]['_draft_candidate'] = true;
+                    }
+                }
+                continue;
+            }
+
+            if ($type === 'edit_group') {
+                foreach (($op['probe_ids'] ?? []) as $originalProbeId) {
+                    $probeKey = (string)$originalProbeId;
+                    foreach (($op['assigned_by_method'] ?? []) as $methodId => $assignedIds) {
+                        $methodId = (int)$methodId;
+                        foreach (($byProbe[$probeKey] ?? []) as $rowId => $row) {
+                            if ((int)($row['new_method_id'] ?? 0) === $methodId) {
+                                $rowForRouting = $row;
+                                $oldRoutesTo277 = $this->isDraftUser277Method($rowForRouting, $user277MethodIds);
+                                $rowForRouting['assigned_id'] = $assignedIds;
+                                $newRoutesTo277 = $this->isDraftUser277Method($rowForRouting, $user277MethodIds);
+                                $byProbe[$probeKey][$rowId]['assigned_id'] = $assignedIds;
+                                if ($oldRoutesTo277 !== $newRoutesTo277) {
+                                    $byProbe[$probeKey][$rowId]['_draft_candidate'] = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        $result = [];
+        foreach ($byProbe as $rows) {
+            foreach ($rows as $rowId => $row) {
+                $remainingRows[] = $row;
+                if (empty($row['_draft_candidate'])) {
+                    continue;
+                }
+                // Сравниваем эффективную методику так же, как Request::getLabHeadByProbe():
+                // new_method_id имеет приоритет, а если он пуст, используется method_id.
+                // Нельзя считать изменением переход (method_id=123,new_method_id=0) ->
+                // (method_id=123,new_method_id=123): фактическая методика осталась прежней.
+                if (isset($baseByMethodRowId[(string)$rowId])) {
+                    $base = $baseByMethodRowId[(string)$rowId];
+                    $baseEffectiveMethod = (int)($base['new_method_id'] ?? 0) > 0
+                        ? (int)$base['new_method_id'] : (int)($base['method_id'] ?? 0);
+                    $currentEffectiveMethod = (int)($row['new_method_id'] ?? 0) > 0
+                        ? (int)$row['new_method_id'] : (int)($row['method_id'] ?? 0);
+                    $methodChanged = $baseEffectiveMethod !== $currentEffectiveMethod;
+                    $routeChanged = $this->isDraftUser277Method($base, $user277MethodIds)
+                        !== $this->isDraftUser277Method($row, $user277MethodIds);
+                    // Только смена исполнителей, цены и т.п. руководителей не затрагивает.
+                    if (!$methodChanged && !$routeChanged) {
+                        continue;
+                    }
+                    $replacedRows[] = $base;
+                }
+                unset($row['_draft_candidate']);
+                $result[] = $row;
+            }
+        }
+        return $result;
+    }
+
+    /** Руководители, которым можно переотправить ТЗ при любом изменении проб/методик. */
+    private function getDraftAlwaysNotifiedLeaderIds(): array
+    {
+        return [156];
+    }
+
+    /** Методики из специальной очереди пользователя 277 — ровно по правилам Request::getLabHeadByProbe(). */
+    private function getDraftUser277MethodIds(): array
+    {
+        return [
+            2762, 2366, 1222, 1221, 1223, 1224, 2367, 1409, 1406, 1408,
+            2538, 1527, 3260, 3019, 324, 2673, 2923, 3202, 1897, 3258,
+            3259, 1961, 1962, 703, 858, 856, 2255, 855, 854, 1912, 3203,
+            857, 2477, 1604, 1535, 1538, 3145, 1665,
+        ];
+    }
+
+    private function isDraftUser277Method(array $row, array $user277MethodIds): bool
+    {
+        $methodId = (int)($row['method_id'] ?? 0);
+        $newMethodId = (int)($row['new_method_id'] ?? 0);
+        if (in_array(277, $this->normalizeAssignedIds($row['assigned_id'] ?? []), true)) {
+            return true;
+        }
+        return in_array($methodId, $user277MethodIds, true)
+            || in_array($newMethodId, $user277MethodIds, true);
+    }
+
+    /**
+     * Возвращает руководителей по той же схеме, что и Request::getLabHeadByProbe().
+     * Не использует ba_laba.HEAD_ID напрямую: в системе ответственный руководитель
+     * определяется через ID подразделения и поле UF_HEAD в Bitrix.
+     */
+    private function getDraftLeaderIdsForMethodRows(array $methodRows): array
+    {
+        $methodModel = new Methods();
+        $labModel = new Lab();
+        $userModel = new User();
+        $specialIds = $this->getDraftUser277MethodIds();
+        $leaders = [];
+        $methodLeadersCache = [];
+
+        foreach ($methodRows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            if ($this->isDraftUser277Method($row, $specialIds)) {
+                $leaders[277] = 277;
+                continue;
+            }
+
+            $methodId = (int)($row['new_method_id'] ?? 0);
+            if ($methodId <= 0) {
+                $methodId = (int)($row['method_id'] ?? 0);
+            }
+            if ($methodId <= 0) {
+                continue;
+            }
+
+            if (!isset($methodLeadersCache[$methodId])) {
+                $methodLeadersCache[$methodId] = [];
+                $labs = $methodModel->getLab($methodId);
+                foreach ((array)$labs as $labId) {
+                    $labId = (int)$labId;
+                    if ($labId <= 0 || in_array($labId, [5, 6], true)) {
+                        continue;
+                    }
+                    $departmentId = (int)$labModel->getDepartmentIdByLabId($labId);
+                    if ($departmentId <= 0) {
+                        continue;
+                    }
+                    $user = $userModel->checkHeader($departmentId);
+                    $userId = (int)($user['user_id'] ?? 0);
+                    if ($userId > 0) {
+                        $methodLeadersCache[$methodId][$userId] = $userId;
+                    }
+                }
+            }
+            foreach ($methodLeadersCache[$methodId] as $userId) {
+                $leaders[$userId] = $userId;
+            }
+        }
+        return array_values($leaders);
+    }
+
+    /** Совместимость с кодом повторного подтверждения, принимающим список ID методик. */
+    private function getDraftLeaderIdsForMethods(array $methodIds): array
+    {
+        $rows = [];
+        foreach ($methodIds as $methodId) {
+            $methodId = (int)$methodId;
+            if ($methodId > 0) {
+                $rows[] = ['method_id' => $methodId, 'new_method_id' => $methodId, 'assigned_id' => ''];
+            }
+        }
+        return $this->getDraftLeaderIdsForMethodRows($rows);
+    }
+
+    private function createDraftProbe(int $dealId, int $materialId): int
+    {
+        $material = $this->DB->Query("SELECT ID FROM MATERIALS WHERE ID = {$materialId}")->Fetch();
+        if (empty($material)) throw new RuntimeException('Выбранный объект испытаний не найден.');
+
+        // material_number — номер экземпляра объекта, а probe_number — номер пробы
+        // внутри этого экземпляра. Нельзя брать MAX(probe_number) и MAX(material_number)
+        // одним запросом: эти два максимума могут относиться к разным группам.
+        $existing = $this->DB->Query(
+            "SELECT MAX(material_number) AS max_material
+             FROM ulab_material_to_request
+             WHERE deal_id = {$dealId} AND material_id = {$materialId}"
+        )->Fetch();
+        if ($existing && $existing['max_material'] !== null) {
+            $materialNumber = (int)$existing['max_material'];
+            $lastProbe = $this->DB->Query(
+                "SELECT MAX(probe_number) AS max_probe
+                 FROM ulab_material_to_request
+                 WHERE deal_id = {$dealId}
+                   AND material_id = {$materialId}
+                   AND material_number = {$materialNumber}"
+            )->Fetch();
+            $probeNumber = ($lastProbe['max_probe'] === null || $lastProbe['max_probe'] === '')
+                ? 0
+                : ((int)$lastProbe['max_probe'] + 1);
+        } else {
+            $maxMaterial = $this->DB->Query(
+                "SELECT MAX(material_number) AS max_material
+                 FROM ulab_material_to_request WHERE deal_id = {$dealId}"
+            )->Fetch();
+            $materialNumber = (int)($maxMaterial['max_material'] ?? 0) + 1;
+            $probeNumber = 0;
+        }
+
+        $id = $this->DB->Insert('ulab_material_to_request', [
+            'deal_id' => $dealId,
+            'material_id' => $materialId,
+            'material_number' => $materialNumber,
+            'probe_number' => $probeNumber,
+        ]);
+        if (!$id) throw new RuntimeException('Не удалось добавить пробу.');
+        return (int)$id;
+    }
+
+    private function copyProbeForDraft(int $sourceProbeId, int $dealId, ?int $afterProbeId = null): array
+    {
+        $source = $this->DB->Query("SELECT * FROM ulab_material_to_request WHERE id = {$sourceProbeId} AND deal_id = {$dealId} LIMIT 1")->Fetch();
+        if (empty($source)) throw new RuntimeException('Исходная проба не найдена в этой заявке.');
+        $sourceMethods = [];
+        $methodsRes = $this->DB->Query("SELECT * FROM ulab_gost_to_probe WHERE material_to_request_id = {$sourceProbeId} ORDER BY gost_number ASC, id ASC");
+        while ($method = $methodsRes->Fetch()) $sourceMethods[] = $method;
+
+        // Вставляем копию сразу после исходной (или предыдущей копии при массовом
+        // копировании), а не в последнюю группу материала. Все следующие номера
+        // сдвигаем с конца, чтобы не нарушить порядок и не получить одинаковые позиции.
+        $anchorId = (int)($afterProbeId ?: $sourceProbeId);
+        $anchor = $this->DB->Query(
+            "SELECT id, material_id, material_number, probe_number
+             FROM ulab_material_to_request
+             WHERE id = {$anchorId} AND deal_id = {$dealId}
+             LIMIT 1"
+        )->Fetch();
+        if (empty($anchor)) throw new RuntimeException('Не найдена проба, после которой нужно вставить копию.');
+        if ((int)$anchor['material_id'] !== (int)$source['material_id']) {
+            throw new RuntimeException('Копию можно вставить только рядом с пробой того же объекта испытаний.');
+        }
+
+        $insertMaterialNumber = (int)$anchor['material_number'];
+        $insertProbeNumber = (int)$anchor['probe_number'] + 1;
+        $rowsToShift = [];
+        $shiftResult = $this->DB->Query(
+            "SELECT id, probe_number
+             FROM ulab_material_to_request
+             WHERE deal_id = {$dealId}
+               AND material_id = " . (int)$source['material_id'] . "
+               AND material_number = {$insertMaterialNumber}
+               AND probe_number >= {$insertProbeNumber}
+             ORDER BY probe_number DESC, id DESC"
+        );
+        while ($shiftRow = $shiftResult->Fetch()) $rowsToShift[] = $shiftRow;
+        foreach ($rowsToShift as $shiftRow) {
+            $shiftId = (int)$shiftRow['id'];
+            $shiftedNumber = (int)$shiftRow['probe_number'] + 1;
+            $this->DB->Query(
+                "UPDATE ulab_material_to_request
+                 SET probe_number = {$shiftedNumber}
+                 WHERE id = {$shiftId} AND deal_id = {$dealId}"
+            );
+        }
+
+        $source['material_number'] = $insertMaterialNumber;
+        $source['probe_number'] = $insertProbeNumber;
+        foreach (['id', 'state', 'child_deal_id', 'protocol_id', 'in_act', 'cipher'] as $field) unset($source[$field]);
+        $newProbeId = (int)$this->DB->Insert('ulab_material_to_request', $this->prepearTableData('ulab_material_to_request', $source));
+        if (!$newProbeId) throw new RuntimeException('Не удалось скопировать пробу.');
+
+        $newMethodIds = [];
+        foreach ($sourceMethods as $method) {
+            $oldGtpId = (int)$method['id'];
+            $method['material_to_request_id'] = $newProbeId;
+            foreach (['id', 'protocol_id', 'actual_value', 'measuring_sheet'] as $field) unset($method[$field]);
+            $newGtpId = (int)$this->DB->Insert('ulab_gost_to_probe', $this->prepearTableData('ulab_gost_to_probe', $method));
+            if (!$newGtpId) throw new RuntimeException('Не удалось скопировать методику пробы.');
+            $newMethodIds[] = $newGtpId;
+
+            $ndRes = $this->DB->Query("SELECT tech_condition_id FROM ulab_gost_to_probe_nd WHERE gtp_id = {$oldGtpId}");
+            while ($nd = $ndRes->Fetch()) {
+                $ndId = (int)$nd['tech_condition_id'];
+                if ($ndId > 0) $this->DB->Query("INSERT INTO ulab_gost_to_probe_nd (gtp_id, tech_condition_id) VALUES ({$newGtpId}, {$ndId})");
+            }
+        }
+        return ['probe_id' => $newProbeId, 'method_ids' => $newMethodIds];
+    }
+
+    /**
+     * Сразу сохраняет данные пробы (кнопка-карандаш), независимо от черновика основного ТЗ.
+     * Правит только поля самой пробы: маркировка, группа, карьер, «только маркировка».
+     */
+    public function saveProbeInfoNow(int $dealId, int $probeId, array $fields): void
+    {
+        $this->assertDraftProbeBelongsToDeal($probeId, $dealId);
+        $data = [];
+        if (array_key_exists('name_for_protocol', $fields)) {
+            $data['name_for_protocol'] = (string)$fields['name_for_protocol'];
+        }
+        foreach (['group', 'quarry_id'] as $key) {
+            if (array_key_exists($key, $fields)) {
+                $data[$key] = (int)$fields[$key];
+            }
+        }
+        if (array_key_exists('is_only_name_for_protocol', $fields)) {
+            $data['is_only_name_for_protocol'] = (int)(!!$fields['is_only_name_for_protocol']);
+        }
+        if ($data) {
+            $this->updateProbeInfo($probeId, $data);
+        }
+    }
+
+    private function assertDraftProbeBelongsToDeal(int $probeId, int $dealId): array
+    {
+        if ($probeId <= 0) throw new RuntimeException('Не удалось определить пробу для операции.');
+        $row = $this->DB->Query("SELECT * FROM ulab_material_to_request WHERE id = {$probeId} AND deal_id = {$dealId} LIMIT 1")->Fetch();
+        if (empty($row)) throw new RuntimeException('Проба не найдена в этой заявке. Обновите страницу и повторите попытку.');
+        return $row;
+    }
+
+    /**
+     * @param bool $checkResults false — не проверять наличие результатов испытаний
+     *                           (для правок, не влияющих на результаты, например цены)
+     */
+    private function assertDraftMethodEditable(int $gtpId, int $dealId, bool $checkResults = true): array
+    {
+        $row = $this->DB->Query("SELECT gtp.*, mtr.deal_id FROM ulab_gost_to_probe gtp INNER JOIN ulab_material_to_request mtr ON mtr.id = gtp.material_to_request_id WHERE gtp.id = {$gtpId} AND mtr.deal_id = {$dealId} LIMIT 1")->Fetch();
+        if (empty($row)) throw new RuntimeException('Методика не найдена в этой заявке. Обновите страницу.');
+        if (!$checkResults) return $row;
+        $trial = $this->DB->Query("SELECT actual_value FROM ulab_trial_results WHERE gost_to_probe_id = {$gtpId} LIMIT 1")->Fetch();
+        $actual = json_decode((string)($trial['actual_value'] ?? ''), true);
+        $sheet = json_decode((string)($row['measuring_sheet'] ?? ''), true);
+        $actualValue = ((int)$row['deal_id'] >= DEAL_NEW_RESULT) ? ($row['actual_value'] ?? '') : (is_array($actual) ? ($actual[0] ?? '') : '');
+        if ($actualValue != '' || !empty($sheet)) throw new RuntimeException('Нельзя изменить или удалить методику с внесёнными результатами испытаний.');
+        return $row;
+    }
+
+    /**
+     * Сбрасывает подтверждение у выбранных пользователем руководителей, которые уже
+     * подтверждали ТЗ: ТЗ снова уходит им на согласование (как при старом сохранении).
+     */
+    private function resetSelectedDraftLeaders(int $tzId, array $leaderIds): void
+    {
+        $date = date('Y-m-d H:i:s');
+        $userId = (int)($_SESSION['SESS_AUTH']['USER_ID'] ?? 0);
+        foreach (array_values(array_unique(array_filter(array_map('intval', $leaderIds)))) as $leaderId) {
+            $this->DB->Query(
+                "UPDATE CHECK_TZ SET confirm = 0, date_submission = '{$date}', user_sent_id = {$userId}, date_reply = NULL, date_return = NULL, desc_return = NULL
+                 WHERE tz_id = {$tzId} AND leader = {$leaderId}"
+            );
+        }
+    }
+
+    private function insertSelectedDraftLeaders(int $tzId, array $leaderIds): void
+    {
+        $date = date('Y-m-d H:i:s');
+        $userId = (int)($_SESSION['SESS_AUTH']['USER_ID'] ?? 0);
+        foreach (array_values(array_unique(array_filter(array_map('intval', $leaderIds)))) as $leaderId) {
+            $exists = $this->DB->Query("SELECT id FROM CHECK_TZ WHERE tz_id = {$tzId} AND leader = {$leaderId} LIMIT 1")->Fetch();
+            if (!empty($exists)) continue;
+            $this->DB->Query("INSERT INTO CHECK_TZ (tz_id, user_sent_id, date_submission, leader, confirm) VALUES ({$tzId}, {$userId}, '{$date}', {$leaderId}, 0)");
+        }
+    }
+
+    /**
+     * Сохраняет все структурные операции черновика одной транзакцией.
+     */
+    public function applyDraftOperations(int $tzId, int $dealId, array $operations, array $resendLeaderIds = []): array
+    {
+        $tzId = (int)$tzId;
+        $dealId = (int)$dealId;
+        if ((int)$this->getDealIdByTzId($tzId) !== $dealId) return ['success' => false, 'error' => 'Заявка и техническое задание не совпадают.'];
+        try {
+            $candidates = $this->getDraftLeaderCandidates($tzId, $dealId, $operations);
+        } catch (Throwable $e) {
+            return ['success' => false, 'error' => $e->getMessage()];
+        }
+        $allowedLeaderIds = array_map(function ($item) { return (int)$item['id']; }, $candidates);
+        // Руководителей выбирает пользователь в окне перед сохранением: новые добавляются в CHECK_TZ,
+        // подтвердившие затронутые — получают ТЗ повторно (подтверждение сбрасывается).
+        $selectedLeaders = array_values(array_unique(array_map('intval', $resendLeaderIds)));
+        foreach ($selectedLeaders as $leaderId) {
+            if ($leaderId <= 0 || !in_array($leaderId, $allowedLeaderIds, true)) {
+                return ['success' => false, 'error' => 'Список руководителей изменился. Обновите страницу и сохраните изменения ещё раз.'];
+            }
+        }
+
+        $probeMap = [];
+        $gtpMap = [];
+        $affectedMethodIds = [];
+        $transactionStarted = false;
+        try {
+            $this->DB->Query('START TRANSACTION');
+            $transactionStarted = true;
+            foreach ($operations as $op) {
+                if (!is_array($op)) continue;
+                $type = (string)($op['type'] ?? '');
+                if ($type === 'add_material') {
+                    $materialId = (int)($op['material_id'] ?? 0);
+                    foreach (($op['rows'] ?? []) as $localRow) {
+                        $id = $this->createDraftProbe($dealId, $materialId);
+                        $probeMap[(string)($localRow['id'] ?? '')] = $id;
+                    }
+                } elseif ($type === 'add_probes') {
+                    foreach (($op['groups'] ?? []) as $group) {
+                        $materialId = (int)($group['material_id'] ?? 0);
+                        foreach (($group['rows'] ?? []) as $localRow) {
+                            $id = $this->createDraftProbe($dealId, $materialId);
+                            $probeMap[(string)($localRow['id'] ?? '')] = $id;
+                        }
+                    }
+                } elseif ($type === 'copy_probe') {
+                    $sourceOriginalId = (string)($op['source_probe_id'] ?? '');
+                    $sourceId = (int)($probeMap[$sourceOriginalId] ?? $sourceOriginalId);
+                    $this->assertDraftProbeBelongsToDeal($sourceId, $dealId);
+
+                    $afterOriginalId = (string)($op['after_probe_id'] ?? $sourceOriginalId);
+                    $afterProbeId = (int)($probeMap[$afterOriginalId] ?? $afterOriginalId);
+                    $this->assertDraftProbeBelongsToDeal($afterProbeId, $dealId);
+
+                    $copy = $this->copyProbeForDraft($sourceId, $dealId, $afterProbeId);
+                    $tempId = (string)($op['temp_probe_id'] ?? ($op['row']['id'] ?? ''));
+                    $probeMap[$tempId] = $copy['probe_id'];
+                    $tempMethods = $op['method_snapshot'] ?? [];
+                    foreach ($tempMethods as $index => $methodRow) {
+                        if (isset($methodRow['id'], $copy['method_ids'][$index])) $gtpMap[(string)$methodRow['id']] = $copy['method_ids'][$index];
+                    }
+                } elseif ($type === 'add_methods') {
+                    $tempIdsByProbe = $op['temp_gtp_ids'] ?? [];
+                    foreach (($op['probe_ids'] ?? []) as $originalProbeId) {
+                        $probeId = (int)($probeMap[(string)$originalProbeId] ?? $originalProbeId);
+                        $this->assertDraftProbeBelongsToDeal($probeId, $dealId);
+                        $methodItems = $op['methods'] ?? [];
+                        foreach ($methodItems as $methodItem) {
+                            $methodId = (int)($methodItem['new_method_id'] ?? 0);
+                            if ($methodId <= 0 || empty($this->DB->Query("SELECT id FROM ulab_methods WHERE id = {$methodId} LIMIT 1")->Fetch())) throw new RuntimeException('Выбрана неизвестная методика.');
+                        }
+                        $newIds = $this->addMethodsToProbe([$probeId], $methodItems);
+                        $tempGtpIds = $tempIdsByProbe[(string)$originalProbeId] ?? [];
+                        foreach ($tempGtpIds as $index => $tempGtpId) {
+                            if (isset($newIds[$index])) $gtpMap[(string)$tempGtpId] = (int)$newIds[$index];
+                        }
+                        foreach ($methodItems as $item) $affectedMethodIds[] = (int)($item['new_method_id'] ?? 0);
+                    }
+                } elseif ($type === 'replace_method') {
+                    $oldMethodId = (int)($op['old_method_id'] ?? 0);
+                    $newData = $op['method'] ?? [];
+                    $newMethodId = (int)($newData['id'] ?? 0);
+                    if ($oldMethodId <= 0 || $newMethodId <= 0) throw new RuntimeException('Не выбрана методика для замены.');
+                    $affectedMethodIds[] = $oldMethodId;
+                    $affectedMethodIds[] = $newMethodId;
+                    $newData['id'] = $newMethodId;
+                    $newData['assigned_id'] = $this->serializeAssignedIds($newData['assigned_id'] ?? []);
+                    foreach (($op['probe_ids'] ?? []) as $originalProbeId) {
+                        $probeId = (int)($probeMap[(string)$originalProbeId] ?? $originalProbeId);
+                        $this->assertDraftProbeBelongsToDeal($probeId, $dealId);
+                        $rows = $this->DB->Query("SELECT id FROM ulab_gost_to_probe WHERE material_to_request_id = {$probeId} AND new_method_id = {$oldMethodId}");
+                        while ($row = $rows->Fetch()) $this->assertDraftMethodEditable((int)$row['id'], $dealId);
+                        $this->replaceMethodForProbe($probeId, $oldMethodId, $newData);
+                    }
+                } elseif ($type === 'delete_methods') {
+                    $methodId = (int)($op['method_id'] ?? 0);
+                    foreach (($op['probe_ids'] ?? []) as $originalProbeId) {
+                        $probeId = (int)($probeMap[(string)$originalProbeId] ?? $originalProbeId);
+                        $this->assertDraftProbeBelongsToDeal($probeId, $dealId);
+                        $rows = $this->DB->Query("SELECT id FROM ulab_gost_to_probe WHERE material_to_request_id = {$probeId} AND new_method_id = {$methodId}");
+                        while ($row = $rows->Fetch()) {
+                            $gtpId = (int)$row['id'];
+                            $current = $this->assertDraftMethodEditable($gtpId, $dealId);
+                            $affectedMethodIds[] = (int)$current['new_method_id'];
+                            $result = $this->deleteProbeMethod($tzId, $gtpId, false);
+                            if (empty($result['success'])) throw new RuntimeException($result['error'] ?? 'Не удалось удалить методику.');
+                        }
+                    }
+                } elseif ($type === 'delete_method_row') {
+                    $originalGtpId = (string)($op['gtp_id'] ?? '');
+                    $gtpId = (int)($gtpMap[$originalGtpId] ?? $originalGtpId);
+                    $current = $this->assertDraftMethodEditable($gtpId, $dealId);
+                    $affectedMethodIds[] = (int)$current['new_method_id'];
+                    $result = $this->deleteProbeMethod($tzId, $gtpId, false);
+                    if (empty($result['success'])) throw new RuntimeException($result['error'] ?? 'Не удалось удалить методику.');
+                } elseif ($type === 'delete_probes') {
+                    foreach (($op['probe_ids'] ?? []) as $originalProbeId) {
+                        $probeId = (int)($probeMap[(string)$originalProbeId] ?? $originalProbeId);
+                        $this->assertDraftProbeBelongsToDeal($probeId, $dealId);
+                        $result = $this->deleteProbe($dealId, $probeId);
+                        if (empty($result['success'])) throw new RuntimeException($result['error'] ?? 'Не удалось удалить пробу.');
+                    }
+                } elseif ($type === 'update_method') {
+                    $originalGtpId = (string)($op['gtp_id'] ?? '');
+                    $gtpId = (int)($gtpMap[$originalGtpId] ?? $originalGtpId);
+                    $field = (string)($op['field'] ?? '');
+                    // Цену можно менять даже при наличии результатов испытаний — проверку результатов пропускаем.
+                    $current = $this->assertDraftMethodEditable($gtpId, $dealId, $field !== 'price');
+                    $value = $op['value'] ?? null;
+                    if ($field === 'method') {
+                        $newMethodId = (int)$value;
+                        if ($newMethodId <= 0 || empty($this->DB->Query("SELECT id FROM ulab_methods WHERE id = {$newMethodId} LIMIT 1")->Fetch())) {
+                            throw new RuntimeException('Выбрана неизвестная методика.');
+                        }
+                        $oldEffectiveMethodId = (int)($current['new_method_id'] ?? 0) > 0
+                            ? (int)$current['new_method_id'] : (int)($current['method_id'] ?? 0);
+                        $affectedMethodIds[] = $oldEffectiveMethodId;
+                        $affectedMethodIds[] = $newMethodId;
+                        $data = ['new_method_id' => $newMethodId, 'method_id' => $newMethodId];
+                    } elseif ($field === 'assigned') {
+                        $data = ['assigned_id' => $this->normalizeAssignedIds($value)];
+                    } elseif ($field === 'price') {
+                        $data = ['price' => (float)$value];
+                    } elseif ($field === 'tu') {
+                        $data = ['tech_condition_id' => (int)$value, 'conditions_id' => (int)$value];
+                    } else {
+                        throw new RuntimeException('Неизвестное поле редактирования методики.');
+                    }
+                    // Подтверждение руководителей обрабатывается отдельно (автоматически при сохранении).
+                    $result = $this->updateProbeGost($tzId, $gtpId, $data, false);
+                    if (empty($result['success'])) throw new RuntimeException($result['error'] ?? 'Не удалось изменить методику.');
+                } elseif ($type === 'edit_probe' || $type === 'update_probe') {
+                    $originalProbeId = (string)($op['probe_id'] ?? '');
+                    $probeId = (int)($probeMap[$originalProbeId] ?? $originalProbeId);
+                    $this->assertDraftProbeBelongsToDeal($probeId, $dealId);
+                    $fields = $op['fields'] ?? [];
+                    $data = [];
+                    foreach (['name_for_protocol', 'group', 'quarry_id'] as $key) if (array_key_exists($key, $fields)) $data[$key] = ($key === 'name_for_protocol') ? (string)$fields[$key] : (int)$fields[$key];
+                    if (array_key_exists('is_only_name_for_protocol', $fields)) $data['is_only_name_for_protocol'] = (int)(!!$fields['is_only_name_for_protocol']);
+                    if ($data) $this->updateProbeInfo($probeId, $data);
+                } elseif ($type === 'edit_material') {
+                    $oldMaterialId = (int)($op['old_material_id'] ?? 0);
+                    $newMaterialId = (int)($op['new_material_id'] ?? 0);
+                    if ($oldMaterialId <= 0 || $newMaterialId <= 0 || empty($this->DB->Query("SELECT ID FROM MATERIALS WHERE ID = {$newMaterialId} LIMIT 1")->Fetch())) throw new RuntimeException('Объект испытаний не найден.');
+                    $this->updateMaterialTz($dealId, $oldMaterialId, $newMaterialId);
+                } elseif ($type === 'edit_group') {
+                    $fields = $op['fields'] ?? [];
+                    foreach (($op['probe_ids'] ?? []) as $originalProbeId) {
+                        $probeId = (int)($probeMap[(string)$originalProbeId] ?? $originalProbeId);
+                        $this->assertDraftProbeBelongsToDeal($probeId, $dealId);
+                        $data = [];
+                        foreach (['name_for_protocol', 'quarry_id'] as $key) if (array_key_exists($key, $fields)) $data[$key] = ($key === 'name_for_protocol') ? (string)$fields[$key] : (int)$fields[$key];
+                        if (array_key_exists('is_only_name_for_protocol', $fields)) $data['is_only_name_for_protocol'] = (int)(!!$fields['is_only_name_for_protocol']);
+                        if ($data) $this->updateProbeInfo($probeId, $data);
+                        foreach (($op['assigned_by_method'] ?? []) as $methodId => $assignedIds) {
+                            $methodId = (int)$methodId;
+                            $rows = $this->DB->Query("SELECT id FROM ulab_gost_to_probe WHERE material_to_request_id = {$probeId} AND new_method_id = {$methodId}");
+                            while ($gtp = $rows->Fetch()) {
+                                $result = $this->updateProbeGost($tzId, (int)$gtp['id'], ['assigned_id' => $assignedIds], false);
+                                if (empty($result['success'])) throw new RuntimeException($result['error'] ?? 'Не удалось изменить исполнителей.');
+                            }
+                        }
+                    }
+                } elseif ($type === 'group_type') {
+                    $this->updateGroupType(['tz_id' => $tzId, 'group_type' => max(1, min(5, (int)($op['value'] ?? 1)))]);
+                } else {
+                    throw new RuntimeException('Неизвестная операция черновика: ' . $type);
+                }
+            }
+
+            $affectedMethodIds = array_values(array_unique(array_filter(array_map('intval', $affectedMethodIds))));
+            // Повторно отправляем только тех новых руководителей, которых пользователь
+            // отметил в предварительном окне. Существующие подтверждения не сбрасываем
+            // скрыто — это исключает отправку руководителям, снятым пользователем с галочки.
+            $this->insertSelectedDraftLeaders($tzId, $selectedLeaders);
+            $this->resetSelectedDraftLeaders($tzId, $selectedLeaders);
+            $this->updatePrice($dealId);
+            $this->updateMaterialInDeal($dealId);
+            $this->updateAssigned($dealId);
+            $this->DB->Query('COMMIT');
+            $transactionStarted = false;
+            return ['success' => true];
+        } catch (Throwable $e) {
+            if ($transactionStarted) $this->DB->Query('ROLLBACK');
+            return ['success' => false, 'error' => $e->getMessage()];
+        }
+    }
+
     public function replaceMethodForProbe($probeId, $oldMethodId, $newMethodData)
     {
-        $probeId = (int)$probeId;
-        $oldMethodId = (int)$oldMethodId;
-        $newMethodId = (int)$newMethodData['id'];
+        $probeId = (int) $probeId;
+        $oldMethodId = (int) $oldMethodId;
+        $newMethodId = (int) $newMethodData['id'];
 
         // Получаем все записи с этой пробой и старой методикой
         $ugtpRes = $this->DB->Query(
@@ -4493,10 +6575,10 @@ class Requirement extends Model
             // Если новая методика совпадает со старой — обновить параметры
             if ($newMethodId === $oldMethodId) {
                 $updateData = [
-                    'conditions_id' => $newMethodData['tech_condition_id'] ?? null,
-                    'tech_condition_id' => $newMethodData['tech_condition_id'] ?? null,
-                    'price' => $newMethodData['price'] ?? null,
-                    'assigned_id' => $this->serializeAssignedIds($newMethodData['assigned_id'] ?? null),
+                    'conditions_id'         => $newMethodData['tech_condition_id'] ?? null,
+                    'tech_condition_id'     => $newMethodData['tech_condition_id'] ?? null,
+                    'price'                 => $newMethodData['price'] ?? null,
+                    'assigned_id'           => $this->serializeAssignedIds($newMethodData['assigned_id'] ?? null),
                 ];
 
                 $this->DB->Update('ulab_gost_to_probe', $updateData, "where id = {$ugtp['id']}");
@@ -4506,12 +6588,12 @@ class Requirement extends Model
 
             // Если новая методика отличается — заменить method_id, new_method_id и параметры
             $updateData = [
-                'method_id' => $newMethodId,
-                'new_method_id' => $newMethodId,
-                'conditions_id' => $newMethodData['tech_condition_id'] ?? null,
-                'tech_condition_id' => $newMethodData['tech_condition_id'] ?? null,
-                'price' => $newMethodData['price'] ?? null,
-                'assigned_id' => $newMethodData['assigned_id'] ?? null,
+                'method_id'             => $newMethodId,
+                'new_method_id'         => $newMethodId,
+                'conditions_id'         => $newMethodData['tech_condition_id'] ?? null,
+                'tech_condition_id'     => $newMethodData['tech_condition_id'] ?? null,
+                'price'                 => $newMethodData['price'] ?? null,
+                'assigned_id'           => $this->serializeAssignedIds($newMethodData['assigned_id'] ?? null),
             ];
 
             $this->DB->Update('ulab_gost_to_probe', $updateData, "where id = {$ugtp['id']}");
@@ -4670,9 +6752,9 @@ class Requirement extends Model
     {
         $response = $this->DB->Query("SELECT id FROM dogovor_documents WHERE dogovor_id = '{$dogovorId}' AND type_id = 3 AND is_scan = 0")->Fetch()['id'];
 
-        if ($response) {
+        if($response) {
             return true;
-        } else {
+        }else {
             return false;
         }
     }
@@ -4697,14 +6779,15 @@ class Requirement extends Model
         foreach ($infoByTableReviews as $method) {
             $currentString = $data['formatCipher'];
 
-            for ($i = 1; $i <= 8; $i++) {
-                if (stripos($currentString, "{{$i}}") || stripos($currentString, "{{$i}}") == 0) {
+            for($i = 1; $i <= 8; $i++) {
+                if(stripos($currentString, "{{$i}}") || stripos($currentString, "{{$i}}") == 0) {
                     $currentString = str_replace("{{$i}}", $method[$i - 1], $currentString);
                 }
             }
 
             $dataArray[] = $currentString;
         }
+
 
 
         foreach ($data['ugtpId'] as $key => $value) {
@@ -4714,31 +6797,22 @@ class Requirement extends Model
         unlink($uploadDir);
     }
 
-    public function getTzInformationDataByDealId($dealId): array
+    public function getTzInformationDataByDealId($dealId)
     {
         $response = $this->DB->Query(
             "
-        SELECT tests_for, is_indicate_compliance, compliance, presented_as,
-               protocol_given, add_info, req_inf, probes_to_ic,
-               additional_services, location, tu_sto
-        FROM ba_tz
-        WHERE ID_Z = '{$dealId}'
-        "
+            SELECT tests_for, is_indicate_compliance, compliance, presented_as, protocol_given, add_info, req_inf
+            , probes_to_ic, additional_services, location, tu_sto
+            FROM ba_tz 
+            WHERE ID_Z = '{$dealId}'  
+            "
         )->Fetch();
 
-        // Если запись не найдена
-        if (!is_array($response)) {
-            return [];
-        }
-
-        // Декодируем JSON и гарантируем получение массива
-        $addInfoArray = json_decode($response['add_info'] ?? '[]', true);
-
-        if (!is_array($addInfoArray)) {
-            $addInfoArray = [];
-        }
-
+        $addInfoArray = json_decode((string)($response['add_info'] ?? ''), true);
+        $addInfoArray = is_array($addInfoArray) ? $addInfoArray : [];
         $addInfoResultArray = [];
+
+        $addInfoArray = is_array($addInfoArray) ? $addInfoArray : [];
 
         if (in_array('passport', $addInfoArray, true)) {
             $addInfoResultArray[] = 'особые сведения о физических, химических характеристиках продукции (состав, направления формования и т.д.)';
@@ -4752,37 +6826,37 @@ class Requirement extends Model
             $addInfoResultArray[] = 'документ о качестве продукции';
         }
 
-        if (!empty($response['req_inf'])) {
+        if ($response['req_inf']) {
             $addInfoResultArray[] = 'иное: ' . $response['req_inf'];
         }
 
         $addInfoResult = implode(', ', $addInfoResultArray);
 
         $testsFor = '';
-        if ($response['tests_for'] == 'own' || empty($response['tests_for'])) {
+        if($response['tests_for'] == 'own' || empty($response['tests_for'])) {
             $testsFor = 'для собственных нужд';
-        } else if ($response['tests_for'] == 'certification') {
+        }else if($response['tests_for'] == 'certification') {
             $testsFor = 'для сертификации';
-        } else if ($response['tests_for'] == 'declaration') {
+        }else if($response['tests_for'] == 'declaration') {
             $testsFor = 'для декларации';
-        } else if ($response['tests_for'] == 'forensic') {
+        }else if($response['tests_for'] == 'forensic') {
             $testsFor = 'для проведения судебной экспертизы';
-        } else {
+        }else {
             $testsFor = '-';
         }
 
         $norm = 'нет';
-        if (strval($response['is_indicate_compliance']) == '0') {
+        if(strval($response['is_indicate_compliance']) == '0') {
             $norm = 'нет';
-        } else if ($response['is_indicate_compliance'] == 1) {
+        }else if ($response['is_indicate_compliance'] == 1) {
             $norm = 'ГОСТ ТУ: ' . ($response['compliance'] ?? '-');
-        } else if ($response['is_indicate_compliance'] == 2) {
+        }else if ($response['is_indicate_compliance'] == 2) {
             $norm = 'ТУ СТО: ' . ($response['tu_sto'] ?? '-');
         }
         $presented_as = '';
-        if ($response['presented_as'] == 'protocol' || empty($response['presented_as'])) {
+        if($response['presented_as'] == 'protocol' || empty($response['presented_as'])) {
             $presented_as = 'ПИ с ЭЦП';
-        } elseif ($response['presented_as'] == 'no') {
+        } elseif($response['presented_as'] == 'no') {
             $presented_as = 'Без выдачи протокола';
         } else {
             $presented_as = 'ПИ на бумажном носителе';

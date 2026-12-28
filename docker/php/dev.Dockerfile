@@ -20,7 +20,9 @@ RUN sed -i 's/: ${APACHE_RUN_USER:=www-data}/: ${APACHE_RUN_USER:=bitrix}/' /etc
     sed -i 's/: ${APACHE_RUN_GROUP:=www-data}/: ${APACHE_RUN_GROUP:=bitrix}/' /etc/apache2/envvars
 
 # Xdebug
-RUN if ! pecl list | grep -q xdebug; then pecl install xdebug-3.1.6 && docker-php-ext-enable xdebug; fi
+RUN if pecl list | grep -qi '^xdebug '; then pecl uninstall xdebug; fi && \
+    pecl install xdebug-3.3.2 && \
+    docker-php-ext-enable xdebug
 ENV PHP_IDE_CONFIG 'serverName=app-dev'
 COPY ./init/php/xdebug.ini /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini
 

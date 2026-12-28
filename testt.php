@@ -1,83 +1,68 @@
 <?php
 
-require($_SERVER["DOCUMENT_ROOT"] . "/bitrix/modules/main/include/prolog_before.php");
+require_once $_SERVER['DOCUMENT_ROOT']
+    . '/bitrix/modules/main/include/prolog_before.php';
 
-if (!CModule::IncludeModule("im"))
-{
-    die("IM MODULE NOT LOADED");
+if (!CModule::IncludeModule('crm')) {
+    die('CRM module not loaded');
 }
 
-$chatId = 1135;
-$userId = 302; // тестовый пользователь, которого нет в чате
+try {
 
-echo "<pre>";
+    // Находим реально загруженный класс
+    $class = '\Bitrix\Crm\RequisiteTable';
 
-echo "CHAT_ID: " . $chatId . PHP_EOL;
-echo "USER_ID: " . $userId . PHP_EOL . PHP_EOL;
+    $reflection = new ReflectionClass($class);
 
-// Проверяем существование пользователя
-$user = CUser::GetByID($userId)->Fetch();
+    echo '<h3>Фактический файл:</h3>';
+    echo '<pre>';
+    echo htmlspecialchars($reflection->getFileName());
+    echo '</pre>';
 
-if (!$user)
-{
-    die("USER NOT FOUND");
+    // Проверяем объявление поля
+    $map = $class::getMap();
+
+    echo '<h3>Описание RQ_PHONE:</h3>';
+    echo '<pre>';
+    print_r($map['RQ_PHONE']);
+    echo '</pre>';
+
+    // Проверяем реальные валидаторы ORM
+    $entity = $class::getEntity();
+    $field = $entity->getField('RQ_PHONE');
+
+    echo '<h3>Валидаторы RQ_PHONE:</h3>';
+    echo '<pre>';
+    print_r($field->getValidators());
+    echo '</pre>';
+
+    // Проверяем валидаторы всех реквизитов
+    echo '<h3>Остальные ограничения:</h3>';
+    echo '<pre>';
+
+    foreach ($entity->getFields() as $name => $field) {
+
+        if (strpos($name, 'RQ_') !== 0) {
+            continue;
+        }
+
+        $validators = $field->getValidators();
+
+        if (!empty($validators)) {
+            echo "\nПоле: " . $name . "\n";
+            print_r($validators);
+        }
+    }
+
+    echo '</pre>';
+
+} catch (\Throwable $e) {
+
+    echo '<h3>Ошибка PHP:</h3>';
+    echo '<pre>';
+    echo htmlspecialchars(
+        $e->getMessage() . "\n" .
+        $e->getFile() . ':' . $e->getLine()
+    );
+    echo '</pre>';
 }
-
-echo "USER ACTIVE: " . $user["ACTIVE"] . PHP_EOL;
-
-// Проверяем наличие связи
-$relation = CIMChat::GetRelationById(
-    $chatId,
-    $userId,
-    true,
-    false
-);
-
-echo "RELATION BEFORE: ";
-var_dump($relation);
-
-echo PHP_EOL;
-
-// Очищаем старую ошибку
-global $APPLICATION;
-
-$chat = new CIMChat(0);
-
-$result = $chat->AddUser(
-    $chatId,
-    $userId,
-    false,
-    false,
-    false
-);
-
-echo "ADD RESULT: ";
-var_dump($result);
-
-echo PHP_EOL;
-
-$exception = $APPLICATION->GetException();
-
-if ($exception)
-{
-    echo "EXCEPTION ID: " . $exception->GetID() . PHP_EOL;
-    echo "EXCEPTION MESSAGE: " . $exception->GetString() . PHP_EOL;
-}
-else
-{
-    echo "NO EXCEPTION" . PHP_EOL;
-}
-
-// Проверяем после добавления
-$relationAfter = CIMChat::GetRelationById(
-    $chatId,
-    $userId,
-    true,
-    false
-);
-
-echo PHP_EOL;
-echo "RELATION AFTER: ";
-var_dump($relationAfter);
-
-echo "</pre>";

@@ -475,7 +475,7 @@ $(function ($) {
     })
 
     let companyId = $('input[name="company_id"]').val()
-    if ( companyId !== '' ) {
+    if ( companyId !== '' && $('#company_list option').length ) {
         console.log($(`#company_list option[data-value="${companyId}"]`).text())
         $('#company').val($(`#company_list option[data-value="${companyId}"]`).text())
     }
@@ -510,55 +510,27 @@ $(function ($) {
         }
     })
 
-    let orderType = 1
-
-    $body.on('click', 'input[name=order_type]', function () {
-        orderType = $(this).val()
+    // выбор контрагента в заявке: подтягиваем контакты и договоры
+    $('#create_request_form').on('counterparty:cleared', '.js-counterparty', function () {
+        $('select[name="NUM_DOGOVOR"]').empty().append(`<option value=""></option>`)
+        $('#create_request_form input.clearable').val('')
     })
 
-    $('#company').on('change', function () {
+    $('#create_request_form').on('counterparty:selected', '.js-counterparty', function () {
         // clear form
         let $selectContract = $('select[name="NUM_DOGOVOR"]')
         $selectContract.empty().append(`<option value=""></option>`)
         $('input.clearable').val('')
 
-        let text = $(this).val()
-        if ( text !== '' ) {
-            // let companyId = $(`#company_list option:contains(${text})`).data('value')
-            let companyId = $(`#company-hidden`).val()
-
-            if ( companyId !== undefined ) {
+        let companyId = $(this).find('.js-cp-id').val()
+        let orderType = Number($('input[name="order_type"]:checked').val() || 1)
+        if ( companyId ) {
                 $.ajax({
                     url: "/ulab/request/getRequisiteAjax/",
                     data: {"company_id": companyId},
                     dataType: "json",
                     method: "POST",
                     success: function (data) {
-                        console.log(data);
-
-                        $('input[name="CompanyFullName"]').val(data.RQ_COMPANY_FULL_NAME || '');
-                        $('input[name="INN"]').val(data.RQ_INN || '');
-                        $('input[name="OGRNIP"]').val(data.RQ_OGRNIP || '');
-                        $('input[name="OGRN"]').val(data.RQ_OGRN || '');
-                        $('input[name="ADDR"]').val(data.RQ_ACCOUNTANT || '');
-                        $('input[name="ACTUAL_ADDRESS"]').val((data.address && data.address[1] ? data.address[1].ADDRESS_1 : '') || '');
-                        $('input[name="mailingAddress"]').val(data.RQ_COMPANY_NAME || '');
-                        $('input[name="EMAIL"]').val(data.RQ_FIRST_NAME || '');
-
-                        $('input[name="KPP"]').val(data.RQ_KPP || '');
-                        $('input[name="Position2"]').val(data.RQ_COMPANY_REG_DATE || '');
-                        $('input[name="PositionGenitive"]').val('');
-                        $('input[name="DirectorFIO"]').val(data.RQ_DIRECTOR || '');
-                        $('input[name="RaschSchet"]').val(data.RQ_ACC_NUM || '');
-                        $('input[name="KSchet"]').val(data.RQ_COR_ACC_NUM || '');
-                        $('input[name="l_schet"]').val(data.COMMENTS || '');
-                        $('input[name="BIK"]').val(data.RQ_BIK || '');
-                        $('input[name="BankName"]').val(data.RQ_BANK_NAME || '');
-
-                        // NEW: контакты
-
-                        // IMPORTANT: контейнер должен существовать
-
                         if (window.TzContacts && typeof window.TzContacts.render === 'function') {
                             window.TzContacts.render(data.contacts || []);
                         } else {
@@ -585,9 +557,6 @@ $(function ($) {
                         console.log(msg)
                     }
                 })
-
-                console.log(orderType)
-                console.log(companyId)
 
                 if(orderType === 1) {
                     $.ajax({
@@ -660,86 +629,6 @@ $(function ($) {
                         }
                     })
                 }
-            }
-        }
-    })
-
-    $('input[name="INN"]').on('input', function () {
-        let inn = $(this).val()
-        let $innHelp = $('#innHelp')
-
-        let length = inn.length
-
-        if ( length === 9 || length === 10 || length === 12 ) {
-            $innHelp.html(
-                `Идет поиск по ИНН. Подождите...
-                <div class="spinner-border spinner-border-sm" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                </div>`
-            ).removeClass('text-green').removeClass('text-red')
-
-            $.ajax({
-                url: "/ulab/request/checkCompanyByInnAjax/",
-                data: {"INN": inn},
-                dataType: "json",
-                method: "POST",
-                success: function (data) {
-                    if ( data !== false ) {
-                        $innHelp.text('Найдено в системе.').addClass('text-green')
-                        let text = $(`#company_list option[data-value=${data}]`).text()
-                        if ( confirm(`Компания с таким ИНН уже существует. Название: ${text}. Применить данные этой компании?`) ) {
-                            $('#company-hidden').val(data)
-                            $('#company').val(text).trigger('change')
-                        }
-                    } else {
-                        $.ajax({
-                            url: "/ulab/request/getCompanyByInnAjax/",
-                            data: {"INN": inn},
-                            dataType: "json",
-                            method: "POST",
-                            success: function (data) {
-                                if (data && data.name_short !== undefined && data.name_short !== null) {
-                                    $innHelp.text('Найдено в сети Интернет.').addClass('text-green')
-                                    if ( confirm(`Найдена компания с таким ИНН. Название: ${data.name_short}. Применить данные этой компании?`) ) {
-                                        $('#company').val(data.name_short)
-                                        $('input[name="CompanyFullName"]').val(data.name)
-                                        $('input[name="KPP"]').val(data.kpp)
-                                        $('input[name="ADDR"]').val(data.adress)
-                                        $('input[name="Position2"]').val(data.position_name)
-                                        $('input[name="DirectorFIO"]').val(data.official_name)
-                                        $('input[name="OGRN"]').val(data.ogrn)
-                                    }
-                                } else {
-                                    $innHelp.text('Компаний с таким ИНН не найдено').addClass('text-red')
-                                }
-                            }
-                        })
-                    }
-                },
-                error: function (jqXHR, exception) {
-                    let msg = '';
-                    if (jqXHR.status === 0) {
-                        msg = 'Not connect.\n Verify Network.';
-                    } else if (jqXHR.status === 404) {
-                        msg = 'Requested page not found. [404]';
-                    } else if (jqXHR.status === 500) {
-                        msg = 'Internal Server Error [500].';
-                    } else if (exception === 'parsererror') {
-                        msg = 'Requested JSON parse failed.';
-                    } else if (exception === 'timeout') {
-                        msg = 'Time out error.';
-                    } else if (exception === 'abort') {
-                        msg = 'Ajax request aborted.';
-                    } else {
-                        msg = 'Uncaught Error.\n' + jqXHR.responseText;
-                    }
-                    console.log(msg)
-                }
-            })
-        } else {
-            $innHelp.html(
-                `Необходимо 9, 10 или 12 цифр. Введено: ${length}`
-            ).removeClass('text-green').removeClass('text-red')
         }
     })
 

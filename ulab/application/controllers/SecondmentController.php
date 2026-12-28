@@ -530,13 +530,14 @@ class SecondmentController extends Controller
                 "KM" => $_POST['kilometer']
             ];
 
-            for ($i = 0; $i < count($_POST["other"]); $i++) {
-                $otherId = $_POST["other_id"][$i];
+            $otherRows = is_array($_POST["other"] ?? null) ? $_POST["other"] : [];
+            for ($i = 0; $i < count($otherRows); $i++) {
+                $otherId = $_POST["other_id"][$i] ?? null;
 
                 $otherData = [
                     "secondment_id" => $secondmentId,
-                    "sum" => $_POST["other"][$i],
-                    "comment" => $_POST["comment_other"][$i]
+                    "sum" => $otherRows[$i] ?? 0,
+                    "comment" => $_POST["comment_other"][$i] ?? ""
                 ];
 
                 if (is_null($otherId)) {
@@ -545,12 +546,8 @@ class SecondmentController extends Controller
                     $secondment->update($otherData, 'secondment_other', $otherId);
                 }
 
-                for ($j = 0; $j < count($_FILES["other"]["name"][$i]); $j++) {
-
-                    $dir = "upload/secondment/other/{$secondmentId}/{$otherId}";
-                    $secondment->saveFile($dir, $_FILES["other"]["name"][$i][$j], $_FILES["other"]["tmp_name"][$i][$j]);
-                    echo $_FILES[$i]["name"][$j] . PHP_EOL;
-                }
+                $dir = "upload/secondment/other/{$secondmentId}/{$otherId}";
+                $this->saveNestedSecondmentUploads($secondment, "other", $i, $dir);
             }
 
 
@@ -565,14 +562,7 @@ class SecondmentController extends Controller
                 }
             }
 
-            foreach ($_FILES as $category => $files) {
-                for ($i = 0; $i < count($files["name"]); $i++) {
-                    if (in_array($category, self::SECONDMENT_FILE_CATEGORIES)) {
-                        $dir = "upload/secondment/$category/{$secondmentId}";
-                        $secondment->saveFile($dir, $files["name"][$i], $files["tmp_name"][$i]);
-                    }
-                }
-            }
+            $this->saveFlatSecondmentUploads($secondment, (int)$secondmentId);
 
             $secondmentUpdate = $secondment->update($data, 'secondment', $secondmentId);
             $objectUpdate = $object->update($objectData, 'DEV_OBJECTS', $objectId);
@@ -963,13 +953,14 @@ class SecondmentController extends Controller
 
             //            $secondment->pre($_POST, true);
 
-            for ($i = 0; $i < count($_POST["additional"]); $i++) {
-                $additionalId = $_POST["additional_id"][$i];
+            $additionalRows = is_array($_POST["additional"] ?? null) ? $_POST["additional"] : [];
+            for ($i = 0; $i < count($additionalRows); $i++) {
+                $additionalId = $_POST["additional_id"][$i] ?? null;
 
                 $additionalData = [
                     "secondment_id" => $secondmentId,
-                    "sum" => $_POST['additional'][$i],
-                    "comment" => $_POST['comment_additional'][$i]
+                    "sum" => $additionalRows[$i] ?? 0,
+                    "comment" => $_POST['comment_additional'][$i] ?? ""
                 ];
 
                 if (is_null($additionalId)) {
@@ -978,23 +969,21 @@ class SecondmentController extends Controller
                     $secondment->update($additionalData, 'secondment_additional', $additionalId);
                 }
 
-                for ($j = 0; $j < count($_FILES["additional"]["name"][$i]); $j++) {
-                    $dir = "upload/secondment/additional/{$secondmentId}/{$additionalId}";
-                    $secondment->saveFile($dir, $_FILES["additional"]["name"][$i][$j], $_FILES["additional"]["tmp_name"][$i][$j]);
-                    echo $_FILES[$i]["name"][$j] . PHP_EOL;
-                }
+                $dir = "upload/secondment/additional/{$secondmentId}/{$additionalId}";
+                $this->saveNestedSecondmentUploads($secondment, "additional", $i, $dir);
             }
 
 
 
 
-            for ($i = 0; $i < count($_POST["other_fact"]); $i++) {
-                $otherId = $_POST["other_id"][$i];
+            $otherFactRows = is_array($_POST["other_fact"] ?? null) ? $_POST["other_fact"] : [];
+            for ($i = 0; $i < count($otherFactRows); $i++) {
+                $otherId = $_POST["other_id"][$i] ?? null;
 
                 $otherData = [
                     "secondment_id" => $secondmentId,
-                    "sum_fact" => $_POST["other_fact"][$i],
-                    "comment_fact" => $_POST["comment_other_fact"][$i]
+                    "sum_fact" => $otherFactRows[$i] ?? 0,
+                    "comment_fact" => $_POST["comment_other_fact"][$i] ?? ""
                 ];
 
 
@@ -1002,12 +991,8 @@ class SecondmentController extends Controller
 
                 //   $secondment->update($otherData, 'secondment_other', $otherId);
 
-                for ($j = 0; $j < count($_FILES["other_fact"]["name"][$i]); $j++) {
-
-                    $dir = "upload/secondment/other_fact/{$secondmentId}/{$otherId}";
-                    $secondment->saveFile($dir, $_FILES["other_fact"]["name"][$i][$j], $_FILES["other_fact"]["tmp_name"][$i][$j]);
-                    echo $_FILES[$i]["name"][$j] . PHP_EOL;
-                }
+                $dir = "upload/secondment/other_fact/{$secondmentId}/{$otherId}";
+                $this->saveNestedSecondmentUploads($secondment, "other_fact", $i, $dir);
             }
 
 
@@ -1030,15 +1015,7 @@ class SecondmentController extends Controller
             }
 
             setlocale(LC_ALL, 'ru_RU.utf8');
-            foreach ($_FILES as $category => $files) {
-                for ($i = 0; $i < count($files["name"]); $i++) {
-                    if (in_array($category, self::SECONDMENT_FILE_CATEGORIES)) {
-                        $dir = "upload/secondment/$category/{$secondmentId}";
-                        //  $secondment->saveFile($dir, $files["name"][$i], $files["tmp_name"][$i]);
-                        $secondment->saveFile($dir, $files["name"][$i], $files["tmp_name"][$i]);
-                    }
-                }
-            }
+            $this->saveFlatSecondmentUploads($secondment, (int)$secondmentId);
 
             if ($secondmentUpdate === 1) {
                 unset($_SESSION['secondment_post']);
@@ -1166,6 +1143,9 @@ class SecondmentController extends Controller
         $fuelConsumption = $this->data["vehicles"][$vehicleId]["consumption_rate"];
 
         $this->data["archiveList"] = $secondment->getArchiveListBySecondmentId($id);
+        if (!is_array($this->data["archiveList"])) {
+            $this->data["archiveList"] = [];
+        }
 
         // $this->data["fuel_consumption"] = round($fuelConsumption / 100 * $km * $fuelPrice, 2);
 
@@ -1967,8 +1947,8 @@ class SecondmentController extends Controller
         $viewer = $this->model('Viewer');
         $user = $this->model('User');
 
-        $secondmentId = $_POST["secondment_id"];
-
+        $secondmentId = $_POST["secondment_id"] ?? null;
+        $postedOtherRows = is_array($_POST["other"] ?? null) ? $_POST["other"] : [];
 
         $userId = $user->getCurrentUser()["ID"];
         $secondmentDataBd =  $secondment->getSecondmentDataById($secondmentId);
@@ -2012,7 +1992,7 @@ class SecondmentController extends Controller
         }
 
         // Копирование прочего
-        foreach ($_POST["other"] as $other) {
+        foreach ($postedOtherRows as $other) {
             $otherId = $other["id"];
             $originalDir = $_SERVER["DOCUMENT_ROOT"] . "/ulab/upload/secondment/other/{$secondmentId}/{$otherId}";
             $dir = $_SERVER["DOCUMENT_ROOT"] . "/ulab/upload/secondment/archive/other/{$archiveId}/{$otherId}";
@@ -2047,16 +2027,16 @@ class SecondmentController extends Controller
 
         $otherSum = 0;
 
-        for ($i = 0; $i < count($_POST["other"]); $i++) {
-            $otherId = $_POST["other_id"][$i];
+        for ($i = 0; $i < count($postedOtherRows); $i++) {
+            $otherId = $_POST["other_id"][$i] ?? null;
 
             $otherData = [
                 "secondment_id" => $secondmentId,
-                "sum" => $_POST["other"][$i] + $secondmentOtherDataBd[$i]["sum"],
-                "comment" => $_POST["comment_other"][$i]
+                "sum" => ($postedOtherRows[$i] ?? 0) + ($secondmentOtherDataBd[$i]["sum"] ?? 0),
+                "comment" => $_POST["comment_other"][$i] ?? ""
             ];
 
-            $otherSum += $_POST["other"][$i] + $secondmentOtherDataBd[$i]["sum"];
+            $otherSum += ($postedOtherRows[$i] ?? 0) + ($secondmentOtherDataBd[$i]["sum"] ?? 0);
 
             if (is_null($otherId)) {
                 $otherId = $secondment->create($otherData, 'secondment_other');
@@ -2065,10 +2045,8 @@ class SecondmentController extends Controller
                 $secondment->update($otherData, 'secondment_other', $otherId);
             }
 
-            for ($j = 0; $j < count($_FILES["other"]["name"][$i]); $j++) {
-                $dir = "upload/secondment/other/{$secondmentId}/{$otherId}";
-                $secondment->saveFile($dir, $_FILES["other"]["name"][$i][$j], $_FILES["other"]["tmp_name"][$i][$j]);
-            }
+            $dir = "upload/secondment/other/{$secondmentId}/{$otherId}";
+            $this->saveNestedSecondmentUploads($secondment, "other", $i, $dir);
         }
 
         $secondmentData = [
@@ -2101,14 +2079,7 @@ class SecondmentController extends Controller
             }
         }
 
-        foreach ($_FILES as $category => $files) {
-            for ($i = 0; $i < count($files["name"]); $i++) {
-                if (in_array($category, self::SECONDMENT_FILE_CATEGORIES)) {
-                    $dir = "upload/secondment/$category/{$secondmentId}";
-                    $secondment->saveFile($dir, $files["name"][$i], $files["tmp_name"][$i]);
-                }
-            }
-        }
+            $this->saveFlatSecondmentUploads($secondment, (int)$secondmentId);
 
         $secondment->update($secondmentData, 'secondment', intval($_POST["secondment_id"]));
 
@@ -2146,13 +2117,17 @@ class SecondmentController extends Controller
         $this->data["user_id"] = $data["user_id"];
         $this->data["created_at"] = $data["created_at"];
         $this->data["secondment_id"] = $data["secondment_id"];
-        $this->data = array_merge($this->data, json_decode($data["json_data"], JSON_UNESCAPED_UNICODE));
+        $archiveData = json_decode((string)($data["json_data"] ?? ""), true);
+        if (!is_array($archiveData)) {
+            $archiveData = [];
+        }
+        $this->data = array_merge($this->data, $archiveData);
 
         foreach (self::SECONDMENT_FILE_CATEGORIES as $category) {
             $this->data["fileArr"][$category] = $secondment->getFilesFromDir($_SERVER["DOCUMENT_ROOT"] . "/ulab/upload/secondment/archive/{$category}/{$id}");
         }
 
-        foreach ($this->data['other'] as $index => $field) {
+        foreach (($this->data['other'] ?? []) as $index => $field) {
             $this->data["fileArr"]["other"][$index] = $secondment->getFilesFromDir(UPLOAD_DIR . "/secondment/archive/other/{$id}/" . $field["id"]);
         }
 
@@ -2319,7 +2294,8 @@ class SecondmentController extends Controller
         $docTempalate = new \PhpOffice\PhpWord\TemplateProcessor('./upload/docTemplates/memoDocTemplate.docx');
 
 
-        $tableArr = array_values($_POST["gsmText"]);
+        $gsmRows = $_POST["gsmText"] ?? [];
+        $tableArr = array_values(is_array($gsmRows) ? $gsmRows : []);
 
         $fullSum = 0;
 
@@ -2461,5 +2437,67 @@ class SecondmentController extends Controller
 
         $secondment->addOrder($_POST);
         echo json_encode(true);
+    }
+
+    /**
+     * Save flat and nested upload fields used by the secondment form.
+     * PHP represents a single upload as a scalar and a multiple upload as an array.
+     */
+    private function saveFlatSecondmentUploads($secondment, int $secondmentId): void
+    {
+        $allowedCategories = array_values(self::SECONDMENT_FILE_CATEGORIES);
+
+        foreach ($_FILES as $category => $files) {
+            if (!in_array($category, $allowedCategories, true) || !is_array($files)) {
+                continue;
+            }
+
+            $names = $files['name'] ?? [];
+            $tmpNames = $files['tmp_name'] ?? [];
+            $errors = $files['error'] ?? [];
+
+            $names = is_array($names) ? $names : [$names];
+            $tmpNames = is_array($tmpNames) ? $tmpNames : [$tmpNames];
+            $errors = is_array($errors) ? $errors : [$errors];
+
+            foreach ($names as $index => $fileName) {
+                $tmpName = $tmpNames[$index] ?? '';
+                $error = $errors[$index] ?? UPLOAD_ERR_NO_FILE;
+
+                if (!is_string($fileName) || $fileName === '' || $error !== UPLOAD_ERR_OK
+                    || !is_string($tmpName) || $tmpName === '') {
+                    continue;
+                }
+
+                $dir = "upload/secondment/{$category}/{$secondmentId}";
+                $secondment->saveFile($dir, $fileName, $tmpName);
+            }
+        }
+    }
+
+    /**
+     * Save nested upload fields such as other[0][] and additional[0][].
+     */
+    private function saveNestedSecondmentUploads($secondment, string $category, int $itemIndex, string $dir): void
+    {
+        $names = $_FILES[$category]['name'][$itemIndex] ?? [];
+        $tmpNames = $_FILES[$category]['tmp_name'][$itemIndex] ?? [];
+        $errors = $_FILES[$category]['error'][$itemIndex] ?? [];
+
+        $names = is_array($names) ? $names : [$names];
+        $tmpNames = is_array($tmpNames) ? $tmpNames : [$tmpNames];
+        $errors = is_array($errors) ? $errors : [$errors];
+
+        foreach ($names as $index => $fileName) {
+            $tmpName = $tmpNames[$index] ?? '';
+            $error = $errors[$index] ?? UPLOAD_ERR_NO_FILE;
+
+            if (!is_string($fileName) || $fileName === '' || $error !== UPLOAD_ERR_OK
+                || !is_string($tmpName) || $tmpName === '') {
+                continue;
+            }
+
+            $secondment->saveFile($dir, $fileName, $tmpName);
+        }
     }
 }

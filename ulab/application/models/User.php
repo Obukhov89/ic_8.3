@@ -39,10 +39,10 @@ class User extends Model
      */
     public function getUsers()
     {
-        $order = ["NAME", "LAST_NAME"];
-        $by='ID';
+        $by     = 'ID';
+        $order  = 'asc';           // строка, не массив
         $filter = ['ACTIVE' => 'Y'];
-        $tmp = 'sort';
+
         $users = CUser::GetList($by, $order, $filter);
         $result = [];
 
@@ -160,10 +160,13 @@ class User extends Model
                 $userData = CUser::GetByID($row['ID'])->Fetch();
 
                 if (
-                    (isset($customFilter['UF_DEPARTMENT'])
-                    && empty(array_intersect($customFilter['UF_DEPARTMENT'], $userData['UF_DEPARTMENT'])))
-                    && (isset($customFilter['ID'])
-                    && !in_array($row['ID'], $customFilter['ID']))
+                    isset($customFilter['UF_DEPARTMENT'])
+                    && empty(array_intersect(
+                        (array)$customFilter['UF_DEPARTMENT'],
+                        (array)($userData['UF_DEPARTMENT'] ?? [])
+                    ))
+                    && isset($customFilter['ID'])
+                    && !in_array($row['ID'], (array)$customFilter['ID'])
                 ) {
                     continue;
                 }
@@ -240,13 +243,13 @@ class User extends Model
 
         $users = $this->getUserList(
             ['LAST_NAME' => 'asc'],
-            $filter,
+            //$filter,
             [],
-            [
-                // TODO: надо исправить этот костыль
-                'UF_DEPARTMENT' => [54, 55, 56, 57, 58, 67, 66], // ИД лабораторий
-                'ID' => [1, 9, 35, 53, 62, 56, 43, 83, 71, 53, 117, 216, 220, 224, 234] // ИД отдельных сотрудников
-            ]
+//            [
+//                // TODO: надо исправить этот костыль
+//                'UF_DEPARTMENT' => [54, 55, 56, 57, 58, 67, 66], // ИД лабораторий
+//                'ID' => [1, 9, 35, 53, 62, 56, 43, 83, 71, 53, 117, 216, 220, 224, 234] // ИД отдельных сотрудников
+//            ]
         );
 //		$this->pre($users);
         foreach ($users as $user) {

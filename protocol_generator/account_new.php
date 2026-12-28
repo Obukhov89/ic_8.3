@@ -137,9 +137,9 @@ foreach ($arrGost as $key => $gost) {
         'Sum' => $gost['sum'],//(int)$arrDatum['price'][$k]*(int)$arrDatum['obiem'],
         'Obiem' => $gost['amount'],
         'NUM' => $t,
-        'Nds' => $gost['nds'] ? number_format($gost['price'] * 0.05, 2, ',', '') : '--',
-        'SumNds' => $gost['nds'] ? number_format($gost['price'] * 1.05, 2, ',', '') : '--',
-        'EndSum' => $gost['nds'] ? number_format($gost['price'] * $gost['amount'] * 1.05, 2, ',', '') : number_format($gost['price'], 2, ',', '')
+        'Nds' => $gost['nds'] ? number_format((float)$gost['price_numeric'] * 0.05, 2, ',', '') : '--',
+        'SumNds' => $gost['nds'] ? number_format((float)$gost['price_numeric'] * 1.05, 2, ',', '') : '--',
+        'EndSum' => $gost['nds'] ? number_format((float)$gost['price_numeric'] * (float)$gost['amount'] * 1.05, 2, ',', '') : number_format((float)$gost['price_numeric'], 2, ',', '')
     ];
 
     $t++;

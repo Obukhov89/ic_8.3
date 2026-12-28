@@ -45,7 +45,7 @@ $res_ob = $DB->Query("SELECT * FROM `ba_connection`,`ba_oborud` WHERE `ba_connec
 		if ($verif_date <  $control_date)
 		{
 			$fl_control = 1;
-			echo "В карточке оборудования <a href='/oborud.php?ID=".$row['ID']."'>".$row['OBJECT'] . ", инв. номер " . $row['REG_NUM']. "</a> не указаны"
+			echo "В карточке оборудования <a href='/oborud.php?ID=".$row['ID']."'>".$row['OBJECT'] . ", инв. номер " . $row['REG_NUM']. "</a> не указаны";
 		}
 		
 		foreach($certificateName_arr as $cName)

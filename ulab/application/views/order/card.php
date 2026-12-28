@@ -449,205 +449,38 @@
 <form id="upd-client" action="/ulab/order/updateClientData" method="post">
     <div class="panel panel-default">
         <header class="panel-heading">
-            Реквизиты
+            Контрагент
             <span class="tools float-end">
                 <a href="#" class="fa fa-chevron-up"></a>
              </span>
         </header>
         <div class="panel-body">
-
-            <input type="hidden" value="<?=$this->data['company']['id']?>" name="id">
             <input type="hidden" name="orderID" value="<?= $this->data['order']['id'] ?>">
 
             <div class="form-group row">
-                <label for="company" class="col-sm-2 col-form-label">Клиент <span class="redStars">*</span></label>
-                <div class="col-sm-8">
-                    <input type="text" name="company" class="form-control" value="<?=$this->data['company']['TITLE'] ?? ''?>">
-                    <input type="hidden" name="company_id" id="company-hidden" value="<?= $this->data['company']['id'] ?>">
+                <label class="col-sm-2 col-form-label">Клиент <span class="redStars">*</span></label>
+                <div class="col-sm-10">
+                    <?php
+                    $cp = [
+                        'field' => 'company_id',
+                        'id'    => $this->data['counterparty']['ID'] ?? 0,
+                        'name'  => $this->data['counterparty']['TITLE'] ?? '',
+                        'inn'   => $this->data['counterparty']['INN'] ?? '',
+                        'kpp'   => $this->data['counterparty']['KPP'] ?? '',
+                    ];
+                    include APP_PATH . 'views/counterparty/search.php';
+                    ?>
+                    <?php if (!empty($this->data['counterparty']['ID'])): ?>
+                        <div class="form-text">
+                            <a href="<?=URI?>/counterparty/card/<?=(int)$this->data['counterparty']['ID']?>" target="_blank">Реквизиты в справочнике контрагентов</a>
+                        </div>
+                    <?php endif; ?>
                 </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">ИП</label>
-                <div class="col-sm-8">
-                    <input class="form-check-input check-ip" type="checkbox" name="check_ip" value="1" <?=$this->data['company']['check_ip'] == 1? 'checked' : ''?>>
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">Полное наименование компании</label>
-                <div class="col-sm-8">
-                    <input type="text" name="CompanyFullName" class="form-control clearable" value="<?=$this->data['company']['CompanyFullName'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">ИНН</label>
-                <div class="col-sm-8">
-                    <input type="number" name="INN" class="form-control appearance-none clearable" value="<?=$this->data['company']['INN'] ?? ''?>">
-                    <div id="innHelp" class="form-text"></div>
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">КПП</label>
-                <div class="col-sm-8">
-                    <input type="text" name="KPP" class="form-control number-only clearable" value="<?=$this->data['company']['KPP'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label for="ogrnip" class="col-sm-2 col-form-label">ОГРНИП</label>
-                <div class="col-sm-8">
-                    <input type="text" name="OGRNIP" id="ogrnip" class="form-control number-only clearable" <?=$this->data['company']['check_ip'] == 1? '': 'disabled'?> value="<?=$this->data['company']['OGRNIP'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">ОГРН</label>
-                <div class="col-sm-8">
-                    <input type="text" name="OGRN" class="form-control number-only clearable" value="<?=$this->data['company']['OGRN'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">Адрес</label>
-                <div class="col-sm-8">
-                    <input type="text" name="ADDR" class="form-control clearable" value="<?=$this->data['company']['ADDR'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-<!--            <div class="form-group row">-->
-<!--                <label class="col-sm-2 col-form-label">Фактический адрес</label>-->
-<!--                <div class="col-sm-8">-->
-<!--                    <input type="text" id="actual_address" name="ACTUAL_ADDRESS" class="form-control clearable" value="--><?php //=$this->data['company']['ACTUAL_ADDRESS'] ?? ''?><!--">-->
-<!--                </div>-->
-<!--                <div class="col-sm-2"></div>-->
-<!--            </div>-->
-<!---->
-<!--            <div class="form-group row">-->
-<!--                <label class="col-sm-2 col-form-label">Почтовый адрес</label>-->
-<!--                <div class="col-sm-8">-->
-<!--                    <input type="text" name="mailingAddress" class="form-control clearable" value="--><?php //=$this->data['company']['mailingAddress'] ?? ''?><!--">-->
-<!--                </div>-->
-<!--                <div class="col-sm-2"></div>-->
-<!--            </div>-->
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">E-mail для договора</label>
-                <div class="col-sm-8">
-                    <input type="email" name="EMAIL" class="form-control clearable" placeholder="_@_._" value="<?=$this->data['company']['EMAIL'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">E-mail <span class="redStars">*</span></label>
-                <div class="col-sm-8">
-                    <input type="email" name="POST_MAIL" class="form-control clearable" placeholder="_@_._" required value="<?=$this->data['company']['POST_MAIL'] ?? ''?>">
-                </div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">Телефон <span class="redStars">*</span></label>
-                <div class="col-sm-8">
-                    <input type="text" name="PHONE" class="form-control clearable" required value="<?=$this->data['company']['PHONE'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">Контактное лицо</label>
-                <div class="col-sm-8">
-                    <input type="text" name="CONTACT" class="form-control clearable" maxlength="150" value="<?=$this->data['company']['CONTACT'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">Должность руководителя</label>
-                <div class="col-sm-8">
-                    <input type="text" name="Position2" class="form-control clearable" value="<?=$this->data['company']['Position2'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">Должность руководителя в родительном падеже</label>
-                <div class="col-sm-8">
-                    <input type="text" name="PositionGenitive" class="form-control clearable" value="<?=$this->data['company']['PositionGenitive'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">ФИО руководителя</label>
-                <div class="col-sm-8">
-                    <input type="text" name="DirectorFIO" class="form-control clearable" value="<?=$this->data['company']['DirectorFIO'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">Действует на основании</label>
-                <div class="col-sm-8">
-                    <input type="text" name="ACTS_BASIS" class="form-control" value="<?=$this->data['company']['ACTS_BASIS'] ?? 'Устава'?>" >
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">Расчетный счет</label>
-                <div class="col-sm-8">
-                    <input type="text" name="RaschSchet" class="form-control clearable" value="<?=$this->data['company']['RaschSchet'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">Кор. счёт</label>
-                <div class="col-sm-8">
-                    <input type="text" name="KSchet" class="form-control clearable" value="<?=$this->data['company']['KSchet'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">Лицевой счёт</label>
-                <div class="col-sm-8">
-                    <input type="text" name="l_schet" class="form-control clearable" value="<?=$this->data['company']['l_schet'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">БИК</label>
-                <div class="col-sm-8">
-                    <input type="text" name="BIK" class="form-control clearable" value="<?=$this->data['company']['BIK'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
-            </div>
-
-            <div class="form-group row">
-                <label class="col-sm-2 col-form-label">Наименование банка</label>
-                <div class="col-sm-8">
-                    <input type="text" name="BankName" class="form-control clearable" value="<?=$this->data['company']['BankName'] ?? ''?>">
-                </div>
-                <div class="col-sm-2"></div>
             </div>
 
             <div class="mb-3">
-                <button form="upd-client" type="submit" class="btn btn-primary">Сохранить</button>
+                <button type="submit" class="btn btn-primary">Сохранить</button>
             </div>
-
         </div>
     </div>
 </form>

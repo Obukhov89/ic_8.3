@@ -54,13 +54,13 @@ class LabController extends Controller
 
         $this->data['rooms'] = $labModel->getLabaRoom();
         $this->data['pressure'] = end($pressure)['pressure'] ?? '';
-        $this->data['may_edit_pressure'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], ['10', '222', '215', '227']);
+        $this->data['may_edit_pressure'] = in_array($permissionInfo['id'],  [ADMIN_PERMISSION, HEAD_IC_PERMISSION]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], ['10', '222', '215', '227', '308']);
         // Проверка на доступ редактирования данных условий окружающей среды(помещения)
 //        echo "<pre>";
 //        print_r($permissionInfo);
 //        echo "</pre>";
 //        die();
-        $this->data['is_may_edit'] = in_array($permissionInfo['id'],  [self::ADMIN_PERMISSION_ID, self::HEAD_IC_PERMISSION_ID, self::HEAD_LAB_PERMISSION_ID]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], ['215']);
+        $this->data['is_may_edit'] = in_array($permissionInfo['id'],  [self::ADMIN_PERMISSION_ID, self::HEAD_IC_PERMISSION_ID, self::HEAD_LAB_PERMISSION_ID]) || in_array($_SESSION['SESS_AUTH']['USER_ID'], ['215', '308']);
         $this->data['ttt'] = $permissionInfo;
 
 

@@ -292,6 +292,15 @@ $getMaterial = $db_conn-> select("SELECT * FROM `RockPorod` WHERE `Quarry_ID` = 
 
 <br>
 <h4>Список всех карьеров</h4>
+    <div style="margin-bottom: 10px;">
+        <input type="search" id="quarrySearch" autocomplete="off"
+               placeholder="Поиск карьера: название, порода, адрес, № протокола"
+               style="width: 420px; max-width: 100%;">
+        <span id="quarryCount" style="margin-left: 10px; color: #666;"></span>
+    </div>
+    <div id="quarryEmpty" style="display: none; margin-bottom: 10px; color: #a00;">
+        Ничего не найдено
+    </div>
   <table id="quarryTable">
     <thead>
       <th>№ п/п</th>
@@ -383,8 +392,6 @@ $getMaterial = $db_conn-> select("SELECT * FROM `RockPorod` WHERE `Quarry_ID` = 
 	<script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
 	<script type="text/javascript" src="/vendor/jquery_localization-ui/localization.js"></script>
 
-	<script type="text/javascript" src="https://rawgit.com/ultimatedelman/autogrow/master/autogrow.min.js"></script>
-
 <!-- добавление масок и прочего -->
 <script>
   $(document).ready(function() {
@@ -418,7 +425,39 @@ $getMaterial = $db_conn-> select("SELECT * FROM `RockPorod` WHERE `Quarry_ID` = 
     $('#quarryTable tbody tr').each(function(index) {
       $(this).find('td:first').text(index + 1);
     });
+// ===== Поиск по списку карьеров =====
+      function normalizeStr(s) {
+          return s.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+      }
 
+// Текст для поиска: без колонки "№ п/п" и без ссылки "Редактировать"
+      $('#quarryTable tbody tr').each(function() {
+          let text = $(this).find('td').not(':first-child').not(':nth-child(4)').text();
+          $(this).data('search', normalizeStr(text));
+      });
+
+      let totalQuarries = $('#quarryTable tbody tr').length;
+      $('#quarryCount').text('Всего: ' + totalQuarries);
+
+      $('#quarrySearch').on('input', function() {
+          let words = normalizeStr($(this).val()).split(' ').filter(Boolean);
+          let shown = 0;
+
+          $('#quarryTable tbody tr').each(function() {
+              let text = $(this).data('search');
+              let match = words.every(function(w) { return text.indexOf(w) !== -1; });
+
+              $(this).toggle(match);
+              if (match) {
+                  shown++;
+                  $(this).find('td:first').text(shown); // перенумерация видимых строк
+              }
+          });
+
+          $('#quarryEmpty').toggle(shown === 0);
+          $('#quarryCount').text(words.length ? 'Найдено: ' + shown + ' из ' + totalQuarries
+              : 'Всего: ' + totalQuarries);
+      });
     let buttons = "<td class='btn-method-add-del' style='display: table-cell;'><input style='margin-right:5px; margin-bottom:5px; width: 32px;' type='button' class='add' value='+'><input style='width: 32px;' type='button' class='del' value='-'></td>";
     let buttons2 = "<td class='btn-method-add-del' style='display: table-cell;'><input style='margin-right:5px; margin-bottom:5px; width: 32px;' type='button' class='add2' value='+'><input style='width: 32px;' type='button' class='del' value='-'></td>";
 

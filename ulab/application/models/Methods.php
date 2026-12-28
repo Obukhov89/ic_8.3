@@ -955,14 +955,7 @@ class Methods extends Model
                 ORDER BY  {$order['by']} {$order['dir']} {$limit}
                 "
         );
-		$this->pre( "SELECT 
-                    g.*, g.id gost_id, count(m.gost_id) as count_method
-                FROM ulab_gost g
-                LEFT JOIN ulab_methods as m ON g.id = m.gost_id 
-                WHERE {$where}
-                group by g.id
-                ORDER BY  {$order['by']} {$order['dir']} {$limit}
-                ");
+
         $dataTotal = $this->DB->Query(
             "SELECT  g.id
                     FROM ulab_gost g

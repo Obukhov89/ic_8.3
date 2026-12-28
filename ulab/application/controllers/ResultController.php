@@ -442,7 +442,7 @@ class ResultController extends Controller
             $this->redirect('/request/list/');
         }
 
-        if ( $dealId > DEAL_NEW_RESULT ) {
+        if ( $dealId > 0 ) {
             $protocolId = (int)$_GET['protocol_id'];
             $selected = isset($_GET['selected']) ? '&selected' : '';
             $location = $protocolId ? "/result/card_oati/{$dealId}?protocol_id={$protocolId}{$selected}" : "/result/card_oati/{$dealId}";
@@ -510,7 +510,14 @@ class ResultController extends Controller
         $this->data['act_date'] = !empty($actBase['ACT_DATE']) && $actBase['ACT_DATE'] !== '0000-00-00' ?
             date('d.m.Y', strtotime($actBase['ACT_DATE'])) : '';
 
-        $this->data['first_material_gost'] = current(current($this->data['material_gost'])) ?? [];
+        $materialGost = $this->data['material_gost'] ?? [];
+
+        $firstGroup = is_array($materialGost) ? reset($materialGost) : false;
+        $firstMaterialGost = is_array($firstGroup) ? reset($firstGroup) : false;
+
+        $this->data['first_material_gost'] = $firstMaterialGost !== false
+            ? $firstMaterialGost
+            : [];
         $this->data['first_material_name'] = $this->data['first_material_gost']['m_mame'] ?: '';
         $this->data['first_cipher'] = $this->data['first_material_gost']['cipher'] ?: '';
         $this->data['first_bgm_gost'] = $this->data['first_material_gost']['g_reg_doc'] ?: ''; //TODO: поправить наименование first_bgm_gost
@@ -963,7 +970,14 @@ class ResultController extends Controller
         $this->data['act_date'] = !empty($actBase['ACT_DATE']) && $actBase['ACT_DATE'] !== '0000-00-00' ?
             date('d.m.Y', strtotime($actBase['ACT_DATE'])) : '';
 
-        $this->data['first_material_gost'] = current(current($this->data['material_gost'])) ?? [];
+        $materialGost = $this->data['material_gost'] ?? [];
+
+        $firstGroup = is_array($materialGost) ? reset($materialGost) : false;
+        $firstMaterialGost = is_array($firstGroup) ? reset($firstGroup) : false;
+
+        $this->data['first_material_gost'] = $firstMaterialGost !== false
+            ? $firstMaterialGost
+            : [];
         $this->data['first_material_name'] = $this->data['first_material_gost']['m_mame'] ?: '';
         $this->data['first_cipher'] = $this->data['first_material_gost']['cipher'] ?: '';
         $this->data['first_bgm_gost'] = $this->data['first_material_gost']['bgm_gost'] ?: '';
@@ -1361,8 +1375,8 @@ class ResultController extends Controller
         $resultModel->attachProbe($dealId, $protocolId, $_POST);
         // Сохранение данных результатов испытаний
 
-
         $resultModel->updateProbeMethod($dealId, $_POST);
+
         // Стадия заявки
         if (!in_array($deal['STAGE_ID'], ['2', '3', '4', 'WON']) && $deal['TYPE_ID'] !== 'COMPLEX') {
             $request->updateStageDeal($dealId, 1);
@@ -1554,7 +1568,7 @@ class ResultController extends Controller
 
 
         //Сохранение данных результатов испытаний
-        foreach ($_POST['actual_value'] as $umtr_id => $value) {
+        foreach (($_POST['actual_value'] ?? []) as $umtr_id => $value) {
             //TODO: Временные массивы данных, сохраняет сериализованные данные, для работы остальных скриптов до их рефакторинга
             //start
             //$gostNumber = 0;
@@ -1564,6 +1578,8 @@ class ResultController extends Controller
             //end
 
             foreach ($value as $ugtp_id => $actualValue) {
+                $actualValues = is_array($actualValue) ? array_values($actualValue) : [$actualValue];
+                $firstActualValue = $actualValues[0] ?? '';
                 $ugtp = $result->materialToRequestByUgtpId($ugtp_id);
 
                 //TODO: Временно, для работы остальных скриптов до их рефакторинга
@@ -1578,7 +1594,7 @@ class ResultController extends Controller
 
 
                 //Нормативное значение
-                $normativeValue = htmlspecialchars($_POST['normative_value'][$umtr_id][$ugtp_id]) ?? '';
+                $normativeValue = htmlspecialchars((string)($_POST['normative_value'][$umtr_id][$ugtp_id] ?? ''));
 
 
                 //Фактическое значение
@@ -1594,15 +1610,15 @@ class ResultController extends Controller
                     if ($ugtp['is_manual']) {
                         $match = $_POST['match'][$umtr_id][$ugtp_id];
                     } else {
-                        if ( is_numeric($actualValue[0]) ) {
+                        if ( is_numeric($firstActualValue) ) {
                             if ( $ugtp['utc_definition_range_type'] == 1 ) { // Входящий(внутренний) диапазон 1
-                                if ($ugtp['utc_definition_range_1'] <= $actualValue[0] && $ugtp['utc_definition_range_2'] >= $actualValue[0]) {
+                                if ($ugtp['utc_definition_range_1'] <= $firstActualValue && $ugtp['utc_definition_range_2'] >= $firstActualValue) {
                                     $match = 1; // соответсвует
                                 } else {
                                     $match = 0; // НЕ соответсвует
                                 }
                             } elseif ( $ugtp['utc_definition_range_type'] == 2 ) { // Исходящий(внешний) диапазон 2
-                                if ($actualValue[0] > $ugtp['utc_definition_range_1'] && $actualValue[0] < $ugtp['utc_definition_range_2']) {
+                                if ($firstActualValue > $ugtp['utc_definition_range_1'] && $firstActualValue < $ugtp['utc_definition_range_2']) {
                                     $match = 0;
                                 } else {
                                     $match = 1;
@@ -1622,13 +1638,13 @@ class ResultController extends Controller
                     if ( !empty($ugtp['in_field']) ) {
                         // если нормы НЕ текстом, то проверяем на соответсвие диапазона
                         if ( empty($ugtp['um_is_text_norm']) ) {
-                            if ( is_numeric($actualValue[0]) ) {
-                                if (($actualValue[0] < $ugtp['um_definition_range_1'] || $actualValue[0] > $ugtp['um_definition_range_2'])
+                            if ( is_numeric($firstActualValue) ) {
+                                if (($firstActualValue < $ugtp['um_definition_range_1'] || $firstActualValue > $ugtp['um_definition_range_2'])
                                     && $ugtp['um_definition_range_type'] == 1) { // Входящий(внутренний) диапазон 1
                                     $noOA[$ugtp['protocol_id']] = 1;
                                 }
 
-                                if (($actualValue[0] > $ugtp['um_definition_range_1'] && $actualValue[0] < $ugtp['um_definition_range_2']) &&
+                                if (($firstActualValue > $ugtp['um_definition_range_1'] && $firstActualValue < $ugtp['um_definition_range_2']) &&
                                     $ugtp['um_definition_range_type'] == 2) { // Исходящий(внешний) диапазон 2
                                     if (!empty($ugtp['in_field']) && !empty($ugtp['protocol_id'])) {
                                         $noOA[$ugtp['protocol_id']] = 1;
@@ -1651,7 +1667,7 @@ class ResultController extends Controller
                     'gost_to_probe_id' => $ugtp_id,
                     'normative_value' => "'{$normativeValue}'",
                     'actual_value' => "'{$actualValueJson}'",
-                    'average_value' => "'{$actualValue[0]}'",
+                    'average_value' => "'{$firstActualValue}'",
                     'match' => $match
                 ];
 
@@ -1920,7 +1936,7 @@ class ResultController extends Controller
                 'OBJECT' => $_POST['OBJECT'] ?? '',
                 'PLACE_PROBE' => $placeProbe,
                 'DATE_PROBE' => $dateProbe,
-                'DOP_INFO' => $_POST['DOP_INFO'] ? htmlspecialchars($_POST['DOP_INFO']) : '',
+                'DOP_INFO' => $_POST['DOP_INFO'] ? htmlspecialchars((string)($_POST['DOP_INFO'] ?? '')) : '',
                 'ATTESTAT_IN_PROTOCOL' => $attestatInProtocol,
                 'IN_ATTESTAT_DIAPASON' => $inAttestatDiapason,
                 'ANCHOR_SAMPLE' => 1,
@@ -2238,7 +2254,7 @@ class ResultController extends Controller
 
 
         //Сохранение данных результатов испытаний
-        foreach ($_POST['actual_value'] as $umtr_id => $value) {
+        foreach (($_POST['actual_value'] ?? []) as $umtr_id => $value) {
             //TODO: Временные массивы данных, сохраняет сериализованные данные, для работы остальных скриптов до их рефакторинга
             //start
             //$gostNumber = 0;
@@ -2248,6 +2264,17 @@ class ResultController extends Controller
             //end
 
             foreach ($value as $ugtp_id => $actualValue) {
+                $actualValuesForCalc = is_array($actualValue) ? array_values($actualValue) : [$actualValue];
+                $numericActualValues = [];
+                foreach ($actualValuesForCalc as $submittedValue) {
+                    if (!is_scalar($submittedValue)) {
+                        continue;
+                    }
+                    $numericValue = str_replace(',', '.', trim((string)$submittedValue));
+                    if ($numericValue !== '' && is_numeric($numericValue)) {
+                        $numericActualValues[] = (float)$numericValue;
+                    }
+                }
                 $ugtp = $result->getUlabGostToProbeById($ugtp_id);
 
                 //TODO: Временно, для работы остальных скриптов до их рефакторинга
@@ -2262,24 +2289,24 @@ class ResultController extends Controller
 
 
                 //Нормативное значение
-                $normativeValue = htmlspecialchars($_POST['normative_value'][$umtr_id][$ugtp_id]) ?? '';
+                $normativeValue = htmlspecialchars((string)($_POST['normative_value'][$umtr_id][$ugtp_id] ?? ''));
 
                 //TODO: (Нормативное значение) Временные массивы данных, сохраняет сериализованные данные, для работы остальных скриптов до их рефакторинга
                 //start
                 if ($ugtp['bgc_gost_type'] === 'TU_group') { //Методика определения группы материала
-                    $arrNormDescription[$gostNumber] = htmlspecialchars($_POST['normative_value'][$umtr_id][$ugtp_id]) ?? '';
+                    $arrNormDescription[$gostNumber] = htmlspecialchars((string)($_POST['normative_value'][$umtr_id][$ugtp_id] ?? ''));
                 } elseif ($ugtp['bgc_gost_type'] === 'TU_research') { //Методика исследования по группе материала
                     if (!empty($countMaterials['count_material']) && $countMaterials['count_material'] > 1) {
-                        $arrNormDescription[$ugtp['material_number'] - 1][$ugtp['probe_number']][$gostNumber] = htmlspecialchars($_POST['normative_value'][$umtr_id][$ugtp_id]) ?? '';
+                        $arrNormDescription[$ugtp['material_number'] - 1][$ugtp['probe_number']][$gostNumber] = htmlspecialchars((string)($_POST['normative_value'][$umtr_id][$ugtp_id] ?? ''));
                     } else {
                         $arrNormDescription[$ugtp['probe_number']][$gostNumber] = $_POST['normative_value'][$umtr_id][$ugtp_id] ?? '';
                     }
 
                 } else {
                     if (!empty($countMaterials['count_material']) && $countMaterials['count_material'] > 1) {
-                        $arrNormDescription[$ugtp['material_number'] - 1][$ugtp['probe_number']][$gostNumber] = htmlspecialchars($_POST['normative_value'][$umtr_id][$ugtp_id]) ?? '';
+                        $arrNormDescription[$ugtp['material_number'] - 1][$ugtp['probe_number']][$gostNumber] = htmlspecialchars((string)($_POST['normative_value'][$umtr_id][$ugtp_id] ?? ''));
                     } else {
-                        $arrNormDescription[$ugtp['probe_number']][$gostNumber] = htmlspecialchars($_POST['normative_value'][$umtr_id][$ugtp_id]) ?? '';
+                        $arrNormDescription[$ugtp['probe_number']][$gostNumber] = htmlspecialchars((string)($_POST['normative_value'][$umtr_id][$ugtp_id] ?? ''));
                     }
                 }
                 //end
@@ -2294,62 +2321,41 @@ class ResultController extends Controller
                 $actualValueJson = json_encode($actualValue, JSON_UNESCAPED_UNICODE);
 
 
-                //Среднее значение
-                //TODO: А если какоенибудь из полей будет текст? Или в тестовом поле будет запятая 1,1 то не будет учитываться
-                $sumActualValue = array_sum($actualValue);
+                //Среднее значение. Исходный ввод не меняем, отдельно готовим числовые данные.
+                $sumActualValue = array_sum($numericActualValues);
+                $actualValuesCount = count($numericActualValues);
+                $averageValue = null;
 
-
-                if ($ugtp['bgm_gost_type'] !== 'metodic_otbor') {
+                if ($ugtp['bgm_gost_type'] !== 'metodic_otbor' && $actualValuesCount > 0) {
                     if (in_array($ugtp['bgm_gost_type'], ['TU_sred2', 'TU_sred3'])) {
-                        $averageValue = count($actualValue) > 2 ?
-                            round((($sumActualValue - min($actualValue)) / (count($actualValue) - 1)), $ugtp['bgm_accuracy']) :
-                            round(($sumActualValue / count($actualValue)), $ugtp['bgm_accuracy']);
-
-                        //TODO: (Среднее значение) Временные массивы данных, сохраняет сериализованные данные, для работы остальных скриптов до их рефакторинга
-                        //start
-                        $arrAverageValue[$ugtp['material_number'] - 1][$gostNumber][$ugtp['probe_number']] = $averageValue;
-                        //end
+                        $averageValue = $actualValuesCount > 2
+                            ? round((($sumActualValue - min($numericActualValues)) / ($actualValuesCount - 1)), $ugtp['bgm_accuracy'])
+                            : round(($sumActualValue / $actualValuesCount), $ugtp['bgm_accuracy']);
                     } elseif ($ugtp['bgm_gost_type'] === "TU_sred4") {
-
-                        $minActualValue = min($actualValue);
-
-                        unset($actualValue[array_search($minActualValue, $actualValue)]);
-
-                        $averageValue =
-                            round((($sumActualValue - $minActualValue - min($actualValue)) / (count($actualValue) - 1)), $ugtp['bgm_accuracy']);
-
-                        //TODO: (Среднее значение) Временные массивы данных, сохраняет сериализованные данные, для работы остальных скриптов до их рефакторинга
-                        //start
-                        $arrAverageValue[$ugtp['material_number'] - 1][$gostNumber][$ugtp['probe_number']] = $averageValue;
-                        //end
+                        if ($actualValuesCount >= 3) {
+                            $sortedValues = $numericActualValues;
+                            sort($sortedValues, SORT_NUMERIC);
+                            $minActualValue = array_shift($sortedValues);
+                            $nextMinValue = array_shift($sortedValues);
+                            $remainingCount = count($sortedValues);
+                            if ($remainingCount > 0) {
+                                $averageValue = round((($sumActualValue - $minActualValue - $nextMinValue) / $remainingCount), $ugtp['bgm_accuracy']);
+                            }
+                        }
                     } elseif ($ugtp['bgm_gost_type'] == "TU_sred5") {
-
-                        sort($actualValue);
-
-                        $res1 = $actualValue[round(count($actualValue) / 2, 0) - 1];
-                        $res2 = $actualValue[round(count($actualValue) / 2, 0)];
-                        $averageValue = round(($res1 + $res2) / 2, $ugtp['bgm_accuracy']);
-
-                        //TODO: (Среднее значение) Временные массивы данных, сохраняет сериализованные данные, для работы остальных скриптов до их рефакторинга
-                        //start
-                        $arrAverageValue[$ugtp['material_number'] - 1][$gostNumber][$ugtp['probe_number']] = $averageValue;
-                        //end
-                    }  else {
-                        $averageValue = round(($sumActualValue / count($actualValue)), $ugtp['bgm_accuracy']);
-
-                        //TODO: (Среднее значение) Временные массивы данных, сохраняет сериализованные данные, для работы остальных скриптов до их рефакторинга
-                        //start
-                        $arrAverageValue[$ugtp['material_number'] - 1][$gostNumber][$ugtp['probe_number']] = $averageValue;
-                        //end
+                        if ($actualValuesCount >= 2) {
+                            $sortedValues = $numericActualValues;
+                            sort($sortedValues, SORT_NUMERIC);
+                            $res1 = $sortedValues[(int)round($actualValuesCount / 2, 0) - 1];
+                            $res2 = $sortedValues[(int)round($actualValuesCount / 2, 0)];
+                            $averageValue = round(($res1 + $res2) / 2, $ugtp['bgm_accuracy']);
+                        }
+                    } else {
+                        $averageValue = round(($sumActualValue / $actualValuesCount), $ugtp['bgm_accuracy']);
                     }
-                } else {
-                    $averageValue = null;
-
-                    //TODO: (Среднее значение) Временные массивы данных, сохраняет сериализованные данные, для работы остальных скриптов до их рефакторинга
-                    //start
-                    $arrAverageValue[$ugtp['material_number'] - 1][$gostNumber][$ugtp['probe_number']] = $averageValue;
-                    //end
                 }
+
+                $arrAverageValue[$ugtp['material_number'] - 1][$gostNumber][$ugtp['probe_number']] = $averageValue;
 
 
                 //Соответствие требованиям
@@ -2921,7 +2927,7 @@ class ResultController extends Controller
 
 
         $dealId = (int)$_POST['deal_id'];
-        $location = "/result/".($dealId >= DEAL_START_NEW_AREA ? 'resultCard' : 'card')."/{$dealId}";
+        $location = "/result/".($dealId >= 0 ? 'resultCard' : 'card')."/{$dealId}";
 
         $deal = $request->getDealById($dealId);
 
@@ -3039,7 +3045,7 @@ class ResultController extends Controller
         }
 
         $dealId = (int)$_POST['deal_id'];
-        $location = "/result/".($dealId >= DEAL_START_NEW_AREA ? 'resultCard' : 'card')."/{$dealId}?protocol_id={$protocolId}";
+        $location = "/result/".($dealId >= 0 ? 'resultCard' : 'card')."/{$dealId}?protocol_id={$protocolId}";
 
 
         if (empty($protocolId) || $protocolId < 0) {
@@ -3138,7 +3144,7 @@ class ResultController extends Controller
         }
 
         $dealId = (int)$_POST['deal_id'];
-        $method = $dealId >= DEAL_START_NEW_AREA ? 'resultCard' : 'card';
+        $method = $dealId >= 0 ? 'resultCard' : 'card';
         $selected = $_POST['selected'] ? '&selected' : '';
         $location = $protocolId ? "/result/{$method}/{$_POST['deal_id']}?protocol_id={$protocolId}{$selected}" : "/result/{$method}/{$_POST['deal_id']}";
         $successMessage = isset($_POST['edit_results']) ?
@@ -3217,7 +3223,7 @@ class ResultController extends Controller
 
 
         $dealId = (int)$_POST['deal_id'];
-        $location = "/result/".($dealId >= DEAL_START_NEW_AREA ? 'resultCard' : 'card')."/{$dealId}";
+        $location = "/result/".($dealId >= 0 ? 'resultCard' : 'card')."/{$dealId}";
 
 
         $deal = $request->getDealById($dealId);
@@ -3289,7 +3295,7 @@ class ResultController extends Controller
 
 
         $dealId = (int)$_POST['deal_id'];
-        $method = $dealId >= DEAL_START_NEW_AREA ? 'resultCard' : 'card';
+        $method = $dealId >= 0 ? 'resultCard' : 'card';
         $selected = $_POST['selected'] ? '&selected' : '';
         $location = $protocolId ? "/result/{$method}/{$_POST['deal_id']}?protocol_id={$protocolId}{$selected}" : "/result/{$method}/{$_POST['deal_id']}";
 
@@ -3364,7 +3370,7 @@ class ResultController extends Controller
 
 
         $dealId = (int)$_POST['deal_id'];
-        $location = "/result/".($dealId >= DEAL_START_NEW_AREA ? 'resultCard' : 'card')."/{$dealId}";
+        $location = "/result/".($dealId >= 0 ? 'resultCard' : 'card')."/{$dealId}";
 
 
         $deal = $request->getDealById($dealId);
@@ -3414,11 +3420,11 @@ class ResultController extends Controller
         }
 
         $dealId = (int)$_POST['deal_id'];
-        $method = $dealId >= DEAL_START_NEW_AREA ? 'resultCard' : 'card';
+        $method = $dealId >= 0 ? 'resultCard' : 'card';
         $selected = $_POST['selected'] ? '&selected' : '';
         $location = $protocolId ? "/result/{$method}/{$_POST['deal_id']}?protocol_id={$protocolId}{$selected}" : "/result/{$method}/{$_POST['deal_id']}";
 
-        if ( $dealId >= DEAL_NEW_RESULT ) {
+        if ( $dealId >= 0 ) {
             if (empty($_POST['selected_protocol']) || $protocolId !== $_POST['selected_protocol']) {
                 $this->showErrorMessage("Внимание для присвоения номера выберите протокол");
                 $this->redirect($location);
@@ -3459,7 +3465,7 @@ class ResultController extends Controller
             $this->redirect('/request/list/');
         }
 
-        if ( $dealId >= DEAL_NEW_RESULT ) {
+        if ( $dealId >= 0 ) {
             $umtr = $result->getMaterialToRequestByProtocolId($_POST['selected_protocol']);
         } else {
             $umtr = $result->getMaterialToRequestByProtocolId($_POST['selected_protocol_id']);
@@ -3917,7 +3923,7 @@ class ResultController extends Controller
 			$this->redirect('/request/list/');
 		}
 
-        if ( $dealId >= DEAL_NEW_RESULT ) {
+        if ( $dealId >= 0 ) {
             $location = "/result/assistantCard/{$dealId}";
             $this->redirect($location);
             die();
@@ -5396,6 +5402,25 @@ class ResultController extends Controller
             $response['object_data']['PLACE_PROBE'] = $response['protocol']['PLACE_PROBE'] ?: ($umtr[0]['place'] ?? '');
             $response['object_data']['DATE_PROBE'] = $response['protocol']['DATE_PROBE'] ?:
                 (!empty($umtr[0]['date_probe']) && $umtr[0]['date_probe'] !== '0000-00-00' ? $umtr[0]['date_probe'] : '');
+            $probeDates = array_filter(
+                array_column($umtr, 'date_probe'),
+                function ($date) {
+                    return !empty($date) && $date !== '0000-00-00';
+                }
+            );
+
+            $protocolDateStart = $response['protocol']['DATE_PROBE_START'] ?? '';
+            $protocolDateEnd = $response['protocol']['DATE_PROBE_END'] ?? '';
+
+            $response['object_data']['DATE_PROBE_START'] =
+                (!empty($protocolDateStart) && $protocolDateStart !== '0000-00-00')
+                    ? $protocolDateStart
+                    : ($probeDates ? min($probeDates) : '');
+
+            $response['object_data']['DATE_PROBE_END'] =
+                (!empty($protocolDateEnd) && $protocolDateEnd !== '0000-00-00')
+                    ? $protocolDateEnd
+                    : ($probeDates ? max($probeDates) : '');
             $response['object_data']['ACTUAL_VALUE'] = $actualValue ?? '';
         }
 

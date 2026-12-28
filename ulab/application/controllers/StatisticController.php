@@ -168,9 +168,9 @@ class StatisticController extends Controller
         $this->data['count_tz_in_work'] = $statisticModel->getCountTzInWork($this->data['date_start'], $this->data['date_end']);
         $this->data['count_tz_complete'] = $statisticModel->getCountTzComplete($this->data['date_start'], $this->data['date_end']);
 
-        $dates = $statisticModel->reportFromLims($this->data['date_start'], $this->data['date_end'])[2]['tz'];
-
-        $this->data['current_dates'] = $statisticModel->getDatesForStatistic($dates);
+        $limsReport = $this->data['data'];
+        $dates = is_array($limsReport) ? ($limsReport[2]['tz'] ?? []) : [];
+        $this->data['current_dates'] = $statisticModel->getDatesForStatistic(is_array($dates) ? $dates : []);
 
         $this->addCDN("https://cdn.jsdelivr.net/npm/chart.js@4.2.1/dist/chart.umd.min.js");
         $this->addJS('/assets/js/statistic/statistic-chart.js');
@@ -268,7 +268,7 @@ class StatisticController extends Controller
 		$this->data['title'] = "Отчет за период";
 
 		if (empty($_POST['month'])) {
-			$monthReport = '2023-01';//date('Y-m');
+			$monthReport = '2026-12';//date('Y-m');
 		} else {
 			$monthReport = $_POST['month'];
 		}
@@ -464,22 +464,35 @@ class StatisticController extends Controller
 
 		$dir = $_SERVER['DOCUMENT_ROOT'] . '/archiveRadiologyProtocol/' . $id;
 
-		for ($i = 0; $i < count($_FILES['protocols']['name']); $i++) {
-			$filename = $_FILES['protocols']['name'][$i];
-			$tmp = $_FILES['protocols']['tmp_name'][$i];
+		$protocolFiles = $_FILES['protocols'] ?? [];
+		$protocolNames = is_array($protocolFiles['name'] ?? null) ? $protocolFiles['name'] : [];
+		$protocolTmpNames = is_array($protocolFiles['tmp_name'] ?? null) ? $protocolFiles['tmp_name'] : [];
+		$protocolErrors = is_array($protocolFiles['error'] ?? null) ? $protocolFiles['error'] : [];
+		$uploadedCount = 0;
 
+		foreach ($protocolNames as $index => $filename) {
+			if (($protocolErrors[$index] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+				continue;
+			}
+
+			$tmp = $protocolTmpNames[$index] ?? '';
 			$pattern = "/\.(pdf)$/i";
-			if ( !preg_match($pattern, $filename) ) {
-				$this->showErrorMessage('Неверное расширение файла. Загрузите pdf ' . $filename);
+			if (!is_string($filename) || !preg_match($pattern, $filename)) {
+				$this->showErrorMessage('Неверное расширение файла. Загрузите pdf ' . (string)$filename);
 				$this->redirect("/statistic/radiologistsList");
 			}
 
 			$file = $statistic->saveFile($dir, $filename, $tmp);
-
 			if (!$file) {
-				$this->showErrorMessage('Не удалось загрузить файл' . $file['data']);
+				$this->showErrorMessage('Не удалось загрузить файл: ' . $filename);
 				$this->redirect("/statistic/radiologistsList");
 			}
+			$uploadedCount++;
+		}
+
+		if ($uploadedCount === 0) {
+			$this->showErrorMessage('Выберите хотя бы один PDF-файл для загрузки.');
+			$this->redirect("/statistic/radiologistsList");
 		}
 
 		$this->showSuccessMessage('Файлы успешно загружены');
@@ -542,22 +555,35 @@ class StatisticController extends Controller
 
 		$dir = $_SERVER['DOCUMENT_ROOT'] . '/archiveMineralogyProtocol/' . $id;
 
-		for ($i = 0; $i < count($_FILES['protocols']['name']); $i++) {
-			$filename = $_FILES['protocols']['name'][$i];
-			$tmp = $_FILES['protocols']['tmp_name'][$i];
+		$protocolFiles = $_FILES['protocols'] ?? [];
+		$protocolNames = is_array($protocolFiles['name'] ?? null) ? $protocolFiles['name'] : [];
+		$protocolTmpNames = is_array($protocolFiles['tmp_name'] ?? null) ? $protocolFiles['tmp_name'] : [];
+		$protocolErrors = is_array($protocolFiles['error'] ?? null) ? $protocolFiles['error'] : [];
+		$uploadedCount = 0;
 
+		foreach ($protocolNames as $index => $filename) {
+			if (($protocolErrors[$index] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+				continue;
+			}
+
+			$tmp = $protocolTmpNames[$index] ?? '';
 			$pattern = "/\.(pdf)$/i";
-			if ( !preg_match($pattern, $filename) ) {
-				$this->showErrorMessage('Неверное расширение файла. Загрузите pdf ' . $filename);
+			if (!is_string($filename) || !preg_match($pattern, $filename)) {
+				$this->showErrorMessage('Неверное расширение файла. Загрузите pdf ' . (string)$filename);
 				$this->redirect("/statistic/mineralList");
 			}
 
 			$file = $statistic->saveFile($dir, $filename, $tmp);
-
 			if (!$file) {
-				$this->showErrorMessage('Не удалось загрузить файл' . $file['data']);
+				$this->showErrorMessage('Не удалось загрузить файл: ' . $filename);
 				$this->redirect("/statistic/mineralList");
 			}
+			$uploadedCount++;
+		}
+
+		if ($uploadedCount === 0) {
+			$this->showErrorMessage('Выберите хотя бы один PDF-файл для загрузки.');
+			$this->redirect("/statistic/mineralList");
 		}
 
 		$this->showSuccessMessage('Файлы успешно загружены');

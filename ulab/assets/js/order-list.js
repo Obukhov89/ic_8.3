@@ -241,46 +241,6 @@ $(function ($) {
     })
 
     $.ajax({
-        url: '/ulab/order/getAllClientsAjax/',
-        data: {},
-        method: 'POST',
-        dataType: 'json',
-        success: function (data) {
-            $.each(data, function (i, v) {
-                $('.client-select').append(
-                    `
-                        <option value="${v['ID']}">${v['TITLE']}</option>
-                    `
-                )
-            })
-
-            $('.client-select').select2({
-                theme: 'bootstrap-5',
-                width: 'resolve',
-            })
-        },
-        error: function (jqXHR, exception) {
-            let msg = '';
-            if (jqXHR.status === 0) {
-                msg = 'Not connect.\n Verify Network.';
-            } else if (jqXHR.status === 404) {
-                msg = 'Requested page not found. [404]';
-            } else if (jqXHR.status === 500) {
-                msg = 'Internal Server Error [500].';
-            } else if (exception === 'parsererror') {
-                msg = 'Requested JSON parse failed.';
-            } else if (exception === 'timeout') {
-                msg = 'Time out error.';
-            } else if (exception === 'abort') {
-                msg = 'Ajax request aborted.';
-            } else {
-                msg = 'Uncaught Error.\n' + jqXHR.responseText;
-            }
-            console.error(msg)
-        }
-    })
-
-    $.ajax({
         url: '/ulab/order/getNextDogovorNumberAjax/',
         data: {},
         method: 'POST',
@@ -314,42 +274,4 @@ $(function ($) {
         $('#custom_number').val(1)
     })
 
-    $(".visible-create").click(function (e) {
-        $(".form-create").toggle(500)
-    })
-
-    $("#saveCompany").click(function (e) {
-        $.ajax({
-            url: '/ulab/secondment/addCompanyAjax/',
-            data: $("#company input").serialize(),
-            method: 'POST',
-            dataType: 'json',
-            success: function (data) {
-                $('#client_id').append(`<option value="${data.id}">${data.name}</option>`)
-                $('#client_id').val(data.id).change();
-                $(".form-create").toggle(300)
-                // $('[data-js-clients]').append(`<option value="${data.id}">${data.name}</option>`)
-                // $("[data-js-clients]").val(data.id).change();
-            },
-            error: function (jqXHR, exception) {
-                let msg = '';
-                if (jqXHR.status === 0) {
-                    msg = 'Not connect.\n Verify Network.';
-                } else if (jqXHR.status === 404) {
-                    msg = 'Requested page not found. [404]';
-                } else if (jqXHR.status === 500) {
-                    msg = 'Internal Server Error [500].';
-                } else if (exception === 'parsererror') {
-                    msg = 'Requested JSON parse failed.';
-                } else if (exception === 'timeout') {
-                    msg = 'Time out error.';
-                } else if (exception === 'abort') {
-                    msg = 'Ajax request aborted.';
-                } else {
-                    msg = 'Uncaught Error.\n' + jqXHR.responseText;
-                }
-                console.error(msg)
-            }
-        })
-    });
 })

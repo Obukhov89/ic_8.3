@@ -16,27 +16,27 @@
                     <i class="fa-solid fa-arrow-left-long"></i>
                 </a>
             </li>
-<!--            <li class="nav-item me-2">-->
-<!--                <a class="nav-link link-card" href="#">-->
-<!--                    <svg class="icon" width="25" height="25">-->
-<!--                        <use xlink:href="--><?//=URI?><!--/assets/images/icons.svg#card"/>-->
-<!--                    </svg>-->
-<!--                </a>-->
-<!--            </li>-->
-<!--            <li class="nav-item me-2">-->
-<!--                <a class="nav-link link-docs" href="#">-->
-<!--                    <svg class="icon" width="25" height="25">-->
-<!--                        <use xlink:href="--><?//=URI?><!--/assets/images/icons.svg#docs"/>-->
-<!--                    </svg>-->
-<!--                </a>-->
-<!--            </li>-->
-<!--            <li class="nav-item me-2">-->
-<!--                <a class="nav-link link-doc-edit" href="#">-->
-<!--                    <svg class="icon" width="25" height="25">-->
-<!--                        <use xlink:href="--><?//=URI?><!--/assets/images/icons.svg#doc-edit"/>-->
-<!--                    </svg>-->
-<!--                </a>-->
-<!--            </li>-->
+            <!--            <li class="nav-item me-2">-->
+            <!--                <a class="nav-link link-card" href="#">-->
+            <!--                    <svg class="icon" width="25" height="25">-->
+            <!--                        <use xlink:href="--><?//=URI?><!--/assets/images/icons.svg#card"/>-->
+            <!--                    </svg>-->
+            <!--                </a>-->
+            <!--            </li>-->
+            <!--            <li class="nav-item me-2">-->
+            <!--                <a class="nav-link link-docs" href="#">-->
+            <!--                    <svg class="icon" width="25" height="25">-->
+            <!--                        <use xlink:href="--><?//=URI?><!--/assets/images/icons.svg#docs"/>-->
+            <!--                    </svg>-->
+            <!--                </a>-->
+            <!--            </li>-->
+            <!--            <li class="nav-item me-2">-->
+            <!--                <a class="nav-link link-doc-edit" href="#">-->
+            <!--                    <svg class="icon" width="25" height="25">-->
+            <!--                        <use xlink:href="--><?//=URI?><!--/assets/images/icons.svg#doc-edit"/>-->
+            <!--                    </svg>-->
+            <!--                </a>-->
+            <!--            </li>-->
             <li class="nav-item me-2">
                 <a class="nav-link popup-help" href="/ulab/help/LIMS_Manual_Stand/Technical_spec_int/Tec_spec_int.html" title="Техническая поддержка">
                     <i class="fa-solid fa-question"></i>
@@ -74,6 +74,8 @@
         <input type="hidden" id="tz_id" name="tz_id" value="<?= $this->data['tz_id'] ?>">
         <input type="hidden" id="deal_id" name="deal_id" value="<?= $this->data['deal_id'] ?>">
         <input type="hidden" id="clear_confirm" name="clear_confirm" value="0">
+        <input type="hidden" id="draft_operations" name="draft_operations" value="[]">
+        <div id="draft-resend-leaders-container"></div>
         <input type="hidden" id="deal_type_id" value="<?=$this->data['tz']['TYPE_ID']?>">
         <input type="hidden" id="user_groups" value='<?=$this->data['user_groups']?>'>
 
@@ -265,11 +267,11 @@
                     </label>
                     <div class="col-sm-8 pt-2">
                         <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="checkbox" name="tz[add_info][]" id="inlineRadio41" value="passport" <?=in_array('passport', $this->data['tz']['add_info']) ? 'checked' : ''?>>
+                            <input class="form-check-input" type="checkbox" name="tz[add_info][]" id="inlineRadio41" value="passport" <?= (is_array($this->data['tz']['add_info'] ?? null) && in_array('passport', $this->data['tz']['add_info'], true)) ? 'checked' : '' ?>>
                             <label class="form-check-label" for="inlineRadio41">особые сведения о физических, химических характеристиках продукции (состав, направления формования и т.д.)</label>
                         </div>
                         <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="checkbox" name="tz[add_info][]" id="inlineRadio43" value="consist" <?=in_array('consist', $this->data['tz']['add_info']) ? 'checked' : ''?>>
+                            <input class="form-check-input" type="checkbox" name="tz[add_info][]" id="inlineRadio43" value="consist" <?= (is_array($this->data['tz']['add_info'] ?? null) && in_array('consist', $this->data['tz']['add_info'], true)) ? 'checked' : '' ?>>
                             <label class="form-check-label" for="inlineRadio43">документ о качестве продукции</label>
                         </div>
                         <div class="d-flex align-items-center gap-2">
@@ -312,7 +314,7 @@
                                 id="sent_out_lims"
                                 name="tz[sent_out_lims]"
                                 value="1"
-                            <?= !empty($this->data['tz']['sent_out_lims']) ? 'checked' : '' ?>
+                                <?= !empty($this->data['tz']['sent_out_lims']) ? 'checked' : '' ?>
                         >
                         <label class="form-check-label" for="sent_out_lims">Отправлено вне ЛИМС</label>
                     </div>
@@ -370,18 +372,18 @@
 
                         </div>
 
-<!--                        <div class="form-group col-sm-6">-->
-<!--                            <label class="form-label mb-1" for="commentKp">Комментарий к КП</label>-->
-<!--                            <textarea class="form-control mw-100 comment-kp" id="commentKp" name="tz[COMMENT_KP]" placeholder="Введите текст">--><?//= $this->data['tz']['COMMENT_KP'] ?><!--</textarea>-->
-<!--                        </div>-->
+                        <!--                        <div class="form-group col-sm-6">-->
+                        <!--                            <label class="form-label mb-1" for="commentKp">Комментарий к КП</label>-->
+                        <!--                            <textarea class="form-control mw-100 comment-kp" id="commentKp" name="tz[COMMENT_KP]" placeholder="Введите текст">--><?//= $this->data['tz']['COMMENT_KP'] ?><!--</textarea>-->
+                        <!--                        </div>-->
                     </div>
-<!---->
-<!--                    <div class="row">-->
-<!--                        <div class="form-group col-sm-6">-->
-<!--                            <label class="form-label mb-1" for="commentTz">Комментарий к ТЗ</label>-->
-<!--                            <textarea class="form-control mw-100 comment-requirement" id="commentTz" name="tz[COMMENT_TZ]" placeholder="Введите текст">--><?//= $this->data['tz']['COMMENT_TZ'] ?><!--</textarea>-->
-<!--                        </div>-->
-<!--                    </div>-->
+                    <!---->
+                    <!--                    <div class="row">-->
+                    <!--                        <div class="form-group col-sm-6">-->
+                    <!--                            <label class="form-label mb-1" for="commentTz">Комментарий к ТЗ</label>-->
+                    <!--                            <textarea class="form-control mw-100 comment-requirement" id="commentTz" name="tz[COMMENT_TZ]" placeholder="Введите текст">--><?//= $this->data['tz']['COMMENT_TZ'] ?><!--</textarea>-->
+                    <!--                        </div>-->
+                    <!--                    </div>-->
 
                     <div class="row mb-2">
                         <div class="form-group col-sm-6">
@@ -523,11 +525,11 @@
                                     <input id="filter-mark" type="text" class="form-control search filter" placeholder="Фильтр по маркировке">
                                 </th>
                                 <th scope="col">
-                                        <select id="filter-lab" class="form-control select2 filter" multiple>
-                                            <?php foreach ($this->data['tz_lab_list'] as $item): ?>
-                                                <option value="<?=$item['ID']?>"><?=$item['short_name']?></option>
-                                            <?php endforeach; ?>
-                                        </select>
+                                    <select id="filter-lab" class="form-control select2 filter" multiple>
+                                        <?php foreach ($this->data['tz_lab_list'] as $item): ?>
+                                            <option value="<?=$item['ID']?>"><?=$item['short_name']?></option>
+                                        <?php endforeach; ?>
+                                    </select>
                                 </th>
                                 <th scope="col"></th>
                                 <th scope="col"></th>
@@ -555,29 +557,69 @@
                             <input id="price_discount" type="hidden" name="tz[price_discount]" value="<?= $this->data['tz']['price_discount'] ?? $this->data['tz']['PRICE'] ?>">
                         </div>
 
-                        <div class="col-auto flex-column is_nds_block <?=($this->data['tz']['is_nds'] || $this->data['tz']['is_nds'] == '')? 'd-flex' : 'd-none'?>">
+                        <?php
+                        // В БД ставка хранится двумя совместимыми полями:
+                        // is_nds — включён ли НДС, is_nds_7 — ставка 7% (иначе 5%).
+                        // Также поддерживаем старые записи, где is_nds уже содержит 5 или 7.
+                        $tzView = $this->data['tz'] ?? [];
+                        $rawNdsRate = $tzView['is_nds'] ?? null;
+                        $rawNdsRateString = strtolower(trim((string)$rawNdsRate));
+
+                        if (is_bool($rawNdsRate)) {
+                            $selectedNdsRate = $rawNdsRate
+                                    ? ((isset($tzView['is_nds_7']) && (int)$tzView['is_nds_7'] === 0) ? 5 : 7)
+                                    : 0;
+
+                        } elseif ($rawNdsRate === null || trim((string)$rawNdsRate) === '') {
+                            // Новая запись: по умолчанию 7%.
+                            $selectedNdsRate = isset($tzView['is_nds_7'])
+                                    ? ((int)$tzView['is_nds_7'] === 1 ? 7 : 5)
+                                    : 7;
+
+                        } elseif (is_numeric($rawNdsRate)) {
+                            $rate = (int)$rawNdsRate;
+
+                            if (in_array($rate, [0, 5, 7], true)) {
+                                $selectedNdsRate = $rate;
+                            } elseif ($rate === 1) {
+                                // Старый формат хранения.
+                                $selectedNdsRate = isset($tzView['is_nds_7'])
+                                        ? ((int)$tzView['is_nds_7'] === 1 ? 7 : 5)
+                                        : 7;
+                            } else {
+                                $selectedNdsRate = 7;
+                            }
+
+                        } else {
+                            $value = strtolower(trim((string)$rawNdsRate));
+
+                            $selectedNdsRate = in_array($value, ['off', 'false', 'no'], true)
+                                    ? 0
+                                    : 7;
+                        }
+
+                        $ndsRateMultiplier = $selectedNdsRate / 100;
+                        $priceAfterDiscount = (float)($tzView['price_discount'] ?? $tzView['PRICE'] ?? 0);
+                        ?>
+                        <div class="col-auto flex-column is_nds_block <?= $selectedNdsRate > 0 ? 'd-flex' : 'd-none' ?>">
                             <div>
-                                <label class="form-label">НДС</label>
+                                <label class="form-label">Сумма НДС</label>
                             </div>
-                            <div class="is_nds_block">
-                                <span id="str_total_nds" class="total" data-nds-multi="<?=NDS_MULTIPLIER?>"><?= number_format((float)$this->data['tz']['price_discount'] * NDS_MULTIPLIER, 2, ',', '') ?></span>
+                            <div>
+                                <span id="str_total_nds" class="total" data-nds-multi="<?= $ndsRateMultiplier ?>"><?= number_format($priceAfterDiscount * $ndsRateMultiplier, 2, ',', '') ?></span>
                             </div>
                         </div>
 
                         <div class="col-auto d-flex flex-column">
                             <div>
-                                <label class="form-label mb-1">НДС</label>
+                                <label class="form-label mb-1" for="nds-rate">Ставка НДС</label>
                             </div>
                             <div>
-                                <div class="d-flex align-items-center taken-request-wrapper">
-                                    <div>
-                                        <label class="switch">
-                                            <input class="form-check-input nds" name="tz[is_nds]"
-                                                   type="checkbox" <?=($this->data['tz']['is_nds'] || $this->data['tz']['is_nds'] == '')? 'checked' : ''?> />
-                                            <span class="slider"></span>
-                                        </label>
-                                    </div>
-                                </div>
+                                <select id="nds-rate" class="form-select nds-rate" name="tz[is_nds]">
+                                    <option value="0" <?= $selectedNdsRate === 0 ? 'selected' : '' ?>>Без НДС</option>
+                                    <option value="5" <?= $selectedNdsRate === 5 ? 'selected' : '' ?>>5%</option>
+                                    <option value="7" <?= $selectedNdsRate === 7 ? 'selected' : '' ?>>7%</option>
+                                </select>
                             </div>
                         </div>
 
@@ -616,6 +658,13 @@
                 </span>
             </div>
             <div class="panel-body">
+                <?php
+                // Руководители, которым ТЗ ещё не отправляли (например, Апанович после смены типа на сертификацию).
+                $unsentLeaders = array_values(array_filter(
+                        $this->data['lab_head']['user'] ?? [],
+                        function ($u) { return $u['is_confirm'] == CHECK_TZ_NOT_SENT; }
+                ));
+                ?>
                 <div class="row">
                     <div class="col">
                         <?php if (!empty($this->data['lab_head']['user'])): ?>
@@ -682,7 +731,7 @@
                                     <?php endif; ?>
                                 <?php else: ?>
                                     <a href="#send-modal-form"
-                                       class="btn btn-primary popup-with-form <?= ($this->data['check_state'] == CHECK_TZ_NOT_SENT || !empty($this->data['cancel_lab_head'])) ? '': 'disable' ?>"
+                                       class="btn btn-primary popup-with-form <?= ($this->data['check_state'] == CHECK_TZ_NOT_SENT || !empty($unsentLeaders) || !empty($this->data['cancel_lab_head'])) ? '': 'disable' ?>"
                                     ><i class="fa-regular fa-paper-plane"></i> Передать</a>
                                 <?php endif; ?>
                             </div>
@@ -732,27 +781,34 @@
                                 </thead>
                                 <tbody>
 
-                                    <?php foreach ($this->data['confirm_not_approve_history'] as $item): ?>
-                                        <tr>
-                                            <td>
-                                                <?=$item['date_return']?>
-                                            </td>
-                                            <td>
-                                                <?=$item['user_return_name']?>
-                                            </td>
-                                            <td>
-                                                <?=$item['desc_return']?>
-                                            </td>
-                                            <td class="text-center check_fix_container">
-                                                <?php if ($item['is_fixed']): ?>
-                                                    <?=$item['date_fixed']?> <?=$item['user_fix_name']?>
-                                                <?php else: ?>
-<!--                                                    <a href="#" class="check_fix" data-id="--><?//=$item['id']?><!--" data-tz_id="--><?//=$item['tz_id']?><!--" data-leader="--><?//=$item['user_return']?><!--">Отправить на согласование</a>-->
-                                                    --
-                                                <?php endif; ?>
-                                            </td>
-                                        </tr>
-                                    <?php endforeach; ?>
+                                <?php foreach ($this->data['confirm_not_approve_history'] as $item): ?>
+                                    <tr>
+                                        <td>
+                                            <?=$item['date_return']?>
+                                        </td>
+                                        <td>
+                                            <?=$item['user_return_name']?>
+                                        </td>
+                                        <td>
+                                            <?=$item['desc_return']?>
+                                            <?php foreach (($item['replies'] ?? []) as $reply): ?>
+                                                <div class="mt-2 ps-2 border-start border-secondary border-3 small">
+                                                    <b><i class="fa-solid fa-reply fa-flip-horizontal"></i> <?=htmlspecialchars($reply['user_name'])?></b>
+                                                    <span class="text-muted"><?=$reply['date']?></span><br>
+                                                    <?=nl2br(htmlspecialchars($reply['text']))?>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </td>
+                                        <td class="text-center check_fix_container">
+                                            <?php if ($item['is_fixed']): ?>
+                                                <?=$item['date_fixed']?> <?=$item['user_fix_name']?>
+                                            <?php else: ?>
+                                                <!--                                                    <a href="#" class="check_fix" data-id="--><?//=$item['id']?><!--" data-tz_id="--><?//=$item['tz_id']?><!--" data-leader="--><?//=$item['user_return']?><!--">Отправить на согласование</a>-->
+                                                --
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
                                 </tbody>
                             </table>
                         </div>
@@ -862,12 +918,12 @@
         <?php if ($this->data['is_disable_save']): ?>
             <button class="form-control btn btn-primary mw-100 disabled" type="button">Сохранить</button>
         <?php else: ?>
-<!--            --><?php //if (!empty($this->data['lab_head']['user']) && $this->data['check_state'] != CHECK_TZ_NOT_SENT): ?>
-<!--                <label class="form-label text-red">Техническое задание на проверке. При нажатии "Сохранить" отзовет проверку</label>-->
-<!--                <button class="form-control btn btn-primary mw-100 save" id="save" name="save" onclick="return confirm('Техническое задание на проверке. При нажатии Сохранить отзовет проверку! Продолжить?')" type="submit">Сохранить</button>-->
-<!--            --><?php //else: ?>
-                <button class="form-control btn btn-primary mw-100 save" id="save" name="save" type="submit">Сохранить</button>
-<!--            --><?php //endif;?>
+            <!--            --><?php //if (!empty($this->data['lab_head']['user']) && $this->data['check_state'] != CHECK_TZ_NOT_SENT): ?>
+            <!--                <label class="form-label text-red">Техническое задание на проверке. При нажатии "Сохранить" отзовет проверку</label>-->
+            <!--                <button class="form-control btn btn-primary mw-100 save" id="save" name="save" onclick="return confirm('Техническое задание на проверке. При нажатии Сохранить отзовет проверку! Продолжить?')" type="submit">Сохранить</button>-->
+            <!--            --><?php //else: ?>
+            <button class="form-control btn btn-primary mw-100 save" id="save" name="save" type="submit">Сохранить</button>
+            <!--            --><?php //endif;?>
         <?php endif;?>
 
     </form>
@@ -910,24 +966,24 @@
         <label class="form-check-label" for="is_only_name_for_protocol">Выводить только маркировку заказчика</label>
     </div>
 
-<!--	<div class="line-dashed-small"></div>-->
+    <!--	<div class="line-dashed-small"></div>-->
 
-<!--    <div class="mb-3">-->
-<!--        <label class="form-label"><strong>Группа объекта испытаний</strong></label>-->
-<!---->
-<!--		<div class="block-group-probe-group">-->
-<!---->
-<!--		</div>-->
-<!---->
-<!--        <select class="form-control select2 select_group" name="form[group]" disabled>-->
-<!--            <option value="">Без группы</option>-->
-<!--        </select>-->
-<!--    </div>-->
+    <!--    <div class="mb-3">-->
+    <!--        <label class="form-label"><strong>Группа объекта испытаний</strong></label>-->
+    <!---->
+    <!--		<div class="block-group-probe-group">-->
+    <!---->
+    <!--		</div>-->
+    <!---->
+    <!--        <select class="form-control select2 select_group" name="form[group]" disabled>-->
+    <!--            <option value="">Без группы</option>-->
+    <!--        </select>-->
+    <!--    </div>-->
 
-	<div class="line-dashed-small"></div>
+    <div class="line-dashed-small"></div>
 
     <div class="mb-3">
-		<label class="form-label"><strong>Карьер</strong></label>
+        <label class="form-label"><strong>Карьер</strong></label>
 
         <div class="input-group">
             <div class="input-group-text">
@@ -1243,15 +1299,15 @@
 </div>
 
 
-<form id="send-modal-form" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative" action="/ulab/requirement/<?= (!empty($this->data['lab_head']['user']) && $this->data['check_state'] == CHECK_TZ_NOT_SENT) ? 'confirmTzSent' : 'confirmTzSentForCanceled' ?>/" method="post">
+<form id="send-modal-form" class="bg-light mfp-hide col-md-4 m-auto p-3 position-relative" action="/ulab/requirement/<?= (!empty($unsentLeaders) || (!empty($this->data['lab_head']['user']) && $this->data['check_state'] == CHECK_TZ_NOT_SENT)) ? 'confirmTzSent' : 'confirmTzSentForCanceled' ?>/" method="post">
     <div class="title mb-3 h-2">
         Отправка руководителям на проверку
     </div>
 
     <div class="line-dashed-small"></div>
 
-    <?php if (!empty($this->data['lab_head']['user']) && $this->data['check_state'] == CHECK_TZ_NOT_SENT): ?>
-        <?php foreach ($this->data['lab_head']['user'] as $user): ?>
+    <?php if (!empty($unsentLeaders)): ?>
+        <?php foreach ($unsentLeaders as $user): ?>
             <div class="head-user-block form-check <?=$user['user_id'] == $this->data['curr_user']? 'curr_user' : ''?>">
                 <input id="send_user_<?=$user['user_id']?>" type="checkbox" name="users[]" class="form-check-input" value="<?=$user['user_id']?>" checked>
 
@@ -1267,17 +1323,36 @@
             </div>
         <?php endif;?>
 
-    <?php elseif(!empty($this->data['cancel_lab_head'])): ?>
+    <?php endif; ?>
+    <?php if (!empty($this->data['cancel_lab_head'])): ?>
         <?php foreach ($this->data['cancel_lab_head'] as $user): ?>
             <div class="head-user-block form-check <?=$user['ID'] == $this->data['curr_user']? 'curr_user' : ''?>">
                 <input id="send_user_<?=$user['ID']?>" type="checkbox" name="users[]" class="form-check-input" value="<?=$user['ID']?>" checked>
 
-                <label class="form-check-label" for="send_user_<?=$user['user_id']?>">
+                <label class="form-check-label" for="send_user_<?=$user['ID']?>">
                     <span class="<?=$user['ID'] == $this->data['curr_user']? 'fw-bold' : ''?>"><?=$user['short_name'];?></span>
                 </label>
+
+                <?php
+                // Поле для сообщения есть только у руководителей, вернувших ТЗ. Показываем и причину возврата.
+                $lastReturn = null;
+                foreach ((array)($this->data['confirm_not_approve_history'] ?? []) as $historyItem) {
+                    if ((int)($historyItem['user_return'] ?? 0) === (int)$user['ID']) {
+                        $lastReturn = $historyItem;
+                    }
+                }
+                ?>
+                <?php if (!empty($lastReturn['desc_return'])): ?>
+                    <div class="small text-danger ms-4">Причина возврата: <?=htmlspecialchars($lastReturn['desc_return'])?></div>
+                <?php endif; ?>
+                <div class="ms-4 mt-1 mb-2">
+                    <textarea class="form-control form-control-sm" name="reply[<?=(int)$user['ID']?>]" rows="2" maxlength="5000"
+                              placeholder="Сообщение руководителю (необязательно)"></textarea>
+                </div>
             </div>
         <?php endforeach; ?>
-    <?php else: ?>
+    <?php endif; ?>
+    <?php if (empty($unsentLeaders) && empty($this->data['cancel_lab_head'])): ?>
         <span class="fw-bold">Сохраните техническое задание</span>
     <?php endif; ?>
 
@@ -1412,7 +1487,7 @@
     <button type="submit" class="btn btn-danger">Удалить</button>
 </form>
 
-<form action="/ulab/requirement/copyProbeMassiveAjax/" class="bg-light mfp-hide col-6 m-auto p-3 position-relative" method="post" id="copy-count-modal-form">
+<form class="bg-light mfp-hide col-6 m-auto p-3 position-relative" method="post" id="copy-count-modal-form" onsubmit="return false;">
     <div class="title mb-3 h-2">
         Копирование пробы
     </div>

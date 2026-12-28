@@ -719,6 +719,14 @@ class TransportController extends Controller
 
         $reportData = $transport->getDataByReportId($id);
         $reportTable = $transport->getReportTable($id);
+        if (!is_array($reportTable) || $reportTable === []) {
+            echo json_encode([
+                "id" => (string)$id,
+                "file_name" => null,
+                "msg_arr" => ["В отчёте отсутствуют строки для формирования документа"]
+            ], JSON_UNESCAPED_UNICODE);
+            return;
+        }
         $userData = $user->getUserData($reportData['user_id']);
 
         $fileName = "testName";
@@ -793,6 +801,14 @@ class TransportController extends Controller
 
         $reportData = $transport->getDataByReportId($id);
         $reportTable = $transport->getReportTable($id);
+        if (!is_array($reportTable) || $reportTable === []) {
+            echo json_encode([
+                "id" => (string)$id,
+                "file_name" => null,
+                "msg_arr" => ["В отчёте отсутствуют строки для формирования документа"]
+            ], JSON_UNESCAPED_UNICODE);
+            return;
+        }
         $userData = $user->getUserData($reportData['user_id']);
 
         $fio = $userData["LAST_NAME"] . " " . mb_substr($userData["NAME"], 0, 1) . "." . mb_substr($userData["SECOND_NAME"], 0, 1);
@@ -836,16 +852,18 @@ class TransportController extends Controller
 
         $reportData = $transport->getDataByReportId($id);
         $reportTable = $transport->getReportTable($id);
-       // $reportData['user_id'] = 43;
-        $userData = $user->getUserData($reportData['user_id']);
-
-        $managerId = array_keys(CIntranetUtils::GetDepartmentManager(CIntranetUtils::GetUserDepartments($userData["ID"]), $userData["ID"], true))[0];
-
-        $managerData = [];
-
-        if ($managerId) {
-            $managerData = $user->getUserData($managerId);
+        if (!is_array($reportData) || empty($reportData['user_id']) || !is_array($reportTable) || !$reportTable) {
+            echo json_encode(["id" => (string)$id, "file_name" => null, "msg_arr" => ["Отчёт не найден или в нём отсутствуют строки"]], JSON_UNESCAPED_UNICODE);
+            return;
         }
+        $userData = $user->getUserData($reportData['user_id']);
+        $userData = is_array($userData) ? $userData : [];
+
+        $departmentManagers = CIntranetUtils::GetDepartmentManager(CIntranetUtils::GetUserDepartments($userData["ID"] ?? 0), $userData["ID"] ?? 0, true);
+        $managerIds = is_array($departmentManagers) ? array_keys($departmentManagers) : [];
+        $managerId = $managerIds[0] ?? null;
+        $managerData = $managerId ? $user->getUserData($managerId) : [];
+        $managerData = is_array($managerData) ? $managerData : [];
 
         $fio = $userData["LAST_NAME"] . " " . StringHelper::shortName($userData["NAME"]) . "." . StringHelper::shortName($userData["SECOND_NAME"]);
 
@@ -891,8 +909,18 @@ class TransportController extends Controller
             "current_hour" => "08",
             "current_minute" => "00",
             "user_data" => $userData,
-            "manager_name" => $managerData["LAST_NAME"] . " " . StringHelper::shortName($managerData["NAME"]) . "." . StringHelper::shortName($managerData["SECOND_NAME"]),
-            "department_name" => CIBlockSection::GetByID($userData["UF_DEPARTMENT"][0])->GetNext()["NAME"]
+            "manager_name" => !empty($managerData["LAST_NAME"])
+                ? $managerData["LAST_NAME"] . " " . StringHelper::shortName($managerData["NAME"] ?? "") . "." . StringHelper::shortName($managerData["SECOND_NAME"] ?? "")
+                : "",
+            "department_name" => (function () use ($userData) {
+                $departmentIds = is_array($userData["UF_DEPARTMENT"] ?? null) ? $userData["UF_DEPARTMENT"] : [];
+                if (!$departmentIds) {
+                    return "";
+                }
+                $departmentResult = CIBlockSection::GetByID((int)$departmentIds[0]);
+                $department = $departmentResult ? $departmentResult->GetNext() : [];
+                return is_array($department) ? (string)($department["NAME"] ?? "") : "";
+            })()
         ];
 
         $fileName = $transport->generateRouteDoc($data);

@@ -287,11 +287,14 @@ class MaterialController extends Controller
         $dataGost = [];
         $Groups = '';
 
-        if (!empty($_POST['GROUP_VAL'])) {
-            $arrGroup = array_diff($_POST['GROUP_VAL'], array('', NULL, false));
+        $groupValues = $_POST['GROUP_VAL'] ?? [];
+        $groupValues = is_array($groupValues) ? $groupValues : [$groupValues];
+        if ($groupValues) {
+            $arrGroup = array_diff($groupValues, ['', null, false]);
             $Groups = serialize($arrGroup);
         }
-		$dataGost = $_POST['arrGost'];
+		$dataGost = $_POST['arrGost'] ?? [];
+        $dataGost = is_array($dataGost) ? $dataGost : [$dataGost];
 
         $dataGroup['GROUP_NAME'] = !empty($_POST['GROUP_NAME']) ? $_POST['GROUP_NAME'] : '';
         $dataGroup['GROUP_VAL'] = $Groups;

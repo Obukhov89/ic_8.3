@@ -338,7 +338,13 @@ if (isset($_POST['ID'])) {
 			
 			$a = 0;
 		
-			$certificatePdf = unserialize($_POST['certificatePdf']);
+			$certificatePdfRaw = $_POST['certificatePdf'] ?? '';
+			$certificatePdf = is_string($certificatePdfRaw)
+				? @unserialize($certificatePdfRaw, ['allowed_classes' => false])
+				: [];
+			if (!is_array($certificatePdf)) {
+				$certificatePdf = [];
+			}
 			
 			foreach ($certificatePdf as $key => $name) {
 				if (is_int($key)) {
@@ -358,7 +364,12 @@ if (isset($_POST['ID'])) {
 				$a++;
 			}
 			
-			for ($i = 0; $i <= max(array_keys($_FILES['certificate']['tmp_name'])); $i++) {
+			$certificateTmpNames = $_FILES['certificate']['tmp_name'] ?? [];
+			if (!is_array($certificateTmpNames)) {
+				$certificateTmpNames = [];
+			}
+
+			foreach (array_keys($certificateTmpNames) as $i) {
 				if (!isset($_FILES['certificate']['tmp_name'][$i]['file'])) {
 					continue;
 				}

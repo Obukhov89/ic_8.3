@@ -320,7 +320,7 @@ class PclZip
                 if ($v_size == 2) {
                     $v_options[PCLZIP_OPT_REMOVE_PATH] = $v_arg_list[1];
                 } elseif ($v_size > 2) {
-                    PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid number / type of arguments");
+                    $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid number / type of arguments");
                     return 0;
                 }
             }
@@ -351,7 +351,7 @@ class PclZip
             $v_string_list = explode(PCLZIP_SEPARATOR, $p_filelist);
         } else {
             // ----- Invalid variable type for $p_filelist
-            PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid variable type p_filelist");
+            $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid variable type p_filelist");
             return 0;
         }
 
@@ -489,7 +489,7 @@ class PclZip
                     $v_options[PCLZIP_OPT_REMOVE_PATH] = $v_arg_list[1];
                 } elseif ($v_size > 2) {
                     // ----- Error log
-                    PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid number / type of arguments");
+                    $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid number / type of arguments");
 
                     // ----- Return
                     return 0;
@@ -522,7 +522,7 @@ class PclZip
             $v_string_list = explode(PCLZIP_SEPARATOR, $p_filelist);
         } else {
             // ----- Invalid variable type for $p_filelist
-            PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid variable type '".gettype($p_filelist)."' for p_filelist");
+            $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid variable type '".gettype($p_filelist)."' for p_filelist");
             return 0;
         }
 
@@ -750,7 +750,7 @@ class PclZip
                     $v_remove_path = $v_arg_list[1];
                 } elseif ($v_size > 2) {
                     // ----- Error log
-                    PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid number / type of arguments");
+                    $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid number / type of arguments");
 
                     // ----- Return
                     return 0;
@@ -905,7 +905,7 @@ class PclZip
                     $v_remove_path = $v_arg_list[1];
                 } elseif ($v_size > 2) {
                     // ----- Error log
-                    PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid number / type of arguments");
+                    $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid number / type of arguments");
 
                     // ----- Return
                     return 0;
@@ -1069,7 +1069,7 @@ class PclZip
                 $this->privSwapBackMagicQuotes();
 
                 // ----- Error log
-                PclZip::privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open archive \''.$this->zipname.'\' in binary read mode');
+                $this->privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open archive \''.$this->zipname.'\' in binary read mode');
 
                 // ----- Return
                 return 0;
@@ -1128,7 +1128,7 @@ class PclZip
             // TBC : Should also check the archive format
             if (!is_file($p_archive)) {
                 // ----- Error log
-                PclZip::privErrorLog(PCLZIP_ERR_MISSING_FILE, "No file with filename '".$p_archive."'");
+                $this->privErrorLog(PCLZIP_ERR_MISSING_FILE, "No file with filename '".$p_archive."'");
                 $v_result = PCLZIP_ERR_MISSING_FILE;
             } else {
                 // ----- Duplicate the archive
@@ -1137,7 +1137,7 @@ class PclZip
         } else {
             // ----- Invalid variable
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid variable type p_archive_to_add");
+            $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid variable type p_archive_to_add");
             $v_result = PCLZIP_ERR_INVALID_PARAMETER;
         }
 
@@ -1186,7 +1186,7 @@ class PclZip
         } else {
             // ----- Invalid variable
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid variable type p_archive_to_add");
+            $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid variable type p_archive_to_add");
             $v_result = PCLZIP_ERR_INVALID_PARAMETER;
         }
 
@@ -1312,14 +1312,14 @@ class PclZip
         // ----- Look if the file exits
         if (!is_file($this->zipname)) {
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_MISSING_FILE, "Missing archive file '".$this->zipname."'");
+            $this->privErrorLog(PCLZIP_ERR_MISSING_FILE, "Missing archive file '".$this->zipname."'");
             return(false);
         }
 
         // ----- Check that the file is readeable
         if (!is_readable($this->zipname)) {
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, "Unable to read archive '".$this->zipname."'");
+            $this->privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, "Unable to read archive '".$this->zipname."'");
             return(false);
         }
 
@@ -1362,10 +1362,10 @@ class PclZip
             // ----- Check if the option is supported
             if (!isset($v_requested_options[$p_options_list[$i]])) {
                 // ----- Error log
-                PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid optional parameter '".$p_options_list[$i]."' for this method");
+                $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid optional parameter '".$p_options_list[$i]."' for this method");
 
                 // ----- Return
-                return PclZip::errorCode();
+                return $this->errorCode();
             }
 
             // ----- Look for next option
@@ -1377,10 +1377,10 @@ class PclZip
                     // ----- Check the number of parameters
                     if (($i+1) >= $p_size) {
                         // ----- Error log
-                        PclZip::privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                        $this->privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
 
                         // ----- Return
-                        return PclZip::errorCode();
+                        return $this->errorCode();
                     }
 
                     // ----- Get the value
@@ -1391,21 +1391,21 @@ class PclZip
                 case PCLZIP_OPT_TEMP_FILE_THRESHOLD:
                     // ----- Check the number of parameters
                     if (($i+1) >= $p_size) {
-                        PclZip::privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                        return $this->errorCode();
                     }
 
                     // ----- Check for incompatible options
                     if (isset($v_result_list[PCLZIP_OPT_TEMP_FILE_OFF])) {
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Option '".PclZipUtilOptionText($p_options_list[$i])."' can not be used with option 'PCLZIP_OPT_TEMP_FILE_OFF'");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Option '".PclZipUtilOptionText($p_options_list[$i])."' can not be used with option 'PCLZIP_OPT_TEMP_FILE_OFF'");
+                        return $this->errorCode();
                     }
 
                     // ----- Check the value
                     $v_value = $p_options_list[$i+1];
                     if ((!is_integer($v_value)) || ($v_value<0)) {
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Integer expected for option '".PclZipUtilOptionText($p_options_list[$i])."'");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Integer expected for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                        return $this->errorCode();
                     }
 
                     // ----- Get the value (and convert it in bytes)
@@ -1416,8 +1416,8 @@ class PclZip
                 case PCLZIP_OPT_TEMP_FILE_ON:
                     // ----- Check for incompatible options
                     if (isset($v_result_list[PCLZIP_OPT_TEMP_FILE_OFF])) {
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Option '".PclZipUtilOptionText($p_options_list[$i])."' can not be used with option 'PCLZIP_OPT_TEMP_FILE_OFF'");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Option '".PclZipUtilOptionText($p_options_list[$i])."' can not be used with option 'PCLZIP_OPT_TEMP_FILE_OFF'");
+                        return $this->errorCode();
                     }
 
                     $v_result_list[$p_options_list[$i]] = true;
@@ -1426,13 +1426,13 @@ class PclZip
                 case PCLZIP_OPT_TEMP_FILE_OFF:
                     // ----- Check for incompatible options
                     if (isset($v_result_list[PCLZIP_OPT_TEMP_FILE_ON])) {
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Option '".PclZipUtilOptionText($p_options_list[$i])."' can not be used with option 'PCLZIP_OPT_TEMP_FILE_ON'");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Option '".PclZipUtilOptionText($p_options_list[$i])."' can not be used with option 'PCLZIP_OPT_TEMP_FILE_ON'");
+                        return $this->errorCode();
                     }
                     // ----- Check for incompatible options
                     if (isset($v_result_list[PCLZIP_OPT_TEMP_FILE_THRESHOLD])) {
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Option '".PclZipUtilOptionText($p_options_list[$i])."' can not be used with option 'PCLZIP_OPT_TEMP_FILE_THRESHOLD'");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Option '".PclZipUtilOptionText($p_options_list[$i])."' can not be used with option 'PCLZIP_OPT_TEMP_FILE_THRESHOLD'");
+                        return $this->errorCode();
                     }
                     $v_result_list[$p_options_list[$i]] = true;
                     break;
@@ -1441,9 +1441,9 @@ class PclZip
                     // ----- Check the number of parameters
                     if (($i+1) >= $p_size) {
                         // ----- Error log
-                        PclZip::privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                        $this->privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
                         // ----- Return
-                        return PclZip::errorCode();
+                        return $this->errorCode();
                     }
 
                     // ----- Get the value
@@ -1458,9 +1458,9 @@ class PclZip
                     // ----- Check the number of parameters
                     if (($i+1) >= $p_size) {
                         // ----- Error log
-                        PclZip::privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                        $this->privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
                         // ----- Return
-                        return PclZip::errorCode();
+                        return $this->errorCode();
                     }
 
                     // ----- Get the value
@@ -1470,9 +1470,9 @@ class PclZip
                             $v_result_list[$p_options_list[$i]] = $p_options_list[$i+1];
                     } else {
                         // ----- Error log
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Wrong parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Wrong parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
                         // ----- Return
-                        return PclZip::errorCode();
+                        return $this->errorCode();
                     }
                     $i++;
                     break;
@@ -1486,9 +1486,9 @@ class PclZip
                     // ----- Check the number of parameters
                     if (($i+1) >= $p_size) {
                         // ----- Error log
-                        PclZip::privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                        $this->privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
                         // ----- Return
-                        return PclZip::errorCode();
+                        return $this->errorCode();
                     }
 
                     // ----- Get the value
@@ -1496,9 +1496,9 @@ class PclZip
                             $v_result_list[$p_options_list[$i]] = $p_options_list[$i+1];
                     } else {
                         // ----- Error log
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Wrong parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Wrong parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
                         // ----- Return
-                        return PclZip::errorCode();
+                        return $this->errorCode();
                     }
                     $i++;
                     break;
@@ -1510,10 +1510,10 @@ class PclZip
                     // ----- Check the number of parameters
                     if (($i+1) >= $p_size) {
                         // ----- Error log
-                        PclZip::privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                        $this->privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
 
                         // ----- Return
-                        return PclZip::errorCode();
+                        return $this->errorCode();
                     }
 
                     // ----- Get the value
@@ -1521,10 +1521,10 @@ class PclZip
                             $v_result_list[$p_options_list[$i]] = $p_options_list[$i+1];
                     } else {
                         // ----- Error log
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Wrong parameter value for option '" .PclZipUtilOptionText($p_options_list[$i]) ."'");
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Wrong parameter value for option '" .PclZipUtilOptionText($p_options_list[$i]) ."'");
 
                         // ----- Return
-                        return PclZip::errorCode();
+                        return $this->errorCode();
                     }
                     $i++;
                     break;
@@ -1534,10 +1534,10 @@ class PclZip
                     // ----- Check the number of parameters
                     if (($i+1) >= $p_size) {
                         // ----- Error log
-                        PclZip::privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                        $this->privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
 
                         // ----- Return
-                        return PclZip::errorCode();
+                        return $this->errorCode();
                     }
 
                     // ----- Get the value
@@ -1554,10 +1554,10 @@ class PclZip
                             $v_work_list = $p_options_list[$i+1];
                     } else {
                         // ----- Error log
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Value must be integer, string or array for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Value must be integer, string or array for option '".PclZipUtilOptionText($p_options_list[$i])."'");
 
                         // ----- Return
-                        return PclZip::errorCode();
+                        return $this->errorCode();
                     }
 
                     // ----- Reduce the index list
@@ -1585,10 +1585,10 @@ class PclZip
                             $v_result_list[$p_options_list[$i]][$j]['end'] = $v_item_list[1];
                         } else {
                             // ----- Error log
-                            PclZip::privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Too many values in index range for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                            $this->privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Too many values in index range for option '".PclZipUtilOptionText($p_options_list[$i])."'");
 
                             // ----- Return
-                            return PclZip::errorCode();
+                            return $this->errorCode();
                         }
 
 
@@ -1598,10 +1598,10 @@ class PclZip
 
                             // ----- TBC : An automatic sort should be writen ...
                             // ----- Error log
-                            PclZip::privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Invalid order of index range for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                            $this->privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Invalid order of index range for option '".PclZipUtilOptionText($p_options_list[$i])."'");
 
                             // ----- Return
-                            return PclZip::errorCode();
+                            return $this->errorCode();
                         }
                         $v_sort_value = $v_result_list[$p_options_list[$i]][$j]['start'];
                     }
@@ -1627,9 +1627,9 @@ class PclZip
                     // ----- Check the number of parameters
                     if (($i+1) >= $p_size) {
                         // ----- Error log
-                        PclZip::privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                        $this->privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
                         // ----- Return
-                        return PclZip::errorCode();
+                        return $this->errorCode();
                     }
                     // ----- Get the value
                     $v_result_list[$p_options_list[$i]] = $p_options_list[$i+1];
@@ -1650,9 +1650,9 @@ class PclZip
                     // ----- Check the number of parameters
                     if (($i+1) >= $p_size) {
                         // ----- Error log
-                        PclZip::privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                        $this->privErrorLog(PCLZIP_ERR_MISSING_OPTION_VALUE, "Missing parameter value for option '".PclZipUtilOptionText($p_options_list[$i])."'");
                         // ----- Return
-                        return PclZip::errorCode();
+                        return $this->errorCode();
                     }
 
                     // ----- Get the value
@@ -1661,9 +1661,9 @@ class PclZip
                     // ----- Check that the value is a valid existing function
                     if (!function_exists($v_function_name)) {
                         // ----- Error log
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Function '".$v_function_name."()' is not an existing function for option '".PclZipUtilOptionText($p_options_list[$i])."'");
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_OPTION_VALUE, "Function '".$v_function_name."()' is not an existing function for option '".PclZipUtilOptionText($p_options_list[$i])."'");
                         // ----- Return
-                        return PclZip::errorCode();
+                        return $this->errorCode();
                     }
 
                     // ----- Set the attribute
@@ -1672,10 +1672,10 @@ class PclZip
                     break;
                 default:
                     // ----- Error log
-                    PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Unknown parameter '" .$p_options_list[$i]."'");
+                    $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Unknown parameter '" .$p_options_list[$i]."'");
 
                     // ----- Return
-                    return PclZip::errorCode();
+                    return $this->errorCode();
             }
 
             // ----- Next options
@@ -1690,10 +1690,10 @@ class PclZip
                     // ----- Look if present
                     if (!isset($v_result_list[$key])) {
                         // ----- Error log
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Missing mandatory parameter ".PclZipUtilOptionText($key)."(".$key.")");
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Missing mandatory parameter ".PclZipUtilOptionText($key)."(".$key.")");
 
                         // ----- Return
-                        return PclZip::errorCode();
+                        return $this->errorCode();
                     }
                 }
             }
@@ -1768,65 +1768,65 @@ class PclZip
             // ----- Check if the option is supported
             if (!isset($v_requested_options[$v_key])) {
                 // ----- Error log
-                PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid file attribute '".$v_key."' for this file");
+                $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid file attribute '".$v_key."' for this file");
 
                 // ----- Return
-                return PclZip::errorCode();
+                return $this->errorCode();
             }
 
             // ----- Look for attribute
             switch ($v_key) {
                 case PCLZIP_ATT_FILE_NAME:
                     if (!is_string($v_value)) {
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid type ".gettype($v_value).". String expected for attribute '".PclZipUtilOptionText($v_key)."'");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid type ".gettype($v_value).". String expected for attribute '".PclZipUtilOptionText($v_key)."'");
+                        return $this->errorCode();
                     }
 
                     $p_filedescr['filename'] = PclZipUtilPathReduction($v_value);
 
                     if ($p_filedescr['filename'] == '') {
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid empty filename for attribute '".PclZipUtilOptionText($v_key)."'");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid empty filename for attribute '".PclZipUtilOptionText($v_key)."'");
+                        return $this->errorCode();
                     }
                     break;
                 case PCLZIP_ATT_FILE_NEW_SHORT_NAME:
                     if (!is_string($v_value)) {
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid type ".gettype($v_value).". String expected for attribute '".PclZipUtilOptionText($v_key)."'");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid type ".gettype($v_value).". String expected for attribute '".PclZipUtilOptionText($v_key)."'");
+                        return $this->errorCode();
                     }
 
                     $p_filedescr['new_short_name'] = PclZipUtilPathReduction($v_value);
 
                     if ($p_filedescr['new_short_name'] == '') {
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid empty short filename for attribute '".PclZipUtilOptionText($v_key)."'");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid empty short filename for attribute '".PclZipUtilOptionText($v_key)."'");
+                        return $this->errorCode();
                     }
                     break;
                 case PCLZIP_ATT_FILE_NEW_FULL_NAME:
                     if (!is_string($v_value)) {
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid type ".gettype($v_value).". String expected for attribute '".PclZipUtilOptionText($v_key)."'");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid type ".gettype($v_value).". String expected for attribute '".PclZipUtilOptionText($v_key)."'");
+                        return $this->errorCode();
                     }
 
                     $p_filedescr['new_full_name'] = PclZipUtilPathReduction($v_value);
 
                     if ($p_filedescr['new_full_name'] == '') {
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid empty full filename for attribute '".PclZipUtilOptionText($v_key)."'");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid empty full filename for attribute '".PclZipUtilOptionText($v_key)."'");
+                        return $this->errorCode();
                     }
                     break;
                 // ----- Look for options that takes a string
                 case PCLZIP_ATT_FILE_COMMENT:
                     if (!is_string($v_value)) {
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid type ".gettype($v_value).". String expected for attribute '".PclZipUtilOptionText($v_key)."'");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid type ".gettype($v_value).". String expected for attribute '".PclZipUtilOptionText($v_key)."'");
+                        return $this->errorCode();
                     }
                     $p_filedescr['comment'] = $v_value;
                     break;
                 case PCLZIP_ATT_FILE_MTIME:
                     if (!is_integer($v_value)) {
-                        PclZip::privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid type ".gettype($v_value).". Integer expected for attribute '".PclZipUtilOptionText($v_key)."'");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_INVALID_ATTRIBUTE_VALUE, "Invalid type ".gettype($v_value).". Integer expected for attribute '".PclZipUtilOptionText($v_key)."'");
+                        return $this->errorCode();
                     }
                     $p_filedescr['mtime'] = $v_value;
                     break;
@@ -1835,10 +1835,10 @@ class PclZip
                     break;
                 default:
                     // ----- Error log
-                    PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Unknown parameter '".$v_key."'");
+                    $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Unknown parameter '".$v_key."'");
 
                     // ----- Return
-                    return PclZip::errorCode();
+                    return $this->errorCode();
             }
 
             // ----- Look for mandatory options
@@ -1848,8 +1848,8 @@ class PclZip
                     if ($v_requested_options[$key] == 'mandatory') {
                         // ----- Look if present
                         if (!isset($p_file_list[$key])) {
-                            PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Missing mandatory parameter ".PclZipUtilOptionText($key)."(".$key.")");
-                            return PclZip::errorCode();
+                            $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Missing mandatory parameter ".PclZipUtilOptionText($key)."(".$key.")");
+                            return $this->errorCode();
                         }
                     }
                 }
@@ -1910,10 +1910,10 @@ class PclZip
             } else {
                 // ----- Missing file
                 // ----- Error log
-                PclZip::privErrorLog(PCLZIP_ERR_MISSING_FILE, "File '".$v_descr['filename']."' does not exist");
+                $this->privErrorLog(PCLZIP_ERR_MISSING_FILE, "File '".$v_descr['filename']."' does not exist");
 
                 // ----- Return
-                return PclZip::errorCode();
+                return $this->errorCode();
             }
 
             // ----- Calculate the stored filename
@@ -2064,10 +2064,10 @@ class PclZip
             $this->privCloseFd();
             $this->privSwapBackMagicQuotes();
 
-            PclZip::privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open temporary file \''.$v_zip_temp_name.'\' in binary write mode');
+            $this->privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open temporary file \''.$v_zip_temp_name.'\' in binary write mode');
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- Copy the files from the archive to the temporary file
@@ -2196,19 +2196,19 @@ class PclZip
         // ----- Look if already open
         if ($this->zip_fd != 0) {
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Zip file \''.$this->zipname.'\' already open');
+            $this->privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Zip file \''.$this->zipname.'\' already open');
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- Open the zip file
         if (($this->zip_fd = @fopen($this->zipname, $p_mode)) == 0) {
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open archive \''.$this->zipname.'\' in '.$p_mode.' mode');
+            $this->privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open archive \''.$this->zipname.'\' in '.$p_mode.' mode');
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- Return
@@ -2331,8 +2331,8 @@ class PclZip
 
             // ----- Check the filename
             if (($p_filedescr_list[$j]['type'] != 'virtual_file') && (!file_exists($p_filedescr_list[$j]['filename']))) {
-                PclZip::privErrorLog(PCLZIP_ERR_MISSING_FILE, "File '".$p_filedescr_list[$j]['filename']."' does not exist");
-                return PclZip::errorCode();
+                $this->privErrorLog(PCLZIP_ERR_MISSING_FILE, "File '".$p_filedescr_list[$j]['filename']."' does not exist");
+                return $this->errorCode();
             }
 
             // ----- Look if it is a file or a dir with no all path remove option
@@ -2372,10 +2372,10 @@ class PclZip
         // TBC : Already done in the fileAtt check ... ?
         if ($p_filename == "") {
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid file list parameter (invalid or empty list)");
+            $this->privErrorLog(PCLZIP_ERR_INVALID_PARAMETER, "Invalid file list parameter (invalid or empty list)");
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- Look for a stored different filename
@@ -2489,8 +2489,8 @@ class PclZip
                     // ----- Use "in memory" zip algo
                     // ----- Open the source file
                     if (($v_file = @fopen($p_filename, "rb")) == 0) {
-                        PclZip::privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, "Unable to open file '$p_filename' in binary read mode");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, "Unable to open file '$p_filename' in binary read mode");
+                        return $this->errorCode();
                     }
 
                     // ----- Read the file content
@@ -2616,16 +2616,16 @@ class PclZip
 
         // ----- Open the source file
         if (($v_file = @fopen($p_filename, "rb")) == 0) {
-            PclZip::privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, "Unable to open file '$p_filename' in binary read mode");
-            return PclZip::errorCode();
+            $this->privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, "Unable to open file '$p_filename' in binary read mode");
+            return $this->errorCode();
         }
 
         // ----- Creates a compressed temporary file
         $v_gzip_temp_name = PCLZIP_TEMPORARY_DIR.uniqid('pclzip-').'.gz';
         if (($v_file_compressed = @gzopen($v_gzip_temp_name, "wb")) == 0) {
             fclose($v_file);
-            PclZip::privErrorLog(PCLZIP_ERR_WRITE_OPEN_FAIL, 'Unable to open temporary file \''.$v_gzip_temp_name.'\' in binary write mode');
-            return PclZip::errorCode();
+            $this->privErrorLog(PCLZIP_ERR_WRITE_OPEN_FAIL, 'Unable to open temporary file \''.$v_gzip_temp_name.'\' in binary write mode');
+            return $this->errorCode();
         }
 
         // ----- Read the file by PCLZIP_READ_BLOCK_SIZE octets blocks
@@ -2644,14 +2644,14 @@ class PclZip
 
         // ----- Check the minimum file size
         if (filesize($v_gzip_temp_name) < 18) {
-            PclZip::privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'gzip temporary file \''.$v_gzip_temp_name.'\' has invalid filesize - should be minimum 18 bytes');
-            return PclZip::errorCode();
+            $this->privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'gzip temporary file \''.$v_gzip_temp_name.'\' has invalid filesize - should be minimum 18 bytes');
+            return $this->errorCode();
         }
 
         // ----- Extract the compressed attributes
         if (($v_file_compressed = @fopen($v_gzip_temp_name, "rb")) == 0) {
-            PclZip::privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open temporary file \''.$v_gzip_temp_name.'\' in binary read mode');
-            return PclZip::errorCode();
+            $this->privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open temporary file \''.$v_gzip_temp_name.'\' in binary read mode');
+            return $this->errorCode();
         }
 
         // ----- Read the gzip file header
@@ -2682,8 +2682,8 @@ class PclZip
 
         // ----- Add the compressed data
         if (($v_file_compressed = @fopen($v_gzip_temp_name, "rb")) == 0) {
-            PclZip::privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open temporary file \''.$v_gzip_temp_name.'\' in binary read mode');
-            return PclZip::errorCode();
+            $this->privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open temporary file \''.$v_gzip_temp_name.'\' in binary read mode');
+            return $this->errorCode();
         }
 
         // ----- Read the file by PCLZIP_READ_BLOCK_SIZE octets blocks
@@ -2932,10 +2932,10 @@ class PclZip
             $this->privSwapBackMagicQuotes();
 
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open archive \''.$this->zipname.'\' in binary read mode');
+            $this->privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open archive \''.$this->zipname.'\' in binary read mode');
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- Read the central directory informations
@@ -2951,10 +2951,10 @@ class PclZip
             $this->privSwapBackMagicQuotes();
 
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_INVALID_ARCHIVE_ZIP, 'Invalid archive size');
+            $this->privErrorLog(PCLZIP_ERR_INVALID_ARCHIVE_ZIP, 'Invalid archive size');
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- Read each entry
@@ -3096,10 +3096,10 @@ class PclZip
                 $this->privSwapBackMagicQuotes();
 
                 // ----- Error log
-                PclZip::privErrorLog(PCLZIP_ERR_INVALID_ARCHIVE_ZIP, 'Invalid archive size');
+                $this->privErrorLog(PCLZIP_ERR_INVALID_ARCHIVE_ZIP, 'Invalid archive size');
 
                 // ----- Return
-                return PclZip::errorCode();
+                return $this->errorCode();
             }
 
             // ----- Read the file header
@@ -3169,9 +3169,9 @@ class PclZip
                 if ((isset($p_options[PCLZIP_OPT_STOP_ON_ERROR])) && ($p_options[PCLZIP_OPT_STOP_ON_ERROR] === true)) {
                     $this->privSwapBackMagicQuotes();
 
-                    PclZip::privErrorLog(PCLZIP_ERR_UNSUPPORTED_COMPRESSION, "Filename '".$v_header['stored_filename']."' is compressed by an unsupported compression method (".$v_header['compression'].") ");
+                    $this->privErrorLog(PCLZIP_ERR_UNSUPPORTED_COMPRESSION, "Filename '".$v_header['stored_filename']."' is compressed by an unsupported compression method (".$v_header['compression'].") ");
 
-                    return PclZip::errorCode();
+                    return $this->errorCode();
                 }
             }
 
@@ -3182,9 +3182,9 @@ class PclZip
                 if ((isset($p_options[PCLZIP_OPT_STOP_ON_ERROR])) && ($p_options[PCLZIP_OPT_STOP_ON_ERROR] === true)) {
                     $this->privSwapBackMagicQuotes();
 
-                    PclZip::privErrorLog(PCLZIP_ERR_UNSUPPORTED_ENCRYPTION, "Unsupported encryption for  filename '".$v_header['stored_filename']."'");
+                    $this->privErrorLog(PCLZIP_ERR_UNSUPPORTED_ENCRYPTION, "Unsupported encryption for  filename '".$v_header['stored_filename']."'");
 
-                    return PclZip::errorCode();
+                    return $this->errorCode();
                 }
             }
 
@@ -3211,10 +3211,10 @@ class PclZip
                     $this->privSwapBackMagicQuotes();
 
                     // ----- Error log
-                    PclZip::privErrorLog(PCLZIP_ERR_INVALID_ARCHIVE_ZIP, 'Invalid archive size');
+                    $this->privErrorLog(PCLZIP_ERR_INVALID_ARCHIVE_ZIP, 'Invalid archive size');
 
                     // ----- Return
-                    return PclZip::errorCode();
+                    return $this->errorCode();
                 }
 
                 // ----- Look for extraction as string
@@ -3367,9 +3367,9 @@ class PclZip
         if (isset($p_options[PCLZIP_OPT_EXTRACT_DIR_RESTRICTION])) {
             $v_inclusion = PclZipUtilPathInclusion($p_options[PCLZIP_OPT_EXTRACT_DIR_RESTRICTION], $p_entry['filename']);
             if ($v_inclusion == 0) {
-                PclZip::privErrorLog(PCLZIP_ERR_DIRECTORY_RESTRICTION, "Filename '".$p_entry['filename']."' is outside PCLZIP_OPT_EXTRACT_DIR_RESTRICTION");
+                $this->privErrorLog(PCLZIP_ERR_DIRECTORY_RESTRICTION, "Filename '".$p_entry['filename']."' is outside PCLZIP_OPT_EXTRACT_DIR_RESTRICTION");
 
-                return PclZip::errorCode();
+                return $this->errorCode();
             }
         }
 
@@ -3415,8 +3415,8 @@ class PclZip
                     // For historical reason first PclZip implementation does not stop
                     // when this kind of error occurs.
                     if ((isset($p_options[PCLZIP_OPT_STOP_ON_ERROR])) && ($p_options[PCLZIP_OPT_STOP_ON_ERROR]===true)) {
-                        PclZip::privErrorLog(PCLZIP_ERR_ALREADY_A_DIRECTORY, "Filename '".$p_entry['filename']."' is already used by an existing directory");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_ALREADY_A_DIRECTORY, "Filename '".$p_entry['filename']."' is already used by an existing directory");
+                        return $this->errorCode();
                     }
                 } elseif (!is_writeable($p_entry['filename'])) {
                     // ----- Look if file is write protected
@@ -3427,8 +3427,8 @@ class PclZip
                     // For historical reason first PclZip implementation does not stop
                     // when this kind of error occurs.
                     if ((isset($p_options[PCLZIP_OPT_STOP_ON_ERROR])) && ($p_options[PCLZIP_OPT_STOP_ON_ERROR] === true)) {
-                        PclZip::privErrorLog(PCLZIP_ERR_WRITE_OPEN_FAIL, "Filename '".$p_entry['filename']."' exists and is write protected");
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_WRITE_OPEN_FAIL, "Filename '".$p_entry['filename']."' exists and is write protected");
+                        return $this->errorCode();
                     }
                 } elseif (filemtime($p_entry['filename']) > $p_entry['mtime']) {
                     // ----- Look if the extracted file is older
@@ -3441,8 +3441,8 @@ class PclZip
                         // For historical reason first PclZip implementation does not stop
                         // when this kind of error occurs.
                         if ((isset($p_options[PCLZIP_OPT_STOP_ON_ERROR])) && ($p_options[PCLZIP_OPT_STOP_ON_ERROR] === true)) {
-                            PclZip::privErrorLog(PCLZIP_ERR_WRITE_OPEN_FAIL, "Newer version of '".$p_entry['filename']."' exists and option PCLZIP_OPT_REPLACE_NEWER is not selected");
-                            return PclZip::errorCode();
+                            $this->privErrorLog(PCLZIP_ERR_WRITE_OPEN_FAIL, "Newer version of '".$p_entry['filename']."' exists and option PCLZIP_OPT_REPLACE_NEWER is not selected");
+                            return $this->errorCode();
                         }
                     }
                 } else {
@@ -3505,8 +3505,8 @@ class PclZip
                     // ----- TBC
                     // Need to be finished
                     if (($p_entry['flag'] & 1) == 1) {
-                        PclZip::privErrorLog(PCLZIP_ERR_UNSUPPORTED_ENCRYPTION, 'File \''.$p_entry['filename'].'\' is encrypted. Encrypted files are not supported.');
-                        return PclZip::errorCode();
+                        $this->privErrorLog(PCLZIP_ERR_UNSUPPORTED_ENCRYPTION, 'File \''.$p_entry['filename'].'\' is encrypted. Encrypted files are not supported.');
+                        return $this->errorCode();
                     }
 
                     // ----- Look for using temporary file to unzip
@@ -3599,8 +3599,8 @@ class PclZip
         $v_gzip_temp_name = PCLZIP_TEMPORARY_DIR.uniqid('pclzip-').'.gz';
         if (($v_dest_file = @fopen($v_gzip_temp_name, "wb")) == 0) {
             fclose($v_file);
-            PclZip::privErrorLog(PCLZIP_ERR_WRITE_OPEN_FAIL, 'Unable to open temporary file \''.$v_gzip_temp_name.'\' in binary write mode');
-            return PclZip::errorCode();
+            $this->privErrorLog(PCLZIP_ERR_WRITE_OPEN_FAIL, 'Unable to open temporary file \''.$v_gzip_temp_name.'\' in binary write mode');
+            return $this->errorCode();
         }
 
         // ----- Write gz file format header
@@ -3634,8 +3634,8 @@ class PclZip
         if (($v_src_file = @gzopen($v_gzip_temp_name, 'rb')) == 0) {
             @fclose($v_dest_file);
             $p_entry['status'] = "read_error";
-            PclZip::privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open temporary file \''.$v_gzip_temp_name.'\' in binary read mode');
-            return PclZip::errorCode();
+            $this->privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open temporary file \''.$v_gzip_temp_name.'\' in binary read mode');
+            return $this->errorCode();
         }
 
         // ----- Read the file by PCLZIP_READ_BLOCK_SIZE octets blocks
@@ -3888,10 +3888,10 @@ class PclZip
         // ----- Check signature
         if ($v_data['id'] != 0x04034b50) {
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Invalid archive structure');
+            $this->privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Invalid archive structure');
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- Read the first 42 bytes of the header
@@ -3903,10 +3903,10 @@ class PclZip
             $p_header['status'] = "invalid_header";
 
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_BAD_FORMAT, "Invalid block size : ".strlen($v_binary_data));
+            $this->privErrorLog(PCLZIP_ERR_BAD_FORMAT, "Invalid block size : ".strlen($v_binary_data));
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- Extract the values
@@ -3984,10 +3984,10 @@ class PclZip
         // ----- Check signature
         if ($v_data['id'] != 0x02014b50) {
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Invalid archive structure');
+            $this->privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Invalid archive structure');
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- Read the first 42 bytes of the header
@@ -3999,10 +3999,10 @@ class PclZip
             $p_header['status'] = "invalid_header";
 
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_BAD_FORMAT, "Invalid block size : ".strlen($v_binary_data));
+            $this->privErrorLog(PCLZIP_ERR_BAD_FORMAT, "Invalid block size : ".strlen($v_binary_data));
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- Extract the values
@@ -4124,10 +4124,10 @@ class PclZip
         @fseek($this->zip_fd, $v_size);
         if (@ftell($this->zip_fd) != $v_size) {
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Unable to go to the end of the archive \''.$this->zipname.'\'');
+            $this->privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Unable to go to the end of the archive \''.$this->zipname.'\'');
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- First try : look if this is an archive with no commentaries (most of the time)
@@ -4137,10 +4137,10 @@ class PclZip
             @fseek($this->zip_fd, $v_size-22);
             if (($v_pos = @ftell($this->zip_fd)) != ($v_size-22)) {
                 // ----- Error log
-                PclZip::privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Unable to seek back to the middle of the archive \''.$this->zipname.'\'');
+                $this->privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Unable to seek back to the middle of the archive \''.$this->zipname.'\'');
 
                 // ----- Return
-                return PclZip::errorCode();
+                return $this->errorCode();
             }
 
             // ----- Read for bytes
@@ -4164,10 +4164,10 @@ class PclZip
             @fseek($this->zip_fd, $v_size-$v_maximum_size);
             if (@ftell($this->zip_fd) != ($v_size-$v_maximum_size)) {
                 // ----- Error log
-                PclZip::privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Unable to seek back to the middle of the archive \''.$this->zipname.'\'');
+                $this->privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'Unable to seek back to the middle of the archive \''.$this->zipname.'\'');
 
                 // ----- Return
-                return PclZip::errorCode();
+                return $this->errorCode();
             }
 
             // ----- Read byte per byte in order to find the signature
@@ -4195,10 +4195,10 @@ class PclZip
             // ----- Look if not found end of central dir
             if ($v_pos == $v_size) {
                 // ----- Error log
-                PclZip::privErrorLog(PCLZIP_ERR_BAD_FORMAT, "Unable to find End of Central Dir Record signature");
+                $this->privErrorLog(PCLZIP_ERR_BAD_FORMAT, "Unable to find End of Central Dir Record signature");
 
                 // ----- Return
-                return PclZip::errorCode();
+                return $this->errorCode();
             }
         }
 
@@ -4208,10 +4208,10 @@ class PclZip
         // ----- Look for invalid block size
         if (strlen($v_binary_data) != 18) {
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_BAD_FORMAT, "Invalid End of Central Dir Record size : ".strlen($v_binary_data));
+            $this->privErrorLog(PCLZIP_ERR_BAD_FORMAT, "Invalid End of Central Dir Record size : ".strlen($v_binary_data));
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- Extract the values
@@ -4225,10 +4225,10 @@ class PclZip
             // While decrypted, zip has training 0 bytes
             if (0) {
                 // ----- Error log
-                PclZip::privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'The central dir is not at the end of the archive. Some trailing bytes exists after the archive.');
+                $this->privErrorLog(PCLZIP_ERR_BAD_FORMAT, 'The central dir is not at the end of the archive. Some trailing bytes exists after the archive.');
 
                 // ----- Return
-                return PclZip::errorCode();
+                return $this->errorCode();
             }
         }
 
@@ -4291,10 +4291,10 @@ class PclZip
             $this->privCloseFd();
 
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_INVALID_ARCHIVE_ZIP, 'Invalid archive size');
+            $this->privErrorLog(PCLZIP_ERR_INVALID_ARCHIVE_ZIP, 'Invalid archive size');
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- Read each entry
@@ -4392,10 +4392,10 @@ class PclZip
                     @unlink($v_zip_temp_name);
 
                     // ----- Error log
-                    PclZip::privErrorLog(PCLZIP_ERR_INVALID_ARCHIVE_ZIP, 'Invalid archive size');
+                    $this->privErrorLog(PCLZIP_ERR_INVALID_ARCHIVE_ZIP, 'Invalid archive size');
 
                     // ----- Return
-                    return PclZip::errorCode();
+                    return $this->errorCode();
                 }
 
                 // ----- Read the file header
@@ -4556,10 +4556,10 @@ class PclZip
         // ----- Create the directory
         if (!@mkdir($p_dir, 0777)) {
             // ----- Error log
-            PclZip::privErrorLog(PCLZIP_ERR_DIR_CREATE_FAIL, "Unable to create directory '$p_dir'");
+            $this->privErrorLog(PCLZIP_ERR_DIR_CREATE_FAIL, "Unable to create directory '$p_dir'");
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- Return
@@ -4640,10 +4640,10 @@ class PclZip
             $this->privCloseFd();
             $p_archive_to_add->privCloseFd();
 
-            PclZip::privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open temporary file \''.$v_zip_temp_name.'\' in binary write mode');
+            $this->privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open temporary file \''.$v_zip_temp_name.'\' in binary write mode');
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- Copy the files from the archive to the temporary file
@@ -4768,10 +4768,10 @@ class PclZip
         if (($v_zip_temp_fd = @fopen($p_archive_filename, 'rb')) == 0) {
             $this->privCloseFd();
 
-            PclZip::privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open archive file \''.$p_archive_filename.'\' in binary write mode');
+            $this->privErrorLog(PCLZIP_ERR_READ_OPEN_FAIL, 'Unable to open archive file \''.$p_archive_filename.'\' in binary write mode');
 
             // ----- Return
-            return PclZip::errorCode();
+            return $this->errorCode();
         }
 
         // ----- Copy the files from the archive to the temporary file

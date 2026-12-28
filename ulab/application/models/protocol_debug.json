@@ -1,0 +1,54 @@
+{
+    "protocol_id": "27167",
+    "protocol_type": "1",
+    "cipherOrder": [
+        "486.2\/26",
+        "486.3\/26"
+    ],
+    "tableAllZern": [
+        {
+            "cipher": "486.2\/26",
+            "name_table": "${table_zern}"
+        }
+    ],
+    "table_zern_keys": [
+        0
+    ],
+    "table_deformation_keys": [],
+    "table_result_keys": [
+        "486.2\/26",
+        "486.3\/26"
+    ],
+    "tableAllResult": [
+        {
+            "type": "zern",
+            "cipher": null,
+            "name_table": "${table_zern}"
+        },
+        {
+            "type": "result",
+            "cipher": "486.2\/26",
+            "name_table": "${table_result}"
+        },
+        {
+            "type": "result",
+            "cipher": "486.3\/26",
+            "name_table": "${table_result}"
+        }
+    ],
+    "complexQueue": [
+        {
+            "macro": "table_zern",
+            "table_class": "PhpOffice\\PhpWord\\Element\\Table"
+        },
+        {
+            "macro": "table_result",
+            "table_class": "PhpOffice\\PhpWord\\Element\\Table"
+        },
+        {
+            "macro": "table_result",
+            "table_class": "PhpOffice\\PhpWord\\Element\\Table"
+        }
+    ],
+    "countTable": 3
+}

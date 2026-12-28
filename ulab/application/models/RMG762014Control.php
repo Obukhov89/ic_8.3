@@ -156,6 +156,7 @@ class RMG762014Control extends Model
 
     public function generateSequentialLabels($data)
     {
+        $data = is_array($data) ? $data : [];
         $count = count($data);
         $labels = [];
         for ($i = 0; $i < $count; ++$i) {
@@ -463,12 +464,17 @@ class RMG762014Control extends Model
     public function repetitionControlData($controlData, $extraData)
     {
         $response = [];
-        foreach ($controlData as $values) {
+        foreach ((array)$controlData as $values) {
+            // Each measurement row must contain at least one numeric value.
+            // max([])/min([]) throw ValueError on PHP 8.
+            $values = is_array($values) ? $values : (is_numeric($values) ? [$values] : []);
+            $values = array_values(array_filter($values, 'is_numeric'));
+            if ($values === []) {
+                continue;
+            }
 
-            $max = max($values);
-            $min = min($values);
-
-            $response[] = $max - $min;
+            $values = array_map('floatval', $values);
+            $response[] = max($values) - min($values);
         }
 
         return $response;
@@ -509,7 +515,8 @@ class RMG762014Control extends Model
     {
         $avg = [];
 
-        foreach ($arr as $key => $row) {
+        foreach ((array)$arr as $key => $row) {
+            $row = is_array($row) ? $row : (is_numeric($row) ? [$row] : []);
             $sum = array_sum($row);
             $count = count($row);
 

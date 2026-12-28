@@ -541,6 +541,13 @@ class Gost extends Model
 			if (!empty($row['group_name'])) {
 				$row['NAME'] .= " {$row['group_name']}";
 			}
+
+            // Preserve numeric values separately from localized display strings.
+            // Values such as "1234,56" must not be passed to number_format() or math.
+            $priceNumeric = (float)str_replace(',', '.', (string)($row['price'] ?? 0));
+            $amountNumeric = (float)($row['amount'] ?? 0);
+            $sumNumeric = round($priceNumeric * $amountNumeric, 2);
+
 			$result[] = [
                 'mtr_id' => $row['ID'],
                 'material_id' => $row['material_id'],
@@ -552,9 +559,11 @@ class Gost extends Model
                 'group_id' => $row['group_id'],
                 'name_for_protocol' => $row['mtr_nfp'],
                 'gost_name' => $row['reg_doc'] . ' ' . $row['clause'],
-                'price' =>  number_format($row['price'], 2, ',', ''),
+                'price_numeric' => $priceNumeric,
+                'sum_numeric' => $sumNumeric,
+                'price' => number_format($priceNumeric, 2, ',', ''),
                 'tech_condition' => !empty($row['tcName']) ? $row['tcName'] . ' | ' . $row['measured_properties_name'] : '',
-                'sum' => number_format($row['price'] * $row['amount'], 2, ',', ''),
+                'sum' => number_format($sumNumeric, 2, ',', ''),
                 'group' => $row['group_name'],
                 'is_only_name_for_protocol' => $row['is_only_name_for_protocol'],
                 'sequence' => $row['sequence'],

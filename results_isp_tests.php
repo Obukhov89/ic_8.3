@@ -41,7 +41,7 @@ $fl_num=0;
 $fl_nobitrix=0;
 
 if (!empty($_POST['ids_oborud'])) {
-    $ids = json_decode($_POST{'ids_oborud'});
+    $ids = json_decode($_POST['ids_oborud']);
     $DB->Query("DELETE FROM `TZ_OB_CONNECT` WHERE `ID_TZ` = " . $_GET['ID']);
 	if (!checkbox_verify('DEL_OB')) {
     foreach ($ids as $id) {
@@ -445,9 +445,9 @@ $sred = serialize($sr);
 	}
 //----------------------------- 'Морозостойкость' правил окончание -------------------------//
 	
-	for($i=0; $i<count($_POST['match']); $i++)
-				for($j=0; $j<count($_POST['match'][$i]); $j++)
-					for($k=1; $k<=count($_POST['match'][$i][$j]); $k++)
+	for($i=0; $i<count((array)($_POST['match'] ?? [])); $i++)
+				for($j=0; $j<count((array)($_POST['match'][$i] ?? [])); $j++)
+					for($k=1; $k<=count((array)($_POST['match'][$i][$j] ?? [])); $k++)
 						{
 							if ($_POST['match'][$i][$j][$k]=="0") $check_norm = 0;
 						}

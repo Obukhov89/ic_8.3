@@ -72,6 +72,100 @@ $(function () {
         },
     ]
 
+
+    // Индекс колонки сотрудника -> название лаборатории.
+    // В Excel стандартный экспорт DataTables берёт только нижний уровень шапки,
+    // поэтому название лаборатории добавляем к заголовку каждого её сотрудника.
+    const exportColumnLabs = {}
+    const exportColumnUsers = {}
+
+    // Убираем HTML-разметку из экспорта: ссылки становятся обычным текстом,
+    // а не строками вида <a href="...">...</a>.
+    function excelPlainText(value) {
+        if ( value === null || value === undefined ) {
+            return ''
+        }
+        if ( typeof value !== 'string' ) {
+            return value
+        }
+
+        const $temp = $('<div>').html(value)
+        $temp.find('br').replaceWith(' ')
+        return $temp.text().replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim()
+    }
+
+    // Для Excel превращаем HTML-чекбоксы в обычные символы:
+    // отмечено — ✓, не отмечено — пустая ячейка.
+    // На самой странице чекбоксы остаются интерактивными.
+    function prepareExcelButtons(buttons) {
+        const result = $.extend(true, [], buttons || [])
+
+        function visit(items) {
+            $.each(items, function (_, button) {
+                if ( !button || typeof button !== 'object' ) {
+                    return
+                }
+
+                if ( button.extend === 'excelHtml5' || button.extend === 'excel' ) {
+                    button.exportOptions = button.exportOptions || {}
+                    button.exportOptions.format = button.exportOptions.format || {}
+
+                    const previousBodyFormatter = button.exportOptions.format.body
+                    const previousHeaderFormatter = button.exportOptions.format.header
+
+                    button.exportOptions.format.body = function (data, row, column, node) {
+                        // Сначала проверяем состояние checkbox по исходному DOM-элементу.
+                        const $checkbox = node
+                            ? $(node).find('input[type="checkbox"]')
+                            : $('<div>').html(typeof data === 'string' ? data : '')
+                                .find('input[type="checkbox"]')
+
+                        if ( $checkbox.length ) {
+                            return $checkbox.prop('checked') ? '✓' : ''
+                        }
+
+                        // Сохраняем пользовательский formatter, но в Excel всегда
+                        // отдаём его результат без HTML-тегов и атрибутов ссылок.
+                        const formatted = typeof previousBodyFormatter === 'function'
+                            ? previousBodyFormatter.call(this, data, row, column, node)
+                            : data
+
+                        return excelPlainText(formatted)
+                    }
+
+                    // В стандартном XLSX-экспорте DataTables не отображается
+                    // родительская строка шапки с colspan (названия лабораторий).
+                    // Добавляем лабораторию к заголовку сотрудника: «Лаборатория — ФИО».
+                    button.exportOptions.format.header = function (data, column, node) {
+                        const formatted = typeof previousHeaderFormatter === 'function'
+                            ? previousHeaderFormatter.call(this, data, column, node)
+                            : data
+                        const headerText = excelPlainText(formatted)
+                        const labName = exportColumnLabs[column]
+                        // Берём ФИО из исходного объекта пользователя, а не из DOM-шапки:
+                        // у многоуровневой шапки DataTables иногда возвращает заголовок группы
+                        // (например, «НИЦ») вместо фамилии сотрудника.
+                        const userName = exportColumnUsers[column] || headerText
+
+                        return labName
+                            ? `${labName} — ${userName}`
+                            : userName
+                    }
+                }
+
+                // Поддерживаем Excel-кнопки, вложенные в меню/collection.
+                if ( Array.isArray(button.buttons) ) {
+                    visit(button.buttons)
+                }
+            })
+        }
+
+        visit(result)
+        return result
+    }
+
+    const exportButtons = prepareExcelButtons(dataTablesSettings.buttons)
+
     let countCell = $trHeaderTitle.find('th').length
 
     let centerCell = [0]
@@ -84,7 +178,8 @@ $(function () {
             data = JSON.parse(data)
             console.log(data);
             $.each(data, function (i, val) {
-                if(val.short_name === '' || val.short_name === 'ОПП' || val.short_name === 'ОК') {
+                if(val.short_name === '' || val.short_name === 'ОПС' || val.short_name === 'ОКО'
+            || val.short_name === 'ИЦ' || val.short_name === 'АУП' || val.short_name === 'ОК' || val.short_name === 'ЛСБ') {
                     return true
                 }
                 if ( val.users === undefined ) {
@@ -103,6 +198,10 @@ $(function () {
                     $trHeaderSearch.find('th:last-child').after(`<th scope="col" class="text-nowrap lab_${val.lab_id} lab_visible">${user.short_name}</th>`)
 
                     centerCell.push(countCell++)
+
+                    // Запоминаем лабораторию для этой колонки до её добавления в DataTable.
+                    exportColumnLabs[columns.length] = val.short_name
+                    exportColumnUsers[columns.length] = user.short_name
 
                     columns.push(
                         {
@@ -148,7 +247,7 @@ $(function () {
                 pageLength: 25,
                 order: [[ 0, "desc" ]],
                 dom: 'frtB<"bottom"lip>',
-                buttons: dataTablesSettings.buttons,
+                buttons: exportButtons,
                 bSortCellsTop: true,
                 scrollX: true,
                 scrollY: '65vh',        // шапка (обе строки) остаётся на месте при прокрутке вниз

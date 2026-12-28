@@ -471,7 +471,7 @@
 
                               <div data-js-upload-wrap class="position-relative btn-count-wrap">
                                 <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                    <?= count($this->data["fileArr"]["ticket_payment"]) ?>
+                                    <?= count((array)($this->data["fileArr"]["ticket_payment"] ?? [])) ?>
                                 </button>
                               </div>
 
@@ -538,7 +538,7 @@
 
                               <div data-js-upload-wrap class="position-relative btn-count-wrap">
                                 <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                    <?= count($this->data["fileArr"]["fuel_payment"]) ?>
+                                    <?= count((array)($this->data["fileArr"]["fuel_payment"] ?? [])) ?>
                                 </button>
                               </div>
 
@@ -605,7 +605,7 @@
 
                               <div data-js-upload-wrap class="position-relative btn-count-wrap">
                                 <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                    <?= count($this->data["fileArr"]["fuel_payment_object"]) ?>
+                                    <?= count((array)($this->data["fileArr"]["fuel_payment_object"] ?? [])) ?>
                                 </button>
                               </div>
 
@@ -671,7 +671,7 @@
 
                               <div data-js-upload-wrap class="position-relative btn-count-wrap">
                                 <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                    <?= count($this->data["fileArr"]["per_diem"]) ?>
+                                    <?= count((array)($this->data["fileArr"]["per_diem"] ?? [])) ?>
                                 </button>
                               </div>
 
@@ -738,7 +738,7 @@
 
                               <div data-js-upload-wrap class="position-relative btn-count-wrap">
                                 <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                    <?= count($this->data["fileArr"]["accommodation"]) ?>
+                                    <?= count((array)($this->data["fileArr"]["accommodation"] ?? [])) ?>
                                 </button>
                               </div>
 
@@ -808,7 +808,7 @@
 
                                   <div data-js-upload-wrap class="position-relative btn-count-wrap">
                                     <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                        <?= count($this->data["fileArr"]["other"][$i]) ?>
+                                        <?= count((array)($this->data["fileArr"]["other"][$i] ?? [])) ?>
                                     </button>
                                   </div>
 
@@ -1218,7 +1218,7 @@
                                         <?php endforeach; ?>
                                         <div data-js-upload-wrap class="position-relative btn-count-wrap">
                                             <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                                <?= count($this->data["fileArr"]["ticket_payment_fact"]) ?>
+                                                <?= count((array)($this->data["fileArr"]["ticket_payment_fact"] ?? [])) ?>
                                             </button>
                                         </div>
 
@@ -1285,7 +1285,7 @@
 
                                         <div data-js-upload-wrap class="position-relative btn-count-wrap">
                                             <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                                <?= count($this->data["fileArr"]["fuel_payment_fact"]) ?>
+                                                <?= count((array)($this->data["fileArr"]["fuel_payment_fact"] ?? [])) ?>
                                             </button>
                                         </div>
 
@@ -1352,7 +1352,7 @@
 
                                     <div data-js-upload-wrap class="position-relative btn-count-wrap">
                                       <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                          <?= count($this->data["fileArr"]["fuel_payment_object_fact"]) ?>
+                                          <?= count((array)($this->data["fileArr"]["fuel_payment_object_fact"] ?? [])) ?>
                                       </button>
                                     </div>
 
@@ -1417,7 +1417,7 @@
 
                                         <div data-js-upload-wrap class="position-relative btn-count-wrap">
                                             <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                                <?= count($this->data["fileArr"]["per_diem_fact"]) ?>
+                                                <?= count((array)($this->data["fileArr"]["per_diem_fact"] ?? [])) ?>
                                             </button>
                                         </div>
 
@@ -1484,7 +1484,7 @@
 
                                         <div data-js-upload-wrap class="position-relative btn-count-wrap">
                                             <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                                <?= count($this->data["fileArr"]["accommodation_fact"]) ?>
+                                                <?= count((array)($this->data["fileArr"]["accommodation_fact"] ?? [])) ?>
                                             </button>
                                         </div>
 
@@ -1551,7 +1551,7 @@
 
                                             <div data-js-upload-wrap class="position-relative btn-count-wrap">
                                                 <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                                    <?= count($this->data["fileArr"]["other_fact"][$i]) ?>
+                                                    <?= count((array)($this->data["fileArr"]["other_fact"][$i] ?? [])) ?>
                                                 </button>
                                             </div>
 
@@ -1738,7 +1738,7 @@
 
                                                 <div data-js-upload-wrap class="position-relative btn-count-wrap">
                                                     <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                                        <?= count($this->data["fileArr"]["additional"][$i]) ?>
+                                                        <?= count((array)($this->data["fileArr"]["additional"][$i] ?? [])) ?>
                                                     </button>
                                                 </div>
                                             </div>
@@ -2091,7 +2091,7 @@
 
                       <div data-js-upload-wrap class="position-relative btn-count-wrap">
                         <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                            <?= count($this->data["fileArr"]["ticket_payment"]) ?>
+                            <?= count((array)($this->data["fileArr"]["ticket_payment"] ?? [])) ?>
                         </button>
                       </div>
 
@@ -2158,7 +2158,7 @@
 
                       <div data-js-upload-wrap class="position-relative btn-count-wrap">
                         <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                            <?= count($this->data["fileArr"]["fuel_payment"]) ?>
+                            <?= count((array)($this->data["fileArr"]["fuel_payment"] ?? [])) ?>
                         </button>
                       </div>
 
@@ -2225,7 +2225,7 @@
 
                       <div data-js-upload-wrap class="position-relative btn-count-wrap">
                         <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                            <?= count($this->data["fileArr"]["fuel_payment"]) ?>
+                            <?= count((array)($this->data["fileArr"]["fuel_payment"] ?? [])) ?>
                         </button>
                       </div>
 
@@ -2291,7 +2291,7 @@
 
                       <div data-js-upload-wrap class="position-relative btn-count-wrap">
                         <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                            <?= count($this->data["fileArr"]["per_diem"]) ?>
+                            <?= count((array)($this->data["fileArr"]["per_diem"] ?? [])) ?>
                         </button>
                       </div>
 
@@ -2358,7 +2358,7 @@
 
                       <div data-js-upload-wrap class="position-relative btn-count-wrap">
                         <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                            <?= count($this->data["fileArr"]["accommodation"]) ?>
+                            <?= count((array)($this->data["fileArr"]["accommodation"] ?? [])) ?>
                         </button>
                       </div>
 
@@ -2428,7 +2428,7 @@
 
                           <div data-js-upload-wrap class="position-relative btn-count-wrap">
                             <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                <?= count($this->data["fileArr"]["other"][$i]) ?>
+                                <?= count((array)($this->data["fileArr"]["other"][$i] ?? [])) ?>
                             </button>
                           </div>
 
@@ -2500,7 +2500,7 @@
                         <?php endforeach; ?>
                       <div data-js-upload-wrap class="position-relative btn-count-wrap">
                         <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                            <?= count($this->data["fileArr"]["ticket_payment_fact"]) ?>
+                            <?= count((array)($this->data["fileArr"]["ticket_payment_fact"] ?? [])) ?>
                         </button>
                       </div>
 
@@ -2546,7 +2546,7 @@
 
                       <div data-js-upload-wrap class="position-relative btn-count-wrap">
                         <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                            <?= count($this->data["fileArr"]["fuel_payment_fact"]) ?>
+                            <?= count((array)($this->data["fileArr"]["fuel_payment_fact"] ?? [])) ?>
                         </button>
                       </div>
 
@@ -2613,7 +2613,7 @@
 
                       <div data-js-upload-wrap class="position-relative btn-count-wrap">
                         <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                            <?= count($this->data["fileArr"]["fuel_payment_object_fact"]) ?>
+                            <?= count((array)($this->data["fileArr"]["fuel_payment_object_fact"] ?? [])) ?>
                         </button>
                       </div>
 
@@ -2656,7 +2656,7 @@
 
                       <div data-js-upload-wrap class="position-relative btn-count-wrap">
                         <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                            <?= count($this->data["fileArr"]["per_diem_fact"]) ?>
+                            <?= count((array)($this->data["fileArr"]["per_diem_fact"] ?? [])) ?>
                         </button>
                       </div>
 
@@ -2701,7 +2701,7 @@
 
                       <div data-js-upload-wrap class="position-relative btn-count-wrap">
                         <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                            <?= count($this->data["fileArr"]["accommodation_fact"]) ?>
+                            <?= count((array)($this->data["fileArr"]["accommodation_fact"] ?? [])) ?>
                         </button>
                       </div>
 
@@ -2744,7 +2744,7 @@
 
                           <div data-js-upload-wrap class="position-relative btn-count-wrap">
                             <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                <?= count($this->data["fileArr"]["other_fact"][$i]) ?>
+                                <?= count((array)($this->data["fileArr"]["other_fact"][$i] ?? [])) ?>
                             </button>
                           </div>
 
@@ -2795,7 +2795,7 @@
 
                           <div data-js-upload-wrap class="position-relative btn-count-wrap">
                             <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                                <?= count($this->data["fileArr"]["additional"][$i]) ?>
+                                <?= count((array)($this->data["fileArr"]["additional"][$i] ?? [])) ?>
                             </button>
                           </div>
                         </div>
@@ -3014,7 +3014,7 @@
 
               <div data-js-upload-wrap class="position-relative btn-count-wrap">
                 <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                    <?= count($this->data["fileArr"]["ticket_payment"]) ?>
+                    <?= count((array)($this->data["fileArr"]["ticket_payment"] ?? [])) ?>
                 </button>
               </div>
 
@@ -3081,7 +3081,7 @@
 
               <div data-js-upload-wrap class="position-relative btn-count-wrap">
                 <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                    <?= count($this->data["fileArr"]["fuel_payment"]) ?>
+                    <?= count((array)($this->data["fileArr"]["fuel_payment"] ?? [])) ?>
                 </button>
               </div>
 
@@ -3148,7 +3148,7 @@
 
               <div data-js-upload-wrap class="position-relative btn-count-wrap">
                 <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                    <?= count($this->data["fileArr"]["fuel_payment_object"]) ?>
+                    <?= count((array)($this->data["fileArr"]["fuel_payment_object"] ?? [])) ?>
                 </button>
               </div>
 
@@ -3214,7 +3214,7 @@
 
               <div data-js-upload-wrap class="position-relative btn-count-wrap">
                 <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                    <?= count($this->data["fileArr"]["per_diem"]) ?>
+                    <?= count((array)($this->data["fileArr"]["per_diem"] ?? [])) ?>
                 </button>
               </div>
 
@@ -3281,7 +3281,7 @@
 
               <div data-js-upload-wrap class="position-relative btn-count-wrap">
                 <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                    <?= count($this->data["fileArr"]["accommodation"]) ?>
+                    <?= count((array)($this->data["fileArr"]["accommodation"] ?? [])) ?>
                 </button>
               </div>
 
@@ -3351,7 +3351,7 @@
 
                   <div data-js-upload-wrap class="position-relative btn-count-wrap">
                     <button data-js-download type="button" class="btn btn-primary position-relative rounded">
-                        <?= count($this->data["fileArr"]["other"][$i]) ?>
+                        <?= count((array)($this->data["fileArr"]["other"][$i] ?? [])) ?>
                     </button>
                   </div>
 

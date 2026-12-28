@@ -32,12 +32,12 @@ define("PROTOCOL_TYPE_STANDARD", (int)env('PROTOCOL_TYPE_STANDARD', 0)); // Ти
 
 define('USER_ADMIN', array_map('intval', explode(',', env('USER_ADMIN', '61,1,7'))));
 
-define("DEAL_START_NEW_AREA", (int)env('DEAL_START_NEW_AREA', 9357)); // id сделки старта начала новой области
-define("DEAL_START_STOP_TESTS", (int)env('DEAL_START_STOP_TESTS', 9763)); // id сделки старта начала использования кнопок "Начать" и "Завершить" испытание
-define("DEAL_NEW_RESULT", (int)env('DEAL_NEW_RESULT', 10752)); // id сделки старта обновлённой версии результатов
+define("DEAL_START_NEW_AREA", (int)env('DEAL_START_NEW_AREA', 1)); // id сделки старта начала новой области
+define("DEAL_START_STOP_TESTS", (int)env('DEAL_START_STOP_TESTS', 1)); // id сделки старта начала использования кнопок "Начать" и "Завершить" испытание
+define("DEAL_NEW_RESULT", (int)env('DEAL_NEW_RESULT', 1)); // id сделки старта обновлённой версии результатов
 
-define("DEAL_NEW_TZ", (int)env('DEAL_NEW_TZ', 9763)); // id сделки старта новой версии ТЗ
-define("DEAL_NEW_NK", (int)env('DEAL_NEW_NK', 12947)); // id сделки старта новой версии НК
+define("DEAL_NEW_TZ", (int)env('DEAL_NEW_TZ', 1)); // id сделки старта новой версии ТЗ
+define("DEAL_NEW_NK", (int)env('DEAL_NEW_NK', 1)); // id сделки старта новой версии НК
 define("DEAL_NEW_STATUS", (int)env('DEAL_NEW_STATUS', 0)); // id сделки старта новой версии статусов
 
 

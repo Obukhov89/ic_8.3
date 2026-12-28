@@ -149,7 +149,16 @@ class TechConditionController extends Controller
         $this->addCSS("/assets/plugins/magnific-popup/magnific-popup.css");
 
         $this->addJs('/assets/plugins/magnific-popup/jquery.magnific-popup.min.js');
-
+        $this->addJS("/assets/plugins/DataTables/DataTables-1.11.3/js/jquery.dataTables.min.js");
+        $this->addJS("/assets/plugins/DataTables/ColReorder-1.5.5/js/dataTables.colReorder.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/dataTables.buttons.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/buttons.colVis.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/buttons.print.min.js");
+        $this->addJS("/assets/plugins/DataTables/Buttons-2.0.1/js/buttons.html5.min.js");
+        $this->addJS("/assets/plugins/DataTables/JSZip-2.5.0/jszip.min.js");
+        $this->addJS("/assets/plugins/DataTables/dataRender/ellipsis.js");
+        $this->addJS("/assets/plugins/DataTables/dataRender/intl.js");
+        $this->addJS("/assets/plugins/DataTables/FixedHeader-3.2.0/js/dataTables.fixedHeader.min.js");
         $r = rand();
         $this->addJs("/assets/js/tech-condition/list.js?v={$r}");
 

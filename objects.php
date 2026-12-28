@@ -39,7 +39,7 @@ $group_val=[];
 if (isset($_POST['ID'])) {
     if (!empty($_POST['ID'])) {
 		$coord = array();
-		for($a=0; $a<count($_POST['coord']); $a++)
+		for($a=0; $a<count((array)($_POST['coord'] ?? [])); $a++)
 		{
 			$_POST['coord'][$a][0] = (float)$_POST['coord'][$a][0];
 			$_POST['coord'][$a][1] = (float)$_POST['coord'][$a][1];

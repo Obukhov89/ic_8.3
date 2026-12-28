@@ -41,7 +41,7 @@ $fl_num=0;
 $fl_nobitrix=0;
 
 if (!empty($_POST['ids_oborud'])) {
-    $ids = json_decode($_POST{'ids_oborud'});
+    $ids = json_decode($_POST['ids_oborud']);
     $DB->Query("DELETE FROM `TZ_OB_CONNECT` WHERE `ID_TZ` = " . $_GET['ID']);
 	if (!checkbox_verify('DEL_OB')) {
     foreach ($ids as $id) {

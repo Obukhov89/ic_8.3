@@ -516,28 +516,27 @@ class Order extends Model {
                 }
             }
 
-            if(count($result['scan']['data']) >= $count) {
-                $result['scan']['bg-color'] = '#fff2cc';
-            }else {
+            $scanResultData     = is_array($result['scan']['data'] ?? null)     ? $result['scan']['data']     : [];
+            $originalResultData = is_array($result['original']['data'] ?? null) ? $result['original']['data'] : [];
+            $scanSendData       = is_array($sendArray['scan']['data'] ?? null)     ? $sendArray['scan']['data']     : [];
+            $originalSendData   = is_array($sendArray['original']['data'] ?? null) ? $sendArray['original']['data'] : [];
+
+// scan
+            $result['scan']['bg-color'] = count($scanResultData) >= $count ? '#fff2cc' : '#deeaf6';
+
+// original
+            $result['original']['bg-color'] = count($originalResultData) >= $count ? '#e2efd9' : '#deeaf6';
+
+// домиграция scan
+            if (count($scanSendData) > count($scanResultData)) {
                 $result['scan']['bg-color'] = '#deeaf6';
+                $result['scan']['data'] = array_merge($scanResultData, $scanSendData);
             }
 
-            if(count($result['original']['data']) >= $count) {
-                $result['original']['bg-color'] = '#e2efd9';
-            }else {
+// домиграция original
+            if (count($originalSendData) > count($originalResultData)) {
                 $result['original']['bg-color'] = '#deeaf6';
-            }
-
-            if(count($sendArray['scan']['data']) > count($result['scan']['data'])) {
-                $result['scan']['bg-color'] = '#deeaf6';
-
-                $result['scan']['data'] = array_merge($result['scan']['data'] ?? [], $sendArray['scan']['data'] ?? []);
-            }
-
-            if(count($sendArray['original']['data']) > count($result['original']['data'])) {
-                $result['original']['bg-color'] = '#deeaf6';
-
-                $result['original']['data'] = array_merge($result['original']['data'] ?? [], $sendArray['original']['data'] ?? []);
+                $result['original']['data'] = array_merge($originalResultData, $originalSendData);
             }
 
             return $result;
@@ -562,28 +561,27 @@ class Order extends Model {
             }
         }
 
-        if(count($result['scan']['data']) >= 1) {
-            $result['scan']['bg-color'] = '#fff2cc';
-        }else {
+        $scanResultData     = is_array($result['scan']['data'] ?? null)     ? $result['scan']['data']     : [];
+        $originalResultData = is_array($result['original']['data'] ?? null) ? $result['original']['data'] : [];
+        $scanSendData       = is_array($sendArray['scan']['data'] ?? null)     ? $sendArray['scan']['data']     : [];
+        $originalSendData   = is_array($sendArray['original']['data'] ?? null) ? $sendArray['original']['data'] : [];
+
+// scan
+        $result['scan']['bg-color'] = count($scanResultData) >= 1 ? '#fff2cc' : '#deeaf6';
+
+// original
+        $result['original']['bg-color'] = count($originalResultData) >= 1 ? '#e2efd9' : '#deeaf6';
+
+// домиграция scan
+        if (count($scanSendData) > count($scanResultData)) {
             $result['scan']['bg-color'] = '#deeaf6';
+            $result['scan']['data'] = array_merge($scanResultData, $scanSendData);
         }
 
-        if(count($result['original']['data']) >= 1) {
-            $result['original']['bg-color'] = '#e2efd9';
-        }else {
+// домиграция original
+        if (count($originalSendData) > count($originalResultData)) {
             $result['original']['bg-color'] = '#deeaf6';
-        }
-
-        if(count($sendArray['scan']['data']) > count($result['scan']['data'])) {
-            $result['scan']['bg-color'] = '#deeaf6';
-
-            $result['scan']['data'] = array_merge($result['scan']['data'] ?? [], $sendArray['scan']['data'] ?? []);
-        }
-
-        if(count($sendArray['original']['data']) > count($result['original']['data'])) {
-            $result['original']['bg-color'] = '#deeaf6';
-
-            $result['original']['data'] = array_merge($result['original']['data'] ?? [], $sendArray['original']['data'] ?? []);
+            $result['original']['data'] = array_merge($originalResultData, $originalSendData);
         }
 
         return $result;
@@ -841,6 +839,29 @@ class Order extends Model {
     {
         return $this->DB->Query("SELECT *, CONCAT(CONTRACT_TYPE, ' №', NUMBER, ' от ', DATE_FORMAT(`DATE`, '%d.%m.%Y')) AS cont FROM `DOGOVOR` WHERE ID = {$orderId}")->Fetch();
     }
+
+    /**
+     * Все документы (договоры и счета-оферты), сформированные по заявке
+     * @param int $dealId
+     * @param int $tzId
+     * @return array
+     */
+    public function getContractsByRequest(int $dealId, int $tzId = 0): array
+    {
+        $where = "DEAL_ID = {$dealId}";
+        if ($tzId > 0) {
+            $where .= " OR TZ_ID = {$tzId}";
+        }
+
+        $result = [];
+        $response = $this->DB->Query("SELECT * FROM `DOGOVOR` WHERE {$where} ORDER BY ID ASC");
+        while ($row = $response->Fetch()) {
+            $result[] = $row;
+        }
+
+        return $result;
+    }
+
 
     /**
      * @param $dealId
@@ -1563,61 +1584,12 @@ class Order extends Model {
         return $result;
     }
 
-    public function updateClientData($data)
+    /**
+     * Смена контрагента в договоре (реквизиты меняются только в справочнике)
+     */
+    public function updateClientData(int $contractId, int $clientId)
     {
-        $company = new Company();
-        $this->DB->Query(
-            "
-            UPDATE b_crm_requisite
-            SET NAME = '{$data['company']}',
-                RQ_COMPANY_FULL_NAME = '{$data['CompanyFullName']}',
-                RQ_INN = '{$data['INN']}',
-                RQ_KPP = '{$data['KPP']}',
-                RQ_OGRN = '{$data['OGRN']}',
-                RQ_ACCOUNTANT = '{$data['ADDR']}',
-                RQ_EMAIL = '{$data['POST_MAIL']}',
-                RQ_PHONE = '{$data['PHONE']}',
-                RQ_NAME = '{$data['CONTACT']}',
-                RQ_COMPANY_REG_DATE = '{$data['Position2']}',
-                RQ_DIRECTOR = '{$data['DirectorFIO']}'
-            WHERE ENTITY_ID = '{$data['id']}'
-            "
-        );
-        $dataBank = [
-            'ENTITY_ID'                 => $data['id'],
-            'ENTITY_TYPE_ID'            => CCrmOwnerType::Company,
-            'PRESET_ID'                 => 1,
-            'NAME'                      => $data['company'],
-            'SORT'                      => 500,
-            'ACTIVE'                    => 'Y',
-            'RQ_INN'                    => $data['INN'],
-            'RQ_ACCOUNTANT'             => $data['ADDR'],
-            'RQ_OGRN'                   => $data['OGRN'],
-            'RQ_OGRNIP'                 => $data['OGRNIP'],
-            'RQ_EMAIL'                  => $data['POST_MAIL'],
-            'RQ_PHONE'                  => $data['PHONE'],
-            'RQ_NAME'                   => $data['CONTACT'],
-            'RQ_KPP'                    => $data['KPP'],
-            'RQ_COMPANY_REG_DATE'       => $data['Position2'],
-            'RQ_COMPANY_FULL_NAME'      => $data['CompanyFullName'],
-            'RQ_DIRECTOR'               => $data['DirectorFIO'],
-            'RQ_ACC_NUM'                => $data['RaschSchet'],
-            'RQ_COR_ACC_NUM'            => $data['KSchet'],
-            'RQ_BIK'                    => $data['BIK'],
-            'RQ_BANK_NAME'              => $data['BankName'],
-            'RQ_FIRST_NAME'             => $data['EMAIL'],
-            'RQ_COMPANY_NAME'           => $data['mailingAddress'],
-            'RQ_ADDR'                   => [
-                1 => [
-                    'ADDRESS_1' => $data["ACTUAL_ADDRESS"],
-                    'ADDRESS_2' => $data['ACTS_BASIS'],
-                    'REGION'    => $data['OGRNIP']
-                ]
-            ],
-            'COMMENTS'                  => $data['l_schet'],
-        ];
-        $o = $this->DB->Query("SELECT * FROM `b_crm_bank_detail` WHERE `ENTITY_ID` = {$data['id']}")->Fetch();
-        $company->setRequisiteByCompanyId($data['id'], $dataBank);
+        $this->DB->Query("UPDATE DOGOVOR SET CLIENT_ID = {$clientId} WHERE ID = {$contractId}");
     }
     public function checkConditionsModalAjax($dealId)
     {

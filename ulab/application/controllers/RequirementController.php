@@ -204,7 +204,7 @@ class RequirementController extends Controller
         }
 
 
-        if ( $tz['ID_Z'] > DEAL_NEW_TZ && $deal['TYPE_ID'] != 7 && !in_array($tz['ID_Z'], [10305, 10577, 10795, 10912, 11060, 11074, 11154, 11303, 11304, 11404, 11497, 11660, 11716, 11693]) ) {
+        if ( $tz['ID_Z'] > 1 && $deal['TYPE_ID'] != 7 && !in_array($tz['ID_Z'], [10305, 10577, 10795, 10912, 11060, 11074, 11154, 11303, 11304, 11404, 11497, 11660, 11716, 11693]) ) {
             $this->redirect("/requirement/card_new/{$tzId}");
         }
 
@@ -428,6 +428,18 @@ class RequirementController extends Controller
             $this->showSuccessMessage("Техническое задание было одобрено руководителями лабораторий. Изменения сбросят все подтверждения.");
         }
 
+        // Руководителю, которому менеджер ответил на возврат, показываем это сообщение при открытии ТЗ.
+        $leaderReply = $requirementModel->getPendingReplyForLeader((int)$tzId, (int)$_SESSION['SESS_AUTH']['USER_ID']);
+        if (!empty($leaderReply)) {
+            $replyMessage = 'Ваш возврат ТЗ' . ($leaderReply['return_date'] ? " ({$leaderReply['return_date']})" : '') . ': '
+                . nl2br(htmlspecialchars($leaderReply['desc']));
+            foreach ($leaderReply['replies'] as $reply) {
+                $replyMessage .= '<br><span class="text-secondary">&#8627; ' . htmlspecialchars($reply['user_name'])
+                    . " ({$reply['date']}): " . nl2br(htmlspecialchars($reply['text'])) . '</span>';
+            }
+            $this->showWarningMessage($replyMessage);
+        }
+
         $this->addCSS("/assets/plugins/select2/dist/css/select2.min.css");
         $this->addCSS("/assets/plugins/select2/dist/css/select2-bootstrap-5-theme.min.css");
 
@@ -584,6 +596,18 @@ class RequirementController extends Controller
             $this->showSuccessMessage("Техническое задание было одобрено руководителями лабораторий. Изменения сбросят все подтверждения.");
         }
 
+        // Руководителю, которому менеджер ответил на возврат, показываем это сообщение при открытии ТЗ.
+        $leaderReply = $requirementModel->getPendingReplyForLeader((int)$tzId, (int)$_SESSION['SESS_AUTH']['USER_ID']);
+        if (!empty($leaderReply)) {
+            $replyMessage = 'Ваш возврат ТЗ' . ($leaderReply['return_date'] ? " ({$leaderReply['return_date']})" : '') . ': '
+                . nl2br(htmlspecialchars($leaderReply['desc']));
+            foreach ($leaderReply['replies'] as $reply) {
+                $replyMessage .= '<br><span class="text-secondary">&#8627; ' . htmlspecialchars($reply['user_name'])
+                    . " ({$reply['date']}): " . nl2br(htmlspecialchars($reply['text'])) . '</span>';
+            }
+            $this->showWarningMessage($replyMessage);
+        }
+
         $this->addCSS("/assets/plugins/select2/dist/css/select2.min.css");
         $this->addCSS("/assets/plugins/select2/dist/css/select2-bootstrap-5-theme.min.css");
 
@@ -644,7 +668,7 @@ class RequirementController extends Controller
 
         $_SESSION['requirement_post'] = $_POST;
 
-        $location = $tz['ID_Z'] >= DEAL_START_NEW_AREA? "/requirement/card/{$tzId}" : "/requirement/card_old/{$tzId}";
+        $location = $tz['ID_Z'] >= 1? "/requirement/card/{$tzId}" : "/requirement/card_old/{$tzId}";
 
         $successMsg = 'Техническое задание успешно изменено';
 
@@ -835,7 +859,8 @@ class RequirementController extends Controller
 
             $materialDataList[$key] = $item;
 
-            $sumPrice += array_sum($_POST['price'][$key]) * $_POST['amount'][$key];
+            $priceValues = $_POST['price'][$key] ?? [];
+            $sumPrice += (is_array($priceValues) ? array_sum($priceValues) : (is_numeric(str_replace(',', '.', (string)$priceValues)) ? (float)str_replace(',', '.', (string)$priceValues) : 0)) * (int)($_POST['amount'][$key] ?? 0);
         }
 
         $newAssignedToRequest = array_unique($newAssignedToRequest);
@@ -937,23 +962,62 @@ class RequirementController extends Controller
 
         $tzId = $_POST['tz_id'];
         $dealId = $_POST['deal_id'];
-        $dataTz = $_POST['tz'];
-        $dataTz['is_nds'] = ($dataTz['is_nds'] == 'on') ? 1 : 0;
+        $dataTz = (array)($_POST['tz'] ?? []);
+
+        // Форма отправляет ставку НДС (0, 5 или 7), а в БД используются
+        // два legacy-поля: is_nds (включён/выключен) и is_nds_7 (5%/7%).
+        // Раньше любое значение select, кроме строки "on", превращалось в 0.
+        $postedNdsRate = $dataTz['is_nds'] ?? 0;
+        $postedNdsRateString = strtolower(trim((string)$postedNdsRate));
+        if (in_array($postedNdsRateString, ['on', 'true', 'yes'], true)) {
+            $ndsRate = 7;
+        } elseif (is_numeric($postedNdsRate)) {
+            $ndsRate = (int)$postedNdsRate;
+            if (!in_array($ndsRate, [0, 5, 7], true)) {
+                $ndsRate = ((float)$postedNdsRate > 0) ? 7 : 0;
+            }
+        } else {
+            $ndsRate = 0;
+        }
+        $dataTz['is_nds'] = $ndsRate > 0 ? 1 : 0;
+        $dataTz['is_nds_7'] = $ndsRate === 7 ? 1 : 0;
         $requestData = $request->getTzByDealId($dealId);
         $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
         if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212 && $_SESSION['SESS_AUTH']['USER_ID'] != 61) {
             $this->showErrorMessage("Запрещено");
             $this->redirect("/requirement/card_new/{$tzId}");
         }
+        $draftOperationsRaw = (string)($_POST['draft_operations'] ?? '[]');
+        $draftOperations = json_decode($draftOperationsRaw, true);
+        if (!is_array($draftOperations)) {
+            $this->showErrorMessage('Не удалось прочитать черновые изменения. Обновите страницу и повторите попытку.');
+            $this->redirect("/requirement/card_new/{$tzId}");
+        }
+        $hasDraftOperations = count($draftOperations) > 0;
+        if ($hasDraftOperations) {
+            $draftResult = $requirementModel->applyDraftOperations((int)$tzId, (int)$dealId, $draftOperations, (array)($_POST['resend_leaders'] ?? []));
+            if (empty($draftResult['success'])) {
+                $this->showErrorMessage('Черновые изменения не сохранены: ' . ($draftResult['error'] ?? 'неизвестная ошибка'));
+                $this->redirect("/requirement/card_new/{$tzId}");
+            }
+        }
+
         $requirementModel->updateTzByIdTz($tzId, $dataTz);
 
         if (!empty($_POST['tz']['TAKEN_ID_DEAL'])) {
             $orderModel->changeOrderByHeadRequest($_POST['tz']['TAKEN_ID_DEAL'], $dealId);
         }
 
-        $requirementModel->updateMaterial($dealId, $_POST['material_id']);
-        $requirementModel->updateProbeMethod($dealId, $_POST['material']);
-        $requirementModel->updateProbeMethodTest($dealId, $_POST['probes']);
+        if (!$hasDraftOperations) {
+            // Совместимость со старым способом отправки формы из других экранов.
+            $requirementModel->updateMaterial($dealId, $_POST['material_id'] ?? []);
+            $requirementModel->updateProbeMethod($dealId, $_POST['material'] ?? []);
+            $requirementModel->updateProbeMethodTest($dealId, $_POST['probes'] ?? []);
+        } else {
+            // После обновления скидки и НДС пересчитываем сумму по уже сохранённым строкам.
+            $requirementModel->updatePrice((int)$dealId);
+            $requirementModel->updateMaterialInDeal((int)$dealId);
+        }
         $requirementModel->updateSentOutLims($dealId, $dataTz);
 
         $requirementModel->updateAssigned($dealId);
@@ -991,6 +1055,37 @@ class RequirementController extends Controller
     /**
      *
      */
+    /**
+     * Предварительная проверка руководителей для черновика. Ничего не сохраняет.
+     */
+    public function previewDraftLeaders()
+    {
+        global $APPLICATION;
+        $APPLICATION->RestartBuffer();
+        header('Content-Type: application/json; charset=utf-8');
+
+        try {
+            $requirementModel = $this->model('Requirement');
+            $requestModel = $this->model('Request');
+            $tzId = (int)($_POST['tz_id'] ?? 0);
+            $dealId = (int)($_POST['deal_id'] ?? 0);
+            $requestData = $requestModel->getTzByDealId($dealId);
+            $isEndTest = ($requestData['STAGE_ID'] ?? null) == 2 || ($requestData['STAGE_ID'] ?? null) == 4 || ($requestData['STAGE_ID'] ?? null) == 'WON';
+            $userId = (int)($_SESSION['SESS_AUTH']['USER_ID'] ?? 0);
+            if ($isEndTest && !in_array($userId, [222, 212, 61], true)) {
+                echo json_encode(['success' => false, 'error' => 'Запрещено изменять завершённую заявку.'], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            $operations = json_decode((string)($_POST['draft_operations'] ?? '[]'), true);
+            if (!is_array($operations)) throw new RuntimeException('Неверный формат черновика.');
+            $leaders = $requirementModel->getDraftLeaderCandidates($tzId, $dealId, $operations);
+            echo json_encode(['success' => true, 'leaders' => $leaders], JSON_UNESCAPED_UNICODE);
+        } catch (Throwable $e) {
+            echo json_encode(['success' => false, 'error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+        }
+        exit;
+    }
+
     public function copyProbeToDeal()
     {
         /** @var Requirement $requirementModel */
@@ -1142,6 +1237,40 @@ class RequirementController extends Controller
     /**
      * @desc редактирует или удаляет пробу
      */
+    /**
+     * Сохранение пробы из окна-карандаша сразу (AJAX), отдельно от кнопки «Сохранить» основного ТЗ.
+     */
+    public function editProbeAjax()
+    {
+        global $APPLICATION;
+        $APPLICATION->RestartBuffer();
+        header('Content-Type: application/json; charset=utf-8');
+
+        try {
+            /** @var Requirement $requirementModel */
+            $requirementModel = $this->model('Requirement');
+            /** @var Request $request */
+            $request = $this->model('Request');
+            $tzId = (int)($_POST['tz_id'] ?? 0);
+            $probeId = (int)($_POST['probe_id'] ?? 0);
+            if ($tzId <= 0 || $probeId <= 0) {
+                throw new RuntimeException('Не удалось определить заявку или пробу.');
+            }
+            $dealId = (int)$requirementModel->getDealIdByTzId($tzId);
+            $requestData = $request->getTzByDealId($dealId);
+            $isEndTest = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
+            $userId = (int)($_SESSION['SESS_AUTH']['USER_ID'] ?? 0);
+            if ($isEndTest && $userId != 222 && $userId != 212) {
+                throw new RuntimeException('Запрещено изменять завершённую заявку.');
+            }
+            $requirementModel->saveProbeInfoNow($dealId, $probeId, (array)($_POST['form'] ?? []));
+            echo json_encode(['success' => true], JSON_UNESCAPED_UNICODE);
+        } catch (Throwable $e) {
+            echo json_encode(['success' => false, 'error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+        }
+        exit;
+    }
+
     public function editProbe()
     {
         /** @var Requirement $requirementModel */
@@ -1159,7 +1288,13 @@ class RequirementController extends Controller
 
         if ( $_POST['button'] === 'save' ) {
             foreach ($probeIdList as $probeId) {
-                $requirementModel->updateProbeInfo((int)$probeId, $_POST['form']);
+                $probeFormData = (array)($_POST['form'] ?? []);
+                // В старом submit checkbox отсутствовал, если был снят.
+                // Сохраняем legacy-поведение, не влияя на частичные черновые апдейты.
+                if (!array_key_exists('is_only_name_for_protocol', $probeFormData)) {
+                    $probeFormData['is_only_name_for_protocol'] = 0;
+                }
+                $requirementModel->updateProbeInfo((int)$probeId, $probeFormData);
 
                 $requirementModel->setGroupMaterialGroup((int)$probeId, $_POST['mg']);
 
@@ -1235,7 +1370,7 @@ class RequirementController extends Controller
             $this->redirect("/requirement/card_new/{$tzId}");
         }
 
-        $requirementModel->confirmTzSentUsers($dealId, $_POST['users']);
+        $requirementModel->confirmTzSentUsers($dealId, $_POST['users'], (array)($_POST['reply'] ?? []));
 
         $this->showSuccessMessage("Техническое задание отправлено на проверку");
         $this->redirect("/requirement/card_new/{$tzId}");
@@ -1258,7 +1393,7 @@ class RequirementController extends Controller
             $this->redirect("/requirement/card_new/{$tzId}");
         }
 
-        $requirementModel->confirmTzSentUsersForCanceled($dealId, $_POST['users']);
+        $requirementModel->confirmTzSentUsersForCanceled($dealId, $_POST['users'], (array)($_POST['reply'] ?? []));
 
         $this->showSuccessMessage("Техническое задание отправлено на проверку");
         $this->redirect("/requirement/card_new/{$tzId}");
@@ -1965,7 +2100,7 @@ class RequirementController extends Controller
         $dealId = $requirementModel->getDealIdByTzId($_POST['tz_id']);
         $requestData = $request->getTzByDealId($dealId);
         $this->data['is_end_test'] = $requestData['STAGE_ID'] == 2 || $requestData['STAGE_ID'] == 4 || $requestData['STAGE_ID'] == 'WON';
-        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212) {
+        if($this->data['is_end_test'] && $_SESSION['SESS_AUTH']['USER_ID'] != 222 && $_SESSION['SESS_AUTH']['USER_ID'] != 212  && $_SESSION['SESS_AUTH']['USER_ID'] != 61) {
             $this->showErrorMessage("Запрещено");
             $this->redirect("/requirement/card_new/{$_POST['tz_id']}");
         }

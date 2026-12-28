@@ -212,7 +212,7 @@ class Oborud extends Model {
                     FROM ba_oborud as b
                     LEFT JOIN ba_laba as l ON l.ID = b.place_of_installation_or_storage
                     left join ba_oborud_certificate as c on c.oborud_id = b.ID and c.is_actual = 1
-                    WHERE {$where} AND l.ID != 19
+                    WHERE {$where}
                     group by b.ID
                     ORDER BY {$order['by']} {$order['dir']} {$limit}"
         );
@@ -222,7 +222,7 @@ class Oborud extends Model {
                     FROM ba_oborud b
                     LEFT JOIN ba_laba l ON l.ID = b.place_of_installation_or_storage
                     left join ba_oborud_certificate as c on c.oborud_id = b.ID
-                    WHERE 1 AND l.ID != 19
+                    WHERE 1
                     group by b.ID"
         )->SelectedRowsCount();
 
@@ -231,7 +231,7 @@ class Oborud extends Model {
                     FROM ba_oborud b
                     LEFT JOIN ba_laba l ON l.ID = b.place_of_installation_or_storage
                     left join ba_oborud_certificate as c on c.oborud_id = b.ID
-                    WHERE {$where} AND l.ID != 19
+                    WHERE {$where}
                     group by b.ID"
         )->SelectedRowsCount();
 
@@ -770,7 +770,10 @@ class Oborud extends Model {
         $result['view_name'] = "{$result['OBJECT']} | {$result['REG_NUM']}";
 
         $result['actual_certificate'] = $this->getCertificateByOborud($oborudId, true);
-        $result['precision_table'] = json_decode($result['precision'], true);
+        $result['precision_table'] = json_decode((string)($result['precision'] ?? ''), true);
+        if (!is_array($result['precision_table'])) {
+            $result['precision_table'] = [];
+        }
 
         $result['photo_oborud'] = htmlspecialchars($result['photo_oborud']);
         $result['property_rights_pdf'] = htmlspecialchars($result['property_rights_pdf']);
@@ -1456,8 +1459,11 @@ class Oborud extends Model {
     /**
      * на длительное хранение
      */
-    public function setLongStorage($oborudId, $data, $newOborudId = '')
+    public function setLongStorage($oborudId, $data, $newOborudId = '', $reasonId = 0)
     {
+        // добавляем reason_id в данные, которые пойдут в ba_oborud
+        $data['reason_id'] = $reasonId;
+
         $sqlData = $this->prepearTableData('ba_oborud', $data);
 
         $this->DB->Update('ba_oborud', $sqlData, "where id = {$oborudId}");
@@ -1465,7 +1471,7 @@ class Oborud extends Model {
         if ( !empty($newOborudId) ) {
             $this->DB->Update('ulab_methods_oborud', ['id_oborud' => $newOborudId], "where id_oborud = {$oborudId}");
             $this->DB->Update('TZ_OB_CONNECT', ['ID_OB' => $newOborudId], "where ID_OB = {$oborudId}");
-        }else {
+        } else {
             $this->DB->Query("DELETE FROM ulab_methods_oborud WHERE id_oborud = {$oborudId}");
         }
     }
@@ -1755,7 +1761,10 @@ class Oborud extends Model {
 
             $row['actual_certificate'] = $this->getCertificateByOborud($row['ID'], true);
 
-            $row['precision_table'] = json_decode($row['precision'], true);
+            $row['precision_table'] = json_decode((string)($row['precision'] ?? ''), true);
+            if (!is_array($row['precision_table'])) {
+                $row['precision_table'] = [];
+            }
 
             $row['color'] = '';
             if ( $row['is_decommissioned'] == 1 || $row['LONG_STORAGE'] == 1 ) {

@@ -233,7 +233,7 @@
                     </div>
                 </div>
 
-                <?php if($this->data['deal_id'] > 19894): ?>
+                <?php if($this->data['deal_id'] > 1): ?>
                     <?php $rows = $this->data['contacts_info'] ?? []; ?>
 
                     <?php if (!empty($rows)): ?>
@@ -323,7 +323,7 @@
                                 <!--TODO: Для новых лабораторий удалить else и $this->data['deal_id'] > $this->data['tz_refactoring_start_id'], так же убрать из контроллера $this->data['tz_refactoring_start_id'] RequestController.php-->
                                 <?php
                                 if (($this->data['deal_id'] > $this->data['tz_refactoring_start_id']
-                                    || $this->data['deal_id'] == 7181)
+                                        || $this->data['deal_id'] == 7181)
                                 ): ?>
                                     <a href="<?= $this->data['is_deal_nk'] ? '/tz_show_nk.php?ID=' . $this->data['request']['ID'] : $this->data['tz']['tz_link'] ?>"><?= $this->data['request-number'] ?? $this->data['tz']['number'] ?></a>
                                 <?php else: ?>
@@ -715,11 +715,7 @@
                         <td>
                             <?php if ($this->data['results']['check']): ?>
                                 <!--TODO: Для новых лабораторий удалить else или добавить if если производится рефакторинг результатов испытаний и $this->data['deal_id'] > $this->data['result_refactoring_start_id'], так же убрать или добавить из контроллера $this->data['result_refactoring_start_id'] RequestController.php-->
-                                <?php if ($this->data['deal_id'] > $this->data['result_refactoring_start_id']): ?>
-                                    <a href="<?= $this->data['is_deal_nk'] ? '/results_isp_nk.php?ID=' . $this->data['deal_id'] : URI . '/result/' . ($this->data['deal_id'] >= DEAL_START_NEW_AREA ? 'resultCard' : 'card') . '/' . $this->data['deal_id'] ?>"><?= $this->data['deal_id'] ?></a>
-                                <?php else: ?>
-                                    <a href="/results_isp<?= $this->data['is_deal_nk'] ? '_nk' : '' ?>.php?ID=<?= $this->data['deal_id'] ?>"><?= $this->data['deal_id'] ?></a>
-                                <?php endif; ?>
+                                    <a href="<?= $this->data['is_deal_nk'] ? '/results_isp_nk.php?ID=' . $this->data['deal_id'] : URI . '/result/' . ($this->data['deal_id'] >= 1 ? 'resultCard' : 'card') . '/' . $this->data['deal_id'] ?>"><?= $this->data['deal_id'] ?></a>
                             <?php else: ?>
                                 Не внесены
                             <?php endif; ?>
@@ -731,19 +727,11 @@
                         <td>
                             <!--TODO: Для новых лабораторий удалить else или добавить if если производится рефакторинг результатов испытаний и $this->data['deal_id'] > $this->data['result_refactoring_start_id'], так же убрать или добавить из контроллера $this->data['result_refactoring_start_id'] RequestController.php-->
                             <?php if (!$this->data['results']['is_disabled']) : ?>
-                                <?php if ($this->data['deal_id'] > $this->data['result_refactoring_start_id']): ?>
                                     <a class="no-decoration me-1"
-                                       href="<?= URI . '/result/' . ($this->data['deal_id'] >= DEAL_START_NEW_AREA ? 'resultCard' : 'card') . '/' . $this->data['deal_id'] ?>"
+                                       href="<?= URI . '/result/' . ($this->data['deal_id'] >= 1 ? 'resultCard' : 'card') . '/' . $this->data['deal_id'] ?>"
                                        title="Внести результаты">
                                         <i class="fa-light fa-file-import text-black font-size-35"></i>
                                     </a>
-                                <?php else: ?>
-                                    <a class="no-decoration me-1 asd"
-                                       href="/results_isp.php?ID=<?= $this->data['deal_id'] ?>"
-                                       title="Внести результаты">
-                                        <i class="fa-light fa-file-import text-black font-size-35"></i>
-                                    </a>
-                                <?php endif; ?>
                             <?php else: ?>
                                 <a class="no-decoration me-1 disabled" href="#" title="Внести результаты">
                                     <i class="fa-light fa-file-import text-black font-size-35"></i>
@@ -1236,7 +1224,7 @@
                         <td class="align-top">
                             <?php foreach ($this->data['file']['order']['files'] as $item): ?>
                                 <a target="_blank"
-                                   href="<?= $this->data['file']['order']['dir'] . $item['original'] ?>">
+                                   href="<?= $item['dir'] . $item['original'] ?>">
                                     <?= $item['display'] ?>
                                 </a><br>
                             <?php endforeach; ?>
@@ -1447,7 +1435,7 @@
                           placeholder="Ваш текст..."></textarea>
             </div>
 
-            <?php if($this->data['deal_id'] > 19894): ?>
+            <?php if($this->data['deal_id'] > 1): ?>
                 <?php
                 $mailList = $this->data['mail_list'] ?? [];
                 $checkedMap = $this->data['checked_email_map'] ?? [];
@@ -1535,7 +1523,7 @@
                           placeholder="Ваш текст..."></textarea>
             </div>
 
-            <?php if($this->data['deal_id'] > 19894): ?>
+            <?php if($this->data['deal_id'] > 1): ?>
                 <?php
                 $mailList = $this->data['mail_list'] ?? [];
                 $checkedMap = $this->data['checked_email_map'] ?? [];

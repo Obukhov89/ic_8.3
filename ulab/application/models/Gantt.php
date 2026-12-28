@@ -2,6 +2,12 @@
 
 class Gantt extends Model
 {
+    private const MONTH_NAMES_RU = [
+        1 => 'январь', 2 => 'февраль', 3 => 'март', 4 => 'апрель',
+        5 => 'май', 6 => 'июнь', 7 => 'июль', 8 => 'август',
+        9 => 'сентябрь', 10 => 'октябрь', 11 => 'ноябрь', 12 => 'декабрь',
+    ];
+
     /**
      *  здесь собирается коллекция для вьюшки, где главным элементом является проект
      *  и от проекта уже идет список участников
@@ -494,12 +500,13 @@ class Gantt extends Model
         $data = $this->DB->Query($query);
 
         $result = [];
-        setlocale(LC_TIME, 'ru_RU.UTF-8');
         while ($row = $data->Fetch()) {
             $dateString = $row['salary_date'];
             $date = strtotime($dateString);
 
-            $row['formatted_date'] = strftime("%B %Y", $date);
+            $row['formatted_date'] = $date !== false
+                ? self::MONTH_NAMES_RU[(int)date('n', $date)] . ' ' . date('Y', $date)
+                : '';
             $row['sum'] = $row['grey_salary'] + $row['tax'] + $row['salary'];
             $result[] = $row;
         }

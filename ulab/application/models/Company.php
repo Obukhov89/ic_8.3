@@ -84,7 +84,10 @@ class Company extends Model
         $requisite = new EntityRequisite();
         $bankObj   = new EntityBankDetail();
 
-        $reqArr = $requisite->getList(["filter" => ["ENTITY_ID" => $id]])->fetch();
+        $reqArr = $requisite->getList([
+            "filter" => ["ENTITY_ID" => $id, "ENTITY_TYPE_ID" => CCrmOwnerType::Company],
+            "order"  => ["ID" => "ASC"],
+        ])->fetch() ?: ['ID' => 0];
 
         $params = [
             'filter' => [
@@ -265,7 +268,7 @@ class Company extends Model
 			'name_short' => $company['NAME_SHORT'],
 			'position_name' => mb_convert_case($company['OFFICIALS'][0]['POSITION_NAME'], MB_CASE_TITLE, "UTF-8"),
 			'official_name' => mb_convert_case($company['OFFICIALS'][0]['LAST_NAME'] . ' ' . $company['OFFICIALS'][0]['NAME'] . ' ' . $company['OFFICIALS'][0]['SECOND_NAME'], MB_CASE_TITLE, 'UTF-8'),
-			'adress' => $company['ADDRESS_INDEX'] . ', ' . mb_strtolower(substr($company['ADDRESS_REGION_TYPE'], 0, 1)) . '. ' .
+			'adress' => $company['ADDRESS_INDEX'] . ', ' . mb_strtolower(mb_substr((string)$company['ADDRESS_REGION_TYPE'], 0, 1)) . '. ' .
 			mb_convert_case($company['ADDRESS_REGION_NAME'], MB_CASE_TITLE, "UTF-8") . ', ' .
 			mb_strtolower($company['ADDRESS_STREET_TYPE']) . ' ' . mb_convert_case($company['ADDRESS_STREET_NAME'], MB_CASE_TITLE, "UTF-8") . ', ' .
 			mb_strtolower($company['ADDRESS_HOUSE']) . ' ' . $company['ADDRESS_BUILDING']

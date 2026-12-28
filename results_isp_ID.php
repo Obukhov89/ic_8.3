@@ -20,7 +20,7 @@ include $_SERVER["DOCUMENT_ROOT"]."/include/function.php";
 <?php
 $fl_num=0;
 if (!empty($_POST['ids_oborud'])) {
-    $ids = json_decode($_POST{'ids_oborud'});
+    $ids = json_decode($_POST['ids_oborud']);
     $DB->Query("DELETE FROM `TZ_OB_CONNECT` WHERE `ID_TZ` = " . $_GET['ID']);
 	if (!checkbox_verify('DEL_OB')) {
     foreach ($ids as $id) {
@@ -68,9 +68,9 @@ if (!empty($_POST['ID'])) {
 	$NO_BITRIX = ($_POST['NO_BITRIX'] == 'on') ? 1 : 0;
 	$ACTUAL_FOR_OBJECT = ($_POST['ACTUAL_FOR_OBJECT'] == 'on') ? 1 : 0;
 	$check_norm=1;
-	for($i=0; $i<count($_POST['match']); $i++)
-				for($j=0; $j<count($_POST['match'][$i]); $j++)
-					for($k=1; $k<=count($_POST['match'][$i][$j]); $k++)
+	for($i=0; $i<count((array)($_POST['match'] ?? [])); $i++)
+				for($j=0; $j<count((array)($_POST['match'][$i] ?? [])); $j++)
+					for($k=1; $k<=count((array)($_POST['match'][$i][$j] ?? [])); $k++)
 						{
 							if ($_POST['match'][$i][$j][$k]=="0") $check_norm = 0;
 							//echo $_POST['match'][$i][$j][$k];

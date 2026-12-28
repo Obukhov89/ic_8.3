@@ -130,7 +130,36 @@ $(function ($) {
 
         inputAverageValue.val(roundAverage);
     });
+    /**
+     * Случайное число в диапазоне [min, max] с одним знаком после запятой
+     */
+    function randomOneDecimal(min, max) {
+        const steps = Math.round((max - min) * 10);
+        return (min + Math.floor(Math.random() * (steps + 1)) / 10).toFixed(1);
+    }
 
+    /** Автозаполнение: куб 100 мм (±2 мм), 3 стороны */
+    body.on('click', '.autofill-average', function (e) {
+        e.preventDefault();
+        const averageWrapper = $('#averageWrapper'),
+            container = averageWrapper.find('.td-actual-value'),
+            SIDES = 3,
+            BASE = 100,
+            TOLERANCE = 2;
+
+        // Приводим количество полей ровно к 3
+        while (container.find('.actual-value').length < SIDES) {
+            container.find('.add-value-actual').first().click();
+        }
+        container.find('.actual-value-wrapper').slice(SIDES).remove();
+
+        // Заполняем значениями 98.0 – 102.0
+        container.find('.actual-value').each(function () {
+            $(this).val(randomOneDecimal(BASE - TOLERANCE, BASE + TOLERANCE));
+        });
+
+        averageWrapper.find('.messages').remove();
+    });
     $(document).on('keydown', '.actual-value', function(e) {
         var $current = $(this);
         var $container = $current.closest('.td-actual-value');

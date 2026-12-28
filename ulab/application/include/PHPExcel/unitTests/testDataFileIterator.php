@@ -16,6 +16,7 @@ class testDataFileIterator implements Iterator
         fclose($this->file);
     }
 
+    #[\ReturnTypeWillChange]
     public function rewind()
     {
         rewind($this->file);
@@ -23,21 +24,25 @@ class testDataFileIterator implements Iterator
         $this->key = 0;
     }
 
+    #[\ReturnTypeWillChange]
     public function valid()
     {
         return !feof($this->file);
     }
 
+    #[\ReturnTypeWillChange]
     public function key()
     {
         return $this->key;
     }
 
+    #[\ReturnTypeWillChange]
     public function current()
     {
         return $this->current;
     }
 
+    #[\ReturnTypeWillChange]
     public function next()
     {
         $this->current = $this->_parseNextDataset();
@@ -50,7 +55,7 @@ class testDataFileIterator implements Iterator
         do {
             //    Only take lines that contain test data and that aren't commented out
             $testDataRow = trim(fgets($this->file));
-        } while (($testDataRow > '') && ($testDataRow{0} === '#'));
+        } while (($testDataRow > '') && ($testDataRow[0] === '#'));
 
         //    Discard any comments at the end of the line
         list($testData) = explode('//', $testDataRow);

@@ -765,7 +765,7 @@
                                     </button>
                                 </div>
 
-                                <?php for ($j = 1; $j < count($this->data['oborud']['precision_table'][0]['ot']); $j++): ?>
+                                <?php for ($j = 1; $j < count((array)($this->data['oborud']['precision_table'][0]['ot'] ?? [])); $j++): ?>
                                     <div class="input-group precision_table--range-block pt-2">
                                         <span class="input-group-text">от</span>
                                         <input type="text" class="form-control" name="precision_table[0][ot][]" value="<?=$this->data['oborud']['precision_table'][0]['ot'][$j]?? ''?>">
@@ -794,7 +794,7 @@
                             </td>
                         </tr>
 
-                        <?php for ($i = 1; $i < count($this->data['oborud']['precision_table']); $i++): ?>
+                        <?php for ($i = 1; $i < count((array)($this->data['oborud']['precision_table'] ?? [])); $i++): ?>
                             <tr class="precision_table--block" data-number-row="<?=$i?>">
                                 <td>
                                     <input type="text" class="form-control" name="precision_table[<?=$i?>][name]" value="<?=$this->data['oborud']['precision_table'][$i]['name']?? ''?>">
@@ -813,7 +813,7 @@
                                         </button>
                                     </div>
 
-                                    <?php for ($j = 1; $j < count($this->data['oborud']['precision_table'][$i]['ot']); $j++): ?>
+                                    <?php for ($j = 1; $j < count((array)($this->data['oborud']['precision_table'][$i]['ot'] ?? [])); $j++): ?>
                                         <div class="input-group precision_table--range-block pt-2">
                                             <span class="input-group-text">от</span>
                                             <input type="text" class="form-control" name="precision_table[<?=$i?>][ot][]" value="<?=$this->data['oborud']['precision_table'][$i]['ot'][$j]?? ''?>">
@@ -829,7 +829,7 @@
                                     <div class="input-group precision_table--pg-block">
                                         <input type="text" class="form-control" name="precision_table[<?=$i?>][pg][]" value="<?=$this->data['oborud']['precision_table'][$i]['pg'][0]?? $this->data['oborud']['precision_table'][$i]['pg']?? ''?>">
                                     </div>
-                                    <?php for ($j = 1; $j < count($this->data['oborud']['precision_table'][$i]['pg']); $j++): ?>
+                                    <?php for ($j = 1; $j < count((array)($this->data['oborud']['precision_table'][$i]['pg'] ?? [])); $j++): ?>
                                         <div class="precision_table--pg-block pt-2">
                                             <input type="text" class="form-control" name="precision_table[<?=$i?>][pg][]" value="<?=$this->data['oborud']['precision_table'][$i]['pg'][$j]?? ''?>">
                                         </div>
@@ -839,7 +839,7 @@
                                     <div class="input-group precision_table--unit2-block">
                                         <input type="text" class="form-control" name="precision_table[<?=$i?>][unit2][]" value="<?=$this->data['oborud']['precision_table'][$i]['unit2'][0]?? $this->data['oborud']['precision_table'][$i]['unit2']?? ''?>">
                                     </div>
-                                    <?php for ($j = 1; $j < count($this->data['oborud']['precision_table'][$i]['unit2']); $j++): ?>
+                                    <?php for ($j = 1; $j < count((array)($this->data['oborud']['precision_table'][$i]['unit2'] ?? [])); $j++): ?>
                                         <div class="precision_table--unit2-block pt-2">
                                             <input type="text" class="form-control" name="precision_table[<?=$i?>][unit2][]" value="<?=$this->data['oborud']['precision_table'][$i]['unit2'][$j]?? ''?>">
                                         </div>
@@ -1043,7 +1043,7 @@
                         <option value="ATTESTATION" <?=$this->data['oborud']['METR_CONTROL'] == 'ATTESTATION' ? 'selected' : ''?>>Аттестация</option>
 <!--                        <option value="CALIBR" --><?//=$this->data['oborud']['METR_CONTROL'] == 'CALIBR' ? 'selected' : ''?><!-->Калибровка</option>-->
                         <option value="POVERKA" <?=$this->data['oborud']['METR_CONTROL'] == 'POVERKA' || $this->data['oborud']['METR_CONTROL'] == 'CALIBR' ? 'selected' : ''?>>Поверка/Калибровка</option>
-                        <option value="TECH_CHAR" <?=$this->data['oborud']['METR_CONTROL'] == 'TECH_CHAR' ? 'selected' : ''?>>Проверка тех. харктеристик</option>
+                        <option value="TECH_CHAR" <?=$this->data['oborud']['METR_CONTROL'] == 'TECH_CHAR' ? 'selected' : ''?>>Проверка тех. характеристик</option>
                     </select>
                 </div>
                 <div class="col-sm-2"></div>
@@ -1529,6 +1529,14 @@
     <div class="line-dashed-small"></div>
 
     <input type="hidden" name="oborud_id" value="<?=$this->data['id']?>">
+
+    <div class="mb-3">
+        <label class="form-label">Основание для постановки на длительное хранение</label>
+        <select class="form-control select2" name="reason_id">
+            <option value="1">По причине поломки оборудования</option>
+            <option value="2">На основании анализа использования и с целью сокращения трудозатрат на их метрологическое обеспечение</option>
+        </select>
+    </div>
 
     <div class="mb-3">
         <label class="form-label">Дата</label>

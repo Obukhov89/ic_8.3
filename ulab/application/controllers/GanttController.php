@@ -2,6 +2,12 @@
 
 class GanttController extends Controller
 {
+    private const MONTH_NAMES_RU = [
+        1 => 'январь', 2 => 'февраль', 3 => 'март', 4 => 'апрель',
+        5 => 'май', 6 => 'июнь', 7 => 'июль', 8 => 'август',
+        9 => 'сентябрь', 10 => 'октябрь', 11 => 'ноябрь', 12 => 'декабрь',
+    ];
+
     /**
      * route: /ulab/gantt/index
      * @return void
@@ -180,7 +186,7 @@ class GanttController extends Controller
             $key = $monthName . "_" . $year;
             if (!isset($calendar[$key])) {
                 $calendar[$key] = [
-                    'local_name' => strftime("%B", $currentDate->getTimestamp()),
+                    'local_name' => self::MONTH_NAMES_RU[(int)$currentDate->format('n')],
                     'days' => [],
                     'month_number' => $monthNumber,
                     'year' => $year,
@@ -225,7 +231,7 @@ class GanttController extends Controller
 
             if (!isset($calendar[$monthName])) {
                 $calendar[$monthName] = [
-                    'local_name' => strftime("%B", $startDate->getTimestamp()),
+                    'local_name' => self::MONTH_NAMES_RU[(int)$startDate->format('n')],
                     'days' => [],
                     'month_number' => $monthNumber,
                     'year' => $year,

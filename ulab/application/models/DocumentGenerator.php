@@ -36,6 +36,135 @@ class DocumentGenerator extends Model
 
 
     /**
+     * Возвращает ставку НДС по данным заявки.
+     * Старое значение is_nds=1 трактуется как 7% для совместимости.
+     * Пустое значение новой заявки по умолчанию означает 7%.
+     * Допустимые значения нового формата: 0, 5, 7.
+     *
+     * @param array $dealInformation
+     * @return int
+     */
+    protected function getNdsPercent(array $dealInformation)
+    {
+        $rawRate = $dealInformation['is_nds'] ?? null;
+
+        if ($rawRate === null || $rawRate === '') {
+            return 7;
+        }
+
+        if (is_bool($rawRate)) {
+            return $rawRate ? 7 : 0;
+        }
+
+        $rawRate = strtolower(trim((string)$rawRate));
+        if (in_array($rawRate, ['on', 'true', 'yes'], true)) {
+            return 7;
+        }
+
+        $rate = (int)$rawRate;
+        if ($rate === 1) {
+            return 7;
+        }
+
+        return in_array($rate, [5, 7], true) ? $rate : 0;
+    }
+
+    /**
+     * Convert numeric values from DB / legacy PHP 7.4 model formats to a float.
+     * Supports Russian decimal comma, thousands spaces and a trailing currency label.
+     * Empty values are treated as zero; non-numeric text is not silently stripped.
+     *
+     * @param mixed $value
+     * @return float
+     */
+    protected function normalizeDocumentNumber($value)
+    {
+        if (is_int($value) || is_float($value)) {
+            return (float)$value;
+        }
+
+        if (is_bool($value)) {
+            return $value ? 1.0 : 0.0;
+        }
+
+        if ($value === null) {
+            return 0.0;
+        }
+
+        if (!is_string($value) && !is_numeric($value)) {
+            return 0.0;
+        }
+
+        $number = trim((string)$value);
+        if ($number === '' || $number === '--' || $number === '-') {
+            return 0.0;
+        }
+
+        // Remove only known formatting marks; do not strip arbitrary letters.
+        $number = preg_replace('/\s*(руб\.?|₽)\s*$/ui', '', $number);
+        $number = str_replace(["\xC2\xA0", "\xE2\x80\xAF", ' ', "\t", "\n", "\r"], '', $number);
+
+        $commaPosition = strrpos($number, ',');
+        $dotPosition = strrpos($number, '.');
+
+        if ($commaPosition !== false && $dotPosition !== false) {
+            // The last separator is considered the decimal separator.
+            if ($commaPosition > $dotPosition) {
+                $number = str_replace('.', '', $number);
+                $number = str_replace(',', '.', $number);
+            } else {
+                $number = str_replace(',', '', $number);
+            }
+        } elseif ($commaPosition !== false) {
+            $number = str_replace(',', '.', $number);
+        }
+
+        if (is_numeric($number)) {
+            return (float)$number;
+        }
+
+        error_log('[DocumentGenerator] Non-numeric value in document amount: ' . substr($number, 0, 100));
+        return 0.0;
+    }
+
+    /**
+     * Normalize legacy and current Gost model rows once, before document calculations.
+     * Older copies of Gost.php return localized `price` / `sum` strings, while newer
+     * copies expose separate `price_numeric` / `sum_numeric` fields.
+     *
+     * @param mixed $rows
+     * @return array
+     */
+    protected function normalizeGostNumericRows($rows)
+    {
+        if (!is_array($rows)) {
+            return [];
+        }
+
+        foreach ($rows as &$row) {
+            if (!is_array($row)) {
+                continue;
+            }
+
+            $priceSource = $row['price_numeric'] ?? null;
+            if ($priceSource === null || $priceSource === '') {
+                $priceSource = $row['price'] ?? 0;
+            }
+            $row['price_numeric'] = $this->normalizeDocumentNumber($priceSource);
+
+            $amount = $this->normalizeDocumentNumber($row['amount'] ?? 0);
+            $sumSource = $row['sum_numeric'] ?? null;
+            if ($sumSource === null || $sumSource === '') {
+                $sumSource = $row['sum'] ?? ($row['price_numeric'] * $amount);
+            }
+            $row['sum_numeric'] = $this->normalizeDocumentNumber($sumSource);
+        }
+        unset($row);
+
+        return $rows;
+    }
+
+    /**
      * @param int $sizeInCm
      * @return float
      */
@@ -139,6 +268,636 @@ class DocumentGenerator extends Model
     }
 
     /**
+     * Карта Unicode-символов, которые визуально являются верхними или нижними
+     * индексами. Символы заменяются обычными буквами/цифрами и оформляются
+     * средствами Word (w:vertAlign), что надёжнее для PDF-конвертеров.
+     *
+     * @return array
+     */
+    protected function getUnicodeIndexCharacterMap()
+    {
+        return [
+            'subscript' => [
+                '₀' => '0', '₁' => '1', '₂' => '2', '₃' => '3', '₄' => '4',
+                '₅' => '5', '₆' => '6', '₇' => '7', '₈' => '8', '₉' => '9',
+                '₊' => '+', '₋' => '−', '₌' => '=', '₍' => '(', '₎' => ')',
+                'ₐ' => 'a', 'ₑ' => 'e', 'ₔ' => 'ə', 'ₕ' => 'h', 'ₖ' => 'k',
+                'ₗ' => 'l', 'ₘ' => 'm', 'ₙ' => 'n', 'ₒ' => 'o', 'ₚ' => 'p',
+                'ₛ' => 's', 'ₜ' => 't', 'ₓ' => 'x',
+                'ᵢ' => 'i', 'ᵣ' => 'r', 'ᵤ' => 'u', 'ᵥ' => 'v',
+                'ᵦ' => 'β', 'ᵧ' => 'γ', 'ᵨ' => 'ρ', 'ᵩ' => 'φ', 'ᵪ' => 'χ',
+            ],
+            'superscript' => [
+                '⁰' => '0', '¹' => '1', '²' => '2', '³' => '3', '⁴' => '4',
+                '⁵' => '5', '⁶' => '6', '⁷' => '7', '⁸' => '8', '⁹' => '9',
+                '⁺' => '+', '⁻' => '−', '⁼' => '=', '⁽' => '(', '⁾' => ')',
+                'ⁱ' => 'i', 'ⁿ' => 'n',
+                'ᵃ' => 'a', 'ᵇ' => 'b', 'ᶜ' => 'c', 'ᵈ' => 'd', 'ᵉ' => 'e',
+                'ᶠ' => 'f', 'ᵍ' => 'g', 'ʰ' => 'h', 'ʱ' => 'h', 'ʲ' => 'j',
+                'ᵏ' => 'k', 'ˡ' => 'l', 'ᵐ' => 'm', 'ᵒ' => 'o', 'ᵖ' => 'p',
+                'ʳ' => 'r', 'ˢ' => 's', 'ᵗ' => 't', 'ᵘ' => 'u', 'ᵛ' => 'v',
+                'ʷ' => 'w', 'ˣ' => 'x', 'ʸ' => 'y', 'ᶻ' => 'z',
+                'ᵅ' => 'α', 'ᵝ' => 'β', 'ᵞ' => 'γ', 'ᵟ' => 'δ',
+                'ᵠ' => 'φ', 'ᵡ' => 'χ', 'ᶿ' => 'θ',
+                'ᴬ' => 'A', 'ᴮ' => 'B', 'ᴰ' => 'D', 'ᴱ' => 'E',
+                'ᴳ' => 'G', 'ᴴ' => 'H', 'ᴵ' => 'I', 'ᴶ' => 'J',
+                'ᴷ' => 'K', 'ᴸ' => 'L', 'ᴹ' => 'M', 'ᴺ' => 'N',
+                'ᴼ' => 'O', 'ᴾ' => 'P', 'ᴿ' => 'R', 'ᵀ' => 'T',
+                'ᵁ' => 'U', 'ᵂ' => 'W',
+                'ᵸ' => 'н',
+            ],
+        ];
+    }
+
+    /**
+     * Делит строку на обычный текст и символы индексов.
+     *
+     * @param string $text
+     * @return array
+     */
+    protected function splitUnicodeIndexText($text)
+    {
+        $map = $this->getUnicodeIndexCharacterMap();
+        $allCharacters = array_merge(
+            array_keys($map['subscript']),
+            array_keys($map['superscript'])
+        );
+
+        $quotedCharacters = array_map(
+            static function ($character) {
+                return preg_quote($character, '/');
+            },
+            $allCharacters
+        );
+
+        $pattern = '/(' . implode('|', $quotedCharacters) . ')/u';
+        $parts = preg_split($pattern, (string)$text, -1, PREG_SPLIT_DELIM_CAPTURE);
+
+        if ($parts === false) {
+            return [['text' => (string)$text, 'verticalAlign' => null]];
+        }
+
+        $segments = [];
+
+        foreach ($parts as $part) {
+            if ($part === '') {
+                continue;
+            }
+
+            if (isset($map['subscript'][$part])) {
+                $segments[] = [
+                    'text' => $map['subscript'][$part],
+                    'verticalAlign' => 'subscript',
+                ];
+            } elseif (isset($map['superscript'][$part])) {
+                $segments[] = [
+                    'text' => $map['superscript'][$part],
+                    'verticalAlign' => 'superscript',
+                ];
+            } else {
+                $segments[] = [
+                    'text' => $part,
+                    'verticalAlign' => null,
+                ];
+            }
+        }
+
+        return $segments;
+    }
+
+    /**
+     * Добавляет текст с Unicode-индексами в уже созданный TextRun.
+     * Поддерживает также переносы строк и специальный режим, в котором
+     * обычные цифры маркировки превращаются в нижние индексы.
+     *
+     * @param mixed $textRun
+     * @param mixed $text
+     * @param array $fontStyle
+     * @param bool $convertPlainDigitsToSubscript
+     * @return mixed
+     */
+    protected function appendTextWithUnicodeIndices(
+        $textRun,
+        $text,
+        array $fontStyle = [],
+        $convertPlainDigitsToSubscript = false
+    ) {
+        $text = (string)($text ?? '');
+        $map = $this->getUnicodeIndexCharacterMap();
+
+        $allCharacters = array_merge(
+            array_keys($map['subscript']),
+            array_keys($map['superscript'])
+        );
+
+        $quotedCharacters = array_map(
+            static function ($character) {
+                return preg_quote($character, '/');
+            },
+            $allCharacters
+        );
+
+        $alternatives = array_merge(
+            ['<w:br\s*\/>', '\r\n', '\r', '\n'],
+            $quotedCharacters
+        );
+
+        if ($convertPlainDigitsToSubscript) {
+            $alternatives[] = '[0-9]';
+        }
+
+        $pattern = '/(' . implode('|', $alternatives) . ')/u';
+        $parts = preg_split($pattern, $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+
+        if ($parts === false) {
+            $textRun->addText($text, $fontStyle);
+            return $textRun;
+        }
+
+        foreach ($parts as $part) {
+            if ($part === '') {
+                continue;
+            }
+
+            if (preg_match('/^(<w:br\s*\/>|\r\n|\r|\n)$/u', $part)) {
+                $textRun->addTextBreak();
+            } elseif (isset($map['subscript'][$part])) {
+                $textRun->addText(
+                    $map['subscript'][$part],
+                    array_merge($fontStyle, ['subScript' => true])
+                );
+            } elseif (isset($map['superscript'][$part])) {
+                $textRun->addText(
+                    $map['superscript'][$part],
+                    array_merge($fontStyle, ['superScript' => true])
+                );
+            } elseif (
+                $convertPlainDigitsToSubscript
+                && preg_match('/^[0-9]$/D', $part)
+            ) {
+                $textRun->addText(
+                    $part,
+                    array_merge($fontStyle, ['subScript' => true])
+                );
+            } else {
+                $textRun->addText($part, $fontStyle);
+            }
+        }
+
+        return $textRun;
+    }
+
+    /**
+     * Выводит Unicode-цифры и буквы-индексы через форматирование Word.
+     * Обычный текст передаётся без изменений.
+     *
+     * @param mixed $cell Ячейка таблицы PhpWord.
+     * @param mixed $text Текст для вывода.
+     * @param array $fontStyle Стиль шрифта.
+     * @param array|null $paragraphStyle Стиль абзаца.
+     * @return mixed
+     */
+    protected function addTextWithUnicodeIndices($cell, $text, array $fontStyle = [], $paragraphStyle = null)
+    {
+        $text = (string)($text ?? '');
+        $map = $this->getUnicodeIndexCharacterMap();
+
+        foreach (array_merge(array_keys($map['subscript']), array_keys($map['superscript'])) as $indexCharacter) {
+            if (strpos($text, $indexCharacter) !== false) {
+                $textRun = $cell->addTextRun($paragraphStyle ?? []);
+                return $this->appendTextWithUnicodeIndices($textRun, $text, $fontStyle);
+            }
+        }
+
+        return $cell->addText($text, $fontStyle, $paragraphStyle);
+    }
+
+    /**
+     * Не даёт разрывать шапки таблиц между страницами при конвертации DOCX -> PDF.
+     *
+     * Что делается в document.xml:
+     *  - строки с w:tblHeader получают w:cantSplit (строка шапки не рвётся по страницам);
+     *  - все абзацы в строках шапки получают w:keepNext + w:keepLines
+     *    (шапка не остаётся одна внизу страницы, а переезжает вместе с первой строкой данных);
+     *  - абзац непосредственно перед таблицей («Таблица N») получает w:keepNext
+     *    (подпись не отрывается от таблицы).
+     *
+     * @param string $docxPath
+     * @return int Количество изменённых строк/абзацев.
+     */
+    protected function keepTableHeadersTogetherInDocx($docxPath)
+    {
+        if (
+            !is_string($docxPath)
+            || $docxPath === ''
+            || !is_file($docxPath)
+            || !class_exists('\ZipArchive')
+            || !class_exists('\DOMDocument')
+            || !class_exists('\DOMXPath')
+        ) {
+            return 0;
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($docxPath) !== true) {
+            return 0;
+        }
+
+        $ns = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+        $changes = 0;
+
+        try {
+            $xml = $zip->getFromName('word/document.xml');
+            if (!is_string($xml) || $xml === '') {
+                $zip->close();
+                return 0;
+            }
+
+            $prev = libxml_use_internal_errors(true);
+            $dom = new \DOMDocument('1.0', 'UTF-8');
+            $dom->preserveWhiteSpace = true;
+            $dom->formatOutput = false;
+            $loaded = $dom->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT);
+            libxml_clear_errors();
+            libxml_use_internal_errors($prev);
+
+            if (!$loaded) {
+                $zip->close();
+                return 0;
+            }
+
+            $xpath = new \DOMXPath($dom);
+            $xpath->registerNamespace('w', $ns);
+
+            // Добавляет в w:pPr элемент keepNext/keepLines в правильном порядке схемы
+            // (после w:pStyle, до остальных свойств).
+            $setKeep = function (\DOMElement $p) use ($dom, $ns, $xpath, &$changes) {
+                $pPr = null;
+                foreach ($p->childNodes as $child) {
+                    if ($child instanceof \DOMElement && $child->namespaceURI === $ns && $child->localName === 'pPr') {
+                        $pPr = $child;
+                        break;
+                    }
+                }
+                if ($pPr === null) {
+                    $pPr = $dom->createElementNS($ns, 'w:pPr');
+                    $p->insertBefore($pPr, $p->firstChild);
+                }
+
+                $has = function ($name) use ($pPr, $ns) {
+                    foreach ($pPr->childNodes as $c) {
+                        if ($c instanceof \DOMElement && $c->namespaceURI === $ns && $c->localName === $name) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+
+                // Точка вставки: сразу после w:pStyle, если он есть, иначе первым.
+                $anchor = $pPr->firstChild;
+                foreach ($pPr->childNodes as $c) {
+                    if ($c instanceof \DOMElement && $c->namespaceURI === $ns && $c->localName === 'pStyle') {
+                        $anchor = $c->nextSibling;
+                        break;
+                    }
+                }
+
+                $toAdd = [];
+                if (!$has('keepNext')) {
+                    $toAdd[] = 'keepNext';
+                }
+                if (!$has('keepLines')) {
+                    $toAdd[] = 'keepLines';
+                }
+                foreach ($toAdd as $name) {
+                    $pPr->insertBefore($dom->createElementNS($ns, 'w:' . $name), $anchor);
+                    $changes++;
+                }
+            };
+
+            // 1. Строки шапки: cantSplit + keepNext для всех абзацев внутри.
+            $headerRows = $xpath->query('//w:tr[w:trPr/w:tblHeader]');
+            if ($headerRows !== false) {
+                foreach ($headerRows as $tr) {
+                    $trPr = $xpath->query('w:trPr', $tr)->item(0);
+                    if ($trPr instanceof \DOMElement) {
+                        if ($xpath->query('w:cantSplit', $trPr)->length === 0) {
+                            $trPr->insertBefore($dom->createElementNS($ns, 'w:cantSplit'), $trPr->firstChild);
+                            $changes++;
+                        }
+                    }
+
+                    $paragraphs = $xpath->query('.//w:p', $tr);
+                    if ($paragraphs !== false) {
+                        foreach ($paragraphs as $p) {
+                            $setKeep($p);
+                        }
+                    }
+                }
+            }
+
+            // 2. Подпись «Таблица N»: абзац прямо перед таблицей держим вместе с ней.
+            $tables = $xpath->query('//w:tbl');
+            if ($tables !== false) {
+                foreach ($tables as $tbl) {
+                    $prevNode = $tbl->previousSibling;
+                    while ($prevNode !== null && !($prevNode instanceof \DOMElement)) {
+                        $prevNode = $prevNode->previousSibling;
+                    }
+                    if (
+                        $prevNode instanceof \DOMElement
+                        && $prevNode->namespaceURI === $ns
+                        && $prevNode->localName === 'p'
+                    ) {
+                        $setKeep($prevNode);
+                    }
+                }
+            }
+
+            if ($changes > 0) {
+                $newXml = $dom->saveXML();
+                if (is_string($newXml) && $newXml !== '') {
+                    $zip->addFromString('word/document.xml', $newXml);
+                }
+            }
+        } finally {
+            $zip->close();
+        }
+
+        return $changes;
+    }
+
+    /**
+     * Исправляет Unicode-верхние и нижние индексы непосредственно в DOCX.
+     *
+     * В отличие от обработки отдельных ячеек, этот проход охватывает весь
+     * документ: основной текст, таблицы, колонтитулы, сноски и примечания.
+     * Unicode-символы заменяются обычными буквами/цифрами с w:vertAlign,
+     * чтобы разные PDF-конвертеры одинаково отображали индексы.
+     *
+     * @param string $docxPath
+     * @return int Количество обработанных текстовых фрагментов.
+     */
+    protected function normalizeUnicodeIndicesInDocx($docxPath)
+    {
+        if (
+            !is_string($docxPath)
+            || $docxPath === ''
+            || !is_file($docxPath)
+            || !class_exists('\ZipArchive')
+            || !class_exists('\DOMDocument')
+            || !class_exists('\DOMXPath')
+        ) {
+            return 0;
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($docxPath) !== true) {
+            return 0;
+        }
+
+        $wordNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+        $xmlNamespace = 'http://www.w3.org/XML/1998/namespace';
+        $processedFragments = 0;
+
+        try {
+            $entries = [];
+
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $entryName = $zip->getNameIndex($i);
+
+                if (
+                    is_string($entryName)
+                    && preg_match(
+                        '#^word/(?:document|header\d+|footer\d+|footnotes|endnotes|comments)\.xml$#i',
+                        $entryName
+                    )
+                ) {
+                    $entries[] = $entryName;
+                }
+            }
+
+            foreach ($entries as $entryName) {
+                $xml = $zip->getFromName($entryName);
+                if (!is_string($xml) || $xml === '') {
+                    continue;
+                }
+
+                $previousLibxmlSetting = libxml_use_internal_errors(true);
+
+                $dom = new \DOMDocument('1.0', 'UTF-8');
+                $dom->preserveWhiteSpace = true;
+                $dom->formatOutput = false;
+
+                $loaded = $dom->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT);
+                libxml_clear_errors();
+                libxml_use_internal_errors($previousLibxmlSetting);
+
+                if (!$loaded) {
+                    continue;
+                }
+
+                $xpath = new \DOMXPath($dom);
+                $xpath->registerNamespace('w', $wordNamespace);
+
+                $textNodes = $xpath->query('//w:t');
+                if ($textNodes === false || $textNodes->length === 0) {
+                    continue;
+                }
+
+                // Сохраняем список узлов заранее, потому что ниже DOM изменяется.
+                $nodes = [];
+                foreach ($textNodes as $textNode) {
+                    $nodes[] = $textNode;
+                }
+
+                $entryChanged = false;
+
+                foreach ($nodes as $textNode) {
+                    $text = $textNode->nodeValue;
+                    if (!is_string($text) || $text === '') {
+                        continue;
+                    }
+
+                    $segments = $this->splitUnicodeIndexText($text);
+                    $hasIndex = false;
+
+                    foreach ($segments as $segment) {
+                        if ($segment['verticalAlign'] !== null) {
+                            $hasIndex = true;
+                            break;
+                        }
+                    }
+
+                    if (!$hasIndex) {
+                        continue;
+                    }
+
+                    $run = $textNode->parentNode;
+                    if (
+                        !$run instanceof \DOMElement
+                        || $run->namespaceURI !== $wordNamespace
+                        || $run->localName !== 'r'
+                    ) {
+                        continue;
+                    }
+
+                    // Безопасно делим только обычный текстовый run:
+                    // один w:t и, опционально, один w:rPr.
+                    $runProperties = null;
+                    $textNodeCount = 0;
+                    $hasUnsupportedChildren = false;
+
+                    foreach ($run->childNodes as $runChild) {
+                        if ($runChild instanceof \DOMElement) {
+                            if (
+                                $runChild->namespaceURI === $wordNamespace
+                                && $runChild->localName === 'rPr'
+                            ) {
+                                $runProperties = $runChild;
+                            } elseif (
+                                $runChild->namespaceURI === $wordNamespace
+                                && $runChild->localName === 't'
+                            ) {
+                                $textNodeCount++;
+                            } else {
+                                $hasUnsupportedChildren = true;
+                            }
+                        } elseif (
+                            $runChild->nodeType === XML_TEXT_NODE
+                            && trim($runChild->nodeValue) === ''
+                        ) {
+                            continue;
+                        } else {
+                            $hasUnsupportedChildren = true;
+                        }
+                    }
+
+                    if ($textNodeCount !== 1 || $hasUnsupportedChildren) {
+                        continue;
+                    }
+
+                    $parent = $run->parentNode;
+                    if (!$parent) {
+                        continue;
+                    }
+
+                    $runAttributes = [];
+                    if ($run->hasAttributes()) {
+                        foreach ($run->attributes as $attribute) {
+                            $runAttributes[] = [
+                                'namespace' => $attribute->namespaceURI,
+                                'name' => $attribute->nodeName,
+                                'value' => $attribute->nodeValue,
+                            ];
+                        }
+                    }
+
+                    $preserveSpace = (
+                        $textNode->getAttributeNS($xmlNamespace, 'space') === 'preserve'
+                    );
+
+                    foreach ($segments as $segment) {
+                        if ($segment['text'] === '') {
+                            continue;
+                        }
+
+                        $newRun = $dom->createElementNS($wordNamespace, 'w:r');
+
+                        foreach ($runAttributes as $attribute) {
+                            if (!empty($attribute['namespace'])) {
+                                $newRun->setAttributeNS(
+                                    $attribute['namespace'],
+                                    $attribute['name'],
+                                    $attribute['value']
+                                );
+                            } else {
+                                $newRun->setAttribute($attribute['name'], $attribute['value']);
+                            }
+                        }
+
+                        $newRunProperties = $runProperties
+                            ? $runProperties->cloneNode(true)
+                            : null;
+
+                        if ($segment['verticalAlign'] !== null) {
+                            if (!$newRunProperties) {
+                                $newRunProperties = $dom->createElementNS($wordNamespace, 'w:rPr');
+                            }
+
+                            $existingAlignments = $newRunProperties->getElementsByTagNameNS(
+                                $wordNamespace,
+                                'vertAlign'
+                            );
+
+                            while ($existingAlignments->length > 0) {
+                                $alignmentNode = $existingAlignments->item(0);
+                                $alignmentNode->parentNode->removeChild($alignmentNode);
+                            }
+
+                            $verticalAlign = $dom->createElementNS($wordNamespace, 'w:vertAlign');
+                            $verticalAlign->setAttributeNS(
+                                $wordNamespace,
+                                'w:val',
+                                $segment['verticalAlign']
+                            );
+
+                            // w:vertAlign размещаем перед языковыми настройками, если они есть.
+                            $insertBefore = null;
+                            foreach ($newRunProperties->childNodes as $propertyChild) {
+                                if (
+                                    $propertyChild instanceof \DOMElement
+                                    && $propertyChild->namespaceURI === $wordNamespace
+                                    && in_array($propertyChild->localName, ['rtl', 'cs', 'lang', 'eastAsianLayout', 'specVanish', 'oMath'], true)
+                                ) {
+                                    $insertBefore = $propertyChild;
+                                    break;
+                                }
+                            }
+
+                            $newRunProperties->insertBefore($verticalAlign, $insertBefore);
+                        }
+
+                        if ($newRunProperties) {
+                            $newRun->appendChild($newRunProperties);
+                        }
+
+                        $newText = $dom->createElementNS($wordNamespace, 'w:t');
+                        $needsPreserveSpace = (
+                            $preserveSpace
+                            || preg_match('/^\s|\s$/u', $segment['text'])
+                        );
+
+                        if ($needsPreserveSpace) {
+                            $newText->setAttributeNS($xmlNamespace, 'xml:space', 'preserve');
+                        }
+
+                        $newText->appendChild($dom->createTextNode($segment['text']));
+                        $newRun->appendChild($newText);
+
+                        $parent->insertBefore($newRun, $run);
+                    }
+
+                    $parent->removeChild($run);
+                    $processedFragments++;
+                    $entryChanged = true;
+                }
+
+                if ($entryChanged) {
+                    $updatedXml = $dom->saveXML();
+                    if (is_string($updatedXml) && $updatedXml !== '') {
+                        $zip->addFromString($entryName, $updatedXml);
+                    }
+                }
+            }
+        } finally {
+            $zip->close();
+        }
+
+        return $processedFragments;
+    }
+
+    /**
      * Создание таблицы итоговых сумм с фиксированным положением двоеточий.
      *
      * @param array $rows Строки в формате [название, сумма, выделить жирным].
@@ -226,6 +985,8 @@ class DocumentGenerator extends Model
         //        );
 
         $dealInformation = $requestModel->getTzByDealId($dealID);
+        $ndsRate = $this->getNdsPercent($dealInformation);
+        $ndsMultiplier = 1 + ($ndsRate / 100);
         //		$this->pre($dealInformation);
 
         $TZ_ID = $dealInformation['ID'];
@@ -302,8 +1063,8 @@ class DocumentGenerator extends Model
 
         $stringSum = '';
 
-        if ($dealInformation['is_nds']) {
-            $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * 1.07));
+        if ($ndsRate > 0) {
+            $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * $ndsMultiplier));
         } else {
             $stringSum = StringHelper::num2str($dealInformation['price_discount']);
         }
@@ -332,8 +1093,8 @@ class DocumentGenerator extends Model
 
         $strStart = substr($strStart, 1);
 
-        if ($dealInformation['is_nds']) {
-            $sumValue = number_format($dealInformation['price_discount'] * 1.07, 2, ',', ' ');
+        if ($ndsRate > 0) {
+            $sumValue = number_format($dealInformation['price_discount'] * $ndsMultiplier, 2, ',', ' ');
         } else {
             $sumValue = number_format($dealInformation['price_discount'], 2, ',', ' ');
         }
@@ -345,7 +1106,8 @@ class DocumentGenerator extends Model
             'curDate' => $curdate,
             'curDateEn' => $curdateEng,
             'SUM' => $sumValue,
-            'nds' => $dealInformation['is_nds'],
+            'nds' => ($ndsRate > 0),
+            'NDS_TYPE' => ($ndsRate > 0 ? $ndsRate . '%' : ''),
             'NUM_KP' => $res_kp['ID'],
             'NUM_DATE' => date('d.m.Y', strtotime($res_kp['DATE'])),
             'NUM_REQUEST' => !empty($str_num_request) ? $str_num_request : '',
@@ -380,6 +1142,9 @@ class DocumentGenerator extends Model
         $companyInformation = $companyModel->getRequisiteByDealId($dealID);
 
         $dealInformation = $requestModel->getTzByDealId($dealID);
+        $ndsRate = $this->getNdsPercent($dealInformation);
+        $ndsRateMultiplier = $ndsRate / 100;
+        $ndsMultiplier = 1 + $ndsRateMultiplier;
         $dateStartIsp = $requestModel->getDateStartIsp($dealID);
 
         $materialsArray = $requestModel->getMaterialsForDeal($dealID);
@@ -473,13 +1238,13 @@ class DocumentGenerator extends Model
         $dateProbe = !empty($actProbe['DATE_PROBE']) ? date('d.m.Y', strtotime($actProbe['DATE_PROBE'])) : '';
 
         $placeDateStr = "{$placeProbe} {$dateProbe}";
-        if ($dealInformation['is_nds']) {
-            $sumFull = $dealInformation['price_discount'] * 1.07;
-
-            $sum_nds = $dealInformation['price_discount'] * 0.07 . ' руб.';
-            $nds_text = "(НДС 7% " . $sum_nds . ")";
+        if ($ndsRate > 0) {
+            $sumFull = $dealInformation['price_discount'] * $ndsMultiplier;
+            $sum_nds = number_format($dealInformation['price_discount'] * $ndsRateMultiplier, 2, ',', ' ') . ' руб.';
+            $nds_text = "(НДС {$ndsRate}% " . $sum_nds . ")";
         } else {
             $sumFull = $dealInformation['price_discount'];
+            $nds_text = '';
         }
 
         $sumPrice = !empty($dealInformation['DISCOUNT']) ? 'с учетом скидки:' . $sumFull : $sumFull;
@@ -509,7 +1274,12 @@ class DocumentGenerator extends Model
         }
 
         //Необходимые сведения и документы для проведения испытаний
-        $addInfoArr = json_decode($dealInformation['add_info']);
+        // add_info may be NULL or contain invalid/empty JSON when no checkboxes were selected.
+        // Decode as an array and normalize before iteration (PHP 8 requires iterable input).
+        $addInfoArr = json_decode((string)($dealInformation['add_info'] ?? ''), true);
+        if (!is_array($addInfoArr)) {
+            $addInfoArr = [];
+        }
         $addInfoParam = [
             'passport' => 'особые сведения о физических, химических характеристиках продукции (состав, направления формования и т.д.)',
             'tu' => 'ТУ на производство продукции',
@@ -519,7 +1289,9 @@ class DocumentGenerator extends Model
 
         $addInfoParam2 = [];
         foreach ($addInfoArr as $itemInfo) {
-            $addInfoParam2[] = $addInfoParam[$itemInfo];
+            if (is_string($itemInfo) && isset($addInfoParam[$itemInfo])) {
+                $addInfoParam2[] = $addInfoParam[$itemInfo];
+            }
         }
         $addInfoResult = implode('<w:br/>', $addInfoParam2);
 
@@ -651,13 +1423,17 @@ class DocumentGenerator extends Model
 
         $sevenArray = ['', '☐', '☐', '☐'];
         $reqInfo = '_____________________________________________';
-        $addInfoArray = json_decode($dealInformation['add_info'], JSON_UNESCAPED_UNICODE);
+        // Empty add_info is valid: treat it as no additional documents selected.
+        $addInfoArray = json_decode((string)($dealInformation['add_info'] ?? ''), true);
+        if (!is_array($addInfoArray)) {
+            $addInfoArray = [];
+        }
 
-        if (in_array('passport', $addInfoArray)) {
+        if (in_array('passport', $addInfoArray, true)) {
             $sevenArray[1] = '☒';
         }
 
-        if (in_array('consist', $addInfoArray)) {
+        if (in_array('consist', $addInfoArray, true)) {
             $sevenArray[2] = '☒';
         }
 
@@ -665,7 +1441,7 @@ class DocumentGenerator extends Model
             $reqInfo = $dealInformation['req_inf'];
             $sevenArray[3] = '☒';
         }
-        if ($dealInformation['ID'] > 19894) {
+        if ($dealInformation['ID'] > 1) {
             $contactModel = new Contact();
             $marked = $contactModel->getMarkedForDoc(
                 (int)$dealID,
@@ -711,7 +1487,8 @@ class DocumentGenerator extends Model
                 'curDate' => $curdate,
                 'curDateEn' => $curdateEng,
                 'SUM' => $sumPrice,
-                'nds' => $dealInformation['is_nds'],
+                'nds' => ($ndsRate > 0),
+                'NDS_TYPE' => ($ndsRate > 0 ? $ndsRate . '%' : ''),
                 'NDS_TEXT' => $nds_text,
                 'NUM_REQUEST' => !empty($str_num_request) ? 'ПО ЗАЯВКЕ ' . $str_num_request : '-',
                 'CLIENT_NAME' => $companyInformation['NAME'],
@@ -767,7 +1544,8 @@ class DocumentGenerator extends Model
                 'curDate' => $curdate,
                 'curDateEn' => $curdateEng,
                 'SUM' => $sumPrice,
-                'nds' => $dealInformation['is_nds'],
+                'nds' => ($ndsRate > 0),
+                'NDS_TYPE' => ($ndsRate > 0 ? $ndsRate . '%' : ''),
                 'NDS_TEXT' => $nds_text,
                 'NUM_REQUEST' => !empty($str_num_request) ? 'ПО ЗАЯВКЕ ' . $str_num_request : '-',
                 'CLIENT_NAME' => $companyInformation['NAME'],
@@ -829,18 +1607,17 @@ class DocumentGenerator extends Model
         $gostModel = new Gost();
         $orderModel = new Order();
         $requirementModel = new Requirement();
-        //		$numerAcc = new CAccountNumber();
-        //		$invNum = $numerAcc->getValue();
-        //		$this->pre($invNum);
 
         $companyInformation = $companyModel->getRequisiteByDealId($dealID);
 
         $dealInformation = $requestModel->getTzByDealId($dealID);
+        $ndsRate = $this->getNdsPercent($dealInformation);
+        $ndsRateMultiplier = $ndsRate / 100;
+        $ndsMultiplier = 1 + $ndsRateMultiplier;
 
         $TZ_ID = $dealInformation['ID'];
 
         $date = date('Y-m-d H:i:s');
-
         $dateTZ = date('d-m-Y_H-i-s', strtotime($date));
 
         $curdate = "СО_" . $TZ_ID . "_" . $dateTZ;
@@ -848,17 +1625,23 @@ class DocumentGenerator extends Model
 
         $res_deals = $orderModel->getContractDealByDealId($dealID);
 
-        $id = $res_deals['ID_CONTRACT'];
+        // Изначально получаем ID существующего договора, если он есть.
+        $id = (int)($res_deals['ID_CONTRACT'] ?? 0);
+        $res_dogovor = null;
 
-        if (!empty($res_deals['ID_CONTRACT'])) {
-
-            $res_dogovor = $this->DB->Query("SELECT * FROM `DOGOVOR` WHERE `ID`= {$res_deals['ID_CONTRACT']}")->Fetch();
+        if ($id > 0) {
+            $res_dogovor = $this->DB->Query(
+                "SELECT * FROM `DOGOVOR` WHERE `ID` = " . $id
+            )->Fetch();
         }
-        $this->DB->Query("UPDATE ba_tz SET not_need_send2 = 1 WHERE ID =" . $TZ_ID);
-        if ($res_dogovor['ID']) {
 
+        $this->DB->Query("UPDATE ba_tz SET not_need_send2 = 1 WHERE ID = " . (int)$TZ_ID);
+
+        if (!empty($res_dogovor['ID'])) {
             $numberAcc = explode('/', $res_dogovor['NUMBER'])[0];
-            $this->DB->Query("UPDATE `DOGOVOR` SET `ACTUAL_VER` ='{$curdateEng}' WHERE `TZ_ID`= {$TZ_ID}");
+            $this->DB->Query(
+                "UPDATE `DOGOVOR` SET `ACTUAL_VER` = '{$curdateEng}' WHERE `TZ_ID` = " . (int)$TZ_ID
+            );
 
             $numberAcc = $orderModel->getCurrentAccountNumber();
 
@@ -879,12 +1662,11 @@ class DocumentGenerator extends Model
 
             $str_type = 'Обновление Счета-оферты';
         } else {
-            //		    $this->pre($this->quoteStr($curdateEng));
             $curYear = date('y');
             $number = $orderModel->getCurrentNumberInvoiceOffer(date("Y")) . '/' . $curYear;
-            //$this->pre($this->quoteStr($number));
             $numberAcc = $orderModel->getCurrentAccountNumber();
             $curdate = "СО_{$number}_{$dateTZ}";
+
             $data = [
                 'DATE' => $this->quoteStr($date),
                 'TZ_ID' => $TZ_ID,
@@ -894,7 +1676,7 @@ class DocumentGenerator extends Model
                 'NUMBER' => $this->quoteStr($number),
                 'DEAL_ID' => $dealID,
                 'type_id' => 2,
-                'dogovor_type_id' => 2
+                'dogovor_type_id' => 2,
             ];
 
             $dataInv = [
@@ -908,7 +1690,7 @@ class DocumentGenerator extends Model
 
             $dataOfferInvoice = [
                 'dogovor_id' => $id,
-                'client_id' => $companyInformation['ID']
+                'client_id' => $companyInformation['ID'],
             ];
 
             $this->DB->Insert('InvoiceOffer', $dataOfferInvoice);
@@ -928,33 +1710,33 @@ class DocumentGenerator extends Model
             $orderModel->setContractToRequest($dealID, $id);
         }
 
-        //работа с 1С
-
-        $iin_user_1c = !empty($companyInformation['RQ_INN']) ? $companyInformation['RQ_INN'] : '';
-
-        $company_title = !empty($companyInformation['NAME']) ? $companyInformation['NAME'] : '';
-
-        if (!$res_dogovor) {
-            $id = $res_deals['ID_CONTRACT'];
-
-            if (!empty($res_deals['ID_CONTRACT'])) {
-                $res_dogovor = $this->DB->Query("SELECT * FROM `DOGOVOR` WHERE `ID`= {$res_deals['ID_CONTRACT']}")->Fetch();
-            }
+        // ВАЖНО: перечитываем договор по актуальному ID.
+        // Это работает и для существующего договора, и для только что созданного.
+        $res_dogovor = null;
+        if (!empty($id)) {
+            $res_dogovor = $this->DB->Query(
+                "SELECT * FROM `DOGOVOR` WHERE `ID` = " . (int)$id
+            )->Fetch();
         }
 
-        //        $res_gogovor = $this->DB->Query("SELECT * FROM `DOGOVOR` WHERE `ID`= {$id}")->Fetch();
+        // Работа с 1С
+        $iin_user_1c = !empty($companyInformation['RQ_INN']) ? $companyInformation['RQ_INN'] : '';
+        $company_title = !empty($companyInformation['NAME']) ? $companyInformation['NAME'] : '';
 
-        $number_dogovor_1c = !empty($res_dogovor['NUMBER']) ? 'Cчет-оферта ' . $res_dogovor['NUMBER'] : '';
-        //        $number_dogovor_1c = !empty($res_gogovor['NUMBER']) ? $numberAcc : '';
+        $number_dogovor_1c = !empty($res_dogovor['NUMBER'])
+            ? 'Cчет-оферта ' . $res_dogovor['NUMBER']
+            : '';
 
-        $date_dogovor_1c = !empty($res_dogovor['DATE']) ? date("d.m.Y", strtotime($res_dogovor['DATE'])) : '';
+        $date_dogovor_1c = !empty($res_dogovor['DATE'])
+            ? date("d.m.Y", strtotime($res_dogovor['DATE']))
+            : '';
 
         $kpp_1c = !empty($companyInformation['RQ_KPP']) ? $companyInformation['RQ_KPP'] : '';
 
         $price_account_1c = $dealInformation['price_discount'];
         $nds_1c = '';
-        if (!empty($dealInformation['is_nds'])) {
-            $nds_1c = '7';
+        if ($ndsRate > 0) {
+            $nds_1c = (string)$ndsRate;
         }
 
         $arr_data_1c = [
@@ -967,41 +1749,48 @@ class DocumentGenerator extends Model
             "title" => $company_title,
             "n_dogovor" => $number_dogovor_1c,
             "d_dogovor" => $date_dogovor_1c,
-            "kpp" => $kpp_1c
+            "kpp" => $kpp_1c,
         ];
 
-
-        $res_select_requests_for_1c = $this->DB->Query("SELECT * FROM `REQUESTS_FOR_1C` WHERE `ID` = 1")->Fetch();
+        $res_select_requests_for_1c = $this->DB->Query(
+            "SELECT * FROM `REQUESTS_FOR_1C` WHERE `ID` = 1"
+        )->Fetch();
 
         if (!empty($res_select_requests_for_1c['REQ'])) {
-            $arrReq = !empty($res_select_requests_for_1c['REQ']) ? unserialize($res_select_requests_for_1c['REQ']) : '';
+            $arrReq = unserialize($res_select_requests_for_1c['REQ']);
 
             $check_true = 1;
             if (isset($arrReq['requests'])) {
                 foreach ($arrReq['requests'] as $key_request => $val_request) {
-
-                    if (!empty($val_request['number']) && $number_dogovor_1c == $val_request['number']) {
+                    if (!empty($val_request['number']) && (string)$numberAcc === (string)$val_request['number']) {
                         $check_true = 0;
                     }
                 }
             }
 
-            if (isset($arrReq['requests']) && !empty($check_true) && $check_true == 1 && !empty($number_dogovor_1c)) {
+            if (
+                isset($arrReq['requests']) &&
+                !empty($check_true) &&
+                $check_true == 1 &&
+                !empty($number_dogovor_1c)
+            ) {
                 array_push($arrReq['requests'], $arr_data_1c);
-                $this->DB->Query("UPDATE `REQUESTS_FOR_1C` SET `REQ`='" . serialize($arrReq) . "' WHERE `ID` = 1");
+                $this->DB->Query(
+                    "UPDATE `REQUESTS_FOR_1C` SET `REQ`='" . $this->DB->ForSql(serialize($arrReq)) . "' WHERE `ID` = 1"
+                );
             }
         } else {
             $arrReq['requests'] = [];
 
             if (!empty($number_dogovor_1c)) {
                 array_push($arrReq['requests'], $arr_data_1c);
-                //                $this->pre("UPDATE `REQUESTS_FOR_1C` SET `REQ`='" . serialize($arrReq) . "' WHERE `ID` = 1");
-                $this->DB->Query("UPDATE `REQUESTS_FOR_1C` SET `REQ`='" . serialize($arrReq) . "' WHERE `ID` = 1");
+                $this->DB->Query(
+                    "UPDATE `REQUESTS_FOR_1C` SET `REQ`='" . $this->DB->ForSql(serialize($arrReq)) . "' WHERE `ID` = 1"
+                );
             }
         }
 
-
-        //работа с 1С. Конец
+        // Работа с 1С. Конец
 
         $currentUser = $userModel->getCurrentUser();
 
@@ -1016,68 +1805,94 @@ class DocumentGenerator extends Model
 
         $historyModel->addHistory($history);
 
-        $str_num_request = !empty($dealInformation['REQUEST_TITLE']) ? explode(' ', $dealInformation['REQUEST_TITLE'])[1] : '';
+        $str_num_request = !empty($dealInformation['REQUEST_TITLE'])
+            ? explode(' ', $dealInformation['REQUEST_TITLE'])[1]
+            : '';
 
-        $res_tz = $this->DB->Query("SELECT * FROM `DOGOVOR` WHERE `TZ_ID`=" . $TZ_ID)->Fetch();
+        $res_tz = $this->DB->Query(
+            "SELECT * FROM `DOGOVOR` WHERE `TZ_ID` = " . (int)$TZ_ID
+        )->Fetch();
 
         $dogovor_num = $orderModel->getOrderInvoiceByDealId($dealID, $TZ_ID);
 
         $actProbe = $requirementModel->getActBase($dealID);
 
         $placeProbe = !empty($actProbe['PLACE_PROBE']) ? trim($actProbe['PLACE_PROBE']) . ';' : '-';
-        $dateProbe = !empty($actProbe['DATE_PROBE']) ? date('d.m.Y', strtotime($actProbe['DATE_PROBE'])) : '';
+        $dateProbe = !empty($actProbe['DATE_PROBE'])
+            ? date('d.m.Y', strtotime($actProbe['DATE_PROBE']))
+            : '';
 
         $placeDateStr = "{$placeProbe} {$dateProbe}";
 
         if ($dealInformation['DAY_TO_TEST']) {
-            $cur = date('d.m.Y'); //текущая дата
+            $cur = date('d.m.Y'); // текущая дата
+
             switch ($dealInformation['type_of_day']) {
                 case 'day':
-                    $typeDay = StringHelper::num_word($dealInformation['DAY_TO_TEST'], 'календарный день', 'календарных дня', 'календарных дней');
+                    $typeDay = StringHelper::num_word(
+                        $dealInformation['DAY_TO_TEST'],
+                        'календарный день',
+                        'календарных дня',
+                        'календарных дней'
+                    );
                     $current_day = 'составляет ' . $dealInformation['DAY_TO_TEST'] . ' ' . $typeDay;
                     break;
+
                 case 'work_day':
-                    $typeDay = StringHelper::num_word($dealInformation['DAY_TO_TEST'], 'рабочий день', 'рабочих дня', 'рабочих дней');
+                    $typeDay = StringHelper::num_word(
+                        $dealInformation['DAY_TO_TEST'],
+                        'рабочий день',
+                        'рабочих дня',
+                        'рабочих дней'
+                    );
                     $current_day = 'составляет ' . $dealInformation['DAY_TO_TEST'] . ' ' . $typeDay;
                     break;
+
                 case 'month':
-                    $typeDay = StringHelper::num_word($dealInformation['DAY_TO_TEST'], 'месяц', 'месяца', 'месяцев');
+                    $typeDay = StringHelper::num_word(
+                        $dealInformation['DAY_TO_TEST'],
+                        'месяц',
+                        'месяца',
+                        'месяцев'
+                    );
                     $current_day = 'составляет ' . $dealInformation['DAY_TO_TEST'] . ' ' . $typeDay;
                     break;
+
                 case 'custom':
                     $typeDay = 'до ' . date('d.m.Y', strtotime($dealInformation['DAY_TO_TEST']));
                     $current_day = $typeDay;
                     break;
+
                 default:
                     $typeDay = '';
+                    $current_day = '';
+                    break;
             }
-
-            //кол-во пришедших дней
 
             $day_to_test_text = "Срок проведения испытаний " . $current_day . " с момента поступления проб (образцов) в ИЦ, подписания договора, технической заявки и соблюдения условий оплаты по Договору.";
             $day_to_test_note = 'Срок проведения испытаний является ориентировочным и может быть скорректирован по согласованию сторон.';
         } else {
+            $current_day = '';
             $day_to_test_text = '';
             $day_to_test_note = '';
         }
 
         $price_nds = $dealInformation['price_discount'];
-        if (!empty($dealInformation['is_nds'])) {
-            $price_nds *= 1.07;
+        if ($ndsRate > 0) {
+            $price_nds *= $ndsMultiplier;
         }
 
         $str = StringHelper::num2str($price_nds);
 
-        $first = mb_substr($str, 0, 1, 'UTF-8'); //первая буква
-        $last = mb_substr($str, 1); //все кроме первой буквы
+        $first = mb_substr($str, 0, 1, 'UTF-8'); // первая буква
+        $last = mb_substr($str, 1); // все кроме первой буквы
         $first = mb_strtoupper($first, 'UTF-8');
         $last = mb_strtolower($last, 'UTF-8');
         $name1 = $first . $last;
 
         $stringSum = '';
-
-        if (!empty($dealInformation['is_nds'])) {
-            $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * 1.07));
+        if ($ndsRate > 0) {
+            $stringSum = ucfirst(StringHelper::num2str($dealInformation['price_discount'] * $ndsMultiplier));
         } else {
             $stringSum = StringHelper::num2str($dealInformation['price_discount']);
         }
@@ -1091,7 +1906,6 @@ class DocumentGenerator extends Model
         foreach ($strSumArr as $key => $value) {
             if ($value == 'рублей' || $value == 'рубля' || $value == 'рубль') {
                 $rubIndex = $key;
-
                 $strEnd .= $value;
             }
 
@@ -1107,24 +1921,25 @@ class DocumentGenerator extends Model
         $strStart = substr($strStart, 1);
 
         $currentDate = date("Y-m-d H:i:s");
+        $this->DB->Query(
+            "UPDATE DOGOVOR SET DATE = '{$currentDate}' WHERE ID = '{$dealInformation['DOGOVOR_NUM']}'"
+        );
 
-        $this->DB->Query("UPDATE DOGOVOR SET DATE = '{$currentDate}' WHERE ID = '{$dealInformation['DOGOVOR_NUM']}'");
-
-        //
-        if (!empty($dealInformation['is_nds'])) {
-            $end_sum = number_format($dealInformation['price_discount'] * 1.07, 2, ',', ' ');
-            $nds_t = '7%';
+        if ($ndsRate > 0) {
+            $end_sum = number_format($dealInformation['price_discount'] * $ndsMultiplier, 2, ',', ' ');
+            $nds_t = $ndsRate . '%';
         } else {
             $end_sum = number_format($dealInformation['price_discount'], 2, ',', ' ');
-            $nds_t = '7%';
+            $nds_t = '';
         }
+
         $TZInformation = [
             'id' => $id,
             'tz_id' => $TZ_ID,
             'order_id' => $res_tz['ID'],
             'num_request' => !empty($str_num_request) ? $str_num_request : '',
             'nDogovor' => $dogovor_num,
-            'nZakazchik' => preg_replace('/"([^"]*)"/', "«$1»", $companyInformation['NAME']),
+            'nZakazchik' => preg_replace('/"([^"]*)"/', '«$1»', $companyInformation['NAME']),
             'innZakazchik' => $companyInformation['RQ_INN'],
             'ogrnZakazchik' => $companyInformation['RQ_OGRN'],
             'aZakazchik' => $companyInformation['RQ_ACCOUNTANT'],
@@ -1141,7 +1956,8 @@ class DocumentGenerator extends Model
             'curDateEn' => $curdateEng,
             'SUM' => number_format($dealInformation['price_discount'], 2, ',', ' '),
             'SUMr' => $dealInformation['price_ru'],
-            'nds' => $dealInformation['is_nds'],
+            'nds' => ($ndsRate > 0),
+            'NDS_TYPE' => $nds_t,
             'NUM_REQUEST' => !empty($str_num_request) ? 'ПО ЗАЯВКЕ ' . $str_num_request : '',
             'CLIENT_NAME' => $companyInformation['NAME'],
             'COMMENT_TZ' => !empty($dealInformation['COMMENT_TZ']) ? $dealInformation['COMMENT_TZ'] : '',
@@ -1149,43 +1965,56 @@ class DocumentGenerator extends Model
             'SumAllWord' => $name1,
             'end_sum' => $end_sum,
             'str_sum_start' => StringHelper::mb_strtoupper_first($strStart),
-            'str_sum_end' => $strEnd
+            'str_sum_end' => $strEnd,
         ];
 
-        if (!empty($dealInformation['is_nds'])) {
-            $nds_amount = $dealInformation['price_discount'] * 0.07;
+        if ($ndsRate > 0) {
+            $nds_amount = $dealInformation['price_discount'] * $ndsRateMultiplier;
         } else {
             $nds_amount = 0;
         }
 
         $TZInformation['NDS'] = number_format($nds_amount, 2, ',', ' ');
 
-        if (!empty($dealInformation['is_nds'])) {
-            $sum_with_nds = $dealInformation['price_discount'] * 1.07;
+        if ($ndsRate > 0) {
+            $sum_with_nds = $dealInformation['price_discount'] * $ndsMultiplier;
         } else {
             $sum_with_nds = $dealInformation['price_discount'];
         }
-        $dealInformation['PRICE'] = trim(str_replace('руб.', '', $dealInformation['PRICE']));
-        $dealInformation['PRICE'] = number_format($dealInformation['PRICE'], 2, ',', ' ');
+
+        // Request::getTzByDealId() formats PRICE as a string like "1234,56 руб.".
+        // PHP 8 requires number_format() to receive int|float, so normalize the
+        // Russian decimal separator and remove the currency suffix first.
+        $priceValue = (string)($dealInformation['PRICE'] ?? '0');
+        $priceValue = str_replace(['руб.', ' ', "\xC2\xA0"], '', trim($priceValue));
+        $priceValue = str_replace(',', '.', $priceValue);
+        $priceValue = is_numeric($priceValue) ? (float)$priceValue : 0.0;
+        $dealInformation['PRICE'] = number_format($priceValue, 2, ',', ' ');
         $TZInformation['SUM_NDS'] = number_format($sum_with_nds, 2, ',', ' ');
         $TZInformation['RES_SUM'] = $TZInformation['SUM_NDS'];
         $TZInformation['NDS_TYPE'] = $nds_t;
+
         $priceRows = [
             ['Итого', $dealInformation['PRICE'], false],
-            ['НДС 7%', $TZInformation['NDS'], false],
+            ['НДС ' . $ndsRate . '%', $TZInformation['NDS'], false],
         ];
 
         // Не выводим строку скидки, если её значение равно нулю.
-        $discountPercent = (float) str_replace(',', '.', (string)($dealInformation['DISCOUNT'] ?? 0));
+        $discountPercent = (float)str_replace(',', '.', (string)($dealInformation['DISCOUNT'] ?? 0));
         if ($discountPercent > 0) {
             $priceRows[] = [
                 "Итого с учетом скидки {$dealInformation['DISCOUNT']} %",
-                number_format((float)explode(' ', $dealInformation['price_ru'])[0], 2, ',', ' '),
+                number_format((float)($dealInformation['price_discount'] ?? 0), 2, ',', ' '),
                 false,
             ];
         }
 
-        $priceRows[] = ['Всего к оплате с НДС 7%', $TZInformation['SUM_NDS'], true];
+        $priceRows[] = [
+            ($ndsRate > 0 ? 'Всего к оплате с НДС ' . $ndsRate . '%' : 'Всего к оплате'),
+            $TZInformation['SUM_NDS'],
+            true,
+        ];
+
         // Таблица будет создана по ширине фактического Word-шаблона.
         $arrGost = $gostModel->getGostMaterialByDealID($dealID);
 
@@ -1212,6 +2041,9 @@ class DocumentGenerator extends Model
         $companyInformation = $companyModel->getRequisiteByDealId($dealID);
 
         $dealInformation = $requestModel->getTzByDealId($dealID);
+        $ndsRate = $this->getNdsPercent($dealInformation);
+        $ndsRateMultiplier = $ndsRate / 100;
+        $ndsMultiplier = 1 + $ndsRateMultiplier;
 
         $TZ_ID = $dealInformation['ID'];
 
@@ -1282,11 +2114,7 @@ class DocumentGenerator extends Model
 
         $price_account_1c = $dealInformation['price_discount'];
 
-        if (!empty($dealInformation['is_nds'])) {
-            $nds_1c = '7';
-        } else {
-            $nds_1c = '';
-        }
+        $nds_1c = $ndsRate > 0 ? (string)$ndsRate : '';
 
         $resInv = $this->DB->Query("SELECT * FROM `INVOICE` WHERE `TZ_ID`=" . $TZ_ID)->Fetch();
 
@@ -1358,13 +2186,13 @@ class DocumentGenerator extends Model
 
         $historyModel->addHistory($history);
 
-        $price_nds = $dealInformation['price_discount'] * 1.07;
+        $price_nds = $dealInformation['price_discount'] * $ndsMultiplier;
 
         $price_discount = $dealInformation['price_discount'];
 
         $resCount = count($arrGost);
-        if (!empty($dealInformation['is_nds'])) {
-            $sum_for_format = $price_discount * 1.07;
+        if ($ndsRate > 0) {
+            $sum_for_format = $price_discount * $ndsMultiplier;
         } else {
             $sum_for_format = $price_discount;
         }
@@ -1372,8 +2200,8 @@ class DocumentGenerator extends Model
         $resSum = number_format($sum_for_format, 2, ',', ' ');
 
         // Расчет суммы для преобразования в строку
-        if (!empty($dealInformation['is_nds'])) {
-            $sum_for_string = $dealInformation['price_discount'] * 1.07;
+        if ($ndsRate > 0) {
+            $sum_for_string = $dealInformation['price_discount'] * $ndsMultiplier;
             $stringSum = ucfirst(StringHelper::num2str($sum_for_string));
         } else {
             $stringSum = StringHelper::num2str($dealInformation['price_discount']);
@@ -1389,14 +2217,14 @@ class DocumentGenerator extends Model
             }
         }
 
-        if (!empty($dealInformation['is_nds'])) {
-            $nds_amount = $price_discount * 0.07;
-            $sum_with_nds = $price_discount * 1.07;
-            $nds_t = '7%';
+        if ($ndsRate > 0) {
+            $nds_amount = $price_discount * $ndsRateMultiplier;
+            $sum_with_nds = $price_discount * $ndsMultiplier;
+            $nds_t = $ndsRate . '%';
         } else {
             $nds_amount = 0;
             $sum_with_nds = $price_discount;
-            $nds_t = '7%';
+            $nds_t = '';
         }
 
 
@@ -1405,7 +2233,7 @@ class DocumentGenerator extends Model
         // Итого
         $priceRows[] = [
             'Итого',
-            number_format((float)$dealInformation['PRICE'], 2, ',', ' '),
+            number_format((float)($dealInformation['PRICE_FL'] ?? $dealInformation['price_discount'] ?? 0), 2, ',', ' '),
             false,
         ];
 
@@ -1429,17 +2257,17 @@ class DocumentGenerator extends Model
         }
 
         // НДС
-        if (!empty($dealInformation['is_nds'])) {
+        if ($ndsRate > 0) {
             $priceRows[] = [
-                'НДС 7%',
+                'НДС ' . $ndsRate . '%',
                 number_format((float)$nds_amount, 2, ',', ' '),
                 false,
             ];
         }
 
         // Всего к оплате
-        if (!empty($dealInformation['is_nds'])) {
-            $totalLabel = 'Всего к оплате с НДС 7%';
+        if ($ndsRate > 0) {
+            $totalLabel = 'Всего к оплате с НДС ' . $ndsRate . '%';
             $totalValue = (float)$sum_with_nds;
         } else {
             $totalLabel = 'Всего к оплате';
@@ -1485,8 +2313,13 @@ class DocumentGenerator extends Model
 
         $t = 1;
 
-        $nds_t = '7%';
-        $nds_p = 1.07;
+        $ndsRate = $this->getNdsPercent($dealInfo);
+        $ndsRateMultiplier = $ndsRate / 100;
+        $ndsMultiplier = 1 + $ndsRateMultiplier;
+        $hasNds = $ndsRate > 0;
+        $nds_t = $hasNds ? $ndsRate . '%' : '';
+        $nds_p = $ndsMultiplier;
+        $arrGost = $this->normalizeGostNumericRows($arrGost);
         foreach ($arrGost as $key => $val) {
             if ($dealInfo['group_type'] == 1 || !$dealInfo['group_type']) {
                 if (strpos($val['material_name'], 'Песок') !== false || strpos($val['material_name'], 'Щебень') !== false) {
@@ -1497,25 +2330,25 @@ class DocumentGenerator extends Model
                 $result[$val['material_id']]['material_id'] = $val['material_id'];
                 $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'])) {
+                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'] ?? [])) {
                     $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Obiem'] += $val['amount'];
-                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum'];
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum_numeric'];
                     $t -= $val['amount'];
                 } else {
-                    if ($val['nds']) {
-                        $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
-                        $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
-                        $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
+                    if ($hasNds) {
+                        $nds_value = number_format($val['price_numeric'] * $ndsRateMultiplier, 2, ',', ' ');
+                        $sum_nds = number_format($val['price_numeric'] * $ndsMultiplier, 2, ',', ' ');
+                        $end_sum = number_format($val['price_numeric'] * $val['amount'] * $ndsMultiplier, 2, ',', ' ');
                     } else {
                         $nds_value = '--';
                         $sum_nds = '--';
-                        $end_sum = number_format($val['price'] * $val['amount'], 2, ',', '');
+                        $end_sum = number_format($val['price_numeric'] * $val['amount'], 2, ',', '');
                     }
                     $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                         'Specification' => $val['method_name'] . " " . $val['gost_name'],
                         'Price' => $val['price'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                        'Sum' => $val['sum'],
+                        'Sum' => $val['sum_numeric'],
                         'Obiem' => $val['amount'],
                         'NUM' => $t,
                         'Nds' => $nds_value,
@@ -1531,25 +2364,25 @@ class DocumentGenerator extends Model
                 $result[$val['name_for_protocol']]['nfp'] = $val['name_for_protocol'];
                 $result[$val['name_for_protocol']]['is_only_name_for_protocol'] = 1;
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol']]['gosts'])) {
+                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol']]['gosts'] ?? [])) {
                     $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']]['Obiem'] += $val['amount'];
-                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum'];
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum_numeric'];
                     $t -= $val['amount'];
                 } else {
-                    if ($val['nds']) {
-                        $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
-                        $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
-                        $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
+                    if ($hasNds) {
+                        $nds_value = number_format($val['price_numeric'] * $ndsRateMultiplier, 2, ',', ' ');
+                        $sum_nds = number_format($val['price_numeric'] * $ndsMultiplier, 2, ',', ' ');
+                        $end_sum = number_format($val['price_numeric'] * $val['amount'] * $ndsMultiplier, 2, ',', ' ');
                     } else {
                         $nds_value = '--';
                         $sum_nds = '--';
-                        $end_sum = number_format($val['price'] * $val['amount'], 2, ',', '');
+                        $end_sum = number_format($val['price_numeric'] * $val['amount'], 2, ',', '');
                     }
                     $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                         'Specification' => $val['method_name'] . " " . $val['gost_name'],
                         'Price' => $val['price'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                        'Sum' => $val['sum'],
+                        'Sum' => $val['sum_numeric'],
                         'Obiem' => $val['amount'],
                         'NUM' => $t,
                         'Nds' => $nds_value,
@@ -1565,25 +2398,25 @@ class DocumentGenerator extends Model
                 $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
                 $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
+                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'] ?? [])) {
                     $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Obiem'] += $val['amount'];
-                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum'];
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum_numeric'];
                     $t -= $val['amount'];
                 } else {
-                    if ($val['nds']) {
-                        $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
-                        $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
-                        $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
+                    if ($hasNds) {
+                        $nds_value = number_format($val['price_numeric'] * $ndsRateMultiplier, 2, ',', ' ');
+                        $sum_nds = number_format($val['price_numeric'] * $ndsMultiplier, 2, ',', ' ');
+                        $end_sum = number_format($val['price_numeric'] * $val['amount'] * $ndsMultiplier, 2, ',', ' ');
                     } else {
                         $nds_value = '--';
                         $sum_nds = '--';
-                        $end_sum = number_format($val['price'] * $val['amount'], 2, ',', '');
+                        $end_sum = number_format($val['price_numeric'] * $val['amount'], 2, ',', '');
                     }
                     $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                         'Specification' => $val['method_name'] . " " . $val['gost_name'],
                         'Price' => $val['price'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                        'Sum' => $val['sum'],
+                        'Sum' => $val['sum_numeric'],
                         'Obiem' => $val['amount'],
                         'NUM' => $t,
                         'Nds' => $nds_value,
@@ -1599,25 +2432,25 @@ class DocumentGenerator extends Model
                     $result[$val['material_id']]['material_id'] = $val['material_id'];
                     $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'])) {
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'] ?? [])) {
                         $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Obiem'] += $val['amount'];
-                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum'];
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum_numeric'];
                         $t -= $val['amount'];
                     } else {
-                        if ($val['nds']) {
-                            $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
-                            $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
-                            $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
+                        if ($hasNds) {
+                            $nds_value = number_format($val['price_numeric'] * $ndsRateMultiplier, 2, ',', ' ');
+                            $sum_nds = number_format($val['price_numeric'] * $ndsMultiplier, 2, ',', ' ');
+                            $end_sum = number_format($val['price_numeric'] * $val['amount'] * $ndsMultiplier, 2, ',', ' ');
                         } else {
                             $nds_value = '--';
                             $sum_nds = '--';
-                            $end_sum = number_format($val['price'] * $val['amount'], 2, ',', '');
+                            $end_sum = number_format($val['price_numeric'] * $val['amount'], 2, ',', '');
                         }
                         $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                             'Specification' => $val['method_name'] . " " . $val['gost_name'],
                             'Price' => $val['price'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'Sum' => $val['sum'],
+                            'Sum' => $val['sum_numeric'],
                             'Obiem' => $val['amount'],
                             'NUM' => $t,
                             'Nds' => $nds_value,
@@ -1634,25 +2467,25 @@ class DocumentGenerator extends Model
                     $result[$val['group_id']]['group'] = $val['group_id'];
                     $result[$val['group_id']]['group_name'] = $val['group'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['group_id']]['gosts'])) {
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['group_id']]['gosts'] ?? [])) {
                         $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Obiem'] += $val['amount'];
-                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum'];
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum_numeric'];
                         $t -= $val['amount'];
                     } else {
-                        if ($val['nds']) {
-                            $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
-                            $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
-                            $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
+                        if ($hasNds) {
+                            $nds_value = number_format($val['price_numeric'] * $ndsRateMultiplier, 2, ',', ' ');
+                            $sum_nds = number_format($val['price_numeric'] * $ndsMultiplier, 2, ',', ' ');
+                            $end_sum = number_format($val['price_numeric'] * $val['amount'] * $ndsMultiplier, 2, ',', ' ');
                         } else {
                             $nds_value = '--';
                             $sum_nds = '--';
-                            $end_sum = number_format($val['price'] * $val['amount'], 2, ',', '');
+                            $end_sum = number_format($val['price_numeric'] * $val['amount'], 2, ',', '');
                         }
                         $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                             'Specification' => $val['method_name'] . " " . $val['gost_name'],
                             'Price' => $val['price'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'Sum' => $val['sum'],
+                            'Sum' => $val['sum_numeric'],
                             'Obiem' => $val['amount'],
                             'NUM' => $t,
                             'Nds' => $nds_value,
@@ -1670,25 +2503,25 @@ class DocumentGenerator extends Model
                     $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
                     $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'] ?? [])) {
                         $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Obiem'] += $val['amount'];
-                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum'];
+                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum_numeric'];
                         $t -= $val['amount'];
                     } else {
-                        if ($val['nds']) {
-                            $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
-                            $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
-                            $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
+                        if ($hasNds) {
+                            $nds_value = number_format($val['price_numeric'] * $ndsRateMultiplier, 2, ',', ' ');
+                            $sum_nds = number_format($val['price_numeric'] * $ndsMultiplier, 2, ',', ' ');
+                            $end_sum = number_format($val['price_numeric'] * $val['amount'] * $ndsMultiplier, 2, ',', ' ');
                         } else {
                             $nds_value = '--';
                             $sum_nds = '--';
-                            $end_sum = number_format($val['price'] * $val['amount'], 2, ',', '');
+                            $end_sum = number_format($val['price_numeric'] * $val['amount'], 2, ',', '');
                         }
                         $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                             'Specification' => $val['method_name'] . " " . $val['gost_name'],
                             'Price' => $val['price'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'Sum' => $val['sum'],
+                            'Sum' => $val['sum_numeric'],
                             'Obiem' => $val['amount'],
                             'NUM' => $t,
                             'Nds' => $nds_value,
@@ -1705,25 +2538,25 @@ class DocumentGenerator extends Model
                     $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group'] = $val['group_id'];
                     $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group_name'] = $val['group'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'])) {
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'] ?? [])) {
                         $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Obiem'] += $val['amount'];
-                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum'];
+                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['Sum'] += $val['sum_numeric'];
                         $t -= $val['amount'];
                     } else {
-                        if ($val['nds']) {
-                            $nds_value = number_format($val['price'] * 0.07, 2, ',', ' ');
-                            $sum_nds = number_format($val['price'] * 1.07, 2, ',', ' ');
-                            $end_sum = number_format($val['price'] * $val['amount'] * 1.07, 2, ',', ' ');
+                        if ($hasNds) {
+                            $nds_value = number_format($val['price_numeric'] * $ndsRateMultiplier, 2, ',', ' ');
+                            $sum_nds = number_format($val['price_numeric'] * $ndsMultiplier, 2, ',', ' ');
+                            $end_sum = number_format($val['price_numeric'] * $val['amount'] * $ndsMultiplier, 2, ',', ' ');
                         } else {
                             $nds_value = '--';
                             $sum_nds = '--';
-                            $end_sum = number_format($val['price'] * $val['amount'], 2, ',', '');
+                            $end_sum = number_format($val['price_numeric'] * $val['amount'], 2, ',', '');
                         }
                         $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                             'Specification' => $val['method_name'] . " " . $val['gost_name'],
                             'Price' => $val['price'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'Sum' => $val['sum'],
+                            'Sum' => $val['sum_numeric'],
                             'Obiem' => $val['amount'],
                             'NUM' => $t,
                             'Nds' => $nds_value,
@@ -1770,7 +2603,8 @@ class DocumentGenerator extends Model
                 $table->addRow();
 
                 $table->addCell(null, $cellVerticalAlign)->addText($value['NUM'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
-                $table->addCell(null, $cellVerticalAlign)->addText($value['Specification'], array('size' => 9, 'name' => 'Arial'), $cellHLeft);
+                $textCell = $table->addCell(null, $cellVerticalAlign);
+                $this->addTextWithUnicodeIndices($textCell, $value['Specification'], array('size' => 9, 'name' => 'Arial'), $cellHLeft);
                 $table->addCell(null, $cellVerticalAlign)->addText($value['Obiem'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(null, $cellVerticalAlign)->addText('--', array('size' => 9, 'name' => 'Arial'), $cellHCentered);
                 $table->addCell(null, $cellVerticalAlign)->addText($value['Price'], array('size' => 9, 'name' => 'Arial'), $cellHCentered);
@@ -1821,6 +2655,12 @@ class DocumentGenerator extends Model
         $template->saveAs($file);
         $template2->saveAs($file2);
 
+        // Нормализуем Unicode-индексы до скачивания и PDF-конвертации.
+        $this->normalizeUnicodeIndicesInDocx($file);
+        $this->keepTableHeadersTogetherInDocx($file);
+        $this->normalizeUnicodeIndicesInDocx($file2);
+        $this->keepTableHeadersTogetherInDocx($file2);
+
         header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         header('Content-Disposition: attachment;filename="Счет № ' . $tz['invNum'] . ' от ' . date("d.m.Y") . '.docx"');
         readfile($file);
@@ -1838,28 +2678,32 @@ class DocumentGenerator extends Model
      */
     public function invoiceOfferDocument($info, $arrGost, $dealId, $dealInfo, $priceTable = null)
     {
+        $ndsRate = $this->getNdsPercent($dealInfo);
+        $ndsRateMultiplier = $ndsRate / 100;
+        $ndsMultiplier = 1 + $ndsRateMultiplier;
         $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/OfferInvoice.docx';
 
         $type = 'dog';
         $countM = [];
         $result = [];
         //        $this->pre($arrGost);
+        $arrGost = $this->normalizeGostNumericRows($arrGost);
         foreach ($arrGost as $key => $val) {
             if ($dealInfo['group_type'] == 1 || !$dealInfo['group_type']) {
                 $result[$val['material_id']]['material_name'] = $val['material_name'];
                 $result[$val['material_id']]['material_id'] = $val['material_id'];
                 $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'])) {
+                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'] ?? [])) {
                     $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum_numeric'];
                 } else {
                     $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                         'method_name' => $val['method_name'],
                         'gost_name' => $val['gost_name'],
-                        'price' => $val['price'],
+                        'price' => $val['price_numeric'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                        'sum' => $val['sum'],
+                        'sum' => $val['sum_numeric'],
                         'amount' => $val['amount'],
                     ];
                 }
@@ -1871,16 +2715,16 @@ class DocumentGenerator extends Model
                 $result[$val['name_for_protocol']]['nfp'] = $val['name_for_protocol'];
                 $result[$val['name_for_protocol']]['is_only_name_for_protocol'] = 1;
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol']]['gosts'])) {
+                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol']]['gosts'] ?? [])) {
                     $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum_numeric'];
                 } else {
                     $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                         'method_name' => $val['method_name'],
                         'gost_name' => $val['gost_name'],
-                        'price' => $val['price'],
+                        'price' => $val['price_numeric'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                        'sum' => $val['sum'],
+                        'sum' => $val['sum_numeric'],
                         'amount' => $val['amount'],
                     ];
                 }
@@ -1892,16 +2736,16 @@ class DocumentGenerator extends Model
                 $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
                 $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
+                if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'] ?? [])) {
                     $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum_numeric'];
                 } else {
                     $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                         'method_name' => $val['method_name'],
                         'gost_name' => $val['gost_name'],
-                        'price' => $val['price'],
+                        'price' => $val['price_numeric'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                        'sum' => $val['sum'],
+                        'sum' => $val['sum_numeric'],
                         'amount' => $val['amount'],
                     ];
                 }
@@ -1913,16 +2757,16 @@ class DocumentGenerator extends Model
                     $result[$val['material_id']]['material_id'] = $val['material_id'];
                     $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'])) {
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'] ?? [])) {
                         $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum_numeric'];
                     } else {
                         $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                             'method_name' => $val['method_name'],
                             'gost_name' => $val['gost_name'],
-                            'price' => $val['price'],
+                            'price' => $val['price_numeric'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'sum' => $val['sum'],
+                            'sum' => $val['sum_numeric'],
                             'amount' => $val['amount'],
                         ];
                     }
@@ -1935,16 +2779,16 @@ class DocumentGenerator extends Model
                     $result[$val['group_id']]['group'] = $val['group_id'];
                     $result[$val['group_id']]['group_name'] = $val['group'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['group_id']]['gosts'])) {
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['group_id']]['gosts'] ?? [])) {
                         $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum_numeric'];
                     } else {
                         $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
                             'method_name' => $val['method_name'],
                             'gost_name' => $val['gost_name'],
-                            'price' => $val['price'],
+                            'price' => $val['price_numeric'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'sum' => $val['sum'],
+                            'sum' => $val['sum_numeric'],
                             'amount' => $val['amount'],
                         ];
                     }
@@ -1952,49 +2796,37 @@ class DocumentGenerator extends Model
                     $result[$val['group_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
                 }
             } else {
-                if (!$val['group_id']) {
-                    $result[$val['name_for_protocol'] . $val['material_id']]['material_name'] = $val['material_name'] . ($val['name_for_protocol'] ? " ({$val['name_for_protocol']})" : "");
-                    $result[$val['name_for_protocol'] . $val['material_id']]['material_id'] = $val['material_id'];
-                    $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
-                    $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
+                // Группировка ID 5+: отдельная позиция для каждой комбинации
+                // «маркировка + материал + группа». Не склеиваем значения простым
+                // конкатенированием: разные комбинации могут дать одинаковый ключ.
+                $marking = trim((string)($val['name_for_protocol'] ?? ''));
+                $materialId = (string)($val['material_id'] ?? '');
+                $groupId = !empty($val['group_id']) ? (string)$val['group_id'] : '';
+                $resultKey = serialize([$marking, $materialId, $groupId]);
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
-                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
-                    } else {
-                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
-                            'method_name' => $val['method_name'],
-                            'gost_name' => $val['gost_name'],
-                            'price' => $val['price'],
-                            'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'sum' => $val['sum'],
-                            'amount' => $val['amount'],
-                        ];
-                    }
+                $result[$resultKey]['material_name'] = trim((string)($val['material_name'] ?? ''));
+                $result[$resultKey]['material_id'] = $val['material_id'] ?? '';
+                $result[$resultKey]['nfp'] = $marking;
+                $result[$resultKey]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'] ?? 0;
 
-                    $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+                if ($groupId !== '') {
+                    $result[$resultKey]['group'] = $groupId;
+                    $result[$resultKey]['group_name'] = $val['group'] ?? '';
+                }
+
+                $methodPriceKey = (string)($val['method_id'] ?? '') . '|' . (string)($val['price'] ?? '');
+                if (array_key_exists($methodPriceKey, $result[$resultKey]['gosts'] ?? [])) {
+                    $result[$resultKey]['gosts'][$methodPriceKey]['amount'] += $val['amount'];
+                    $result[$resultKey]['gosts'][$methodPriceKey]['sum'] += $val['sum_numeric'];
                 } else {
-                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['material_name'] = $val['material_name'] . ($val['name_for_protocol'] ? " ({$val['name_for_protocol']})" : ""); //  . " ({$val['group']})"
-                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['material_id'] = $val['material_id'];
-                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['nfp'] = $val['name_for_protocol'];
-                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group'] = $val['group_id'];
-                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group_name'] = $val['group'];
-
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'])) {
-                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
-                    } else {
-                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
-                            'method_name' => $val['method_name'],
-                            'gost_name' => $val['gost_name'],
-                            'price' => $val['price'],
-                            'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'sum' => $val['sum'],
-                            'amount' => $val['amount'],
-                        ];
-                    }
-
-                    $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['is_only_name_for_protocol'] = $val['is_only_name_for_protocol'];
+                    $result[$resultKey]['gosts'][$methodPriceKey] = [
+                        'method_name' => $val['method_name'],
+                        'gost_name' => $val['gost_name'],
+                        'price' => $val['price_numeric'],
+                        'tech_condition' => !empty($val['tech_condition']) ? $val['tech_condition'] : '-',
+                        'sum' => $val['sum_numeric'],
+                        'amount' => $val['amount'],
+                    ];
                 }
             }
             $countM[] = $val['method_id'];
@@ -2050,7 +2882,7 @@ class DocumentGenerator extends Model
         $table->addCell(self::centimeterSizeToTwips(2), $cellRowSpan)->addText('Цена за пробу (образец), руб.', array('size' => 10, 5, 'bold' => true, 'name' => 'Times New Roman'), $cellHCentered);
         // if($info['nds']) {
         //if($info['nds_7']) {
-        $table->addCell(self::centimeterSizeToTwips(2.27), $cellRowSpan)->addText('Цена за пробу (образец) с НДС (7%), руб.', array('size' => 10, 5, 'bold' => true, 'name' => 'Times New Roman'), $cellHCentered);
+        $table->addCell(self::centimeterSizeToTwips(2.27), $cellRowSpan)->addText(($ndsRate > 0 ? 'Цена за пробу (образец) с НДС (' . $ndsRate . '%), руб.' : 'Цена за пробу (образец) без НДС, руб.'), array('size' => 10, 5, 'bold' => true, 'name' => 'Times New Roman'), $cellHCentered);
         // } else {
         //$table->addCell(self::centimeterSizeToTwips(2.27), $cellRowSpan)->addText('Цена за пробу (образец) с НДС (5%), руб.', array('size' => 10, 5, 'bold' => true, 'name' => 'Times New Roman'), $cellHCentered);
         // }
@@ -2061,7 +2893,7 @@ class DocumentGenerator extends Model
         $lastCellText = 'Стоимость за испытание';
         // if($info['nds']) {
         // if($info['nds_7']) {
-        $lastCellText .= ' с учетом НДС (7%)';
+        $lastCellText .= ($ndsRate > 0 ? ' с учетом НДС (' . $ndsRate . '%)' : '');
         // } else {
         //$lastCellText .= ' с учетом НДС (5%)';
         //}
@@ -2074,9 +2906,29 @@ class DocumentGenerator extends Model
         $mat_id = '';
         $group_id = '';
         $nfp_id = '';
+        $isThreeParameterGrouping = (int)($dealInfo['group_type'] ?? 0) >= 5;
         //		$this->pre($result, true);
         foreach ($result as $itemMater) {
-            if ($itemMater['group']) {
+            if ($isThreeParameterGrouping) {
+                // В режиме ID 5 каждая комбинация «материал + маркировка + группа»
+                // является самостоятельной позицией. Не подавляем заголовки по одному
+                // только group_id или nfp: из-за этого терялись соседние маркировки.
+                $materialLabel = trim((string)($itemMater['material_name'] ?? ''));
+                $markingLabel = trim((string)($itemMater['nfp'] ?? ''));
+
+                if ($materialLabel !== '' && $markingLabel !== '') {
+                    $obj = $materialLabel . ' (' . $markingLabel . ')';
+                } else {
+                    $obj = $materialLabel !== '' ? $materialLabel : $markingLabel;
+                }
+                if ($obj === '') {
+                    $obj = '-';
+                }
+
+                $table->addRow(400);
+                $table->addCell($columnWidth, $info['nds'] ? $cellColSpan7 : $cellColSpan6)
+                    ->addText(strtoupper($obj), array('size' => 10, 'bold' => true, 'name' => 'Times New Roman'), $cellAll1Centered);
+            } elseif ($itemMater['group']) {
                 if ($group_id != $itemMater['group']) {
                     if ($itemMater['is_only_name_for_protocol'] == 1) {
                         $obj = $itemMater['nfp'];
@@ -2111,14 +2963,10 @@ class DocumentGenerator extends Model
                 }
             }
             foreach ($itemMater['gosts'] as $k => $value) {
-                // Расчет НДС в зависимости от типа
-                if ($info['nds']) {
-                    $priceNds = $value['price'] * 0.07;
-                    $ndsMultiplier = 1.07;
-                } else {
-                    $priceNds = 0;
-                    $ndsMultiplier = 1;
-                }
+                // Values may come from either the PHP 8.3 model or a legacy localized row.
+                $priceNumber = $this->normalizeDocumentNumber($value['price'] ?? 0);
+                $sumNumber = $this->normalizeDocumentNumber($value['sum'] ?? 0);
+                $priceNds = $ndsRate > 0 ? $priceNumber * $ndsRateMultiplier : 0.0;
 
                 $table->addRow();
                 //    if ($k == 0) {
@@ -2128,17 +2976,18 @@ class DocumentGenerator extends Model
                 //    } else {
                 //        $table->addCell(null, $cellRowContinue);
                 //    }
-                $table->addCell(self::centimeterSizeToTwips(5.24), $cellBorder)->addText($value['method_name'], array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
+                $textCell = $table->addCell(self::centimeterSizeToTwips(5.24), $cellBorder);
+                $this->addTextWithUnicodeIndices($textCell, $value['method_name'], array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
                 $table->addCell(self::centimeterSizeToTwips(2.5), $cellBorder)->addText($value['gost_name'], array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
                 $table->addCell(self::centimeterSizeToTwips(2), $cellBorder)->addText($value['tech_condition'], array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
-                $table->addCell(self::centimeterSizeToTwips(2), $cellBorder)->addText(number_format($value['price'], 2, ',', ' '), array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
+                $table->addCell(self::centimeterSizeToTwips(2), $cellBorder)->addText(number_format($priceNumber, 2, ',', ' '), array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
 
                 //if ($info['nds']) {
-                $table->addCell(self::centimeterSizeToTwips(2.27), $cellBorder)->addText(number_format($value['price'] + $priceNds, 2, ',', ' '), array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
+                $table->addCell(self::centimeterSizeToTwips(2.27), $cellBorder)->addText(number_format($priceNumber + $priceNds, 2, ',', ' '), array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
                 //}
 
                 $table->addCell(self::centimeterSizeToTwips(2), $cellBorder)->addText($value['amount'], array('size' => 10, 'name' => 'Times New Roman'), $cellHCentered);
-                $table->addCell(self::centimeterSizeToTwips(1.74), $cellBorder)->addText(number_format($value['sum'] * $ndsMultiplier, 2, ',', ' '), array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
+                $table->addCell(self::centimeterSizeToTwips(1.74), $cellBorder)->addText(number_format($sumNumber * $ndsMultiplier, 2, ',', ' '), array('size' => 10, 'name' => 'Times New Roman'), $cellAllCentered);
             }
         }
         //		$this->pre(1);
@@ -2201,7 +3050,12 @@ class DocumentGenerator extends Model
             $name = trim($header['NAME']);
             $lastName = trim($header['LAST_NAME']);
             $secondName = trim($header['SECOND_NAME']);
-            $header['short_name'] = StringHelper::getInitials($name) . ' ' . StringHelper::getInitials($secondName) . ' ' . $lastName;
+
+            $header['short_name'] = StringHelper::getInitials($name)
+                . ' '
+                . StringHelper::getInitials($secondName)
+                . ' '
+                . $lastName;
             $header['work_position'] = $header['WORK_POSITION'];
         } else {
             //Руководитель на подпись
@@ -2214,7 +3068,12 @@ class DocumentGenerator extends Model
                 $name = trim($header['NAME']);
                 $lastName = trim($header['LAST_NAME']);
                 $secondName = trim($header['SECOND_NAME']);
-                $header['short_name'] = StringHelper::getInitials($name) . ' ' . StringHelper::getInitials($secondName) . ' ' . $lastName;
+    
+                $header['short_name'] = StringHelper::getInitials($name)
+                    . ' '
+                    . StringHelper::getInitials($secondName)
+                    . ' '
+                    . $lastName;
                 $header['work_position'] = $header['WORK_POSITION'];
             } else {
                 $header = $userModel->checkHeader(53);
@@ -2266,11 +3125,17 @@ class DocumentGenerator extends Model
                 }
 
                 //Документ, устанавливающий правила и методы исследований (испытаний) и измерений и ТУ
-                $condititionInProtocol = $item['gosts']['condition'][$key];
+                // берём все условия метода (conditions_list), а не только одно condition
+                $condListInProtocol = $item['gosts']['conditions_list'][$key] ?? [];
+                if (empty($condListInProtocol) && !empty($item['gosts']['condition'][$key])) {
+                    $condListInProtocol = [$item['gosts']['condition'][$key]];
+                }
 
-                if ($condititionInProtocol['reg_doc'] == '-' || $condititionInProtocol['reg_doc'] == '--' || $condititionInProtocol['reg_doc'] == '') {
-                } else {
-                    $condititionsInProtocol[] = trim($condititionInProtocol['reg_doc']) . (!empty($condititionInProtocol['year']) ? '-' . trim($condititionInProtocol['year']) : '') . ' ' . trim($condititionInProtocol['name']);
+                foreach ($condListInProtocol as $condititionInProtocol) {
+                    if (!isset($condititionInProtocol['reg_doc']) || in_array($condititionInProtocol['reg_doc'], ['-', '--', ''], true)) {
+                        continue;
+                    }
+                    $condititionsInProtocol[] = trim($condititionInProtocol['reg_doc']) . (!empty($condititionInProtocol['year']) ? '-' . trim($condititionInProtocol['year']) : '') . ' ' . trim($condititionInProtocol['name'] ?? '');
                 }
             }
         }
@@ -2324,7 +3189,18 @@ class DocumentGenerator extends Model
 
         //Продпись в протоколе
         $verifyArr = [];
-        $arrVerify = array_unique(unserialize($protocol['VERIFY']));
+
+        $verify = $protocol['VERIFY'] ?? '';
+
+        $arrVerify = [];
+
+        if (is_string($verify) && $verify !== '') {
+            $unserialized = @unserialize($verify, ['allowed_classes' => false]);
+
+            if (is_array($unserialized)) {
+                $arrVerify = array_unique($unserialized);
+            }
+        }
 
         foreach ($arrVerify as $userVerify) {
             $user = $userModel->getUserShortById($userVerify);
@@ -2338,7 +3214,6 @@ class DocumentGenerator extends Model
                 'IC' => ($user['department'] == 58 ? '' : ' ИЦ')
             ];
         }
-
 
         $createProtocolUser = $userModel->getUserShortById($protocol['user_create_protocol']);
         $createProtocolUserArr = [
@@ -2358,6 +3233,8 @@ class DocumentGenerator extends Model
                 $createProtocolUserStr = "\n<w:br/>Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром»__________{$createProtocolUserArr['Ispolnitel']}";
             } elseif ($protocol['PROTOCOL_TYPE'] == 57 || $protocol['PROTOCOL_TYPE'] == 58 || $protocol['PROTOCOL_TYPE'] == 70 || $protocol['PROTOCOL_TYPE'] == 71) {
                 $createProtocolUserStr = "\n<w:br/>Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром» {$createProtocolUserArr['Ispolnitel']}";
+            } elseif ($protocol['PROTOCOL_TYPE'] == 73) {
+                $createProtocolUserStr = "\n<w:br/>Протокол оформил:<w:br/>{$createProtocolUserArr['WorkPos']} ООО «УралНИИстром» {$createProtocolUserArr['Ispolnitel']}";
             } else {
                 $createProtocolUserStr = "Протокол оформил(-а):<w:br/>{$createProtocolUserArr['WorkPos']} ИЦ ООО «УралНИИстром»__________{$createProtocolUserArr['Ispolnitel']}";
             }
@@ -2397,10 +3274,12 @@ class DocumentGenerator extends Model
 
         $verifyText = '';
 
-        if (empty($verify)) {
+        if (empty($verify) || !is_array($verify) && !$verify instanceof Countable) {
             $verifyText = '';
         } else {
-            $verifyText = count($verify) > 1 ? 'Исследования и испытания проводили' : 'Исследования и испытания проводил';
+            $verifyText = count($verify) > 1
+                ? 'Исследования и испытания проводили'
+                : 'Исследования и испытания проводил';
         }
 
         $getActData = $requestModel->getActDataByDealID($protocol['DEAL_ID']);
@@ -2504,6 +3383,25 @@ class DocumentGenerator extends Model
 
             $finalText = implode("\n<w:br/>", $lines);
         }
+        // Старая логика для всех протоколов
+        $dateProbeDisplay = !empty($protocol['DATE_PROBE']) && $protocol['DATE_PROBE'] !== '0000-00-00'
+            ? date('d.m.Y', strtotime($protocol['DATE_PROBE']))
+            : '-';
+
+// Новая логика только для протокола 17233
+        if ((int)$protocolID > 30544) {
+            $dateProbeStart = !empty($protocol['DATE_PROBE_START']) && $protocol['DATE_PROBE_START'] !== '0000-00-00'
+                ? date('d.m.Y', strtotime($protocol['DATE_PROBE_START']))
+                : '';
+
+            $dateProbeEnd = !empty($protocol['DATE_PROBE_END']) && $protocol['DATE_PROBE_END'] !== '0000-00-00'
+                ? date('d.m.Y', strtotime($protocol['DATE_PROBE_END']))
+                : '';
+
+            $dateProbeDisplay = ($dateProbeStart && $dateProbeEnd)
+                ? ($dateProbeStart === $dateProbeEnd ? $dateProbeStart : $dateProbeStart . ' - ' . $dateProbeEnd)
+                : ($dateProbeStart ?: ($dateProbeEnd ?: '-'));
+        }
         $protocolInformation = [
             'protocol_type' => htmlspecialchars($protocol['PROTOCOL_TYPE']),
             'deal_id' => htmlspecialchars($protocol['DEAL_ID']),
@@ -2558,10 +3456,18 @@ class DocumentGenerator extends Model
             'Point' => '',
             'OtborProb' => htmlspecialchars($selectionType),
             'table_verify' => $verifyArr['WorkPos'] . ' ' . $verifyArr['IC'] . ' ООО "УралНИИстром __________' . htmlspecialchars($verifyArr['Ispolnitel']),
-            'verify_arr' => htmlspecialchars($verifyArr['Ispolnitel']),
-            'mestoSboraProbe' => (!empty($protocol['PLACE_PROBE']) ? htmlspecialchars(trim($protocol['PLACE_PROBE'])) : '-') . '; ' . (!empty($protocol['DATE_PROBE']) && $protocol['DATE_PROBE'] != '0000-00-00' ? date('d.m.Y', strtotime($protocol['DATE_PROBE'])) : '-'),
+            'verify_arr' => array_map(
+                static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+                $verifyArr
+            ),
+            'mestoSboraProbe' => (!empty($protocol['PLACE_PROBE']) ? htmlspecialchars(trim($protocol['PLACE_PROBE'])) : '-') . '; ' . $dateProbeDisplay,
             'mestoSboraProbe2' => (!empty($protocol['PLACE_PROBE']) ? htmlspecialchars(trim($protocol['PLACE_PROBE'])) : '-'),
             'dateOtborProbe' => (!empty($protocol['DATE_PROBE']) && $protocol['DATE_PROBE'] != '0000-00-00' ? date('d.m.Y', strtotime($protocol['DATE_PROBE'])) : '-'),
+            'dateArrivalProbe' => (function () use ($protocol, $protocolID) {
+                // новые протоколы - от даты начала отбора (DATE_PROBE_START), старые - от DATE_PROBE
+                $base = ((int)$protocolID > 30544) ? ($protocol['DATE_PROBE_START'] ?? '') : ($protocol['DATE_PROBE'] ?? '');
+                return (!empty($base) && $base !== '0000-00-00') ? date('d.m.Y', strtotime($base . ' +1 day')) : '-';
+            })(),
             'inputInProtocol' => htmlspecialchars($protocol['OUTPUT_IN_PROTOCOL']),
             'dealTypeId' => htmlspecialchars($dealInformation['TYPE_ID']),
             'automatic_comments' => htmlspecialchars($protocol['automatic_comments']),
@@ -2652,27 +3558,31 @@ class DocumentGenerator extends Model
                 }
 
                 $condition = $val['gosts']['condition'][$key];
+                $condList = $val['gosts']['conditions_list'][$key] ?? [];
+                if (empty($condList) && !empty($condition)) {
+                    $condList = [$condition];
+                }
                 $resultValue = $val['gosts']['result'][$key];
 
                 // В ГОСТе Методике "Факт. значения текстом" И есть ТУ и И ТУ НЕ Ручное управление "соотв/не соотв",
                 // то Параметр М-ки(ф/значение текстом) не соотв. параметру в ТУ (управление не вручную), не должно попадать в протокол
-                if ($protocol['DEAL_ID'] >= DEAL_NEW_RESULT) {
+                if ($protocol['DEAL_ID'] >= 1) {
                     if (!empty($method['is_text_fact']) && !empty($condition['id']) && empty($condition['is_manual'])) {
                         continue;
                     }
                 }
 
 
-                $measuringSheet = $protocol['DEAL_ID'] >= DEAL_NEW_RESULT ?
+                $measuringSheet = $protocol['DEAL_ID'] >= 1 ?
                     json_decode($val['measuring_sheet'][$key], true) : json_decode($resultValue['measuring_sheet'], true);
 
                 // Если в ТУ "Текст нормативного значения по ГОСТу" выводиться в протокол, то берем нормативное значение "Текст нормативного значения по ГОСТу"
-                if (/*$protocol['DEAL_ID'] >= DEAL_NEW_RESULT && */!empty($condition['is_output'])) {
+                if (/*$protocol['DEAL_ID'] >= 1 && */!empty($condition['is_output'])) {
 
                     $normval = $condition['norm_comment'];
                 } else {
                     $normativeValue = !empty($resultValue['normative_value']) ? trim(htmlspecialchars_decode($resultValue['normative_value'])) : '-';
-                    $normval = $protocol['DEAL_ID'] >= DEAL_NEW_RESULT ? $val['normative_val'][$key] : $normativeValue;
+                    $normval = $protocol['DEAL_ID'] >= 1 ? $val['normative_val'][$key] : $normativeValue;
                 }
 
                 $match_value = [
@@ -2681,13 +3591,13 @@ class DocumentGenerator extends Model
                     '2' => '-',
                     '3' => 'Не нормируется',
                 ];
-                $matchValue = $protocol['DEAL_ID'] >= DEAL_NEW_RESULT ?
+                $matchValue = $protocol['DEAL_ID'] >= 1 ?
                     $match_value[$val['match'][$key]] : $match_value[$resultValue['match']];
 
-                $actualValue = $protocol['DEAL_ID'] >= DEAL_NEW_RESULT ?
+                $actualValue = $protocol['DEAL_ID'] >= 1 ?
                     $val['actual_value'][$key] : json_decode($resultValue['actual_value'], true)[0];
 
-                $singleValue2 = $protocol['DEAL_ID'] >= DEAL_NEW_RESULT ?
+                $singleValue2 = $protocol['DEAL_ID'] >= 1 ?
                     $val['single_value'][$key] : json_decode($resultValue['single_value'], true)[0];
 
                 $ugtpDesc = $val['ugtp_desc'][$key];
@@ -2940,13 +3850,13 @@ class DocumentGenerator extends Model
                                 'cipher' => $val['cipher'],
                                 'custom_cipher' => $val['name_for_protocol'],
                                 'Specification' => $method['name'],
-                                'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
+                                'SpecificationTU' => $this->buildSpecTuValue($condList, $condition),
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
-                                'Normdoc' => !empty($condition['reg_doc']) ? $condition['reg_doc'] . (!empty($condition['year']) ? '-' . $condition['year'] : '') . (!empty($condition['clause']) ? ' ' . $condition['clause'] : '') : '-',
-                                'Normval' => $normval,
+                                'Normdoc' => $this->buildNormDocValue($condList, $condition),
+                                'Normval' => $this->buildNormValValue($condList, $val, $key, $protocol, $resultValue, $normval),
                                 'Normdocmet' => $method['view_gost_for_protocol'],
                                 'Normdoc_desc' => '',
-                                'SingleValues' => $measuringSheet['actual_value'] ? implode($eol, str_replace('.', ',', $measuringSheet['actual_value'])) : '-',
+                                'SingleValues' => $this->joinDocumentValues(str_replace('.', ',', $measuringSheet['actual_value'] ?? ''), $eol),
                                 'Value' => "-",
                                 'Values' => "-",
                                 'Result' => $matchValue,
@@ -2965,14 +3875,14 @@ class DocumentGenerator extends Model
                                     'cipher' => $val['cipher'],
                                     'custom_cipher' => $val['name_for_protocol'],
                                     'Specification' => $method['name'],
-                                    'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
+                                    'SpecificationTU' => $this->buildSpecTuValue($condList, $condition),
                                     'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
-                                    'Normdoc' => !empty($condition['reg_doc']) ? $condition['reg_doc'] . (!empty($condition['year']) ? '-' . $condition['year'] : '') . (!empty($condition['clause']) ? ' ' . $condition['clause'] : '') : '-',
-                                    'Normval' => $normval,
+                                    'Normdoc' => $this->buildNormDocValue($condList, $condition),
+                                    'Normval' => $this->buildNormValValue($condList, $val, $key, $protocol, $resultValue, $normval),
                                     'Normdocmet' => $method['view_gost_for_protocol'],
                                     'Normdoc_desc' => '',
-                                    //                                    'SingleValues' => $measuringSheet['actual_value'] ? implode($eol, str_replace('.', ',', $measuringSheet['actual_value'])) : '-',
-                                    'SingleValues' => $measuringSheet['actual_value'] ? implode('  <w:br/>  ', str_replace('.', ',', $measuringSheet['actual_value'])) : '-',
+                                    //                                    'SingleValues' => $this->joinDocumentValues(str_replace('.', ',', $measuringSheet['actual_value'] ?? ''), $eol),
+                                    'SingleValues' => $this->joinDocumentValues(str_replace('.', ',', $measuringSheet['actual_value'] ?? ''), '  <w:br/>  '),
                                     'Value' => "-",
                                     'Values' => "-",
                                     'Result' => $matchValue,
@@ -2993,13 +3903,13 @@ class DocumentGenerator extends Model
                                 'cipher' => $val['cipher'],
                                 'custom_cipher' => $val['name_for_protocol'],
                                 'Specification' => $method['name'],
-                                'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
+                                'SpecificationTU' => $this->buildSpecTuValue($condList, $condition),
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
-                                'Normdoc' => !empty($condition['reg_doc']) ? $condition['reg_doc'] . (!empty($condition['year']) ? '-' . $condition['year'] : '') . (!empty($condition['clause']) ? ' ' . $condition['clause'] : '') : '-',
-                                'Normval' => $normval,
+                                'Normdoc' => $this->buildNormDocValue($condList, $condition),
+                                'Normval' => $this->buildNormValValue($condList, $val, $key, $protocol, $resultValue, $normval),
                                 'Normdocmet' => $method['view_gost_for_protocol'],
                                 'Normdoc_desc' => '',
-                                'SingleValues' => $measuringSheet['actual_value'] ? implode($eol, str_replace('.', ',', $measuringSheet['actual_value'])) : '-',
+                                'SingleValues' => $this->joinDocumentValues(str_replace('.', ',', $measuringSheet['actual_value'] ?? ''), $eol),
                                 'Value' => ($condition['type'] == "TU_sred"
                                     || $condition['type'] == "TU_sred3"
                                     || $condition['type'] == "TU_sred2"
@@ -3024,14 +3934,14 @@ class DocumentGenerator extends Model
                                     'cipher' => $val['cipher'],
                                     'custom_cipher' => $val['name_for_protocol'],
                                     'Specification' => $method['name'],
-                                    'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
+                                    'SpecificationTU' => $this->buildSpecTuValue($condList, $condition),
                                     'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
-                                    'Normdoc' => !empty($condition['reg_doc']) ? $condition['reg_doc'] . (!empty($condition['year']) ? '-' . $condition['year'] : '') . (!empty($condition['clause']) ? ' ' . $condition['clause'] : '') : '-',
-                                    'Normval' => $normval,
+                                    'Normdoc' => $this->buildNormDocValue($condList, $condition),
+                                    'Normval' => $this->buildNormValValue($condList, $val, $key, $protocol, $resultValue, $normval),
                                     'Normdocmet' => $method['view_gost_for_protocol'],
                                     'Normdoc_desc' => '',
-                                    //                                    'SingleValues' => $measuringSheet['actual_value'] ? implode($eol, str_replace('.', ',', $measuringSheet['actual_value'])) : '-',
-                                    'SingleValues' => $measuringSheet['actual_value'] ? implode('  <w:br/>  ', str_replace('.', ',', $measuringSheet['actual_value'])) : '-',
+                                    //                                    'SingleValues' => $this->joinDocumentValues(str_replace('.', ',', $measuringSheet['actual_value'] ?? ''), $eol),
+                                    'SingleValues' => $this->joinDocumentValues(str_replace('.', ',', $measuringSheet['actual_value'] ?? ''), '  <w:br/>  '),
                                     'Value' => ($condition['type'] == "TU_sred"
                                         || $condition['type'] == "TU_sred3"
                                         || $condition['type'] == "TU_sred2"
@@ -3061,7 +3971,7 @@ class DocumentGenerator extends Model
                                 ? trim(htmlspecialchars_decode($resultValue['normative_value']))
                                 : '-';
 
-                            $defaultNormval = ($protocol['DEAL_ID'] >= DEAL_NEW_RESULT)
+                            $defaultNormval = ($protocol['DEAL_ID'] >= 1)
                                 ? ($val['normative_val'][$key] ?? '-')
                                 : $normativeValue;
 
@@ -3127,7 +4037,7 @@ class DocumentGenerator extends Model
                                 'cipher' => $val['cipher'],
                                 'custom_cipher' => $val['name_for_protocol'],
                                 'Specification' => $method['name'],
-                                'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
+                                'SpecificationTU' => $this->buildSpecTuValue($condList, $condition),
                                 'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
                                 'Normdoc'    => $normDocList,
                                 'Normval'    => $normValList,
@@ -3218,14 +4128,10 @@ class DocumentGenerator extends Model
                             'name_table'      => '${table_deformation}',
                             'Object'          => $object,
                             'Specification'   => $method['name'],
-                            'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
+                            'SpecificationTU' => $this->buildSpecTuValue($condList, $condition),
                             'Ed'              => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
-                            'Normdoc'         => !empty($condition['reg_doc'])
-                                ? $condition['reg_doc']
-                                . (!empty($condition['year']) ? '-' . $condition['year'] : '')
-                                . (!empty($condition['clause']) ? ' ' . $condition['clause'] : '')
-                                : '-',
-                            'Normval'         => $normval,
+                            'Normdoc'         => $this->buildNormDocValue($condList, $condition),
+                            'Normval'         => $this->buildNormValValue($condList, $val, $key, $protocol, $resultValue, $normval),
                             'Normdocmet'      => $method['view_gost_for_protocol'],
                             'value'           => [],
                             'difference'      => [],
@@ -3419,10 +4325,10 @@ class DocumentGenerator extends Model
 
                         if ($scheme === 'g') {
                             $singleValues = $hasDesignCalculation ? '-' :
-                                implode($eol, $this->formatNumber($measuringSheet['adjusted_value']));
+                                $this->joinDocumentValues($this->formatNumber($measuringSheet['adjusted_value'] ?? ''), $eol);
                         } else {
                             $singleValues = $hasDesignCalculation ? '-' :
-                                implode($eol, $this->formatNumber($measuringSheet['single_values']));
+                                $this->joinDocumentValues($this->formatNumber($measuringSheet['single_values'] ?? ''), $eol);
                         }
 
                         $tableData['nk'][$k][] = [
@@ -3461,7 +4367,7 @@ class DocumentGenerator extends Model
                             ? trim(htmlspecialchars_decode($resultValue['normative_value']))
                             : '-';
 
-                        $defaultNormval = ($protocol['DEAL_ID'] >= DEAL_NEW_RESULT)
+                        $defaultNormval = ($protocol['DEAL_ID'] >= 1)
                             ? ($val['normative_val'][$key] ?? '-')
                             : $normativeValue;
 
@@ -3528,7 +4434,7 @@ class DocumentGenerator extends Model
                             'cipher' => $val['cipher'],
                             'custom_cipher' => $val['material_name'],
                             'Specification' => $method['name'],
-                            'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
+                            'SpecificationTU' => $this->buildSpecTuValue($condList, $condition),
                             'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
                             'Normdoc'    => $normDocList,
                             'Normval'    => $normValList,
@@ -3557,7 +4463,7 @@ class DocumentGenerator extends Model
                         ? trim(htmlspecialchars_decode($resultValue['normative_value']))
                         : '-';
 
-                    $defaultNormval = ($protocol['DEAL_ID'] >= DEAL_NEW_RESULT)
+                    $defaultNormval = ($protocol['DEAL_ID'] >= 1)
                         ? ($val['normative_val'][$key] ?? '-')
                         : $normativeValue;
 
@@ -3629,7 +4535,7 @@ class DocumentGenerator extends Model
                             'cipher' => $val['cipher'],
                             'custom_cipher' => $val['material_name'],
                             'Specification' => $method['name'],
-                            'SpecificationTU' => !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-',
+                            'SpecificationTU' => $this->buildSpecTuValue($condList, $condition),
                             'Ed' => $method['unit_fsa_id'] == 804 ? '-' : $method['unit_rus'],
                             'Normdoc'    => $normDocList,
                             'Normval'    => $normValList,
@@ -3694,8 +4600,22 @@ class DocumentGenerator extends Model
         }
 
         //        $this->pre($protocolInformation['dopInfo1']);
-        if ($protocolInformation['id'] == 27167) {
-            $tableZern[0]['cipher'] = '486.2/26';
+        $mainCiphers = [];
+        foreach ($results as $resKey => $resItem) {
+            if (
+                !is_array($resItem)
+                || in_array($resKey, ['count', 'name_table', 'no_compliance'], true)
+                || !isset($resItem['cipher'])
+            ) {
+                continue;
+            }
+            $mainCiphers[$resItem['cipher']] = true; // уникальные шифры в порядке вывода
+        }
+        $mainCiphers = array_keys($mainCiphers);
+
+        if (count($mainCiphers) > 1 && count($tableZern) === 1) {
+            $firstKey = array_key_first($tableZern);
+            $tableZern[$firstKey]['cipher'] = $mainCiphers[0];
         }
 
         $this->createProtocolDocument($protocolInformation, $verifyArr, $oborudData, $results, $tableData, $tableZern, $frost, $deformation, $createProtocolUserStr, $createNormProtocolUserStr, $tableResults);
@@ -3726,7 +4646,7 @@ class DocumentGenerator extends Model
      * @param $tableZern
      * @param $frost
      */
-    public function createProtocolDocument($protocolInformation, $varify, $oborud, $results, $tableData = [], $tableZern = [], $frost = [], $deformation = [], $createProtocolUserStr, $createNormProtocolUserStr, $tableResults)
+    public function createProtocolDocument($protocolInformation, $varify, $oborud, $results, $tableData, $tableZern, $frost, $deformation, $createProtocolUserStr, $createNormProtocolUserStr, $tableResults)
     {
         $dealModel = new Request();
         //$this->pre($tableResults);
@@ -3830,6 +4750,8 @@ class DocumentGenerator extends Model
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolECPOSK4.docx';
         } elseif ($protocolInformation['protocol_type'] == 72) {
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolStandartNk21.docx';
+        } elseif ($protocolInformation['protocol_type'] == 73) {
+            $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolECPOSK5.docx';
         } else {
             // стандартный шаблон
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/ProtocolStandart1.docx';
@@ -3963,7 +4885,7 @@ class DocumentGenerator extends Model
             foreach ($tableZern as $k => $tableData) {
                 if ($tableData['type'] === 'asphalt') {
                     //$this->pre(1);
-                    $countTitle = count($tableData['title']);
+                    $countTitle = count((array)($tableData['title'] ?? []));
 
                     $section = $phpWord->addSection();
                     $table_zern[$k] = $section->addTable(array('borderSize' => 3, 'borderColor' => '000000'));
@@ -4032,7 +4954,8 @@ class DocumentGenerator extends Model
                         }
                         $table_zern[$k]->addCell(null, $cellRowSpan)->addText('Частный остаток на каждом сите', $FontStyle, $paragraphStyle);
                         $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['unit'], $FontStyle, $paragraphStyle);
-                        $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['view'], $FontStyle, $paragraphStyle);
+                        $textCell = $table_zern[$k]->addCell(null, $cellRowSpan);
+                        $this->addTextWithUnicodeIndices($textCell, $tableData['method']['view'], $FontStyle, $paragraphStyle);
 
                         foreach ($tableData['a'] as $key_a => $fp) {
                             $table_zern[$k]->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $fp), $FontStyle, $paragraphStyle);
@@ -4060,7 +4983,8 @@ class DocumentGenerator extends Model
                         if ($tableData['a_in_protocol'] == 1) {
                             $table_zern[$k]->addCell(null, $cellRowContinue);
                         } else {
-                            $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['view'], $FontStyle, $paragraphStyle);
+                            $textCell = $table_zern[$k]->addCell(null, $cellRowSpan);
+                            $this->addTextWithUnicodeIndices($textCell, $tableData['method']['view'], $FontStyle, $paragraphStyle);
                         }
 
                         foreach ($tableData['p'] as $key_a => $fp) {
@@ -4089,7 +5013,8 @@ class DocumentGenerator extends Model
                         if ($tableData['p_in_protocol'] == 1 || $tableData['a_in_protocol'] == 1) {
                             $table_zern[$k]->addCell(null, $cellRowContinue);
                         } else {
-                            $table_zern[$k]->addCell(null, $cellAllCentered)->addText($tableData['method']['view'], $FontStyle, $paragraphStyle);
+                            $textCell = $table_zern[$k]->addCell(null, $cellAllCentered);
+                            $this->addTextWithUnicodeIndices($textCell, $tableData['method']['view'], $FontStyle, $paragraphStyle);
                         }
 
                         foreach ($tableData['fp'] as $key_a => $fp) {
@@ -4118,11 +5043,13 @@ class DocumentGenerator extends Model
                             if (str_contains($tableData['name'], 'марка')) {
                                 $currentMark = explode(' марка ', $tableData['name'])[1];
 
-                                $table_zern[$k]->addCell(null, $protocolShort ? $cellColSpan3 : $cellColSpan4)->addText("Требования {$tableData['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
+                                $textCell = $table_zern[$k]->addCell(null, $protocolShort ? $cellColSpan3 : $cellColSpan4);
+                                $this->addTextWithUnicodeIndices($textCell, "Требования {$tableData['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
                             } else if (str_contains($tableData['name'], 'марки')) {
                                 $currentMark = explode(' марки ', $tableData['name'])[1];
 
-                                $table_zern[$k]->addCell(null, $protocolShort ? $cellColSpan3 : $cellColSpan4)->addText("Требования {$tableData['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
+                                $textCell = $table_zern[$k]->addCell(null, $protocolShort ? $cellColSpan3 : $cellColSpan4);
+                                $this->addTextWithUnicodeIndices($textCell, "Требования {$tableData['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
                             } else {
                                 $table_zern[$k]->addCell(null, $protocolShort ? $cellColSpan3 : $cellColSpan4)->addText("Предельно допустимые отклонения от утвержденного рецепта {$tableData['name']}", $FontStyle, $paragraphStyle);
                             }
@@ -4130,11 +5057,13 @@ class DocumentGenerator extends Model
                             if (str_contains($tableData['name'], 'марка')) {
                                 $currentMark = explode(' марка ', $tableData['name'])[1];
 
-                                $table_zern[$k]->addCell(null, $protocolShort ? $cellColSpan3 : $cellColSpan4)->addText("Требования {$tableData['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
+                                $textCell = $table_zern[$k]->addCell(null, $protocolShort ? $cellColSpan3 : $cellColSpan4);
+                                $this->addTextWithUnicodeIndices($textCell, "Требования {$tableData['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
                             } else if (str_contains($tableData['name'], 'марки')) {
                                 $currentMark = explode(' марки ', $tableData['name'])[1];
 
-                                $table_zern[$k]->addCell(null, $protocolShort ? $cellColSpan3 : $cellColSpan4)->addText("Требования {$tableData['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
+                                $textCell = $table_zern[$k]->addCell(null, $protocolShort ? $cellColSpan3 : $cellColSpan4);
+                                $this->addTextWithUnicodeIndices($textCell, "Требования {$tableData['method']['view']} к проходам через сито (марка {$currentMark})", $FontStyle, $paragraphStyle);
                             } else {
                                 $table_zern[$k]->addCell(null, $protocolShort ? $cellColSpan3 : $cellColSpan4)->addText("Предельно допустимые отклонения от утвержденного рецепта {$tableData['name']}", $FontStyle, $paragraphStyle);
                             }
@@ -4147,7 +5076,7 @@ class DocumentGenerator extends Model
                 } else {
                     //                $tableAllZern = [];
                     //                foreach ($tableZern as $k => $tableData) {
-                    $countTitle = count($tableData['title']);
+                    $countTitle = count((array)($tableData['title'] ?? []));
                     $section = $phpWord->addSection();
                     $table_zern[$k] = $section->addTable(array('borderSize' => 3, 'borderColor' => '000000'));
                     if (!$protocolShort) {
@@ -4187,7 +5116,8 @@ class DocumentGenerator extends Model
                         $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['name_material'], $FontStyle, $paragraphStyle);
                         $table_zern[$k]->addCell(null, $cellAllCentered)->addText('Частный остаток на каждом сите', $FontStyle, $paragraphStyle);
                         $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['unit'], $FontStyle, $paragraphStyle);
-                        $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['view'], $FontStyle, $paragraphStyle);
+                        $textCell = $table_zern[$k]->addCell(null, $cellRowSpan);
+                        $this->addTextWithUnicodeIndices($textCell, $tableData['method']['view'], $FontStyle, $paragraphStyle);
 
                         foreach ($tableData['a'] as $key_a => $a) {
                             $table_zern[$k]->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $a), $FontStyle, $paragraphStyle);
@@ -4230,7 +5160,8 @@ class DocumentGenerator extends Model
                         $table_zern[$k]->addRow(['exactHeight' => 500]);
                         $table_zern[$k]->addCell(null, $cellAllCentered)->addText('Частный остаток на каждом сите', $FontStyle, $paragraphStyle);
                         $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['unit'], $FontStyle, $paragraphStyle);
-                        $table_zern[$k]->addCell(null, $cellRowSpan)->addText($tableData['method']['view'], $FontStyle, $paragraphStyle);
+                        $textCell = $table_zern[$k]->addCell(null, $cellRowSpan);
+                        $this->addTextWithUnicodeIndices($textCell, $tableData['method']['view'], $FontStyle, $paragraphStyle);
 
                         foreach ($tableData['a'] as $key_a => $a) {
                             $table_zern[$k]->addCell(null, $cellAllCentered)->addText(str_replace(".", ",", $a), $FontStyle, $paragraphStyle);
@@ -4335,11 +5266,25 @@ class DocumentGenerator extends Model
             $table_frost->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['MainBottomLine']), array('size' => 10), $cellAllCentered);
 
             $table_frost->addRow();
+
             if ($frost['com']) {
-                $table_frost->addCell(null, array('gridSpan' => 8, 'valign' => 'center'))->addText("Примечания: {$frost['com']} <w:br/> Образцы не выдержали испытание на морозостойкость и не соответствуют марке по морозостойкости {$frost['Mark']}", array('size' => 10), $cellAllCentered);
+                $noteText = "Примечания: {$frost['com']} <w:br/> Образцы не выдержали испытание на морозостойкость и не соответствуют марке по морозостойкости ";
             } else {
-                $table_frost->addCell(null, array('gridSpan' => 8, 'valign' => 'center'))->addText("Примечания: Соотношение XminII ≥ 0,9 XminI {$frost['Ratio']} <w:br/> Образцы {$frost['Tested']} испытание на морозостойкость и {$frost['Match']} марке по морозостойкости {$frost['Mark']}", array('size' => 10), $cellAllCentered);
+                $noteText = "Примечания: Соотношение XminII ≥ 0,9 XminI {$frost['Ratio']} <w:br/> Образцы {$frost['Tested']} испытание на морозостойкость и {$frost['Match']} марке по морозостойкости ";
             }
+
+            $cell = $table_frost->addCell(null, ['gridSpan' => 8, 'valign' => 'center']);
+            $textRun = $cell->addTextRun($cellAllCentered);
+
+            $this->appendTextWithUnicodeIndices($textRun, $noteText, ['size' => 10]);
+
+            // В маркировке морозостойкости цифры по прежней логике выводятся нижними индексами.
+            $this->appendTextWithUnicodeIndices(
+                $textRun,
+                $frost['Mark'] ?? '',
+                ['size' => 10],
+                true
+            );
 
             $tableAllResult[] = $frost;
         }
@@ -4398,11 +5343,13 @@ class DocumentGenerator extends Model
                         if (!$protocolShort) {
                             $table_deformation[$k]->addCell(null, ['vMerge' => 'restart', 'valign' => 'center'])->addText($tableData['Object'], $FontStyle, $protocolShort ? $paragraphStyle : $cellAllCentered);
                         }
-                        $table_deformation[$k]->addCell(null, ['vMerge' => 'restart', 'valign' => 'center'])->addText($tableData['Specification'], $FontStyle, $protocolShort ? $paragraphStyle : $cellAllCentered);
+                        $textCell = $table_deformation[$k]->addCell(null, ['vMerge' => 'restart', 'valign' => 'center']);
+                        $this->addTextWithUnicodeIndices($textCell, $tableData['Specification'], $FontStyle, $protocolShort ? $paragraphStyle : $cellAllCentered);
                         $table_deformation[$k]->addCell(null, ['vMerge' => 'restart', 'valign' => 'center'])->addText($tableData['Ed'], $FontStyle, $protocolShort ? $paragraphStyle : $cellAllCentered);
-                        $table_deformation[$k]->addCell(null, ['vMerge' => 'restart', 'valign' => 'center'])->addText($tableData['Normdoc'], $FontStyle, $protocolShort ? $paragraphStyle : $cellAllCentered);
-                        $table_deformation[$k]->addCell(null, ['vMerge' => 'restart', 'valign' => 'center'])->addText($tableData['SpecificationTU'], $FontStyle, $protocolShort ? $paragraphStyle : $cellAllCentered);
-                        $table_deformation[$k]->addCell(null, ['vMerge' => 'restart', 'valign' => 'center'])->addText($tableData['Normval'], $FontStyle, $protocolShort ? $paragraphStyle : $cellAllCentered);
+                        $table_deformation[$k]->addCell(null, ['vMerge' => 'restart', 'valign' => 'center'])->addText($this->normDocToText($tableData['Normdoc']), $FontStyle, $protocolShort ? $paragraphStyle : $cellAllCentered);
+                        $textCell = $table_deformation[$k]->addCell(null, ['vMerge' => 'restart', 'valign' => 'center']);
+                        $this->addTextWithUnicodeIndices($textCell, $this->normDocToText($tableData['SpecificationTU']), $FontStyle, $protocolShort ? $paragraphStyle : $cellAllCentered);
+                        $table_deformation[$k]->addCell(null, ['vMerge' => 'restart', 'valign' => 'center'])->addText($this->normDocToText($tableData['Normval']), $FontStyle, $protocolShort ? $paragraphStyle : $cellAllCentered);
                         $table_deformation[$k]->addCell(null, ['vMerge' => 'restart', 'valign' => 'center'])->addText($tableData['Normdocmet'], $FontStyle, $protocolShort ? $paragraphStyle : $cellAllCentered);
                     } else {
                         if (!$protocolShort) {
@@ -4566,17 +5513,17 @@ class DocumentGenerator extends Model
                             $table_nk[$k]->addCell(null, $cellRowContinue);
                         }
 
-                        $table_nk[$k]->addCell(null, $cellAllCentered)
-                            ->addText($tableRes['Specification'] ?? '', ['size' => 10], $cellAllCentered);
+                        $textCell = $table_nk[$k]->addCell(null, $cellAllCentered);
+                        $this->addTextWithUnicodeIndices($textCell, $tableRes['Specification'] ?? '', ['size' => 10], $cellAllCentered);
 
                         $table_nk[$k]->addCell(null, $cellAllCentered)
                             ->addText($tableRes['Ed'] ?? '', ['size' => 10], $cellAllCentered);
 
                         $table_nk[$k]->addCell(null, $cellAllCentered)
-                            ->addText($tableRes['Normdoc'] ?? '', ['size' => 10], $cellAllCentered);
+                            ->addText($this->normDocToText($tableRes['Normdoc'] ?? ''), ['size' => 10], $cellAllCentered);
 
                         $table_nk[$k]->addCell(null, $cellAllCentered)
-                            ->addText($tableRes['Normval'] ?? '', ['size' => 10], $cellAllCentered);
+                            ->addText($this->normDocToText($tableRes['Normval'] ?? ''), ['size' => 10], $cellAllCentered);
 
                         $table_nk[$k]->addCell(null, $cellAllCentered)
                             ->addText($tableRes['Normdocmet'] ?? '', ['size' => 10], $cellAllCentered);
@@ -4776,9 +5723,10 @@ class DocumentGenerator extends Model
                             $tableRes['Specification'] = 'Фактический класс бетона по прочности на сжатие';
                         }
                     }
-                    $table_nk[$k]->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], array('size' => 10), $cellAllCentered);
+                    $textCell = $table_nk[$k]->addCell(null, $cellAllCentered);
+                    $this->addTextWithUnicodeIndices($textCell, $tableRes['Specification'], array('size' => 10), $cellAllCentered);
                     $table_nk[$k]->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], array('size' => 10), $cellAllCentered);
-                    $table_nk[$k]->addCell(null, $cellAllCentered)->addText($tableRes['Normdoc'], array('size' => 10), $cellAllCentered);
+                    $table_nk[$k]->addCell(null, $cellAllCentered)->addText($this->normDocToText($tableRes['Normdoc']), array('size' => 10), $cellAllCentered);
                     $table_nk[$k]->addCell(null, $cellAllCentered)->addText($tableRes['Normval'], array('size' => 10), $cellAllCentered);
                     $table_nk[$k]->addCell(null, $cellAllCentered)->addText($tableRes['Normdocmet'], array('size' => 10), $cellAllCentered);
                     $table_nk[$k]->addCell(null, $cellAllCentered)->addText($tableRes['SingleValues'], array('size' => 10), $cellAllCentered);
@@ -5198,7 +6146,7 @@ class DocumentGenerator extends Model
                 $table_sred->addCell()->addText(9, array('size' => 10), $cellAllCentered);
             }
             $ugtp_desc_array = [];
-            $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+            $topIndexesArray = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
             $topIndexNumber = 0;
             foreach ($tableData['sred_only'] as $key => $tableRes) {
@@ -5235,11 +6183,13 @@ class DocumentGenerator extends Model
                 } else {
                     $table_sred->addCell(null, $cellRowContinue);
                 }
-                $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], array('size' => 10), $cellAllCentered);
+                $textCell = $table_sred->addCell(null, $cellAllCentered);
+                $this->addTextWithUnicodeIndices($textCell, $tableRes['Specification'], array('size' => 10), $cellAllCentered);
                 $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], array('size' => 10), $cellAllCentered);
-                $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Normdoc'], array('size' => 10), $cellAllCentered);
-                $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['SpecificationTU'], array('size' => 10), $cellAllCentered);
-                $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Normval'], array('size' => 10), $cellAllCentered);
+                $table_sred->addCell(null, $cellAllCentered)->addText($this->normDocToText($tableRes['Normdoc']), array('size' => 10), $cellAllCentered);
+                $textCell = $table_sred->addCell(null, $cellAllCentered);
+                $this->addTextWithUnicodeIndices($textCell, $this->normDocToText($tableRes['SpecificationTU']), array('size' => 10), $cellAllCentered);
+                $table_sred->addCell(null, $cellAllCentered)->addText($this->normDocToText($tableRes['Normval']), array('size' => 10), $cellAllCentered);
                 $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Normdocmet'], array('size' => 10), $cellAllCentered);
                 $cell = $table_sred->addCell(null, $cellAllCentered);
                 $textRun = $cell->addTextRun($cellAllCentered);
@@ -5248,7 +6198,7 @@ class DocumentGenerator extends Model
                     $parts = explode(')', $additionalTopIndex);
                     foreach ($parts as $i => $part) {
                         if ($part !== '') {
-                            $textRun->addText($part, ['size' => 10]);
+                            $textRun->addText($part, ['size' => 10, 'superScript' => true]);
                         }
                         if ($i < count($parts) - 1) {
                             $textRun->addText(')', ['size' => 10, 'superScript' => true]);
@@ -5323,7 +6273,7 @@ class DocumentGenerator extends Model
                 $table_sred->addCell()->addText(10, array('size' => 10), $cellAllCentered);
             }
             $ugtp_desc_array = [];
-            $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+            $topIndexesArray = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
             $curIdObj = '';
             $curIdSpec = '';
@@ -5364,7 +6314,8 @@ class DocumentGenerator extends Model
                     $table_sred->addCell(null, $cellRowContinue);
                 }
                 if ($tableRes['Specification'] != $curIdSpec) {
-                    $table_sred->addCell(null, $cellRowSpan)->addText($tableRes['Specification'], array('size' => 10), $cellAllCentered);
+                    $textCell = $table_sred->addCell(null, $cellRowSpan);
+                    $this->addTextWithUnicodeIndices($textCell, $tableRes['Specification'], array('size' => 10), $cellAllCentered);
                     $curIdSpec = $tableRes['Specification'];
                 } else {
                     $table_sred->addCell(null, $cellRowContinue);
@@ -5377,9 +6328,10 @@ class DocumentGenerator extends Model
                 }
                 //$table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], array('size' => 10), $cellAllCentered);
                 //$table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], array('size' => 10), $cellAllCentered);
-                $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Normdoc'], array('size' => 10), $cellAllCentered);
-                $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['SpecificationTU'], array('size' => 10), $cellAllCentered);
-                $table_sred->addCell(null, $cellAllCentered)->addText($tableRes['Normval'], array('size' => 10), $cellAllCentered);
+                $table_sred->addCell(null, $cellAllCentered)->addText($this->normDocToText($tableRes['Normdoc']), array('size' => 10), $cellAllCentered);
+                $textCell = $table_sred->addCell(null, $cellAllCentered);
+                $this->addTextWithUnicodeIndices($textCell, $this->normDocToText($tableRes['SpecificationTU']), array('size' => 10), $cellAllCentered);
+                $table_sred->addCell(null, $cellAllCentered)->addText($this->normDocToText($tableRes['Normval']), array('size' => 10), $cellAllCentered);
                 if ($tableRes['Normdocmet'] != $curIdNorm) {
                     $table_sred->addCell(null, $cellRowSpan)->addText($tableRes['Normdocmet'], array('size' => 10), $cellAllCentered);
                     $curIdNorm = $tableRes['Normdocmet'];
@@ -5395,7 +6347,7 @@ class DocumentGenerator extends Model
                     $parts = explode(')', $additionalTopIndex);
                     foreach ($parts as $i => $part) {
                         if ($part !== '') {
-                            $textRun->addText($part, ['size' => 10]);
+                            $textRun->addText($part, ['size' => 10, 'superScript' => true]);
                         }
                         if ($i < count($parts) - 1) {
                             $textRun->addText(')', ['size' => 10, 'superScript' => true]);
@@ -5496,117 +6448,20 @@ class DocumentGenerator extends Model
                 $table_result->addCell(null, $cellAllCentered)->addText(str_replace('.', ',', $frost['MainBottomLine']), $FontStyle, $cellAllCentered);
 
                 $table_result->addRow();
+
                 if ($frost['com']) {
-                    $table_result->addCell(null, array('gridSpan' => 8, 'valign' => 'center'))->addText("Примечания: {$frost['com']} <w:br/> Образцы не выдержали испытание на морозостойкость и не соответствуют марке по морозостойкости {$frost['Mark']}", $FontStyle, $cellAllCentered);
+                    $noteText = "Примечания: {$frost['com']} <w:br/> Образцы не выдержали испытание на морозостойкость и не соответствуют марке по морозостойкости {$frost['Mark']}";
                 } else {
-                    $table_result->addCell(null, array('gridSpan' => 8, 'valign' => 'center'))->addText("Примечания: Соотношение XminII ≥ 0,9 XminI {$frost['Ratio']} <w:br/> Образцы {$frost['Tested']} испытание на морозостойкость и {$frost['Match']} марке по морозостойкости {$frost['Mark']}", $FontStyle, $cellAllCentered);
+                    $noteText = "Примечания: Соотношение XminII ≥ 0,9 XminI {$frost['Ratio']} <w:br/> Образцы {$frost['Tested']} испытание на морозостойкость и {$frost['Match']} марке по морозостойкости {$frost['Mark']}";
                 }
+
+                $cell = $table_result->addCell(null, ['gridSpan' => 8, 'valign' => 'center']);
+                $textRun = $cell->addTextRun($cellAllCentered);
+                $this->appendTextWithUnicodeIndices($textRun, $noteText, $FontStyle);
 
 
                 //$tableAllResult[] = $frost;
-            } elseif (!empty($tableData['sred_only'])) {
-                $section = $phpWord->addSection();
-                $table_result = $section->addTable($styleTable);
-                $table_result->addRow(null, array('tblHeader' => true));
-                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2600, ['vMerge' => 'restart'])->addText('Определяемая характеристика (показатель)', $FontStyle, $paragraphStyle);
-                $table_result->addCell(800, ['vMerge' => 'restart'])->addText('Ед. изм.', $FontStyle, $paragraphStyle);
-                $table_result->addCell('auto', $cellColSpan3)->addText('Требования нормативных документов', $FontStyle, $paragraphStyle);
-                $table_result->addCell(1800, ['vMerge' => 'restart'])->addText('Нормативный документ на метод испытания (раздел, пункт)', $FontStyle, $paragraphStyle);
-                $table_result->addCell('auto', $cellRowContinue)->addText('Фактические значения показателя', $FontStyle, $paragraphStyle);
-                if ($results['no_compliance'] == 0) {
-                    $table_result->addCell(1400, ['vMerge' => 'restart'])->addText('Соответствие характеристики требованиям нормативной (проектной) документации', $FontStyle, $paragraphStyle);
-                }
-                $table_result->addRow(null, array('tblHeader' => true));
-                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2600, $cellRowContinue);
-                $table_result->addCell(800, $cellRowContinue);
-                $table_result->addCell(1400)->addText('нормативная (проектная) документация (раздел, пункт)', $FontStyle, $paragraphStyle);
-                $table_result->addCell(1400)->addText('наименование показателя', $FontStyle, $paragraphStyle);
-                $table_result->addCell(1200)->addText('нормативное значение показателя', $FontStyle, $paragraphStyle);
-                $table_result->addCell(1800, $cellRowContinue);
-                $table_result->addCell($results['no_compliance'] == 0 ? 1350 : 1280)->addText('Единичное', $FontStyle, $paragraphStyle);
-                //                $table_result->addCell($results['no_compliance'] == 0 ? 800 : 800)->addText('Среднее', $FontStyle, $paragraphStyle);
-                if ($results['no_compliance'] == 0) {
-                    $table_result->addCell(1400, $cellRowContinue);
-                }
-                $table_result->addRow(null, array('tblHeader' => true));
-                $table_result->addCell($results['no_compliance'] == 0 ? 1400 : 2600)->addText(1, $FontStyle, $paragraphStyle);
-                $table_result->addCell(800)->addText(2, $FontStyle, $paragraphStyle);
-                $table_result->addCell(1400)->addText(3, $FontStyle, $paragraphStyle);
-                $table_result->addCell(1400)->addText(4, $FontStyle, $paragraphStyle);
-                $table_result->addCell(1200)->addText(5, $FontStyle, $paragraphStyle);
-                $table_result->addCell(1800)->addText(6, $FontStyle, $paragraphStyle);
-                $table_result->addCell(1800)->addText(7, $FontStyle, $paragraphStyle);
-                if ($results['no_compliance'] == 0) {
-                    $table_result->addCell(1400)->addText(8, $FontStyle, $paragraphStyle);
-                }
-                //				$this->pre($results);
-
-                $ugtp_desc_array = [];
-
-                $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
-
-                $topIndexNumber = 0;
-
-                foreach ($results as $key => $tableRes) {
-                    if ($key === 'count' || $key === 'name_table' || $key === 'no_compliance') {
-                        continue;
-                    }
-
-                    $additionalTopIndex = "";
-
-                    if ($tableRes['ugtp_desc']) {
-                        $topIndexNumber++;
-
-                        $keyString = mb_str_split(strval($topIndexNumber));
-
-                        foreach ($keyString as $keyStringValue) {
-                            $additionalTopIndex .= $topIndexesArray[intval($keyStringValue)];
-                        }
-
-                        $additionalTopIndex .= ')';
-
-                        $ugtp_desc_array[$topIndexNumber] = $tableRes['ugtp_desc'];
-                    }
-
-                    $table_result->addRow('auto');
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], $FontStyle, $paragraphStyle);
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normdoc'], $FontStyle, $paragraphStyle);
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['SpecificationTU'], $FontStyle, $paragraphStyle);
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normval'], $FontStyle, $paragraphStyle);
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normdocmet'], $FontStyle, $paragraphStyle);
-                    $tableRes['SingleValues'] = preg_replace('/\s+/u', '', $tableRes['SingleValues']);
-                    $tableRes['SingleValues'] = trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>", "<w:br/>"], "\n<w:br/>", $tableRes['SingleValues']));
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['SingleValues'] ?? '-', $FontStyle, $paragraphStyle);
-                    //                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Values'] . $additionalTopIndex, $FontStyle, $paragraphStyle);
-                    if ($results['no_compliance'] == 0) {
-                        $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Result'], $FontStyle, $paragraphStyle);
-                    }
-                    //$this->pre($tableRes);
-                }
-
-                $indexesString = "";
-
-                foreach ($ugtp_desc_array as $key => $value) {
-                    if (!$value) continue;
-
-                    $indexesString .= "\n<w:br/>$key. $value";
-                }
-
-                if (!empty($protocolInformation['dopInfo1'])) {
-                    if (substr($protocolInformation['dopInfo1'], -1) === "\n") {
-                        $protocolInformation['dopInfo1'] = substr($protocolInformation['dopInfo1'], 0, -1);
-                    }
-                    $table_result->addRow();
-                    $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                        ->addText("" .
-                            trim(str_replace(["\r\n", "\n", "\r", "<w:br/><w:br/>"], "\n<w:br/>", htmlspecialchars($protocolInformation['dopInfo1']))) . $indexesString, $FontStyle, $paragraphStyleTableInfo);
-                } else if ($indexesString) {
-                    $table_result->addRow();
-                    $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
-                        ->addText("" . substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
-                }
-            } else if (!empty($tableData['sred'])) { // Сокращённый протокол с единичными значениями
+            } elseif (!empty($tableData['sred']) || !empty($tableData['sred_only'])) { // Сокращённый протокол: единичные (в т.ч. только единичные) + обычные/средние строки в одной таблице
 
                 $section = $phpWord->addSection();
                 $table_result = $section->addTable($styleTable);
@@ -5676,7 +6531,7 @@ class DocumentGenerator extends Model
                  * -------------------- BODY (деление ячеек по Normdoc/Normval) --------------------
                  */
                 $ugtp_desc_array = [];
-                $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+                $topIndexesArray = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
                 $topIndexNumber = 0;
 
                 $toArr = function ($v): array {
@@ -5748,12 +6603,15 @@ class DocumentGenerator extends Model
                     $valuesText = $tableRes['Values'] ?? '-';
                     $resultText = $tableRes['Result'] ?? '-';
 
+                    // Строка «только единичные значения»: «Среднее» = "-", значения лежат в колонке «Единичное»
+                    $noteInSingleCell = ($singleValuesText !== '-' && ($valuesText === '-' || $valuesText === '' || $valuesText === null));
+
                     for ($i = 0; $i < $n; $i++) {
                         $table_result->addRow('auto');
 
                         // 1 Spec (vMerge внутри результата)
                         $cell = $table_result->addCell($w1, array_merge($cellAllCentered, ['vMerge' => ($i === 0 ? 'restart' : 'continue')]));
-                        if ($i === 0) $cell->addText($tableRes['Specification'] ?? '-', $FontStyle, $paragraphStyle);
+                        if ($i === 0) $this->addTextWithUnicodeIndices($cell, $tableRes['Specification'] ?? '-', $FontStyle, $paragraphStyle);
 
                         // 2 Ed
                         $cell = $table_result->addCell($w2, array_merge($cellAllCentered, ['vMerge' => ($i === 0 ? 'restart' : 'continue')]));
@@ -5764,8 +6622,8 @@ class DocumentGenerator extends Model
                             ->addText((string)$normdocArr[$i], $FontStyle, $paragraphStyle);
 
                         // 4 SpecificationTU (повторяем)
-                        $table_result->addCell($w4, $cellAllCentered)
-                            ->addText((string)$specTuArr[$i], $FontStyle, $paragraphStyle);
+                        $textCell = $table_result->addCell($w4, $cellAllCentered);
+                        $this->addTextWithUnicodeIndices($textCell, (string)$specTuArr[$i], $FontStyle, $paragraphStyle);
 
                         // 5 Normval (делим)
                         $nv = (string)$normvalArr[$i];
@@ -5786,18 +6644,38 @@ class DocumentGenerator extends Model
 
                         // 7 SingleValues (Единичное)
                         $cell = $table_result->addCell($w7, array_merge($cellAllCentered, ['vMerge' => ($i === 0 ? 'restart' : 'continue')]));
-                        if ($i === 0) $cell->addText($singleValuesText, $FontStyle, $paragraphStyle);
+                        if ($i === 0) {
+                            $textRun = $cell->addTextRun($paragraphStyle);
+                            if ($additionalTopIndex !== '' && $noteInSingleCell) {
+                                // Сноска относится ко всем единичным значениям: ставим её у средней строки блока
+                                $svParts = explode("\n<w:br/>", $singleValuesText);
+                                $svLast  = count($svParts) - 1;
+                                $svMid   = intdiv($svLast, 2);
+                                foreach ($svParts as $svI => $svPart) {
+                                    $textRun->addText($svPart, $FontStyle);
+                                    if ($svI === $svMid) {
+                                        $textRun->addText(rtrim($additionalTopIndex, ')'), array_merge($FontStyle, ['superScript' => true]));
+                                        $textRun->addText(')', array_merge($FontStyle, ['superScript' => true]));
+                                    }
+                                    if ($svI < $svLast) {
+                                        $textRun->addText("\n<w:br/>", $FontStyle);
+                                    }
+                                }
+                            } else {
+                                $textRun->addText($singleValuesText, $FontStyle);
+                            }
+                        }
 
                         // 8 Values (Среднее)
                         $cell = $table_result->addCell($w8, array_merge($cellAllCentered, ['vMerge' => ($i === 0 ? 'restart' : 'continue')]));
                         if ($i === 0) {
                             $textRun = $cell->addTextRun($paragraphStyle);
                             $textRun->addText($valuesText, $FontStyle);
-                            if ($additionalTopIndex !== '') {
+                            if ($additionalTopIndex !== '' && !$noteInSingleCell) {
                                 $parts = explode(')', $additionalTopIndex);
                                 foreach ($parts as $partIndex => $part) {
                                     if ($part !== '') {
-                                        $textRun->addText($part, $FontStyle);
+                                        $textRun->addText($part, array_merge($FontStyle, ['superScript' => true]));
                                     }
                                     if ($partIndex < count($parts) - 1) {
                                         $textRun->addText(')', array_merge($FontStyle, ['superScript' => true]));
@@ -5904,7 +6782,7 @@ class DocumentGenerator extends Model
                  */
 
                 $ugtp_desc_array = [];
-                $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+                $topIndexesArray = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
                 $topIndexNumber = 0;
 
                 $toArr = static function ($v): array {
@@ -5975,6 +6853,10 @@ class DocumentGenerator extends Model
                     $uniqueMethods = array_values(array_unique(array_map('strval', $normdocmetArr)));
                     $mergeMethodVert = (count($uniqueMethods) === 1); // если разные — не объединяем, печатаем построчно
 
+                    // наименования ТУ: если по условиям они разные — печатаем построчно, если одинаковые — объединяем
+                    $uniqueSpecTu = array_values(array_unique(array_map('strval', $specTuArr)));
+                    $mergeSpecTuVert = (count($uniqueSpecTu) === 1);
+
                     for ($i = 0; $i < $n; $i++) {
                         $isFirst = ($i === 0);
 
@@ -5986,7 +6868,7 @@ class DocumentGenerator extends Model
 
                         $cell = $table_result->addCell(null, $styleSpec);
                         if (!$sameSpec) {
-                            $cell->addText($tableRes['Specification'], $FontStyle, $paragraphStyle);
+                            $this->addTextWithUnicodeIndices($cell, $tableRes['Specification'], $FontStyle, $paragraphStyle);
                         }
 
                         // 2) Ed — как раньше: сквозная группировка
@@ -6003,20 +6885,33 @@ class DocumentGenerator extends Model
                             ->addText((string)$normdocArr[$i], $FontStyle, $paragraphStyle);
 
                         // 4) SpecificationTU — обычно одно и то же, поэтому объединяем ТОЛЬКО внутри блока (не сквозняком)
-                        $styleSpecTU = array_merge($cellAllCentered, ['vMerge' => $isFirst ? 'restart' : 'continue']);
-                        $cell = $table_result->addCell(null, $styleSpecTU);
-                        if ($isFirst) {
-                            $cell->addText((string)$specTuArr[$i], $FontStyle, $paragraphStyle);
+                        if ($mergeSpecTuVert) {
+                            $styleSpecTU = array_merge($cellAllCentered, ['vMerge' => $isFirst ? 'restart' : 'continue']);
+                            $cell = $table_result->addCell(null, $styleSpecTU);
+                            if ($isFirst) {
+                                $this->addTextWithUnicodeIndices($cell, (string)$specTuArr[$i], $FontStyle, $paragraphStyle);
+                            }
+                        } else {
+                            // разные наименования по ТУ — каждое в своей строке
+                            $cell = $table_result->addCell(null, $cellAllCentered);
+                            $this->addTextWithUnicodeIndices($cell, (string)$specTuArr[$i], $FontStyle, $paragraphStyle);
                         }
 
                         // 5) Normval — ДЕЛИМ (без vMerge)
+// 5) Normval — ДЕЛИМ (без vMerge)
                         $normValText = (string)$normvalArr[$i];
+
                         if (strpos($normValText, 'мелкозернистого') !== false) {
                             $normValText = str_replace('мелкозернистого', "мелкозернис-\n<w:br/>того", $normValText);
                         }
 
-                        $table_result->addCell(null, $cellAllCentered)
-                            ->addText($normValText, $FontStyle, $paragraphStyle);
+                        $cell = $table_result->addCell(null, $cellAllCentered);
+                        $this->addTextWithUnicodeIndices(
+                            $cell,
+                            $normValText,
+                            $FontStyle,
+                            $paragraphStyle
+                        );
 
                         // 6) Normdocmet — обычно одно значение, поэтому объединяем (и сквозняком как раньше)
                         if ($mergeMethodVert) {
@@ -6047,12 +6942,12 @@ class DocumentGenerator extends Model
                             if ($additionalTopIndex !== '') {
                                 $parts = explode(')', $additionalTopIndex);
 
-                                foreach ($parts as $i => $part) {
+                                foreach ($parts as $partIndex => $part) {
                                     if ($part !== '') {
-                                        $textRun->addText($part, $FontStyle);
+                                        $textRun->addText($part, array_merge($FontStyle, ['superScript' => true]));
                                     }
 
-                                    if ($i < count($parts) - 1) {
+                                    if ($partIndex < count($parts) - 1) {
                                         $textRun->addText(')', array_merge($FontStyle, ['superScript' => true]));
                                     }
                                 }
@@ -6150,14 +7045,15 @@ class DocumentGenerator extends Model
             $table_result->addCell(self::centimeterSizeToTwips(2), $cellRowContinue);
             $table_result->addCell(self::centimeterSizeToTwips(2), $cellRowContinue);
             foreach ($gosts as $key => $tableRes) {
-                $table_result->addCell((self::WIDTH_DOC_ALBUM_TWIP - self::centimeterSizeToTwips(4)) / $countMethods, $cellRowSpan)->addText($tableRes['Specification'] . ', ' . $tableRes['Ed'], array('size' => 10), $cellAllCentered);
+                $textCell = $table_result->addCell((self::WIDTH_DOC_ALBUM_TWIP - self::centimeterSizeToTwips(4)) / $countMethods, $cellRowSpan);
+                $this->addTextWithUnicodeIndices($textCell, $tableRes['Specification'] . ', ' . $tableRes['Ed'], array('size' => 10), $cellAllCentered);
             }
 
             $table_result->addRow(null, array('tblHeader' => true));
             $table_result->addCell(self::centimeterSizeToTwips(2), $cellRowContinue);
             $table_result->addCell(self::centimeterSizeToTwips(2), $cellRowContinue);
             foreach ($gosts as $key => $tableRes) {
-                $table_result->addCell((self::WIDTH_DOC_ALBUM_TWIP - self::centimeterSizeToTwips(4)) / $countMethods, $cellRowSpan)->addText($tableRes['Normdocmet'][0], array('size' => 10), $cellAllCentered);
+                $table_result->addCell((self::WIDTH_DOC_ALBUM_TWIP - self::centimeterSizeToTwips(4)) / $countMethods, $cellRowSpan)->addText((is_array($tableRes['Normdocmet']) ? ($tableRes['Normdocmet'][0] ?? '-') : $tableRes['Normdocmet']), array('size' => 10), $cellAllCentered);
             }
 
             $table_result->addRow(null, array('tblHeader' => true));
@@ -6276,8 +7172,8 @@ class DocumentGenerator extends Model
 
             foreach ($columns as $col) {
                 // как на вашем примере — без (1)/(2): заголовок просто повторится
-                $table_result->addCell($width, $cellRowSpan)
-                    ->addText(($col['Specification'] ?? '-') . ', ' . ($col['Ed'] ?? '-'), ['size' => 10], $cellAllCentered);
+                $textCell = $table_result->addCell($width, $cellRowSpan);
+                $this->addTextWithUnicodeIndices($textCell, ($col['Specification'] ?? '-') . ', ' . ($col['Ed'] ?? '-'), ['size' => 10], $cellAllCentered);
             }
 
 // ---------- header row 3 (Normdocmet) ----------
@@ -6383,7 +7279,7 @@ class DocumentGenerator extends Model
 
             $ugtp_desc_array = [];
 
-            $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+            $topIndexesArray = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
             $topIndexNumber = 0;
 
@@ -6411,12 +7307,14 @@ class DocumentGenerator extends Model
 
                 $table_result->addRow();
 
-                $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], $FontStyle, $paragraphStyle);
+                $textCell = $table_result->addCell(null, $cellAllCentered);
+                $this->addTextWithUnicodeIndices($textCell, $tableRes['Specification'], $FontStyle, $paragraphStyle);
                 $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);
                 //					if ($results['no_compliance'] == 0) {
                 $table_result->addCell(null, $cellAllCentered)->addText('ГОСТ 7473-2010 п.5 табл.2', $FontStyle, $paragraphStyle);
                 if ($protocolInformation['protocol_type'] == 55) {
-                    $table_result->addCell(null, $cellAllCentered)->addText($tableRes['SpecificationTU'] . "\n<w:br/>" . 'П4' . "\n<w:br/>" . 'П3', $FontStyle, $paragraphStyle);
+                    $textCell = $table_result->addCell(null, $cellAllCentered);
+                    $this->addTextWithUnicodeIndices($textCell, $this->normDocToText($tableRes['SpecificationTU']) . "\n<w:br/>" . 'П4' . "\n<w:br/>" . 'П3', $FontStyle, $paragraphStyle);
                     $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Normval'] . "\n<w:br/>" . '(16-20) ±2' . "\n<w:br/>" . '(10-15) ±2', $FontStyle, $paragraphStyle);
                     //					}
                 } else {
@@ -6502,7 +7400,7 @@ class DocumentGenerator extends Model
 
             $ugtp_desc_array = [];
 
-            $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+            $topIndexesArray = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
             $topIndexNumber = 0;
 
@@ -6534,7 +7432,8 @@ class DocumentGenerator extends Model
                 if (is_infinite($oskSecondProcent)) {
                     $oskSecondProcent = '...';
                 }
-                $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], $FontStyle, $paragraphStyle);
+                $textCell = $table_result->addCell(null, $cellAllCentered);
+                $this->addTextWithUnicodeIndices($textCell, $tableRes['Specification'], $FontStyle, $paragraphStyle);
                 $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);
                 //					if ($results['no_compliance'] == 0) {
                 $table_result->addCell(null, $cellAllCentered)->addText('Документ о качестве', $FontStyle, $paragraphStyle);
@@ -6613,7 +7512,7 @@ class DocumentGenerator extends Model
 
             $ugtp_desc_array = [];
 
-            $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+            $topIndexesArray = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
             $topIndexNumber = 0;
 
@@ -6645,7 +7544,8 @@ class DocumentGenerator extends Model
                 if (is_infinite($oskSecondProcent)) {
                     $oskSecondProcent = '...';
                 }
-                $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], $FontStyle, $paragraphStyle);
+                $textCell = $table_result->addCell(null, $cellAllCentered);
+                $this->addTextWithUnicodeIndices($textCell, $tableRes['Specification'], $FontStyle, $paragraphStyle);
                 $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);
                 //					if ($results['no_compliance'] == 0) {
                 //					}
@@ -6677,7 +7577,7 @@ class DocumentGenerator extends Model
                 $table_result->addCell(null, $results['no_compliance'] != 1 ? $cellColSpan9 : $cellColSpan8)
                     ->addText("" . substr($indexesString, 8), $FontStyle, $paragraphStyleTableInfo);
             }
-        } elseif ($protocolInformation['protocol_type'] == 71) { // форма заказчика
+        } elseif ($protocolInformation['protocol_type'] == 71 || $protocolInformation['protocol_type'] == 73) { // форма заказчика
             $section = $phpWord->addSection();
             $table_result = $section->addTable($styleTable);
             $table_result->addRow(null, array('tblHeader' => true));
@@ -6728,7 +7628,7 @@ class DocumentGenerator extends Model
 
             $ugtp_desc_array = [];
 
-            $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+            $topIndexesArray = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
             $topIndexNumber = 0;
 
@@ -6756,11 +7656,16 @@ class DocumentGenerator extends Model
 
                 $table_result->addRow();
 
-                $oskSecondProcent = round(((float)$protocolInformation['osk_2_fact'] / (float)$protocolInformation['osk_2_norm']) * 100, 1);
-                if (is_infinite($oskSecondProcent)) {
+                $osk2Norm = (float)($protocolInformation['osk_2_norm'] ?? 0);
+                $osk2Fact = (float)($protocolInformation['osk_2_fact'] ?? 0);
+
+                $oskSecondProcent = $osk2Norm != 0
+                    ? round(($osk2Fact / $osk2Norm) * 100, 1)
+                    : 0;                if (is_infinite($oskSecondProcent)) {
                     $oskSecondProcent = '...';
                 }
-                $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Specification'], $FontStyle, $paragraphStyle);
+                $textCell = $table_result->addCell(null, $cellAllCentered);
+                $this->addTextWithUnicodeIndices($textCell, $tableRes['Specification'], $FontStyle, $paragraphStyle);
                 $table_result->addCell(null, $cellAllCentered)->addText($tableRes['Ed'], $FontStyle, $paragraphStyle);
                 //					if ($results['no_compliance'] == 0) {
                 //					}
@@ -6773,6 +7678,9 @@ class DocumentGenerator extends Model
                 if (isset($protocolInformation['Description']) && $tableRes['Specification'] == 'Прочность на сжатие') {
                     if ($protocolInformation['osk_4_norm'] == 0) {
                         $protocolInformation['osk_4_norm'] = '-';
+                    } elseif ($protocolInformation['protocol_type'] == 73 && is_numeric($protocolInformation['osk_4_norm'])) {
+                        // 7.50 -> 7,5
+                        $protocolInformation['osk_4_norm'] = str_replace('.', ',', strpos((string)$protocolInformation['osk_4_norm'], '.') !== false ? rtrim(rtrim((string)$protocolInformation['osk_4_norm'], '0'), '.') : (string)$protocolInformation['osk_4_norm']);
                     }
                     $table_result->addCell(null, $cellAllCentered)->addText($protocolInformation['osk_4_norm'], $FontStyle, $paragraphStyle);
                 } elseif (isset($protocolInformation['Description']) && $tableRes['Specification'] == 'Средняя плотность') {
@@ -7048,7 +7956,7 @@ class DocumentGenerator extends Model
                 $curNormDoc = '';
 
                 $ugtp_desc_array  = [];
-                $topIndexesArray  = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+                $topIndexesArray  = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
                 $topIndexNumber   = 0;
 
                 $firstRowObject = true;
@@ -7110,9 +8018,8 @@ class DocumentGenerator extends Model
                         // 2) Specification (как было: объединяем по одинаковому значению)
                         if (($item['Specification'] ?? '-') != $curSpec) {
                             $curSpec = $item['Specification'] ?? '-';
-                            $table_result[$cipher]
-                                ->addCell(null, $cellRowSpan)
-                                ->addText($curSpec, ['size' => 10], $cellAllCentered);
+                            $textCell = $table_result[$cipher]->addCell(null, $cellRowSpan);
+                            $this->addTextWithUnicodeIndices($textCell, $curSpec, ['size' => 10], $cellAllCentered);
                         } else {
                             $table_result[$cipher]->addCell(null, $cellRowContinue);
                         }
@@ -7133,9 +8040,8 @@ class DocumentGenerator extends Model
                             ->addText((string)$normdocArr[$i], ['size' => 10], $cellAllCentered);
 
                         // 5) SpecificationTU (повторяем на каждую строку)
-                        $table_result[$cipher]
-                            ->addCell('auto', $cellAllCentered)
-                            ->addText((string)$specTuArr[$i], ['size' => 10], $cellAllCentered);
+                        $textCell = $table_result[$cipher]->addCell('auto', $cellAllCentered);
+                        $this->addTextWithUnicodeIndices($textCell, (string)$specTuArr[$i], ['size' => 10], $cellAllCentered);
 
                         // 6) Normval (ДЕЛИМ: без merge)
                         $normValText = (string)$normvalArr[$i];
@@ -7185,7 +8091,7 @@ class DocumentGenerator extends Model
                                 $parts = explode(')', $additionalTopIndex);
                                 foreach ($parts as $partIndex => $part) {
                                     if ($part !== '') {
-                                        $textRun->addText($part, ['size' => 10]);
+                                        $textRun->addText($part, ['size' => 10, 'superScript' => true]);
                                     }
                                     if ($partIndex < count($parts) - 1) {
                                         $textRun->addText(')', ['size' => 10, 'superScript' => true]);
@@ -7339,7 +8245,7 @@ class DocumentGenerator extends Model
             $curNormDoc = '';
 
             $ugtp_desc_array = [];
-            $topIndexesArray = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+            $topIndexesArray = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
             $topIndexNumber = 0;
 
 // helpers
@@ -7423,8 +8329,8 @@ class DocumentGenerator extends Model
                     if ($i === 0) {
                         if (($tableRes['Specification'] ?? '-') != $curSpec) {
                             $curSpec = $tableRes['Specification'] ?? '-';
-                            $table_result->addCell(null, $cellRowSpan)
-                                ->addText($curSpec, ['size' => 10], $cellAllCentered);
+                            $textCell = $table_result->addCell(null, $cellRowSpan);
+                            $this->addTextWithUnicodeIndices($textCell, $curSpec, ['size' => 10], $cellAllCentered);
                         } else {
                             $table_result->addCell(null, $cellRowContinue);
                         }
@@ -7456,8 +8362,8 @@ class DocumentGenerator extends Model
                     /**
                      * 5) SpecificationTU — повторяем на каждую строку нормативки
                      */
-                    $table_result->addCell('auto', $cellAllCentered)
-                        ->addText((string)$specTuArr[$i], ['size' => 10], $cellAllCentered);
+                    $textCell = $table_result->addCell('auto', $cellAllCentered);
+                    $this->addTextWithUnicodeIndices($textCell, (string)$specTuArr[$i], ['size' => 10], $cellAllCentered);
 
                     /**
                      * 6) Normval — ДЕЛИМ
@@ -7507,7 +8413,7 @@ class DocumentGenerator extends Model
                             $parts = explode(')', $additionalTopIndex);
                             foreach ($parts as $partIndex => $part) {
                                 if ($part !== '') {
-                                    $textRun->addText($part, ['size' => 10]);
+                                    $textRun->addText($part, ['size' => 10, 'superScript' => true]);
                                 }
                                 if ($partIndex < count($parts) - 1) {
                                     $textRun->addText(')', ['size' => 10, 'superScript' => true]);
@@ -7580,7 +8486,7 @@ class DocumentGenerator extends Model
         $countTable = count($tableAllResult);
         $replacement = [];
         $replacementPlot = [];
-        if ($protocolShort || in_array($protocolInformation['protocol_type'], [55, 56, 57, 58, 70, 71])) {
+        if ($protocolShort || in_array($protocolInformation['protocol_type'], [55, 56, 57, 58, 70, 71, 73])) {
             $numTable = 1;
         } else {
             $numTable = 2;
@@ -7624,6 +8530,7 @@ class DocumentGenerator extends Model
             }
         }
         $tab4 = '';
+        $tab5 = '';
         if (in_array($protocolInformation['protocol_type'], [3, 4, 5, 60, 72])) {
             $tab4 .= "– результаты исследований и испытаний относятся только к испытанной конструкции.\n<w:br/>";
         } else {
@@ -7632,6 +8539,9 @@ class DocumentGenerator extends Model
 
         if (!$results['no_compliance']) {
             $tab4 .= "– заключение о соответствии принято на основании документа «Правила принятия решений в ИЦ ООО «УралНИИстром»;\n<w:br/>";
+            if (in_array($protocolInformation['protocol_type'], [73])) {
+                $tab5 .= "\n<w:br/>– заключение о соответствии принято на основании документа «Правила принятия решений в ИЦ ООО «УралНИИстром»;";
+            }
         }
         //if ((int)$protocolInformation['protocol_type'] != 60) {
 
@@ -7772,7 +8682,9 @@ class DocumentGenerator extends Model
                 }
             }
         }
+
         $template->setValue('tab4', $tab4);
+        $template->setValue('tab5', $tab5);
         if ($protocolInformation['protocol_type'] == 56 || $protocolInformation['protocol_type'] == 58) {
             $template->setValue('oskSecondProcent', str_replace(".", ",", $oskSecondProcent) ?? '...');
         }
@@ -7939,7 +8851,7 @@ class DocumentGenerator extends Model
         $verifyStr = '';
 
         foreach ($varify as $var) {
-            if ($protocolInformation['protocol_type'] == 33 || $protocolInformation['protocol_type'] == 44 || $protocolInformation['protocol_type'] == 57 || $protocolInformation['protocol_type'] == 58 || $protocolInformation['protocol_type'] == 60 || $protocolInformation['protocol_type'] == 70 || $protocolInformation['protocol_type'] == 71) {
+            if ($protocolInformation['protocol_type'] == 33 || $protocolInformation['protocol_type'] == 44 || $protocolInformation['protocol_type'] == 57 || $protocolInformation['protocol_type'] == 58 || $protocolInformation['protocol_type'] == 60 || $protocolInformation['protocol_type'] == 70 || $protocolInformation['protocol_type'] == 71 || $protocolInformation['protocol_type'] == 73) {
                 $verifyStr .= " {$var['WorkPos']} ООО «УралНИИстром» {$var['Ispolnitel']}\n<w:br/>";
             } elseif ($protocolInformation['protocol_type'] == 0) {
                 $verifyStr .= "{$var['WorkPos']} ООО «УралНИИстром»____________________{$var['Ispolnitel']}\n<w:br/>";
@@ -8076,7 +8988,7 @@ class DocumentGenerator extends Model
         if (
             $protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
             && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58'
-            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71'
+            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71' && $protocolInformation['protocol_type'] !== '73'
         ) {
             $table_information_short->addCell(5460, ['valign' => 'center'])
                 ->addText($protocolInformation['nDogovor'], $FontStyle, $paragraphStyleTableInfo);
@@ -8091,7 +9003,7 @@ class DocumentGenerator extends Model
         if (
             $protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
             && $protocolInformation['protocol_type'] !== '57'  && $protocolInformation['protocol_type'] !== '58'
-            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71'
+            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71' && $protocolInformation['protocol_type'] !== '73'
         ) {
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Заказчик', $FontStyle, $paragraphStyleTableInfo);
         } else {
@@ -8113,7 +9025,7 @@ class DocumentGenerator extends Model
         if (
             $protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
             && $protocolInformation['protocol_type'] !== '57'  && $protocolInformation['protocol_type'] !== '58'
-            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71'
+            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71' && $protocolInformation['protocol_type'] !== '73'
         ) {
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('ИНН/ОГРН', $FontStyle, $paragraphStyleTableInfo);
         } else {
@@ -8124,7 +9036,7 @@ class DocumentGenerator extends Model
         if (
             $protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
             && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58'
-            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71'
+            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71' && $protocolInformation['protocol_type'] !== '73'
             && $protocolInformation['protocol_type'] !== '72'
         ) {
             $table_information_short->addRow();
@@ -8137,6 +9049,11 @@ class DocumentGenerator extends Model
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Дата поступления пробы', $FontStyle, $paragraphStyleTableInfo);
             $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['dProbe']}", $FontStyle, $paragraphStyleTableInfo);
+        } elseif ($protocolInformation['protocol_type'] === '73') {
+            // дата поступления = дата отбора проб + 1 день
+            $table_information_short->addRow();
+            $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Дата поступления пробы', $FontStyle, $paragraphStyleTableInfo);
+            $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['dateArrivalProbe']}", $FontStyle, $paragraphStyleTableInfo);
         } elseif ($protocolInformation['protocol_type'] === '58' || $protocolInformation['protocol_type'] === '70' || $protocolInformation['protocol_type'] === '71') {
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Дата поступления пробы', $FontStyle, $paragraphStyleTableInfo);
@@ -8146,7 +9063,7 @@ class DocumentGenerator extends Model
         if (
             $protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
             && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58'
-            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71'
+            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71' && $protocolInformation['protocol_type'] !== '73'
             && $protocolInformation['protocol_type'] !== '72'
         ) {
             $table_information_short->addRow();
@@ -8158,7 +9075,7 @@ class DocumentGenerator extends Model
             //$this->pre($protocolInformation['mestoSboraProbe2']);
             $protocolInformation['mestoSboraProbe2'] = str_replace("\n", "\n<w:br/>", $protocolInformation['mestoSboraProbe2']);
             $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("{$protocolInformation['mestoSboraProbe2']}", $FontStyle, $paragraphStyleTableInfo);
-        } elseif ($protocolInformation['protocol_type'] === '70' || $protocolInformation['protocol_type'] === '71') {
+        } elseif ($protocolInformation['protocol_type'] === '70' || $protocolInformation['protocol_type'] === '71' || $protocolInformation['protocol_type'] === '73') {
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Место и дата отбора' . ($protocolInformation['clientTaken'] ? '*' : ''), $FontStyle, $paragraphStyleTableInfo);
             //$this->pre($protocolInformation['mestoSboraProbe2']);
@@ -8185,7 +9102,7 @@ class DocumentGenerator extends Model
         if (
             $protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
             && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58'
-            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71'
+            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71' && $protocolInformation['protocol_type'] !== '73'
         ) {
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Объект испытаний, маркировка заказчика* (Шифр пробы в ИЦ)', $FontStyle, $paragraphStyleTableInfo);
@@ -8195,7 +9112,7 @@ class DocumentGenerator extends Model
                 $table_information_short->addRow();
                 $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Объект испытаний, маркировка заказчика* (Шифр пробы в ИЦ)', $FontStyle, $paragraphStyleTableInfo);
                 $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText('БСТ В45 П4 F(1)200 W12 ГОСТ 7473-2010.' . "\n<w:br/>" . 'БСТ В45 П3 F(1)200 W12 ГОСТ 7473-2010.' . "\n<w:br/>" . 'Производитель: ООО «БЕТОТЕК БЕТОН».' . "\n<w:br/>" . 'Документ о качестве бетонной смеси №... от ...', $FontStyle, $paragraphStyleTableInfo);
-            } elseif ($protocolInformation['protocol_type'] == '57' || $protocolInformation['protocol_type'] == '70' || $protocolInformation['protocol_type'] == '71') {
+            } elseif ($protocolInformation['protocol_type'] == '57' || $protocolInformation['protocol_type'] == '70' || $protocolInformation['protocol_type'] == '71' || $protocolInformation['protocol_type'] == '73') {
                 $protocolInformation['Description2'] = str_replace("\n", "\n<w:br/>", $protocolInformation['Description2']);
                 $table_information_short->addRow();
                 $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Объект испытаний, маркировка заказчика*', $FontStyle, $paragraphStyleTableInfo);
@@ -8237,7 +9154,7 @@ class DocumentGenerator extends Model
         if (
             $protocolInformation['protocol_type'] !== '55' && $protocolInformation['protocol_type'] !== '56'
             && $protocolInformation['protocol_type'] !== '57' && $protocolInformation['protocol_type'] !== '58'
-            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71'
+            && $protocolInformation['protocol_type'] !== '70' && $protocolInformation['protocol_type'] !== '71' && $protocolInformation['protocol_type'] !== '73'
         ) {
             $table_information_short->addRow();
             $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Адрес места осуществления деятельности', $FontStyle, $paragraphStyleTableInfo);
@@ -8248,15 +9165,24 @@ class DocumentGenerator extends Model
             if ($protocolInformation['protocol_type'] === '57') {
                 $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText($protocolInformation['osk_1_place'] ?? 'г. Челябинск, Промзона, ул. Монтажников 11.', $FontStyle, $paragraphStyleTableInfo);
             } else {
-                $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("г. Челябинск, Промзона, ул. Монтажников 11.", $FontStyle, $paragraphStyleTableInfo);
+                $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("г. Челябинск, ул. Сталеваров 5, корпус 5", $FontStyle, $paragraphStyleTableInfo);
             }
         }
 
         $table_information_short->addRow();
         $table_information_short->addCell(4540, array('valign' => 'center'))->addText('Результаты исследований и испытаний', $FontStyle, $paragraphStyleTableInfo);
         if (!empty($tableAllZern)) {
-            if($protocolInformation['numTabStr'] == 3)             $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("Приведены в таблице(ах) 1, 2, 3", $FontStyle, $paragraphStyleTableInfo);
-            else $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("Приведены в таблице(ах) 1, 2", $FontStyle, $paragraphStyleTableInfo);
+            $countShort = !empty($tableAllResult) ? count($tableAllResult) : 0;
+            if ($countShort === 1) {
+                $text = "Приведены в таблице 1";
+            } elseif ($countShort === 2) {
+                $text = "Приведены в таблице(ах) 1, 2";
+            } else {
+                $text = "Приведены в таблице(ах) 1-" . ($countShort);
+            }
+            $table_information_short
+                ->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))
+                ->addText($text, $FontStyle, $paragraphStyleTableInfo);
         } else {
             $table_information_short->addCell(6060, array('valign' => 'center', 'gridSpan' => 2))->addText("Приведены в таблице 1", $FontStyle, $paragraphStyleTableInfo);
         }
@@ -8265,13 +9191,23 @@ class DocumentGenerator extends Model
         $template->setValue('countTable', $strCountTable);
         $template->setComplexBlock('table_info', $table_information);
         $template->setComplexBlock('table_info_short', $table_information_short);
+        if (isset($protocolInformation['verify_arr']) && is_array($protocolInformation['verify_arr'])) {
+            $protocolInformation['verify_arr'] = implode(', ', array_map(
+                static fn($value) => is_array($value)
+                    ? json_encode($value, JSON_UNESCAPED_UNICODE)
+                    : (string)$value,
+                $protocolInformation['verify_arr']
+            ));
+        }
+
         $template->setValues($protocolInformation);
         //		$template->setComplexBlock('tableVeryfy', $table_verify);
-        if (in_array($protocolInformation['protocol_type'], [33, 55, 56, 57, 58, 70, 71])) {
+        if (in_array($protocolInformation['protocol_type'], [33, 55, 56, 57, 58, 70, 71, 73])) {
             $verifyStr = rtrim($verifyStr, "\n<w:br/>");
             if (!empty($createProtocolUserStr)) {
                 $verifyStr .= "\n<w:br/>" . $createProtocolUserStr;
             }
+
             $template->setValue('WorkPosNew', $verifyStr);
         } elseif ($protocolInformation['protocol_type'] == 1 || $protocolInformation['protocol_type'] == 44) {
             $template->cloneRowAndSetValues('WorkPos', $varify);
@@ -8289,10 +9225,7 @@ class DocumentGenerator extends Model
 
         $templateTmp->saveAs($forSign);
 
-        if (
-            !($protocolInformation['protocol_type'] == 34 || $protocolInformation['protocol_type'] == 33)
-            && !empty($protocolInformation['number']) && is_numeric($protocolInformation['number'])
-        ) {
+        if (!empty($protocolInformation['number']) && is_numeric($protocolInformation['number'])) {
 
             $qrPath = $_SERVER['DOCUMENT_ROOT'] . "/protocol_generator/archive/{$protocolInformation['tz_id']}{$protocolInformation['protocolYear']}/{$protocolInformation['id']}/qrNEW.png";
 
@@ -8319,15 +9252,19 @@ class DocumentGenerator extends Model
      */
     public function createCommercialOfferDocument($info, $arrGost, $dealId, $dealInfo)
     {
+        $ndsRate = $this->getNdsPercent($dealInfo);
+        $ndsRateMultiplier = $ndsRate / 100;
+        $ndsMultiplier = 1 + $ndsRateMultiplier;
         $result = [];
-        //		foreach ($arrGost as $key => $val) {
+        //		$arrGost = $this->normalizeGostNumericRows($arrGost);
+        //        foreach ($arrGost as $key => $val) {
         //			$result[$val['material_id']]['material_name'] = $val['material_name'];
         //			$result[$val['material_id']]['gosts'][] = [
         //				'method_name' => $val['method_name'],
         //				'gost_name' => $val['gost_name'],
-        //				'price' => $val['price'],
+        //				'price' => $val['price_numeric'],
         //				'tech_condition' => $val['tech_condition'],
-        //				'sum' => $val['sum'],
+        //				'sum' => $val['sum_numeric'],
         //				'amount' => $val['amount'],
         //			];
         //		}
@@ -8382,22 +9319,23 @@ class DocumentGenerator extends Model
         //        $this->pre($arrGost);
 
 
+        $arrGost = $this->normalizeGostNumericRows($arrGost);
         foreach ($arrGost as $key => $val) {
             if ($dealInfo['group_type'] == 1 || !$dealInfo['group_type']) {
                 $result[$val['material_id']]['material_name'] = $val['material_name'];
                 $result[$val['material_id']]['material_id'] = $val['material_id'];
                 $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['material_id']]['gosts'])) {
+                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['material_id']]['gosts'] ?? [])) {
                     $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum_numeric'];
                 } else {
                     $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                         'method_name' => $val['method_name'],
                         'gost_name' => $val['gost_name'],
-                        'price' => $val['price'],
+                        'price' => $val['price_numeric'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                        'sum' => $val['sum'],
+                        'sum' => $val['sum_numeric'],
                         'amount' => $val['amount'],
                     ];
                 }
@@ -8409,16 +9347,16 @@ class DocumentGenerator extends Model
                 $result[$val['name_for_protocol']]['nfp'] = $val['name_for_protocol'];
                 $result[$val['name_for_protocol']]['is_only_name_for_protocol'] = 1;
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol']]['gosts'])) {
+                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol']]['gosts'] ?? [])) {
                     $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum_numeric'];
                 } else {
                     $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                         'method_name' => $val['method_name'],
                         'gost_name' => $val['gost_name'],
-                        'price' => $val['price'],
+                        'price' => $val['price_numeric'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                        'sum' => $val['sum'],
+                        'sum' => $val['sum_numeric'],
                         'amount' => $val['amount'],
                     ];
                 }
@@ -8430,16 +9368,16 @@ class DocumentGenerator extends Model
                 $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
                 $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
+                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'] ?? [])) {
                     $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum_numeric'];
                 } else {
                     $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                         'method_name' => $val['method_name'],
                         'gost_name' => $val['gost_name'],
-                        'price' => $val['price'],
+                        'price' => $val['price_numeric'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                        'sum' => $val['sum'],
+                        'sum' => $val['sum_numeric'],
                         'amount' => $val['amount'],
                     ];
                 }
@@ -8451,16 +9389,16 @@ class DocumentGenerator extends Model
                     $result[$val['material_id']]['material_id'] = $val['material_id'];
                     $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['material_id']]['gosts'])) {
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['material_id']]['gosts'] ?? [])) {
                         $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum_numeric'];
                     } else {
                         $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                             'method_name' => $val['method_name'],
                             'gost_name' => $val['gost_name'],
-                            'price' => $val['price'],
+                            'price' => $val['price_numeric'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'sum' => $val['sum'],
+                            'sum' => $val['sum_numeric'],
                             'amount' => $val['amount'],
                         ];
                     }
@@ -8473,16 +9411,16 @@ class DocumentGenerator extends Model
                     $result[$val['group_id']]['group'] = $val['group_id'];
                     $result[$val['group_id']]['group_name'] = $val['group'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['group_id']]['gosts'])) {
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['group_id']]['gosts'] ?? [])) {
                         $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum_numeric'];
                     } else {
                         $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                             'method_name' => $val['method_name'],
                             'gost_name' => $val['gost_name'],
-                            'price' => $val['price'],
+                            'price' => $val['price_numeric'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'sum' => $val['sum'],
+                            'sum' => $val['sum_numeric'],
                             'amount' => $val['amount'],
                         ];
                     }
@@ -8496,16 +9434,16 @@ class DocumentGenerator extends Model
                     $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
                     $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'] ?? [])) {
                         $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
+                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum_numeric'];
                     } else {
                         $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                             'method_name' => $val['method_name'],
                             'gost_name' => $val['gost_name'],
-                            'price' => $val['price'],
+                            'price' => $val['price_numeric'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'sum' => $val['sum'],
+                            'sum' => $val['sum_numeric'],
                             'amount' => $val['amount'],
                         ];
                     }
@@ -8518,16 +9456,16 @@ class DocumentGenerator extends Model
                     $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group'] = $val['group_id'];
                     $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group_name'] = $val['group'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'])) {
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'] ?? [])) {
                         $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
+                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum_numeric'];
                     } else {
                         $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                             'method_name' => $val['method_name'],
                             'gost_name' => $val['gost_name'],
-                            'price' => $val['price'],
+                            'price' => $val['price_numeric'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'sum' => $val['sum'],
+                            'sum' => $val['sum_numeric'],
                             'amount' => $val['amount'],
                         ];
                     }
@@ -8578,12 +9516,12 @@ class DocumentGenerator extends Model
         $table->addCell(self::centimeterSizeToTwips(2.61), $cellRowSpan)->addText('НД на требования к объекту испытаний', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(1.89), $cellRowSpan)->addText('Цена за пробу (образец), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         if ($info['nds']) {
-            $table->addCell(self::centimeterSizeToTwips(2), $cellRowSpan)->addText('Цена за пробу (образец) с НДС (7%), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+            $table->addCell(self::centimeterSizeToTwips(2), $cellRowSpan)->addText(($ndsRate > 0 ? 'Цена за пробу (образец) с НДС (' . $ndsRate . '%), руб.' : 'Цена за пробу (образец) без НДС, руб.'), array('size' => 9, 5, 'bold' => true), $cellHCentered);
         }
         $table->addCell(self::centimeterSizeToTwips(1.55), $cellRowSpan)->addText('Количество проб (образцов), шт.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         $lastCellText = 'Стоимость за испытание';
         if ($info['nds']) {
-            $lastCellText .= ' с учетом НДС (7%)';
+            $lastCellText .= ($ndsRate > 0 ? ' с учетом НДС (' . $ndsRate . '%)' : '');
         }
         $lastCellText .= ', руб.';
 
@@ -8603,16 +9541,17 @@ class DocumentGenerator extends Model
 
                 $table->addRow();
 
-                $table->addCell(self::centimeterSizeToTwips(4.74))->addText($value['method_name'], array('size' => 10), $cellHCentered);
+                $textCell = $table->addCell(self::centimeterSizeToTwips(4.74));
+                $this->addTextWithUnicodeIndices($textCell, $value['method_name'], array('size' => 10), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(2.5))->addText($value['gost_name'], array('size' => 10), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(2.61))->addText($value['tech_condition'], array('size' => 10), $cellHCentered);
-                $table->addCell(self::centimeterSizeToTwips(1.89))->addText(number_format($value['price'], 2, ',', ' '), array('size' => 10), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(1.89))->addText(number_format((float)$value['price'], 2, ',', ' '), array('size' => 10), $cellHCentered);
                 if ($info['nds']) {
-                    $table->addCell(self::centimeterSizeToTwips(2))->addText(number_format($value['price'] * 1.07, 2, ',', ' '), array('size' => 10), $cellHCentered);
+                    $table->addCell(self::centimeterSizeToTwips(2))->addText(number_format($value['price'] * $ndsMultiplier, 2, ',', ' '), array('size' => 10), $cellHCentered);
                 }
                 $table->addCell(self::centimeterSizeToTwips(1.55))->addText($value['amount'], array('size' => 10), $cellHCentered);
                 if ($info['nds']) {
-                    $table->addCell(self::centimeterSizeToTwips(2.45))->addText(number_format($value['sum'] * 1.07, 2, ',', ' '), array('size' => 10), $cellHCentered);
+                    $table->addCell(self::centimeterSizeToTwips(2.45))->addText(number_format((float)$value['sum'] * $ndsMultiplier, 2, ',', ' '), array('size' => 10), $cellHCentered);
                 } else {
                     $table->addCell(self::centimeterSizeToTwips(2.45))->addText(number_format($value['sum'], 2, ',', ' '), array('size' => 10), $cellHCentered);
                 }
@@ -8630,13 +9569,13 @@ class DocumentGenerator extends Model
         if ($dealInfo['DISCOUNT']) {
             $table->addRow();
             $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText("Итого с учетом скидки {$dealInfo['DISCOUNT']} %:", array('size' => 10), $cellHRight);
-            $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText(number_format((float)explode(' ', $dealInfo['price_ru'])[0], 2, ',', ' '), array('size' => 10), $cellHRight);
+            $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText(number_format((float)($dealInfo['price_discount'] ?? 0), 2, ',', ' '), array('size' => 10), $cellHRight);
         }
         if ($info['nds']) {
             $table->addRow();
 
-            $ndsPercent = '7%';
-            $ndsValue = $dealInfo['price_discount'] * 0.07;
+            $ndsPercent = $ndsRate . '%';
+            $ndsValue = $dealInfo['price_discount'] * $ndsRateMultiplier;
 
             $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText('НДС ' . $ndsPercent . ':', array('size' => 10), $cellHRight);
             $table->addCell('auto', array('valign' => 'center', 'borderSize' => 0, 'borderColor' => 'FFFFFF'))->addText(number_format($ndsValue, 2, ',', ' '), array('size' => 10), $cellHRight);
@@ -8644,11 +9583,11 @@ class DocumentGenerator extends Model
         $table->addRow();
         $totalText = 'Всего к оплате с';
         if ($info['nds']) {
-            $totalText .= ' НДС 7%:';
+            $totalText .= ' НДС ' . $ndsRate . '%:';
         }
 
         if ($info['nds']) {
-            $totalAmount = number_format($dealInfo['price_discount'] * 1.07, 2, ',', ' ');
+            $totalAmount = number_format($dealInfo['price_discount'] * $ndsMultiplier, 2, ',', ' ');
         } else {
             $totalAmount = $dealInfo['price_discount'] . ' руб.';
         }
@@ -8669,7 +9608,11 @@ class DocumentGenerator extends Model
      */
     public function createTechnicalSpecificationDocument($info, $arrGost, $dealId, $dealInfo)
     {
-        if($dealInfo['ID'] > 19894) {
+        $ndsRate = $this->getNdsPercent($dealInfo);
+        $ndsRateMultiplier = $ndsRate / 100;
+        $ndsMultiplier = 1 + $ndsRateMultiplier;
+
+        if($dealInfo['ID'] > 1) {
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/TechSpecification_NEW.docx';
         } else {
             $template_doc = $_SERVER["DOCUMENT_ROOT"] . '/TechSpecification.docx';
@@ -8685,22 +9628,23 @@ class DocumentGenerator extends Model
 
         //        $this->pre($dealInfo);
 
+        $arrGost = $this->normalizeGostNumericRows($arrGost);
         foreach ($arrGost as $key => $val) {
             if ($dealInfo['group_type'] == 1 || !$dealInfo['group_type']) {
                 $result[$val['material_id']]['material_name'] = $val['material_name'];
                 $result[$val['material_id']]['material_id'] = $val['material_id'];
                 $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['material_id']]['gosts'])) {
+                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['material_id']]['gosts'] ?? [])) {
                     $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
+                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum_numeric'];
                 } else {
                     $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                         'method_name' => $val['method_name'],
                         'gost_name' => $val['gost_name'],
-                        'price' => $val['price'],
+                        'price' => $val['price_numeric'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                        'sum' => $val['sum'],
+                        'sum' => $val['sum_numeric'],
                         'amount' => $val['amount'],
                     ];
                 }
@@ -8712,16 +9656,16 @@ class DocumentGenerator extends Model
                 $result[$val['name_for_protocol']]['nfp'] = $val['name_for_protocol'];
                 $result[$val['name_for_protocol']]['is_only_name_for_protocol'] = 1;
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol']]['gosts'])) {
+                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol']]['gosts'] ?? [])) {
                     $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
+                    $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum_numeric'];
                 } else {
                     $result[$val['name_for_protocol']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                         'method_name' => $val['method_name'],
                         'gost_name' => $val['gost_name'],
-                        'price' => $val['price'],
+                        'price' => $val['price_numeric'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                        'sum' => $val['sum'],
+                        'sum' => $val['sum_numeric'],
                         'amount' => $val['amount'],
                     ];
                 }
@@ -8733,16 +9677,16 @@ class DocumentGenerator extends Model
                 $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
                 $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
 
-                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
+                if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'] ?? [])) {
                     $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
+                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum_numeric'];
                 } else {
                     $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                         'method_name' => $val['method_name'],
                         'gost_name' => $val['gost_name'],
-                        'price' => $val['price'],
+                        'price' => $val['price_numeric'],
                         'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                        'sum' => $val['sum'],
+                        'sum' => $val['sum_numeric'],
                         'amount' => $val['amount'],
                     ];
                 }
@@ -8754,16 +9698,16 @@ class DocumentGenerator extends Model
                     $result[$val['material_id']]['material_id'] = $val['material_id'];
                     $result[$val['material_id']]['nfp'] = $val['name_for_protocol'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['material_id']]['gosts'])) {
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['material_id']]['gosts'] ?? [])) {
                         $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
+                        $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum_numeric'];
                     } else {
                         $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                             'method_name' => $val['method_name'],
                             'gost_name' => $val['gost_name'],
-                            'price' => $val['price'],
+                            'price' => $val['price_numeric'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'sum' => $val['sum'],
+                            'sum' => $val['sum_numeric'],
                             'amount' => $val['amount'],
                         ];
                     }
@@ -8776,16 +9720,16 @@ class DocumentGenerator extends Model
                     $result[$val['group_id']]['group'] = $val['group_id'];
                     $result[$val['group_id']]['group_name'] = $val['group'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['group_id']]['gosts'])) {
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['group_id']]['gosts'] ?? [])) {
                         $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
+                        $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum_numeric'];
                     } else {
                         $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                             'method_name' => $val['method_name'],
                             'gost_name' => $val['gost_name'],
-                            'price' => $val['price'],
+                            'price' => $val['price_numeric'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'sum' => $val['sum'],
+                            'sum' => $val['sum_numeric'],
                             'amount' => $val['amount'],
                         ];
                     }
@@ -8799,16 +9743,16 @@ class DocumentGenerator extends Model
                     $result[$val['name_for_protocol'] . $val['material_id']]['nfp'] = $val['name_for_protocol'];
                     $result[$val['name_for_protocol'] . $val['material_id']]['is_only_name_for_protocol'] = 1;
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'] ?? [])) {
                         $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
+                        $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum_numeric'];
                     } else {
                         $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                             'method_name' => $val['method_name'],
                             'gost_name' => $val['gost_name'],
-                            'price' => $val['price'],
+                            'price' => $val['price_numeric'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'sum' => $val['sum'],
+                            'sum' => $val['sum_numeric'],
                             'amount' => $val['amount'],
                         ];
                     }
@@ -8821,16 +9765,16 @@ class DocumentGenerator extends Model
                     $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group'] = $val['group_id'];
                     $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['group_name'] = $val['group'];
 
-                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'])) {
+                    if (array_key_exists($val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition'], $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'] ?? [])) {
                         $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['amount'] += $val['amount'];
-                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum'];
+                        $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']]['sum'] += $val['sum_numeric'];
                     } else {
                         $result[$val['name_for_protocol'] . $val['material_id'] . $val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price'] . '|' . $val['tech_condition']] = [
                             'method_name' => $val['method_name'],
                             'gost_name' => $val['gost_name'],
-                            'price' => $val['price'],
+                            'price' => $val['price_numeric'],
                             'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-                            'sum' => $val['sum'],
+                            'sum' => $val['sum_numeric'],
                             'amount' => $val['amount'],
                         ];
                     }
@@ -8848,14 +9792,14 @@ class DocumentGenerator extends Model
             //
             //                if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['group_id']]['gosts'])) {
             //                    $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-            //                    $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+            //                    $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum_numeric'];
             //                }else {
             //                    $result[$val['group_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
             //                        'method_name' => $val['method_name'],
             //                        'gost_name' => $val['gost_name'],
-            //                        'price' => $val['price'],
+            //                        'price' => $val['price_numeric'],
             //                        'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-            //                        'sum' => $val['sum'],
+            //                        'sum' => $val['sum_numeric'],
             //                        'amount' => $val['amount'],
             //                    ];
             //                }
@@ -8869,14 +9813,14 @@ class DocumentGenerator extends Model
             //
             //                if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['name_for_protocol'] . $val['material_id']]['gosts'])) {
             //                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-            //                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+            //                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum_numeric'];
             //                }else {
             //                    $result[$val['name_for_protocol'] . $val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
             //                        'method_name' => $val['method_name'],
             //                        'gost_name' => $val['gost_name'],
-            //                        'price' => $val['price'],
+            //                        'price' => $val['price_numeric'],
             //                        'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-            //                        'sum' => $val['sum'],
+            //                        'sum' => $val['sum_numeric'],
             //                        'amount' => $val['amount'],
             //                    ];
             //                }
@@ -8890,14 +9834,14 @@ class DocumentGenerator extends Model
             //
             //                if(array_key_exists($val['method_id'] . '|' . $val['price'], $result[$val['material_id']]['gosts'])) {
             //                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['amount'] += $val['amount'];
-            //                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum'];
+            //                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']]['sum'] += $val['sum_numeric'];
             //                }else {
             //                    $result[$val['material_id']]['gosts'][$val['method_id'] . '|' . $val['price']] = [
             //                        'method_name' => $val['method_name'],
             //                        'gost_name' => $val['gost_name'],
-            //                        'price' => $val['price'],
+            //                        'price' => $val['price_numeric'],
             //                        'tech_condition' => $val['tech_condition'] ? $val['tech_condition'] : '-',
-            //                        'sum' => $val['sum'],
+            //                        'sum' => $val['sum_numeric'],
             //                        'amount' => $val['amount'],
             //                    ];
             //                }
@@ -8966,12 +9910,12 @@ class DocumentGenerator extends Model
         $table->addCell(self::centimeterSizeToTwips(1.25), $cellRowSpan)->addText('Количество проб (образцов), шт.*', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         $table->addCell(self::centimeterSizeToTwips(2.50), $cellRowSpan)->addText('Цена за пробу (образец, партию), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
         if ($info['nds']) {
-            $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText('Стоимость за пробу (образец, партию) с НДС (7%), руб.', array('size' => 9, 5, 'bold' => true), $cellHCentered);
+            $table->addCell(self::centimeterSizeToTwips(2.25), $cellRowSpan)->addText(($ndsRate > 0 ? 'Стоимость за пробу (образец, партию) с НДС (' . $ndsRate . '%), руб.' : 'Стоимость за пробу (образец, партию) без НДС, руб.'), array('size' => 9, 5, 'bold' => true), $cellHCentered);
         }
 
         $costText = 'Стоимость за испытание';
         if ($info['nds']) {
-            $costText .= ' с учетом НДС (7%)';
+            $costText .= ' с учетом НДС (' . $ndsRate . '%)';
         }
         $costText .= ', руб.';
 
@@ -9066,20 +10010,21 @@ class DocumentGenerator extends Model
             foreach ($itemMater['gosts'] as $k => $value) {
                 $table->addRow();
 
-                $table->addCell(self::centimeterSizeToTwips($additionalPx))->addText($value['method_name'], array('size' => 10), $cellHCentered);
+                $textCell = $table->addCell(self::centimeterSizeToTwips($additionalPx));
+                $this->addTextWithUnicodeIndices($textCell, $value['method_name'], array('size' => 10), $cellHCentered);
                 if ($needSequence) {
                     $table->addCell(self::centimeterSizeToTwips(2.25))->addText($value['sequence'], array('size' => 10), $cellHCentered);
                 }
                 $table->addCell(self::centimeterSizeToTwips(3))->addText($value['gost_name'], array('size' => 10), $cellHCentered);
                 $table->addCell(self::centimeterSizeToTwips(1.25))->addText($value['amount'], array('size' => 10), $cellHCentered);
-                $table->addCell(self::centimeterSizeToTwips(2.25))->addText(number_format((float)str_replace(',', '.', $value['price']), 2, ',', ' '), array('size' => 10), $cellHCentered);
+                $table->addCell(self::centimeterSizeToTwips(2.25))->addText(number_format((float)$value['price'], 2, ',', ' '), array('size' => 10), $cellHCentered);
                 if ($info['nds']) {
-                    $priceWithNds = (float)str_replace(',', '.', $value['price']) * 1.07;
+                    $priceWithNds = (float)$value['price'] * $ndsMultiplier;
                     $table->addCell(self::centimeterSizeToTwips(2.25))->addText(number_format($priceWithNds, 2, ',', ' '), array('size' => 10), $cellHCentered);
                 }
 
                 if ($info['nds']) {
-                    $sumWithNds = (float)str_replace(',', '.', $value['sum']) * 1.07;
+                    $sumWithNds = (float)$value['sum'] * $ndsMultiplier;
                 } else {
                     $sumWithNds = $value['sum'];
                 }
@@ -9096,13 +10041,13 @@ class DocumentGenerator extends Model
         if ($dealInfo['DISCOUNT']) {
             $table->addRow();
             $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center'))->addText("Стоимость услуг (работ) с учетом скидки {$dealInfo['DISCOUNT']} %", array('size' => 10), $cellHRight);
-            $table->addCell('auto', array('valign' => 'center'))->addText(number_format((float)explode(' ', $dealInfo['price_ru'])[0], 2, ',', ' '), array('size' => 10), $cellHRight);
+            $table->addCell('auto', array('valign' => 'center'))->addText(number_format((float)($dealInfo['price_discount'] ?? 0), 2, ',', ' '), array('size' => 10), $cellHRight);
         }
         if ($info['nds']) {
             $table->addRow();
 
-            $ndsPercent = '7%';
-            $ndsAmount = $dealInfo['price_discount'] * 0.07;
+            $ndsPercent = $ndsRate . '%';
+            $ndsAmount = $dealInfo['price_discount'] * $ndsRateMultiplier;
 
             $table->addCell('auto', array('gridSpan' => $spanCount, 'valign' => 'center'))->addText('Сумма НДС (' . $ndsPercent . ')', array('size' => 10), $cellHRight);
             $table->addCell('auto', array('valign' => 'center'))->addText(number_format($ndsAmount, 2, ',', ' '), array('size' => 10), $cellHRight);
@@ -9112,8 +10057,8 @@ class DocumentGenerator extends Model
 
         $totalText = 'Итоговая стоимость услуг(работ)';
         if ($info['nds']) {
-            $totalText .= ' с учетом НДС (7%)';
-            $totalAmount = number_format($dealInfo['price_discount'] * 1.07, 2, ',', ' ');
+            $totalText .= ' с учетом НДС (' . $ndsRate . '%)';
+            $totalAmount = number_format($dealInfo['price_discount'] * $ndsMultiplier, 2, ',', ' ');
         } else {
             $totalAmount = $dealInfo['price_discount'] . ' руб.';
         }
@@ -9176,6 +10121,10 @@ class DocumentGenerator extends Model
         }
 
         $template->saveAs($file);
+
+        // Обрабатываем весь DOCX, включая значения из шаблона и сложных таблиц.
+        $this->normalizeUnicodeIndicesInDocx($file);
+        $this->keepTableHeadersTogetherInDocx($file);
 
         if ($type === 'kp') {
             $name_file = 'КП';
@@ -10066,34 +11015,7 @@ class DocumentGenerator extends Model
 
             $template->saveAs($pathDoc);
 
-
-            /*
-             * Определяем файл подписи
-             */
-            if (
-                $_SESSION['SESS_AUTH']['USER_ID'] == 15
-            ) {
-                $fileName = "/sign_" . $userId . ".png";
-
-                $pathFile2 = $_SERVER['DOCUMENT_ROOT'] . $fileName;
-
-// Обновляем информацию о файле в кэше PHP
-                clearstatcache(true, $pathFile2);
-
-// Версия изображения меняется при изменении файла
-                $version = is_file($pathFile2)
-                    ? filemtime($pathFile2)
-                    : 0;
-
-// Публичный URL изображения для браузера
-                $pathFile2 = $fileName . "?v=" . $version;
-            } else {
-                $pathFile2 =
-                    $_SERVER['DOCUMENT_ROOT']
-                    . "/sign_"
-                    . $_SESSION['SESS_AUTH']['USER_ID']
-                    . ".png";
-            }
+            $pathFile2 = $_SERVER['DOCUMENT_ROOT'] . "/sign_" . $_SESSION['SESS_AUTH']['USER_ID'] . ".png";
 
 
             /*
@@ -10139,6 +11061,11 @@ class DocumentGenerator extends Model
                     . $signedDocxPath
                 );
             }
+
+
+            // ONLYOFFICE получает уже нормализованный DOCX с явными w:vertAlign.
+            $this->normalizeUnicodeIndicesInDocx($signedDocxPath);
+            $this->keepTableHeadersTogetherInDocx($signedDocxPath);
 
 
             /*
@@ -10580,7 +11507,8 @@ class DocumentGenerator extends Model
         $sheet->getCell('AN16')->setValue(number_format($requestData['price_discount'], 2, ',', ' '));
 
         //Сумма налога, предъявляемая покупателю
-        $nds_mult = 0.07;
+        $ndsRate = $this->getNdsPercent($requestData);
+        $nds_mult = $ndsRate / 100;
         $NDS = $requestData['price_discount'] * $nds_mult;
         $sheet->getCell('BB15')->setValue(number_format($NDS, 2, ',', ''));
         $sheet->getCell('BB16')->setValue(number_format($NDS, 2, ',', ''));
@@ -10648,6 +11576,125 @@ class DocumentGenerator extends Model
      * @param int|null $decimals - Количество знаков после запятой (если null — без форматирования через number_format)
      * @return array|string|string[]
      */
+    /**
+     * Normdoc: собирается из списка условий (conditions_list).
+     * Одно условие -> строка (как раньше), несколько -> массив строк по условиям.
+     */
+    public function buildNormDocValue(array $condList, array $condition = [])
+    {
+        if (empty($condList) && !empty($condition)) {
+            $condList = [$condition];
+        }
+        $list = [];
+        foreach ($condList as $c) {
+            if (empty($c['reg_doc'])) {
+                $list[] = '-';
+                continue;
+            }
+            $list[] = $c['reg_doc']
+                . (!empty($c['year']) ? '-' . $c['year'] : '')
+                . (!empty($c['clause']) ? ' ' . $c['clause'] : '');
+        }
+        if (empty($list)) {
+            return '-';
+        }
+        return count($list) === 1 ? $list[0] : $list;
+    }
+
+    /**
+     * SpecificationTU: название показателя по каждому условию (conditions_list).
+     * Одно условие -> строка (как раньше), несколько -> массив, выровненный с Normdoc.
+     */
+    public function buildSpecTuValue(array $condList, array $condition = [])
+    {
+        $single = !empty($condition['measured_properties_name']) ? $condition['measured_properties_name'] : '-';
+        if (count($condList) < 2) {
+            return $single;
+        }
+        $list = [];
+        foreach ($condList as $c) {
+            $list[] = !empty($c['measured_properties_name']) ? $c['measured_properties_name'] : '-';
+        }
+        return $list;
+    }
+
+    /**
+     * Normval: нормативное значение по каждому условию (conditions_list).
+     * Логика как в списочных ветках. Одно условие -> прежний $normval без изменений.
+     */
+    public function buildNormValValue(array $condList, $val, $key, $protocol, $resultValue, $normval)
+    {
+        if (count($condList) < 2) {
+            return $normval;
+        }
+
+        $normativeValue = !empty($resultValue['normative_value'])
+            ? trim(htmlspecialchars_decode($resultValue['normative_value']))
+            : '-';
+        $defaultNormval = ($protocol['DEAL_ID'] >= 1)
+            ? ($val['normative_val'][$key] ?? '-')
+            : $normativeValue;
+        if (is_array($defaultNormval)) {
+            $defaultNormval = $defaultNormval[0] ?? '-';
+        }
+
+        $raw = $val['normative_val_list'][$key] ?? [];
+        if (empty($raw) && !empty($val['normative_val'][$key])) {
+            $raw = $val['normative_val'][$key];
+        }
+        if (is_array($raw) && count($raw) === 1 && is_array($raw[0])) {
+            $raw = $raw[0];
+        }
+        if (is_string($raw)) {
+            $raw = [$raw];
+        }
+        if (!is_array($raw)) {
+            $raw = [];
+        }
+
+        $list = [];
+        foreach (array_values($condList) as $i => $c) {
+            if (empty($c['is_manual']) && !empty($c['is_output'])) {
+                $nv = !empty($c['norm_comment']) ? $c['norm_comment'] : '-';
+            } else {
+                $nv = $raw[$i] ?? $defaultNormval;
+                $nv = ($nv === null || $nv === '') ? '-' : $nv;
+            }
+            $list[] = $nv;
+        }
+        return $list;
+    }
+
+    /** Normdoc для прямого вывода в ячейку: массив склеиваем переносами. */
+    public function normDocToText($v)
+    {
+        if (is_array($v)) {
+            $v = array_values(array_filter(array_map('strval', $v), static fn($x) => $x !== ''));
+            return $v ? implode('<w:br/>', $v) : '-';
+        }
+        return ($v === null || $v === '') ? '-' : $v;
+    }
+
+    /**
+     * Join document values while accepting either an array or a single scalar.
+     * Some result types store one measurement as a scalar and others as a list.
+     */
+    private function joinDocumentValues($values, string $separator): string
+    {
+        if ($values === null || $values === '' || $values === []) {
+            return '-';
+        }
+
+        if (is_array($values)) {
+            $values = array_values(array_filter($values, static function ($value) {
+                return $value !== null && $value !== '';
+            }));
+            return $values ? implode($separator, array_map('strval', $values)) : '-';
+        }
+
+        return is_scalar($values) ? (string)$values : '-';
+    }
+
     public function formatNumber($value, ?int $decimals = null)
     {
         if (is_array($value)) {
@@ -10665,7 +11712,7 @@ class DocumentGenerator extends Model
         }
 
         // Если значение не распознано как число, но может содержать числа в виде строки (например: "1,234.56")
-        $normalized = str_replace(',', '.', $value);
+        $normalized = str_replace(',', '.', (string)$value);
         if (is_numeric($normalized)) {
             $floatValue = (float)$normalized;
             if ($decimals !== null) {
@@ -10674,7 +11721,7 @@ class DocumentGenerator extends Model
             return str_replace('.', ',', (string)$normalized);
         }
 
-        return str_replace('.', ',', $value);
+        return str_replace('.', ',', (string)$value);
     }
 
     /**

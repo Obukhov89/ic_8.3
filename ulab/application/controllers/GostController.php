@@ -85,7 +85,7 @@ class GostController extends Controller
      */
     public function report()
     {
-        $this->data['title'] = 'Отчет об использовании области аккредитации';
+        $this->data['title'] = 'Журнал статистики ОА';
 
         /** @var Lab $labModel */
         $labModel = $this->model('Lab');

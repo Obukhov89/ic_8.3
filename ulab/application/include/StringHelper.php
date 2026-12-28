@@ -183,7 +183,7 @@ class StringHelper {
         return mb_substr($str, 0, 1, 'UTF-8') . '.';
     }
 
-    public function num_word($n, $form1, $form2, $form3)
+    public static function num_word($n, $form1, $form2, $form3)
     {
         $n = abs($n) % 100;
         $n1 = $n % 10;

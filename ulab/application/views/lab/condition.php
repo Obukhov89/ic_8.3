@@ -137,7 +137,7 @@
         <div class="row">
             <div class="col">
                 <input type="date" id="inputDateStart" class="form-control filter filter-date-start bg-transparent"
-                       value="<?= $this->data['date_start'] ?>" placeholder="Введите дату начала:">
+                       value="2026-12-01" placeholder="Введите дату начала:">
             </div>
             <div class="col">
                 <input type="date" id="inputDateEnd" class="form-control filter filter-date-end bg-transparent"

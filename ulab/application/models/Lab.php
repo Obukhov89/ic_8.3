@@ -135,6 +135,10 @@ class Lab extends Model
                         $user['LAST_NAME'] == 'Киргитенко' ||
                         $user['LAST_NAME'] == 'Логиновских' ||
                         $user['LAST_NAME'] == 'Подскребов' ||
+                        $user['LAST_NAME'] == 'Любаева' ||
+                        $user['LAST_NAME'] == 'Быков' ||
+                        $user['LAST_NAME'] == 'Староверов' ||
+                        $user['LAST_NAME'] == 'Месеняшин' ||
                         $user['LAST_NAME'] == 'Бессонов') { continue; }
                     $userData = [
                         'id' => $user['ID'],

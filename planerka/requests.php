@@ -59,9 +59,9 @@ if (!empty($_POST['ID'])) {
 	$NO_COMPLIANCE = ($_POST['NO_COMPLIANCE'] == 'on') ? 1 : 0;
 	$ACTUAL_FOR_OBJECT = ($_POST['ACTUAL_FOR_OBJECT'] == 'on') ? 1 : 0;
 	$check_norm=1;
-	for($i=0; $i<count($_POST['match']); $i++)
-				for($j=0; $j<count($_POST['match'][$i]); $j++)
-					for($k=1; $k<=count($_POST['match'][$i][$j]); $k++)
+	for($i=0; $i<count((array)($_POST['match'] ?? [])); $i++)
+				for($j=0; $j<count((array)($_POST['match'][$i] ?? [])); $j++)
+					for($k=1; $k<=count((array)($_POST['match'][$i][$j] ?? [])); $k++)
 						{
 							if ($_POST['match'][$i][$j][$k]=="0") $check_norm = 0;
 							//echo $_POST['match'][$i][$j][$k];

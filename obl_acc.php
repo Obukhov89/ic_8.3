@@ -51,7 +51,7 @@ $APPLICATION->SetTitle("Область аккредитации и перече�
 //Сохранение неопределенности
 if ( !empty($_POST['infelicity']) ) {
 	$DB->Query("DELETE FROM `infelicity` WHERE `gost_id` = {$_GET['ID']}");
-	for ($i = 0; $i < count($_POST['infelicity']); $i++) {
+	for ($i = 0; $i < count((array)($_POST['infelicity'] ?? [])); $i++) {
 		$dFrom = $_POST['diapasonFrom'][$i] ?? '';
 		$dTo = $_POST['diapasonTo'][$i] ?? '';
 		$infel = $_POST['infelicity'][$i] ?? '';

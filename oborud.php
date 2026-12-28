@@ -372,7 +372,13 @@ if (isset($_POST['ID'])) {
 
 			$a = 0;
 
-			$certificatePdf = unserialize($_POST['certificatePdf']);
+			$certificatePdfRaw = $_POST['certificatePdf'] ?? '';
+			$certificatePdf = is_string($certificatePdfRaw)
+				? @unserialize($certificatePdfRaw, ['allowed_classes' => false])
+				: [];
+			if (!is_array($certificatePdf)) {
+				$certificatePdf = [];
+			}
 
 			foreach ($certificatePdf as $key => $name) {
 				if (is_int($key)) {
@@ -392,7 +398,12 @@ if (isset($_POST['ID'])) {
 				$a++;
 			}
 
-			for ($i = 0; $i <= max(array_keys($_FILES['certificate']['tmp_name'])); $i++) {
+			$certificateTmpNames = $_FILES['certificate']['tmp_name'] ?? [];
+			if (!is_array($certificateTmpNames)) {
+				$certificateTmpNames = [];
+			}
+
+			foreach (array_keys($certificateTmpNames) as $i) {
 				if (!isset($_FILES['certificate']['tmp_name'][$i]['file'])) {
 					continue;
 				}
@@ -539,7 +550,7 @@ if (isset($_POST['ID'])) {
 		if (!empty($_FILES['passport_pdf'] && $_FILES['passport_pdf']['error'][0] == 0)) {
             $jsonPassportFile = $DB->Query("SELECT `passport_pdf` FROM `ba_oborud` WHERE ID = {$_GET['ID']}")->Fetch();
             $PassportFile = json_decode($jsonPassportFile, true);
-			for ($i = 0; $i < count($_FILES['passport_pdf']['error']); $i++) {
+			for ($i = 0; $i < count((array)($_FILES['passport_pdf']['error'] ?? [])); $i++) {
 				if ($_FILES['passport_pdf']['error'][$i] == 0) {
 					$uploadPasFileDir = $_SERVER['DOCUMENT_ROOT'] . '/file_oborud/' . $_GET['ID'] . '/passport/';
 					$uploadPasFile = $uploadPasFileDir . $_FILES['passport_pdf']['name'][$i];

@@ -221,13 +221,13 @@ if (!empty($_POST['client']))
 {
 	
 	$ar = array();
-	for($i=0; $i<count($_POST['ASSIGNED']); $i++)
+	for($i=0; $i<count((array)($_POST['ASSIGNED'] ?? [])); $i++)
 	{
 		$ar = explode('ID', $_POST['ASSIGNED'][$i]);
 		$ar_assign[$i] = (int)$ar[1];
 	}
 	
-	for($i=0; $i<count($_POST['MATERIAL']); $i++)
+	for($i=0; $i<count((array)($_POST['MATERIAL'] ?? [])); $i++)
 	{
 		$mat_ar = explode(', ID', $_POST['MATERIAL'][$i]);
 		if ($mat_ar[1])

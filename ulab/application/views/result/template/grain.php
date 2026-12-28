@@ -34,7 +34,7 @@
 			</div>
 		</div>
 		<label for="initial_mass">Масса пробы, г</label>
-		<input class="form-control initial_mass" type="number" name="form_data[<?=$this->data['ugtp_id']?>][initial_mass]" step="0.01" value="<?=$this->data['measuring']['initial_mass']?>">
+		<input class="form-control initial_mass" type="number" name="form_data[<?=$this->data['ugtp_id']?>][initial_mass]" step="0.001" value="<?=$this->data['measuring']['initial_mass']?>">
 
 		<?php if (!empty($this->data['measuring'])):?>
 			<table class="table list_data graincomposition">

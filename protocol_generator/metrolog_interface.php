@@ -128,8 +128,6 @@ $res = $DB->Query("SELECT * FROM `ba_oborud`");
     }
     echo "</tbody></table>";
 
-}
-
 ?>
     <table>
         <tr>

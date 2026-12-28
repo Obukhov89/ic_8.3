@@ -1,28 +1,31 @@
 <?php
 require($_SERVER["DOCUMENT_ROOT"] . "/bitrix/header.php");
 
-$userId = $_SESSION['SESS_AUTH']['USER_ID'] ?? null;
+$userId = $_SESSION['SESS_AUTH']['USER_ID'] ?? 0;
 
-// Проверяем доступ пользователя
-if ((int)$userId !== 61) {
-
-    // Редактирование существующей заявки
-    if (isset($_GET['ID']) && $_GET['ID'] !== '') {
-        header('Location: /ulab/request/edit/' . (int)$_GET['ID']);
+if (isset($_GET['ID'])) {
+    if ($userId != 61) {
+        header('location: /ulab/request/edit/' . $_GET['ID']);
         exit;
     }
-
-    // Редактирование через параметр EDIT
-    if (!empty($_GET['EDIT'])) {
-        header('Location: /ulab/request/edit/' . (int)$_GET['EDIT']);
+} else {
+    if ($userId != 61) {
+        header('location: /ulab/request/new/');
         exit;
     }
-
-    // Создание новой заявки
-    header('Location: /ulab/request/new/');
-    exit;
 }
 
+if (!empty($_GET['EDIT'])) {
+    if ($userId != 61) {
+        header('location: /ulab/request/edit/' . $_GET['EDIT']);
+        exit;
+    }
+} else {
+    if ($userId != 61) {
+        header('location: /ulab/request/new/');
+        exit;
+    }
+}
 $APPLICATION->SetTitle("Формирование заявки на испытания");
 
 include $_SERVER["DOCUMENT_ROOT"]."/include/function.php";
@@ -253,13 +256,13 @@ if (!empty($_POST['client']))
 {
 
 	$ar = array();
-	for($i=0; $i<count($_POST['ASSIGNED']); $i++)
+	for($i=0; $i<count((array)($_POST['ASSIGNED'] ?? [])); $i++)
 	{
 		$ar = explode('ID', $_POST['ASSIGNED'][$i]);
 		$ar_assign[$i] = (int)$ar[1];
 	}
 
-	for($i=0; $i<count($_POST['MATERIAL']); $i++)
+	for($i=0; $i<count((array)($_POST['MATERIAL'] ?? [])); $i++)
 	{
 		$mat_ar = explode(', ID', $_POST['MATERIAL'][$i]);
 		if ($mat_ar[1])

@@ -220,6 +220,7 @@
 				<option value="2024" <?= date('Y') == 2024 ? 'selected' : ''?>>2024</option>
 				<option value="2025" <?= date('Y') == 2025 ? 'selected' : ''?>>2025</option>
                 <option value="2026" <?= date('Y') == 2026 ? 'selected' : ''?>>2026</option>
+                <option value="2027" <?= date('Y') == 2027 ? 'selected' : ''?>>2027</option>
 				<!--		<option value="4"></option>-->
 			</select>
 		</div>

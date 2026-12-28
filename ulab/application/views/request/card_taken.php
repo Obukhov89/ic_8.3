@@ -212,7 +212,7 @@
                     </div>
                 </div>
 
-                <?php if($this->data['deal_id'] > 19894): ?>
+                <?php if($this->data['deal_id'] > 1): ?>
                     <?php $rows = $this->data['contacts_info'] ?? []; ?>
 
                     <?php if (!empty($rows)): ?>
@@ -466,7 +466,7 @@
                             <?=$this->data['attach']['date_send']?>
                         </td>
                         <td>
-                                                <?php if ($this->data['attach']['is_disable_form']): ?>
+                                                <?php if ($this->data['attach']['is_disable_form'] && $this->data['deal_id'] != 20309): ?>
                                                     <a class="no-decoration me-1 disabled" href="#" title="Сформировать">
                                                         <i class="text-black fa-light fa-file-circle-plus font-size-35"></i>
                                                     </a>
@@ -1280,7 +1280,7 @@
                           placeholder="Ваш текст..."></textarea>
             </div>
 
-            <?php if($this->data['deal_id'] > 19894): ?>
+            <?php if($this->data['deal_id'] > 1): ?>
                 <?php
                 $mailList = $this->data['mail_list'] ?? [];
                 $checkedMap = $this->data['checked_email_map'] ?? [];

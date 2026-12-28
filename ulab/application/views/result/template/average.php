@@ -32,7 +32,14 @@
     </div>
 
     <div class="mb-3">
-        <label for="actualValue" class="form-label mb-1">Фактическое значение</label>
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="actualValue" class="form-label mb-0">Фактическое значение</label>
+            <?php if ($_SESSION['SESS_AUTH']['USER_ID'] == 224 || $_SESSION['SESS_AUTH']['USER_ID'] == 61): ?>
+                <button type="button" class="btn btn-sm btn-outline-primary autofill-average">
+                    <i class="fa-solid me-1"></i>Автозаполнение
+                </button>
+            <?php endif; ?>
+        </div>
         <div class="td-actual-value">
             <div class="d-flex actual-value-wrapper mb-1">
                 <input type="number" class="me-2 actual-value w-100 border p-2 bg-white"

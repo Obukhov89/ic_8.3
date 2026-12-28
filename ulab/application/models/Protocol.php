@@ -425,14 +425,24 @@ class Protocol extends Model
         while($row = $response->Fetch()) {
             $result[$row['id']] = $row['state'];
 
-            $dates[] = strtotime($row['date']);
+            $dates[] = strtotime((string)($row['date'] ?? ''));
         }
 
-        if(in_array('start', $result) || in_array(null, $result)) {
+        if (in_array('start', $result, true) || in_array(null, $result, true)) {
             return '--';
-        }else {
-            return date('d.m.Y', max($dates));
         }
+
+        // PHP 8 throws ValueError for max([]). Ignore invalid/missing dates
+        // and return the same empty-state marker when there is no end date.
+        $dates = array_values(array_filter($dates, static function ($timestamp) {
+            return is_int($timestamp) && $timestamp > 0;
+        }));
+
+        if ($dates === []) {
+            return '--';
+        }
+
+        return date('d.m.Y', max($dates));
     }
     
     /**
@@ -1099,11 +1109,17 @@ class Protocol extends Model
 
 		while ($prot = $protocol->Fetch()) {
 			$protPrice['allPrice'][] = $prot['price'];
-			$tmp = unserialize($prot['dep']);
+			$tmp = @unserialize((string)($prot['dep'] ?? ''), ['allowed_classes' => false]);
+			if (!is_array($tmp)) {
+				$tmp = [];
+			}
 			if (empty($tmp)) {
 				continue;
 			}
-			$depId = $tmp[0];
+			$depId = $tmp[0] ?? null;
+			if ($depId === null) {
+				continue;
+			}
 			$labPrice[$depId][] = $prot['price'];
 			$allPrice['id'] = $prot['ID'];
 		}
@@ -1112,7 +1128,7 @@ class Protocol extends Model
 			$allPrice[$lab] = array_sum($val);
 		}
 
-		$allPrice['allPrice'] = array_sum($protPrice['allPrice']);
+		$allPrice['allPrice'] = array_sum($protPrice['allPrice'] ?? []);
 		return $allPrice;
 	}
 
@@ -1175,7 +1191,7 @@ class Protocol extends Model
 			$allPrice[$lab] = array_sum($val);
 		}
 
-		$allPrice['allPrice'] = array_sum($protPrice['allPrice']);
+		$allPrice['allPrice'] = array_sum($protPrice['allPrice'] ?? []);
 		return $allPrice;
 	}
 

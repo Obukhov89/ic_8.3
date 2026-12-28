@@ -204,31 +204,62 @@ class Probe extends Model
         $groups = [];
 
         while ($row = $sql->Fetch()) {
-            $date = $row['date_probe_ic'];
-            $protocolId = $row['protocol_id'];
-            $cipher = trim((string)$row['cipher']); // берем как есть из БД
+            $date   = $row['date_probe_ic'];
+            $cipher = trim((string)$row['cipher']);
 
-            // число после точки (для сортировки внутри даты)
-            $n = 0;
-            if (preg_match('~^\s*\d+\.(\d+)\s*/~', $cipher, $m)) {
-                $n = (int)$m[1];
+            // Разбираем шифр: префикс (1224), номер после точки (14), суффикс (/26)
+            $prefix = $cipher;
+            $n      = 0;
+            $suffix = '';
+            if (preg_match('~^\s*(\d+)\.(\d+)\s*(/.*)?$~u', $cipher, $m)) {
+                $prefix = $m[1];
+                $n      = (int)$m[2];
+                $suffix = $m[3] ?? '';
             }
 
-            $groups[$date][] = ['cipher' => $cipher, 'n' => $n];
+            // Группируем по дате и по "серии" (префикс + суффикс), чтобы не смешивать разные заявки
+            $seriesKey = $prefix . '|' . $suffix;
+
+            $groups[$date][$seriesKey][] = [
+                'cipher'      => $cipher,
+                'n'           => $n,
+                'protocol_id' => $row['protocol_id'],
+            ];
         }
 
         $result = [];
-        foreach ($groups as $date => $items) {
-            usort($items, fn($a, $b) => $a['n'] <=> $b['n']);
 
-            $from = $items[0]['cipher'];
-            $to   = $items[count($items) - 1]['cipher'];
+        foreach ($groups as $date => $series) {
+            foreach ($series as $items) {
+                usort($items, fn($a, $b) => $a['n'] <=> $b['n']);
 
-            $result[] = [
-                'date_probe_ic' => $date,
-                'protocol_id' => $protocolId,
-                'cipher' => ($from === $to) ? $from : ($from . '-' . $to),
-            ];
+                // Разбиваем на непрерывные отрезки: 1,2,3 | 5,6 | 9
+                $segments = [];
+                $current  = [$items[0]];
+
+                for ($i = 1, $c = count($items); $i < $c; $i++) {
+                    if ($items[$i]['n'] === $items[$i - 1]['n'] + 1) {
+                        $current[] = $items[$i];
+                    } else {
+                        $segments[] = $current;
+                        $current    = [$items[$i]];
+                    }
+                }
+                $segments[] = $current;
+
+                $parts = [];
+                foreach ($segments as $seg) {
+                    $from = $seg[0]['cipher'];
+                    $to   = $seg[count($seg) - 1]['cipher'];
+                    $parts[] = ($from === $to) ? $from : ($from . '-' . $to);
+                }
+
+                $result[] = [
+                    'date_probe_ic' => $date,
+                    'protocol_id'   => $items[0]['protocol_id'],
+                    'cipher'        => implode(', ', $parts),
+                ];
+            }
         }
 
         return $result;
@@ -329,6 +360,37 @@ class Probe extends Model
     }
 
     /**
+     * Руководители, которым по ТЗ пробы реально отправлено ТЗ на согласование (CHECK_TZ).
+     * Это тот же набор, что виден в форме ТЗ: у руководителя без записи в CHECK_TZ
+     * в ТЗ стоит прочерк («ТЗ не отправлено»), т.е. по его методикам проба к нему
+     * не относится (например, методики «не для испытаний» вроде «Отбор проб»).
+     *
+     * null — для ТЗ вообще нет записей CHECK_TZ (ТЗ не отправлялось / старые данные):
+     * в этом случае фильтрацию не применяем, чтобы не потерять прежнее поведение.
+     *
+     * @param int $umtrId
+     * @return int[]|null
+     */
+    private function getTzCheckLeaderIdsByProbe(int $umtrId): ?array
+    {
+        $sql = $this->DB->Query(
+            "SELECT DISTINCT ct.leader
+             FROM ulab_material_to_request umtr
+             INNER JOIN ba_tz bt ON bt.ID_Z = umtr.deal_id
+             INNER JOIN CHECK_TZ ct ON ct.tz_id = bt.ID
+             WHERE umtr.id = {$umtrId}
+               AND ct.leader IS NOT NULL AND ct.leader <> ''"
+        );
+
+        $leaders = [];
+        while ($row = $sql->Fetch()) {
+            $leaders[(int)$row['leader']] = true;
+        }
+
+        return empty($leaders) ? null : $leaders;
+    }
+
+    /**
      * Возвращает лаборатории, относящиеся к обычным методикам пробы.
      * Методики, ответственные за которые закреплены за пользователем 277,
      * не должны добавлять лабораторию только из-за общей таблицы соответствий
@@ -418,6 +480,27 @@ class Probe extends Model
             // Если методики есть, но определить лаборатории не удалось,
             // пусть вызывающий код применит прежний helper как fallback.
             return null;
+        }
+
+        // Лаборатория участвует в готовности только если её руководителю отправлено
+        // ТЗ (есть в CHECK_TZ) — как в форме ТЗ и в Material::getLabsForProbeWithCheckTz.
+        // Иначе методика без согласующего (в ТЗ прочерк) давала бы кнопку готовности.
+        $tzLeaders = $this->getTzCheckLeaderIdsByProbe($umtrId);
+        if ($tzLeaders !== null && !empty($normalLabIds)) {
+            $idsSql = implode(',', array_map('intval', $normalLabIds));
+            $headByLab = [];
+            $headSql = $this->DB->Query("SELECT ID, HEAD_ID FROM ba_laba WHERE ID IN ({$idsSql})");
+            while ($headRow = $headSql->Fetch()) {
+                $headByLab[(int)$headRow['ID']] = (int)$headRow['HEAD_ID'];
+            }
+            foreach ($normalLabIds as $labKey => $labId) {
+                $headId = $headByLab[(int)$labId] ?? 0;
+                $allowed = isset($tzLeaders[$headId])
+                    || ((int)$labId === 3 && isset($tzLeaders[277]));
+                if (!$allowed) {
+                    unset($normalLabIds[$labKey]);
+                }
+            }
         }
 
         // Lab 100 — специальный слот user 277, а не обычная лаборатория.
@@ -595,6 +678,17 @@ class Probe extends Model
             }
         }
 
+        // Согласующими пробы остаются только те руководители, кому отправлено ТЗ
+        // (CHECK_TZ). Руководитель с прочерком в ТЗ в акте появляться не должен.
+        $tzLeaders = $this->getTzCheckLeaderIdsByProbe($umtrId);
+        if ($tzLeaders !== null) {
+            foreach ($heads as $headUserId => $headUser) {
+                if (!isset($tzLeaders[(int)$headUserId])) {
+                    unset($heads[$headUserId]);
+                }
+            }
+        }
+
         return $heads;
     }
 
@@ -636,6 +730,23 @@ class Probe extends Model
             );
             $existing[$userId] = true;
             $inserted++;
+        }
+
+        // Убираем «лишних» согласующих, которых больше нет в актуальном наборе
+        // (раньше записи только добавлялись). Уже принявших (accept_probe = 1) не трогаем.
+        $keepIds = [];
+        foreach ($heads as $userId => $user) {
+            $keepIds[] = (int)($user['user_id'] ?? $userId);
+        }
+        $keepIds = array_values(array_filter(array_unique($keepIds)));
+        if (!empty($keepIds)) {
+            $keepSql = implode(',', $keepIds);
+            $this->DB->Query(
+                "DELETE FROM probe_to_lab
+                 WHERE umtr_id = {$umtrId}
+                   AND COALESCE(accept_probe, 0) = 0
+                   AND user_id NOT IN ({$keepSql})"
+            );
         }
 
         return $inserted;

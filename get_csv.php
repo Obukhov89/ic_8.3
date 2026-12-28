@@ -5,7 +5,6 @@ $res = $DB->Query("SELECT * FROM `ba_tz` ORDER BY `ID`");
 while($tz = $res->Fetch())
 {
 	$arr = explode("/",$tz['NUM_P_TABLE']);
-	if(!$tz['NUM_P'])
 		//$DB->Query("UPDATE `ba_tz` SET `NUM_P_TABLE` = '' WHERE `ID`=".$tz['ID']);
 	// if($arr[0]&&(!$arr[1]||$arr[1]=='70')&&$arr[0]!='номер не присвоен'&&$arr[0]!='545111'))
 	// {

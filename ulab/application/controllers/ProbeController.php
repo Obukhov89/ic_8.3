@@ -577,8 +577,9 @@ class ProbeController extends Controller
         /** @var Status $statusModel */
         $statusModel = $this->model('Status');
 
-        if(count($_POST['act']['probe']['umtr_id']) <= 0) {
-            $this->showErrorMessage('Акт не сформирован, выберите хотябы одну пробу!');
+        $selectedProbeIds = $_POST['act']['probe']['umtr_id'] ?? [];
+        if (!is_array($selectedProbeIds) || count($selectedProbeIds) === 0) {
+            $this->showErrorMessage('Акт не сформирован, выберите хотя бы одну пробу!');
             $this->redirect("/probe/new/{$dealId}");
         }
 

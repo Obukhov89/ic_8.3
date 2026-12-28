@@ -596,10 +596,13 @@ class IndexController extends Controller
         $result = [];
 
         while ($row = $sql->Fetch()) {
-            $row['name_f'] = unserialize($row['name_f']);
-            $row['file_address'] = unserialize($row['file_address']);
-            $row['date_start_verification'] = unserialize($row['date_start_verification']);
-            $row['date_end_verification'] = unserialize($row['date_end_verification']);
+            $row['name_f'] = @unserialize((string)($row['name_f'] ?? ''), ['allowed_classes' => false]);
+            $row['file_address'] = @unserialize((string)($row['file_address'] ?? ''), ['allowed_classes' => false]);
+            $row['date_start_verification'] = @unserialize((string)($row['date_start_verification'] ?? ''), ['allowed_classes' => false]);
+            $row['date_end_verification'] = @unserialize((string)($row['date_end_verification'] ?? ''), ['allowed_classes' => false]);
+            foreach (['name_f', 'file_address', 'date_start_verification', 'date_end_verification'] as $field) {
+                $row[$field] = is_array($row[$field]) ? $row[$field] : [];
+            }
 
             for ( $i = 0; $i < count($row['name_f']); $i++ ) {
                 if ( !empty($row['name_f'][$i]) ) {

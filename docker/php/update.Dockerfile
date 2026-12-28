@@ -1,4 +1,4 @@
-FROM php:8.3-apache
+FROM php:8.3.37-apache-trixie
 
 ENV DEBIAN_FRONTEND=noninteractive \
     APACHE_RUN_USER=bitrix \
@@ -27,7 +27,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         libpng-dev \
         libjpeg-dev \
         libfreetype6-dev \
-        libxml2-dev
+        libxml2-dev \
+        libreoffice-writer \
+        libreoffice-calc \
+        fonts-dejavu \
+        fonts-liberation
 
 # PHP-расширения для Bitrix
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
@@ -39,7 +43,15 @@ RUN pecl install xdebug-3.3.2 \
     && docker-php-ext-enable xdebug
 
 # Модули Apache + пользователь bitrix
-RUN a2enmod rewrite headers expires \
+RUN a2enmod \
+    rewrite \
+    headers \
+    expires \
+    proxy \
+    proxy_http \
+    proxy_wstunnel \
+    proxy_balancer \
+    lbmethod_byrequests \
     && groupadd --system bitrix \
     && useradd --system --gid bitrix --create-home --shell /bin/bash bitrix
 
@@ -52,6 +64,7 @@ COPY ./init/apache/ports.conf /etc/apache2/ports.conf
 COPY ./init/nginx/conf /etc/nginx/
 COPY ./init/php/app-entrypoint.sh /usr/local/bin/app-entrypoint.sh
 COPY ./init/nginx/nginx-entrypoint.sh /usr/local/bin/nginx-entrypoint.sh
+COPY ./init/apache/push-proxy.conf /etc/apache2/conf-available/push-proxy.conf
 
 # Ядро Bitrix из прежнего образа (в репозитории его нет)
 COPY --from=maximniistrom/bitrix:ic.23.300.101-custom_2 --chown=bitrix:bitrix /var/www/html/bitrix /var/www/html/bitrix
@@ -65,6 +78,10 @@ RUN rm -rf /var/www/html/init \
     && dos2unix /usr/local/bin/nginx-entrypoint.sh /usr/local/bin/app-entrypoint.sh \
     && chmod +x /usr/local/bin/nginx-entrypoint.sh /usr/local/bin/app-entrypoint.sh \
     && mkdir -p /var/run /var/cache/nginx \
-    && chown -R bitrix:bitrix /etc/nginx /usr/local/bin/nginx-entrypoint.sh /usr/local/bin/app-entrypoint.sh /var/run /var/cache/nginx
-
+    && chown -R bitrix:bitrix /etc/nginx /usr/local/bin/nginx-entrypoint.sh /usr/local/bin/app-entrypoint.sh /var/run /var/cache/nginx \
+    && a2enconf push-proxy \
+    && echo "===== DEBIAN VERSION =====" \
+    && cat /etc/os-release \
+    && echo "===== NGINX PACKAGE VERSION =====" \
+    && dpkg-query -W -f='${binary:Package} ${Version}\n' 'nginx*'
 WORKDIR /var/www/html

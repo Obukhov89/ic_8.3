@@ -1023,6 +1023,157 @@ $(function ($) {
         toggleTrialsDate(this);
     });
 
+    /**
+     * Протокол «Тампонаж Косарева (МП-3) ЭЦП» (тип 73)
+     */
+    const PROTOCOL73_TYPE = '73'
+
+    // Кого можно выбрать в поле «Протокол утвердил». Если id известен - берём его, иначе ищем по фамилии в списке пользователей.
+    const PROTOCOL73_APPROVERS = [
+        {lastName: 'Лаврентьева', id: null},
+        {lastName: 'Шишкина', id: null},
+        {lastName: 'Лапков', id: 60},
+        {lastName: 'Ананько', id: null},
+    ]
+
+    const PROTOCOL73_OBJECT = '«Строительство линии скоростного транспорта в городе Челябинске. Линия «Север-Юг». Площадка №106 (ул. Косарева)'
+    const PROTOCOL73_DESCRIPTION = 'Образцы-кубы с размером ребра 100 мм в количестве двух штук.\n' +
+        'Проектная прочность на сжатие тампонажного раствора – 7,5 МПа.\n' +
+        'Документ о качестве бетонной смеси заданного качества партии №… от ….\nВозраст образцов-кубов – … суток. ' +
+        'Акт отбора проб (образцов) б/н от ...'
+    const PROTOCOL73_PLACE = 'Кольцо № ... от ...'
+
+    function getProbeIso($form) {
+        return $form.find('.date-probe-start').val() || $form.find('.date-probe').val() || ''
+    }
+
+    function addDaysIso(iso, days) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '')
+        if (!m) return ''
+        const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + days))
+        const pad = n => String(n).padStart(2, '0')
+        return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
+    }
+
+    function isoToRu(iso) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '')
+        return m ? `${m[3]}.${m[2]}.${m[1]}` : ''
+    }
+
+    /**
+     * Список утверждающих: для типа 73 - только 4 человека, для остальных - обычный список
+     */
+    function applyProtocolApprovers($form, isType73, apprUsers) {
+        const $select = $form.find('.user-appr-protocol')
+
+        if ($select.data('allOptions') === undefined) {
+            $select.data('allOptions', $select.html())
+        }
+
+        const prev = $select.val()
+
+        if (isType73) {
+            const users = Array.isArray(apprUsers) ? apprUsers : Object.values(apprUsers || {})
+            let html = '<option value="0" selected></option>'
+
+            PROTOCOL73_APPROVERS.forEach(function (a) {
+                const found = users.find(function (u) {
+                    return a.id
+                        ? +u['ID'] === a.id
+                        : String(u['FULL_NAME'] || '').toLowerCase().includes(a.lastName.toLowerCase())
+                })
+                const id = a.id || (found ? found['ID'] : null)
+
+                if (!id) {
+                    console.warn('Не найден утверждающий: ' + a.lastName)
+                    return
+                }
+
+                html += `<option value="${id}">${found ? found['FULL_NAME'] : a.lastName}</option>`
+            })
+
+            $select.html(html)
+        } else {
+            $select.html($select.data('allOptions'))
+        }
+
+        $select.val($select.find(`option[value="${prev}"]`).length ? prev : '0').trigger('change.select2')
+    }
+
+    /**
+     * Пересчёт полей протокола 73 по дате отбора проб и выбранным суткам
+     */
+    function recalcProtocol73($form) {
+        const $dayRadio = $form.find('input[name="dayObjectProbePreset4"]:checked')
+        const days = $dayRadio.length ? parseInt($dayRadio.data('full'), 10) : 0
+        const probeIso = getProbeIso($form)
+        const arrivalIso = addDaysIso(probeIso, 1)
+
+        // Дата поступления проб = дата отбора проб + 1 день
+        $form.find('.date-arrival').val(arrivalIso)
+
+        // Описание объекта: сутки, проектная прочность, дата акта отбора проб
+        const $desc = $form.find('.object-description')
+        let desc = String($desc.val() || '')
+
+        if (days) {
+            desc = desc.replace(/(Возраст образцов-кубов\s*[–—-]\s*)(?:\d+\s*сут[а-я]*|(?:\.{3}|…)\s*суток)/, function (m, p1) {
+                return `${p1}${days} ${days === 1 ? 'сутки' : 'суток'}`
+            })
+        }
+        // проектная прочность всегда 7,5
+        desc = desc.replace(/(тампонажного раствора\s*[–—-]\s*)\S+(\s*МПа)/, function (m, p1, p2) {
+            return `${p1}7,5${p2}`
+        })
+        // «партии № ... от <дата отбора проб>»
+        if (probeIso) {
+            desc = desc.replace(/(партии\s*№[^\n]*?\sот[ \t]*)(?:\d{2}\.\d{2}\.\d{4}|\.{3}|…)?\.?[ \t]*(?=Возраст|$|\n)/, function (m, p1) {
+                return `${p1}${isoToRu(probeIso)}. `
+            })
+        }
+        // «Акт отбора проб (образцов) б/н от <дата поступления проб>»
+        if (arrivalIso) {
+            desc = desc.replace(/(Акт отбора проб \(образцов\) б\/н от[ \t]*)(?:\d{2}\.\d{2}\.\d{4}|\.{3}|…)?\.?/, function (m, p1) {
+                return `${p1}${isoToRu(arrivalIso)}.`
+            })
+        }
+        $desc.val(desc)
+
+        // Место отбора проб: «Кольцо № ... от <дата отбора проб>»
+        if (probeIso) {
+            const $place = $form.find('.place-probe')
+            $place.val(String($place.val() || '').replace(/(^|\s)(от\s*)(?:\d{2}\.\d{2}\.\d{4}|\.{3}|…)/, function (m, p1, p2) {
+                return `${p1}${p2}${isoToRu(probeIso)}`
+            }))
+        }
+
+        // Нормативное значение: 1 и 7 суток - «-» (0), 28 суток - 7,5
+        if (days) {
+            $form.find('.osk-4-norm').val(days === 1 ? '-' : '7,5')
+        }
+
+        // Дата начала и окончания испытаний = дата отбора проб + выбранные сутки
+        if (days && probeIso) {
+            const testIso = addDaysIso(probeIso, days)
+            const $changeDate = $form.find('.change-trials-date')
+
+            $changeDate.prop('checked', true)
+            toggleTrialsDate($changeDate[0])
+            $form.find('.date-begin').val(testIso)
+            $form.find('.date-end').val(testIso)
+        }
+    }
+
+    $(document).on('change', 'input[name="dayObjectProbePreset4"]', function () {
+        recalcProtocol73($('#protocolInformation'))
+    })
+
+    $body.on('change', '#protocolInformation .date-probe, #protocolInformation .date-probe-start', function () {
+        if ($('#protocolInformation .protocol-type').val() == PROTOCOL73_TYPE) {
+            recalcProtocol73($('#protocolInformation'))
+        }
+    })
+
     $body.on('click', '.change-trials-conditions', function () {
         $('.condition_input').prop('readonly', !$(this).prop('checked')).toggleClass('bg-light-secondary')
     })
@@ -1209,10 +1360,10 @@ $(function ($) {
   align-items: center;
   justify-content: center;">
                 <button type="button" class="remove-used-eq" data-id="${id}"
-                        style="border:0;background:transparent;color:#dc3545;    height: 22px;
+                        style="border:0;background:transparent;color:#dc3545;height:100%;
     display: flex;
     justify-content: center;
-    align-items: center;padding:0 6px;"
+    align-items: center;padding:0 6px;line-height:1;"
                         title="Удалить">&times;</button>
             </div>
           </div>
@@ -1220,7 +1371,48 @@ $(function ($) {
         });
 
         $list.toggle($select.find('option').length > 0);
+
+        // высоту строк крестиков подгоняем под реальную высоту option
+        syncUsedEquipmentRows($root);
+        requestAnimationFrame(function () { syncUsedEquipmentRows($root); });
     }
+
+    /**
+     * Высота option в select зависит от масштаба страницы/шрифта (и бывает дробной),
+     * поэтому фиксированные 22px не совпадают. Берём реальные размеры option.
+     */
+    function syncUsedEquipmentRows($root) {
+        const $select = $root.find('.equipment-used');
+        const $list   = $root.find('.equipment-used-remove-list');
+        if (!$select.length || !$list.length || !$select[0].options.length) return;
+
+        const opts = $select[0].options;
+        const $rows = $list.children('.used-eq-item');
+        if (!opts[0].getBoundingClientRect().height) return; // браузер не отдаёт размеры - оставляем как есть
+
+        // 1) вертикальный отступ: верх первого option относительно верха списка крестиков
+        $list.css('padding-top', 0);
+        const pad = opts[0].getBoundingClientRect().top - $list[0].getBoundingClientRect().top;
+        $list.css('padding-top', pad > 0 ? pad + 'px' : 0);
+
+        // 2) высота каждой строки = высота соответствующего option
+        $rows.each(function (i) {
+            if (!opts[i]) return;
+            this.style.boxSizing = 'border-box';
+            this.style.height = opts[i].getBoundingClientRect().height + 'px';
+        });
+    }
+
+    // при смене масштаба браузера (Ctrl +/-) срабатывает resize
+    let syncEqTimer = null;
+    $(window).on('resize', function () {
+        clearTimeout(syncEqTimer);
+        syncEqTimer = setTimeout(function () {
+            $('.js-equipment-info').each(function () {
+                syncUsedEquipmentRows($(this));
+            });
+        }, 50);
+    });
     $body.on('click', '.remove-used-eq', function (e) {
         e.preventDefault();
 
@@ -1469,6 +1661,19 @@ $(function ($) {
                         var value4fact = data['object_data']['ACTUAL_VALUE']
                         protocolInformation.find('.osk-4-fact').val(value4fact)
                     }
+                    if(protocolType == 73) {
+                        protocolInformation.find('.osk5').show();
+                        protocolInformation.find('.osk45').show();
+                        protocolInformation.find('.osk-4-norm').val(data['protocol']['osk_4_norm'])
+                        protocolInformation.find('.osk-4-fact').val(data['object_data']['ACTUAL_VALUE'])
+                    } else {
+                        protocolInformation.find('.osk5').hide();
+                        if(protocolType != 71) {
+                            protocolInformation.find('.osk45').hide();
+                        }
+                    }
+                    protocolInformation.data('apprUsers', data['appr_users'])
+                    applyProtocolApprovers(protocolInformation, protocolType == 73, data['appr_users'])
                     protocolInformation.find('.user-create-protocol').val(data['protocol']['user_create_protocol']);
                     protocolInformation.find('.user-norm-protocol').val(data['protocol']['user_norm_protocol']);
                     protocolInformation.find('.user-appr-protocol').val(data['protocol']['user_appr_protocol']);
@@ -1599,6 +1804,25 @@ $(function ($) {
                     }
                     //protocolInformation.find('.place-probe').val(data['object_data']['PLACE_PROBE']);
                     protocolInformation.find('.date-probe').val(data['object_data']['DATE_PROBE']);
+                    protocolInformation.find('.date-probe-start').val(data['object_data']['DATE_PROBE_START']);
+                    protocolInformation.find('.date-probe-end').val(data['object_data']['DATE_PROBE_END']);
+                    if (protocolType == 73) {
+                        if (!data['object_data']['DESCRIPTION']) {
+                            protocolInformation.find('.object-description').val(PROTOCOL73_DESCRIPTION);
+                        }
+                        if (!data['object_data']['OBJECT']) {
+                            protocolInformation.find('.object').val(PROTOCOL73_OBJECT);
+                        }
+                        if (!data['object_data']['PLACE_PROBE']) {
+                            protocolInformation.find('.place-probe').val(PROTOCOL73_PLACE);
+                        }
+                        // выбранные сутки берём из текста описания
+                        let mDays = /Возраст образцов-кубов\s*[–—-]\s*(\d+)/.exec(protocolInformation.find('.object-description').val() || '');
+                        if (mDays) {
+                            protocolInformation.find(`input[name="dayObjectProbePreset4"][data-full="${mDays[1]}"]`).prop('checked', true);
+                        }
+                        protocolInformation.find('.date-arrival').val(addDaysIso(getProbeIso(protocolInformation), 1));
+                    }
                     if (protocolType != 72) {
                         protocolInformation.find('.additional-information').val(data['protocol']['DOP_INFO']);
                     }
@@ -1715,6 +1939,22 @@ $(function ($) {
         } else {
             $('.osk12').hide()
         }
+        if (selectedValue == PROTOCOL73_TYPE) {
+            $('.osk5').show()
+            $('input[name="dayObjectProbePreset4"]').prop('checked', false)
+            $('.object').val(PROTOCOL73_OBJECT)
+            $('.object-description').val(PROTOCOL73_DESCRIPTION)
+            $('.place-probe').val(PROTOCOL73_PLACE)
+            recalcProtocol73($('#protocolInformation'))
+        } else {
+            $('.osk5').hide()
+        }
+        if (selectedValue == '71' || selectedValue == PROTOCOL73_TYPE) {
+            $('.osk45').show()
+        } else {
+            $('.osk45').hide()
+        }
+        applyProtocolApprovers($('#protocolInformation'), selectedValue == PROTOCOL73_TYPE, $('#protocolInformation').data('apprUsers'))
     })
 
     $(document).on('change', 'input[name="placeProbePreset"]', function () {

@@ -263,22 +263,29 @@ $(function ($) {
                             dataType: "json",
                             method: "POST",
                             success: function (data) {
-                                if (data && data.name_short !== undefined && data.name_short !== null) {
-                                    $innHelp.text('Найдено в сети Интернет.').addClass('text-green')
+                                // Проверяем: данные пришли И длина ИНН НЕ равна 9 символам
+                                console.log(String(inn).length)
+                                if (data && String(inn).length !== 9) {
+                                    $innHelp.text('Найдено в сети Интернет.').addClass('text-green');
                                     if ( confirm(`Найдена компания с таким ИНН. Название: ${data.name_short}. Применить данные этой компании?`) ) {
-                                        $('#company').val(data.name_short)
-                                        $('input[name="CompanyFullName"]').val(data.name)
-                                        $('input[name="KPP"]').val(data.kpp)
-                                        $('input[name="ADDR"]').val(data.adress)
-                                        $('input[name="Position2"]').val(data.position_name)
-                                        $('input[name="DirectorFIO"]').val(data.official_name)
-                                        $('input[name="OGRN"]').val(data.ogrn)
+                                        $('#company').val(data.name_short);
+                                        $('input[name="CompanyFullName"]').val(data.name);
+                                        $('input[name="KPP"]').val(data.kpp);
+                                        $('input[name="ADDR"]').val(data.adress);
+                                        $('input[name="Position2"]').val(data.position_name);
+                                        $('input[name="DirectorFIO"]').val(data.official_name);
+                                        $('input[name="OGRN"]').val(data.ogrn);
                                     }
                                 } else {
-                                    $innHelp.text('Компаний с таким ИНН не найдено').addClass('text-red')
+                                    // либо данных нет, либо ИНН из 9 символов (невалидный)
+                                    $innHelp.text('Компаний с таким ИНН не найдено').addClass('text-red');
                                 }
+                            },
+                            error: function (xhr, status, error) {
+                                $innHelp.text('Ошибка при поиске компании').addClass('text-red');
+                                console.error('AJAX error:', status, error);
                             }
-                        })
+                        });
                     }
                 },
                 error: function (jqXHR, exception) {

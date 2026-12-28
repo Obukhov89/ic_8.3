@@ -819,7 +819,7 @@ ORDER BY umtr.id, ugtp.gost_number
             'mtr.deal_id desc, gtp.method_id asc, mtr.probe_number asc, mtr.cipher asc, gtp.gost_number asc, mtr.material_number asc',
             'mtr.deal_id desc, mtr.material_number asc, mtr.probe_number asc, gtp.method_id asc, gtp.gost_number asc',
         ];
-        $whereDealId = "mtr.deal_id > " . DEAL_NEW_RESULT;
+        $whereDealId = "mtr.deal_id > " . 0;
 
         if (!isset($filter['order'])) {
             $filter['order'] = 0;
@@ -996,7 +996,7 @@ ORDER BY umtr.id, ugtp.gost_number
             $row['material_cipher'] = "{$row['material_name']} {$row['material_group_name']} ({$row['name_for_protocol']}) | {$row['cipher']}";
 
             if (!empty($row['assigned_id'])) {
-                $row['assigned_user'] = $userModel->getUserData($row['assigned_id'])['short_name'];
+                $row['assigned_user'] = $userModel->getUserData((int)$row['assigned_id'])['short_name'];
             } else {
                 $row['assigned_user'] = "Не назначен";
             }
@@ -1301,7 +1301,10 @@ ORDER BY umtr.id, ugtp.gost_number
             }
 
             //Фактическое значение
-            $row['actual_value'] = json_decode($row['actual_value'], true);
+            $decodedActualValue = json_decode((string)($row['actual_value'] ?? ''), true);
+            $row['actual_value'] = is_array($decodedActualValue)
+                ? $decodedActualValue
+                : (($decodedActualValue === null || $decodedActualValue === '') ? [] : [$decodedActualValue]);
             if ( isset($row['measuring_sheet']['result_value']) ) {
                 $row['actual_value'][0] = $row['measuring_sheet']['result_value'];
             }
@@ -1470,7 +1473,10 @@ ORDER BY umtr.id, ugtp.gost_number
 
 
             //Фактическое значение
-            $row['actual_value'] = json_decode($row['actual_value'], true);
+            $decodedActualValue = json_decode((string)($row['actual_value'] ?? ''), true);
+            $row['actual_value'] = is_array($decodedActualValue)
+                ? $decodedActualValue
+                : (($decodedActualValue === null || $decodedActualValue === '') ? [] : [$decodedActualValue]);
 
 
             //Нормативное значение
@@ -1514,7 +1520,7 @@ ORDER BY umtr.id, ugtp.gost_number
 
             //Среднее значение
             if (in_array($row['bgm_gost_type'], ['TU_sred5', 'TU_sred4', 'TU_sred3', 'TU_sred2', 'TU_sred'])) {
-                $row['view_average_value'] = is_nan($row['average_value']) ? '-' : number_format($row['average_value'], $row['bgm_accuracy'], ',', '');
+                $row['view_average_value'] = is_nan((float)($row['average_value'] ?? NAN)) ? '-' : number_format((float)$row['average_value'], (int)$row['bgm_accuracy'], ',', '');
             } else {
                 $row['view_average_value'] = 'Не рассчитывается';
             }
@@ -2001,7 +2007,7 @@ ORDER BY umtr.id, ugtp.gost_number
             $response['day_to_test'] = $graduation['data']['day_to_test'] ?? '';
 
             $response['is_data_v'] = $ugtp['measuring_sheet']['scheme'] === 'v' && !empty($measurementId);
-            $response['mean_count'] = count($ugtp['measuring_sheet']['mean']);
+            $response['mean_count'] = count((array)($ugtp['measuring_sheet']['mean'] ?? []));
 
             $response['anchor_journal'] = '/ulab/nk/graduationList/';
         } elseif ($ugtp['measuring_sheet']['scheme'] === 'g') { // Схема "Г"
@@ -2051,7 +2057,7 @@ ORDER BY umtr.id, ugtp.gost_number
             $response['day_to_test'] = $graduation['data']['day_to_test'] ?? '';
 
             $response['is_data_v'] = $ugtp['measuring_sheet']['scheme'] === 'v' && !empty($measurementId);
-            $response['mean_count'] = count($ugtp['measuring_sheet']['mean']);
+            $response['mean_count'] = count((array)($ugtp['measuring_sheet']['mean'] ?? []));
 
             $response['anchor_journal'] = '/ulab/nk/graduationList/';
         } elseif ($ugtp['measuring_sheet']['scheme'] === 'g') { // Схема "Г"

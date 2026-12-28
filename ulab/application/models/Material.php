@@ -472,7 +472,6 @@ WHERE umtr.id = '{$probeId}'
 //                $labInfo[$row['id']] = array_merge($labInfo[$row['id']], $methodData['lab_info']);
 //            }
 
-            $labInfo[$row['id']] = array_unique($labInfo[$row['id']], SORT_REGULAR);
 
             $labs = $this->getLabsForProbeWithCheckTz($row['id']);
             $labsArray = [];
@@ -618,7 +617,6 @@ WHERE umtr.id = '{$probeId}'
 //                $labInfo[$row['id']] = array_merge($labInfo[$row['id']], $methodData['lab_info']);
 //            }
 
-            $labInfo[$row['id']] = array_unique($labInfo[$row['id']], SORT_REGULAR);
 
             $labs = $this->getLabsForProbeWithCheckTz($row['id']);
             $labsArray = [];

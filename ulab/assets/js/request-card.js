@@ -444,8 +444,12 @@ $(function ($) {
     $(document).on('click', '#transfer-probes-yes', function (e) {
         e.preventDefault();
 
-        const probeIds = $(this).data('probeIds') || [];
-        const redirectUrl = $(this).data('redirectUrl');
+        const $btn = $(this);
+        if ($btn.data('busy')) return;          // защита от двойного клика
+        $btn.data('busy', true);
+
+        const probeIds = $btn.data('probeIds') || [];
+        const redirectUrl = $btn.data('redirectUrl');
 
         $.ajax({
             method: 'POST',
@@ -455,16 +459,25 @@ $(function ($) {
                 probe_ids: probeIds,
                 sessid: BX.bitrix_sessid(),
             },
-            success: function(resp){
-                if (resp && resp.success === '1') {
-                    $.magnificPopup.close();
-                    window.location.href = redirectUrl;
-                } else {
+            success: function (resp) {
+                const ok = resp && (resp.success === '1' || resp.success === 1 || resp.success === true || resp.success === 'true');
+
+                if (!ok) {
                     console.log('Неуспешный ответ:', resp);
                 }
             },
             error: function (jqXHR, textStatus, errorThrown) {
                 console.log('Ошибка transferProbesToWorkAjax:', textStatus, errorThrown, jqXHR.responseText);
+            },
+            complete: function () {
+                $btn.data('busy', false);
+                $.magnificPopup.close();
+
+                if (redirectUrl) {
+                    window.location.href = redirectUrl;
+                } else {
+                    window.location.reload();
+                }
             }
         });
     });

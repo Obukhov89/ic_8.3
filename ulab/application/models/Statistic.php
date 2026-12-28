@@ -1632,13 +1632,23 @@ class Statistic extends Model
 		$year = 2023;//date('Y',  strtotime($monthReport));
 
 		$data = [];
+        $arr = ['id_tz' => [], 'won' => [], 'in_work' => [], 'count_value_50' => []];
+        $newArr = [];
+        $protocolWon = [];
+        $protocolWork = [];
+        $labAll = [];
+        $labOneWork = [];
+        $labAllTest = [];
+        $methodAllGost = [];
+        $arrSum = [];
+        $labsCountMethodArr = [];
 
 		$protocol = $this->DB->Query("SELECT * FROM `PROTOCOLS` p WHERE month(p.DATE) = {$month} AND year(p.DATE) = {$year}");
 		$count = $protocol->SelectedRowsCount();
 
-        $arr = [];
         while ($prot = $protocol->Fetch()) {
-            $labVerify = unserialize($prot['VERIFY']);
+            $labVerify = @unserialize((string)($prot['VERIFY'] ?? ''), ['allowed_classes' => false]);
+            $labVerify = is_array($labVerify) ? $labVerify : [];
             foreach ($labVerify as $assign) {
                 $arr['laba'][$prot['ID']][] = $user->getDepartmentByUserId($assign);
             }
@@ -1650,7 +1660,7 @@ class Statistic extends Model
                     $arr['laba_prot_won'][$prot['ID']]['price'] = $protocolModel->getProtocolPrice($prot['ID'])['allPrice'];
                 }
 
-                $aaa = array_unique($arr['laba_prot_won'][$prot['ID']]['laba_id']);
+                $aaa = array_unique($arr['laba_prot_won'][$prot['ID']]['laba_id'] ?? []);
                 $arr['laba_prot_won'][$prot['ID']]['laba_id'] = $aaa;
 
             } else {
@@ -1662,9 +1672,9 @@ class Statistic extends Model
 
             $arr['id_tz'][] = $prot['ID_TZ'];
 
-            $newArr[] = array_unique($arr['laba'][$prot['ID']]);
-            $protocolWon = $arr['laba_prot_won'];
-            $protocolWork[] = array_unique($arr['laba_prot_work'][$prot['ID']]);
+            $newArr[] = array_unique($arr['laba'][$prot['ID']] ?? []);
+            $protocolWon = $arr['laba_prot_won'] ?? [];
+            $protocolWork[] = array_unique($arr['laba_prot_work'][$prot['ID']] ?? []);
         }
 
         //Вывод всех протоколов по лабораториям
@@ -1674,6 +1684,10 @@ class Statistic extends Model
             }
         }
         $labOneWon[54]['count'] = 0;
+        $labOneWon[54]['price'] = [];
+        $labOneWon[55]['price'] = [];
+        $labOneWon[56]['price'] = [];
+        $labOneWon[57]['price'] = [];
         $labOneWon[55]['count'] = 0;
         $labOneWon[56]['count'] = 0;
         $labOneWon[57]['count'] = 0;
@@ -1682,10 +1696,13 @@ class Statistic extends Model
 
 
 		foreach ($protocolWon as $k => $lab) {
-			foreach ($lab['laba_id'] as $item) {
+			foreach (($lab['laba_id'] ?? []) as $item) {
 				$LabProtocolPrice = $protocolModel->getProtocolPrice($k);
-				$labOneWon[$item]['count']++;
-				$labOneWon[$item]['price'][$k] = $LabProtocolPrice[$item];
+				$labOneWon[$item]['count'] = ($labOneWon[$item]['count'] ?? 0) + 1;
+				$labOneWon[$item]['price'] = $labOneWon[$item]['price'] ?? [];
+				if (isset($LabProtocolPrice[$item])) {
+					$labOneWon[$item]['price'][$k] = $LabProtocolPrice[$item];
+				}
 			}
 		}
 
@@ -1705,13 +1722,12 @@ class Statistic extends Model
         $labOneWorkDop = $this->protDop($protocolWork);
 
         $arrToLab = array_count_values($labAll);
-        $arrToLabOneWon = array_count_values($labOneWon);
         $arrToLabOneWork = array_count_values($labOneWork);
 
         $arr['id_tz'] = array_unique($arr['id_tz']);
 
 
-        $methodsArr = [];
+        $methodsArr = ['count_method' => []];
 
         $methods = $this->DB->Query("SELECT p.NUMBER, mtr.id, ptm.id, gtp.id, ugtp.`method_id`, gtp.`price`, gtp.`assigned`, u2d.UF_DEPARTMENT as lab
 									FROM `PROTOCOLS` p
@@ -1725,16 +1741,15 @@ class Statistic extends Model
 									group by gtp.id");
 
         while ($method = $methods->Fetch()) {
-            $methodsArr['count_method'][] = [
-                'gost' => $method['method_id'],
-                'price' => $method['price']
-            ];
+            if ($method['method_id'] !== null && $method['method_id'] !== '') {
+                $methodsArr['count_method'][] = $method['method_id'];
+                $methodAllGost[] = $method['method_id'];
+            }
 			$labAllTest[$method['lab']][] = [
 				'gost' => $method['method_id'],
 				'price' => $method['price']
 			];
 
-            $methodAllGost[] = $method['method_id'];
 
         }
 
@@ -1748,10 +1763,8 @@ class Statistic extends Model
 			$labAllTestLaba[$labId] = count($val);
 		}
 
-		$labAllTestPriceLaba = [];
         foreach ($labOneWon as $labId => $val) {
-			$labAllTestPriceLaba[$labId][] = $val['price'];
-			$arrSum[$labId] = array_sum($val['price']);
+			$arrSum[$labId] = array_sum($val['price'] ?? []);
 		}
 
 		Registry::set('count', $labAllTestLaba);
@@ -1760,7 +1773,7 @@ class Statistic extends Model
         $allTests = count($methodAllGost);
 
         $labsAllMethod = array_count_values($methodAllGost);
-        $arrGost = implode(',', $methodAllGost);
+        $arrGost = $methodAllGost ? implode(',', $methodAllGost) : '0';
         $infoGostArr = $this->DB->Query("SELECT * FROM `ba_gost` WHERE `ID` IN ({$arrGost})");
 
 
@@ -1822,7 +1835,7 @@ class Statistic extends Model
             $labsCountMethodMore40[$k] = $this->countUniq($val);
         }
 
-        $data['count_value'] = count($arr['count_value_50']);
+        $data['count_value'] = count($arr['count_value_50'] ?? []);
         $data['count_tests'] = $allTests;
         $data['count_method'] = count($uniqGost);
         $data['labs'] = $arrToLab;
@@ -1836,8 +1849,8 @@ class Statistic extends Model
         $data['methodic_in_labs_more'] = $labsCountMethodMore40;
         $data['count'] = $count;
 
-        $data['won'] = count($arr['won']);
-        $data['in_work'] = count($arr['in_work']);
+        $data['won'] = count($arr['won'] ?? []);
+        $data['in_work'] = count($arr['in_work'] ?? []);
 
         return $data;
 	}
@@ -1850,23 +1863,34 @@ class Statistic extends Model
 	{
 		$user = new User();
 		$protocolModel = new Protocol();
-		$labModel = new Lab();
 
 		$month = date('m', strtotime($monthReport));
 		$year = 2023;//date('Y',  strtotime($monthReport));
 
 		$data = [];
+        $arr = ['id_tz' => [], 'won' => [], 'in_work' => [], 'count_value_50' => []];
+        $newArr = [];
+        $protocolWon = [];
+        $protocolWork = [];
+        $labAll = [];
+        $labOneWork = [];
+        $labAllTest = [];
+        $methodAllGost = [];
+        $arrSum = [];
+        $labsCountMethodArr = [];
 		$labOneWon[54]['count'] = 0;
+		$labOneWon[54]['price'] = [];
+		$labOneWon[55]['price'] = [];
+		$labOneWon[56]['price'] = [];
+		$labOneWon[57]['price'] = [];
+		$labOneWon[58]['price'] = [];
 		$labOneWon[55]['count'] = 0;
 		$labOneWon[56]['count'] = 0;
 		$labOneWon[57]['count'] = 0;
+		$labOneWon[58]['count'] = 0;
 
-		$labCoWon[54]['count'] = 0;
-		$labCoWon[55]['count'] = 0;
-		$labCoWon[56]['count'] = 0;
-		$labCoWon[57]['count'] = 0;
 
-		$protocol = $this->DB->Query("SELECT p.ID, p.NUMBER, SUM(ugtp.price) as prot_sum, 
+		$protocol = $this->DB->Query("SELECT p.ID, p.ID_TZ, p.VERIFY, p.NUMBER, SUM(ugtp.price) as prot_sum, 
 										concat('[', group_concat(distinct l.id_dep separator ','), ']') as labs
 										FROM `PROTOCOLS` p 
 										LEFT JOIN `ulab_material_to_request` umtr ON p.ID = umtr.protocol_id
@@ -1879,24 +1903,24 @@ class Statistic extends Model
 		$count = $protocol->SelectedRowsCount();
 		$data['coWon']['all']['count'] = 0;
 		$data['won']['all']['count'] = 0;
-        $arr = [];
-
         while ($prot = $protocol->Fetch()) {
-			$prot['labs'] = json_decode($prot['labs'], true);
+			$decodedLabs = json_decode((string)($prot['labs'] ?? ''), true);
+            $prot['labs'] = is_array($decodedLabs) ? $decodedLabs : [];
 
 			if (count($prot['labs']) == 1) {
 				$data['won']['all']['count']++;
-				$data['won'][$prot['labs'][0]]['count']++;
-				$data['won'][$prot['labs'][0]][$prot['ID']] = $prot['prot_sum'];
+				$singleLabId = $prot['labs'][0];
+				$data['won'][$singleLabId]['count'] = ($data['won'][$singleLabId]['count'] ?? 0) + 1;
+				$data['won'][$singleLabId][$prot['ID']] = $prot['prot_sum'];
 			} elseif (count($prot['labs']) > 1) {
 				$data['coWon']['all']['count']++;
 				foreach ($prot['labs'] as $lab) {
-					$data['coWon'][$lab]['count']++;
-					$labCoWon[$lab]['price'][$prot['ID']] = $labModel->getProtocolPrice;
+					$data['coWon'][$lab]['count'] = ($data['coWon'][$lab]['count'] ?? 0) + 1;
 				}
 			};
 
-            $labVerify = unserialize($prot['VERIFY']);
+            $labVerify = @unserialize((string)($prot['VERIFY'] ?? ''), ['allowed_classes' => false]);
+            $labVerify = is_array($labVerify) ? $labVerify : [];
             foreach ($labVerify as $assign) {
                 $arr['laba'][$prot['ID']][] = $user->getDepartmentByUserId($assign);
             }
@@ -1916,9 +1940,9 @@ class Statistic extends Model
 
             $arr['id_tz'][] = $prot['ID_TZ'];
 
-            $newArr[] = array_unique($arr['laba'][$prot['ID']]);
-            $protocolWon = $arr['laba_prot_won'];
-            $protocolWork[] = array_unique($arr['laba_prot_work'][$prot['ID']]);
+            $newArr[] = array_unique($arr['laba'][$prot['ID']] ?? []);
+            $protocolWon = $arr['laba_prot_won'] ?? [];
+            $protocolWork[] = array_unique($arr['laba_prot_work'][$prot['ID']] ?? []);
         }
 //		$this->pre($data);
 
@@ -1937,10 +1961,13 @@ class Statistic extends Model
 
 
 		foreach ($protocolWon as $k => $lab) {
-			foreach ($lab['laba_id'] as $item) {
+			foreach (($lab['laba_id'] ?? []) as $item) {
 				$LabProtocolPrice = $protocolModel->getProtocolPrice($k);
-				$labOneWon[$item]['count']++;
-				$labOneWon[$item]['price'][$k] = $LabProtocolPrice[$item];
+				$labOneWon[$item]['count'] = ($labOneWon[$item]['count'] ?? 0) + 1;
+				$labOneWon[$item]['price'] = $labOneWon[$item]['price'] ?? [];
+				if (isset($LabProtocolPrice[$item])) {
+					$labOneWon[$item]['price'][$k] = $LabProtocolPrice[$item];
+				}
 			}
 		}
 
@@ -1960,13 +1987,12 @@ class Statistic extends Model
         $labOneWorkDop = $this->protDop($protocolWork);
 
         $arrToLab = array_count_values($labAll);
-        $arrToLabOneWon = array_count_values($labOneWon);
         $arrToLabOneWork = array_count_values($labOneWork);
 
         $arr['id_tz'] = array_unique($arr['id_tz']);
 
 
-        $methodsArr = [];
+        $methodsArr = ['count_method' => []];
 
         $methods = $this->DB->Query("SELECT p.NUMBER, mtr.id, ptm.id, gtp.id, ugtp.`method_id`, gtp.`price`, gtp.`assigned`, u2d.UF_DEPARTMENT as lab
 									FROM `PROTOCOLS` p
@@ -1980,16 +2006,15 @@ class Statistic extends Model
 									group by gtp.id");
 
         while ($method = $methods->Fetch()) {
-            $methodsArr['count_method'][] = [
-                'gost' => $method['method_id'],
-                'price' => $method['price']
-        ];
+            if ($method['method_id'] !== null && $method['method_id'] !== '') {
+                $methodsArr['count_method'][] = $method['method_id'];
+                $methodAllGost[] = $method['method_id'];
+            }
 			$labAllTest[$method['lab']][] = [
 				'gost' => $method['method_id'],
 				'price' => $method['price']
 			];
 
-            $methodAllGost[] = $method['method_id'];
 
         }
 
@@ -2002,10 +2027,8 @@ class Statistic extends Model
 			$labAllTestLaba[$labId] = count($val);
 		}
 
-		$labAllTestPriceLaba = [];
         foreach ($labOneWon as $labId => $val) {
-			$labAllTestPriceLaba[$labId][] = $val['price'];
-			$arrSum[$labId] = array_sum($val['price']);
+			$arrSum[$labId] = array_sum($val['price'] ?? []);
 		}
 
 		Registry::set('count', $labAllTestLaba);
@@ -2014,7 +2037,7 @@ class Statistic extends Model
         $allTests = count($methodAllGost);
 
         $labsAllMethod = array_count_values($methodAllGost);
-        $arrGost = implode(',', $methodAllGost);
+        $arrGost = $methodAllGost ? implode(',', $methodAllGost) : '0';
         $infoGostArr = $this->DB->Query("SELECT * FROM `ba_gost` WHERE `ID` IN ({$arrGost})");
 
 
@@ -2078,7 +2101,7 @@ class Statistic extends Model
 
 
 
-        $data['count_value'] = count($arr['count_value_50']);
+        $data['count_value'] = count($arr['count_value_50'] ?? []);
         $data['count_tests'] = $allTests;
         $data['count_method'] = count($uniqGost);
         $data['labs'] = $arrToLab;
@@ -2127,8 +2150,8 @@ class Statistic extends Model
 									WHERE month(p.DATE) = {$month} AND year(p.DATE) = {$year} AND p.NUMBER is not NULL
 									group by gtp.id");
 
+        $gostList = [];
 		while ($idAssToGost = $assToGost->Fetch()) {
-			$protocolNum = [];
 			$gostList[] = $idAssToGost;
 		}
 
@@ -2156,7 +2179,7 @@ class Statistic extends Model
 					'id' => $val['user_id'],
                     'short_name' => $val['short_name'],
                     'price_test' => StringHelper::priceFormatRus(array_sum($priceGostByUser)),
-                    'protocol' => array_unique($protocolNum[$k]),
+                    'protocol' => array_unique($protocolNum[$k] ?? []),
 				];
 			}
 		}
@@ -2292,8 +2315,8 @@ class Statistic extends Model
 									WHERE month(p.DATE) = {$month} AND year(p.DATE) = {$year} AND p.NUMBER is not NULL
 									group by gtp.id");
 
+        $gostList = [];
 		while ($idAssToGost = $assToGost->Fetch()) {
-			$protocolNum = [];
 			$gostList[] = $idAssToGost;
 		}
 
@@ -2321,7 +2344,7 @@ class Statistic extends Model
 					'id' => $val['user_id'],
                     'short_name' => $val['short_name'],
                     'price_test' => StringHelper::priceFormatRus(array_sum($priceGostByUser)),
-                    'protocol' => array_unique($protocolNum[$k]),
+                    'protocol' => array_unique($protocolNum[$k] ?? []),
 				];
 			}
 		}
@@ -2444,6 +2467,13 @@ class Statistic extends Model
 
 		$data = [];
 
+		$result = [
+            'all' => [], 'request_won' => [], 'request_lose' => [],
+            'laba_non_uniq' => [], 'laba_uniq' => [], 'new_company' => [],
+            'new_act' => [], 'act_won' => [], 'act_lose' => [],
+            'dogovors' => [], 'dogovors_complete' => [], 'tz' => [], 'invoice' => [],
+        ];
+
 		$requestArr = $this->DB->Query("SELECT b.ID_Z, b.LABA_ID, b.COMPANY_ID FROM `ba_tz` b 
 									WHERE month(b.DATE_CREATE_TIMESTAMP) = {$month} 
 									AND year(b.DATE_CREATE_TIMESTAMP) = {$year}
@@ -2467,9 +2497,12 @@ class Statistic extends Model
 			}
 
 			$companyInfo = $companyModel->getById($request['COMPANY_ID']);
-			if (strtotime($companyInfo['DATE_CREATE']) >= strtotime($year . '-' . $month . '-01') && strtotime($companyInfo['DATE_CREATE']) <= strtotime($year . '-' . $month . '-31')) {
-				$result['new_company'][] = $companyInfo['ID'];
-			}
+            if (is_array($companyInfo) && !empty($companyInfo['DATE_CREATE'])) {
+                $companyTimestamp = strtotime((string)$companyInfo['DATE_CREATE']);
+                if ($companyTimestamp !== false && $companyTimestamp >= strtotime($year . '-' . $month . '-01') && $companyTimestamp <= strtotime($year . '-' . $month . '-31')) {
+                    $result['new_company'][] = $companyInfo['ID'] ?? $request['COMPANY_ID'];
+                }
+            }
 
 		}
 
@@ -2480,10 +2513,10 @@ class Statistic extends Model
 			$result['new_act'][] = $act['ACT_NUM'];
 			$stageRequest = $requestModel->getStageRequestById($act['ID_Z']);
 			if ($stageRequest == 'WON') {
-				$result['act_won'][] = $request['ID_Z'];
+				$result['act_won'][] = $act['ID_Z'];
 			} elseif ($stageRequest == 'LOSE' || $stageRequest == '7' || $stageRequest == '8' || $stageRequest == '9' ||
 				$stageRequest == '10' || $stageRequest == '11' || $stageRequest == '12' || $stageRequest == '13') {
-				$result['act_lose'][] = $request['ID_Z'];
+				$result['act_lose'][] = $act['ID_Z'];
 			}
 		}
 
@@ -2552,6 +2585,13 @@ class Statistic extends Model
 
 		$data = [];
 
+		$result = [
+            'all' => [], 'request_won' => [], 'request_lose' => [],
+            'laba_non_uniq' => [], 'laba_uniq' => [], 'new_company' => [],
+            'new_act' => [], 'act_won' => [], 'act_lose' => [],
+            'dogovors' => [], 'dogovors_complete' => [], 'tz' => [], 'invoice' => [],
+        ];
+
 		$requestArr = $this->DB->Query("SELECT b.ID_Z, b.LABA_ID, b.COMPANY_ID FROM `ba_tz` b 
 									WHERE month(b.DATE_CREATE_TIMESTAMP) = {$month} 
 									AND year(b.DATE_CREATE_TIMESTAMP) = {$year}
@@ -2575,9 +2615,12 @@ class Statistic extends Model
 			}
 
 			$companyInfo = $companyModel->getById($request['COMPANY_ID']);
-			if (strtotime($companyInfo['DATE_CREATE']) >= strtotime($year . '-' . $month . '-01') && strtotime($companyInfo['DATE_CREATE']) <= strtotime($year . '-' . $month . '-31')) {
-				$result['new_company'][] = $companyInfo['ID'];
-			}
+            if (is_array($companyInfo) && !empty($companyInfo['DATE_CREATE'])) {
+                $companyTimestamp = strtotime((string)$companyInfo['DATE_CREATE']);
+                if ($companyTimestamp !== false && $companyTimestamp >= strtotime($year . '-' . $month . '-01') && $companyTimestamp <= strtotime($year . '-' . $month . '-31')) {
+                    $result['new_company'][] = $companyInfo['ID'] ?? $request['COMPANY_ID'];
+                }
+            }
 
 		}
 
@@ -2588,10 +2631,10 @@ class Statistic extends Model
 			$result['new_act'][] = $act['ACT_NUM'];
 			$stageRequest = $requestModel->getStageRequestById($act['ID_Z']);
 			if ($stageRequest == 'WON') {
-				$result['act_won'][] = $request['ID_Z'];
+				$result['act_won'][] = $act['ID_Z'];
 			} elseif ($stageRequest == 'LOSE' || $stageRequest == '7' || $stageRequest == '8' || $stageRequest == '9' ||
 				$stageRequest == '10' || $stageRequest == '11' || $stageRequest == '12' || $stageRequest == '13') {
-				$result['act_lose'][] = $request['ID_Z'];
+				$result['act_lose'][] = $act['ID_Z'];
 			}
 		}
 
@@ -2668,10 +2711,20 @@ class Statistic extends Model
 		$paid = [];
 		$paidTotal = [];
 		$paidTotalByYear = [];
+        $partiallyPaidTotal = [];
+        $unOplataByYear = [];
+        $oplataByYear = [];
+        $unOplataID = [];
+        $paidTotalID = [];
 		$labIds[54] = [];
 		$labIds[55] = [];
 		$labIds[56] = [];
 		$labIds[57] = [];
+        foreach ([54, 55, 56, 57] as $labId) {
+            foreach (['totalPrice', 'paidTotal', 'notPaidTotal', 'notPaidTotalSum', 'partiallyPaidTotal', 'partiallyPaidTotalSum'] as $field) {
+                $labIds[$labId][$field] = [];
+            }
+        }
 		$loseRequest = [
 			'LOSE',
 			'5',
@@ -2689,6 +2742,11 @@ class Statistic extends Model
 		$labIdsByYear[55] = [];
 		$labIdsByYear[56] = [];
 		$labIdsByYear[57] = [];
+        foreach ([54, 55, 56, 57] as $labId) {
+            foreach (['totalPriceByYear', 'paidTotalByYear', 'notPaidTotalByYear', 'notPaidTotalSumByYear', 'partiallyPaidTotalByYear', 'partiallyPaidTotalSumByYear'] as $field) {
+                $labIdsByYear[$labId][$field] = [];
+            }
+        }
 
 		$requestArr = $this->DB->Query("SELECT b.ID_Z, b.LABA_ID, b.COMPANY_ID, b.PRICE  FROM `ba_tz` b 
 									WHERE month(b.DATE_CREATE_TIMESTAMP) = {$month} 
@@ -2699,7 +2757,7 @@ class Statistic extends Model
 		while ($request = $requestArr->Fetch()) {
 				$requestList[] = $request['ID_Z'];
 		}
-		$requestStr = implode(',', $requestList);
+		$requestStr = $requestList ? implode(',', $requestList) : '0';
 
 		$assToGost = $this->DB->Query("SELECT gtp.price, bg.LFHI, bg.LFMI, bg.LSM, bg.DSL, b.PRICE, b.OPLATA, b.ID
 									FROM `ba_tz` b
@@ -2846,7 +2904,7 @@ class Statistic extends Model
 		while ($requestByYear = $requestArrYear->Fetch()) {
 			$requestListYear[] = $requestByYear['ID_Z'];
 		}
-		$requestStrByYear = implode(',', $requestListYear);
+		$requestStrByYear = $requestListYear ? implode(',', $requestListYear) : '0';
 
 		$assToGostYear = $this->DB->Query("SELECT gtp.price, bg.LFHI, bg.LFMI, bg.LSM, bg.DSL, b.PRICE, b.OPLATA, b.ID
 									FROM `ba_tz` b
@@ -3003,10 +3061,20 @@ class Statistic extends Model
 		$paid = [];
 		$paidTotal = [];
 		$paidTotalByYear = [];
+        $partiallyPaidTotal = [];
+        $unOplataByYear = [];
+        $oplataByYear = [];
+        $unOplataID = [];
+        $paidTotalID = [];
 		$labIds[54] = [];
 		$labIds[55] = [];
 		$labIds[56] = [];
 		$labIds[57] = [];
+        foreach ([54, 55, 56, 57] as $labId) {
+            foreach (['totalPrice', 'paidTotal', 'notPaidTotal', 'notPaidTotalSum', 'partiallyPaidTotal', 'partiallyPaidTotalSum'] as $field) {
+                $labIds[$labId][$field] = [];
+            }
+        }
 		$loseRequest = [
 			'LOSE',
 			'5',
@@ -3024,6 +3092,11 @@ class Statistic extends Model
 		$labIdsByYear[55] = [];
 		$labIdsByYear[56] = [];
 		$labIdsByYear[57] = [];
+        foreach ([54, 55, 56, 57] as $labId) {
+            foreach (['totalPriceByYear', 'paidTotalByYear', 'notPaidTotalByYear', 'notPaidTotalSumByYear', 'partiallyPaidTotalByYear', 'partiallyPaidTotalSumByYear'] as $field) {
+                $labIdsByYear[$labId][$field] = [];
+            }
+        }
 
 		$requestArr = $this->DB->Query("SELECT b.ID_Z, b.LABA_ID, b.COMPANY_ID, b.PRICE  FROM `ba_tz` b 
 									WHERE month(b.DATE_CREATE_TIMESTAMP) = {$month} 
@@ -3034,7 +3107,7 @@ class Statistic extends Model
 		while ($request = $requestArr->Fetch()) {
 				$requestList[] = $request['ID_Z'];
 		}
-		$requestStr = implode(',', $requestList);
+		$requestStr = $requestList ? implode(',', $requestList) : '0';
 
 		$assToGost = $this->DB->Query("SELECT gtp.price, bg.LFHI, bg.LFMI, bg.LSM, bg.DSL, b.PRICE, b.OPLATA, b.ID
 									FROM `ba_tz` b
@@ -3181,7 +3254,7 @@ class Statistic extends Model
 		while ($requestByYear = $requestArrYear->Fetch()) {
 			$requestListYear[] = $requestByYear['ID_Z'];
 		}
-		$requestStrByYear = implode(',', $requestListYear);
+		$requestStrByYear = $requestListYear ? implode(',', $requestListYear) : '0';
 
 		$assToGostYear = $this->DB->Query("SELECT gtp.price, bg.LFHI, bg.LFMI, bg.LSM, bg.DSL, b.PRICE, b.OPLATA, b.ID
 									FROM `ba_tz` b
@@ -3483,7 +3556,8 @@ class Statistic extends Model
 
     protected function countUniq($arr)
 	{
-		foreach ($arr as $key => $item) {
+        $massive = [];
+		foreach ((array)$arr as $key => $item) {
 			if ($item >= 20) {
 				$massive[$key] = $item;
 			}
@@ -3502,6 +3576,8 @@ class Statistic extends Model
 		$userArr = $user->getUserByDepartment();
 
 		$userByLab = [];
+        $gostList = [];
+        $testInProgress = [];
         $assToGost = $this->DB->Query("SELECT gtp.`gost_method`, gtp.`assigned`
 									FROM `PROTOCOLS` p
 									INNER JOIN `ulab_material_to_request` umtr ON p.ID = umtr.protocol_id
@@ -3532,7 +3608,9 @@ class Statistic extends Model
 
 
         while ($row = $assToGostInWork->Fetch()) {
-			$testInProgress[$row['assigned']][] = $idAssToGost['gost_method'];
+            if (!empty($row['assigned']) && !empty($row['gost_method'])) {
+                $testInProgress[$row['assigned']][] = $row['gost_method'];
+            }
         }
 
 		foreach ($userArr as $key => $item) {
@@ -3541,8 +3619,8 @@ class Statistic extends Model
 			}
 
 			foreach ($item as $k => $val) {
-				$tbu = count($gostList[$k]);
-				$tip = count($testInProgress[$k]);
+				$tbu = count($gostList[$k] ?? []);
+				$tip = count($testInProgress[$k] ?? []);
 				$userByLab[$k] = [
 					'won' => $tbu,
 					'progress' => $tip,
@@ -4208,12 +4286,14 @@ group by umtr.id");
         $datesArr = [];
         $currentYear = date('Y');
 
-        foreach($dates as $date) {
-            $datesArr[] = $date['end_date'];
+        foreach ((array)$dates as $date) {
+            if (is_array($date) && !empty($date['end_date'])) {
+                $datesArr[] = $date['end_date'];
+            }
         }
 
         return [
-                'max_date' => date('Y-m-d', strtotime(max( $datesArr))),
+                'max_date' => $datesArr ? date('Y-m-d', strtotime(max($datesArr))) : '',
                 'first_date_of_year' => date('Y-m-d', mktime(0, 0, 0, 1, 1, intval($currentYear)))
             ];
     }

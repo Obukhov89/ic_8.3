@@ -51,6 +51,7 @@ Class OrderController extends Controller
         $this->addJS("/assets/plugins/DataTables/FixedHeader-3.2.0/js/dataTables.fixedHeader.min.js");
         $this->addJS("/assets/plugins/modal/modalWindow.js");
 
+        $this->addJS('/assets/js/counterparty-search.js?v=' . rand());
         $this->addJs('/assets/js/order-list.js');
         $this->addCSS("/assets/plugins/magnific-popup/magnific-popup.css");
 
@@ -102,6 +103,7 @@ Class OrderController extends Controller
 
 
 
+        $this->addJS('/assets/js/counterparty-search.js?v=' . rand());
         $this->addJs('/assets/js/order-list-new.js');
         $this->addCSS("/assets/plugins/magnific-popup/magnific-popup.css");
 
@@ -253,6 +255,9 @@ Class OrderController extends Controller
         $this->data['order']['dogovor_price'] = $contract['dogovor_price'];
         $this->data['order']['date_end'] = $contract['date_end'];
         $this->data['order']['company'] = $company['TITLE'];
+        /** @var Counterparty $counterparty */
+        $counterparty = $this->model('Counterparty');
+        $this->data['counterparty'] = $counterparty->getById((int)$contract['CLIENT_ID']);
         $this->data['order']['number'] = $contract['NUMBER'];
         $this->data['order']['type'] = $contract['CONTRACT_TYPE'];
         $this->data['order']['pdf'] = $contract['PDF'];
@@ -332,6 +337,7 @@ Class OrderController extends Controller
 
         $r = rand();
         $this->addJs("/assets/js/order.js?v={$r}");
+        $this->addJS("/assets/js/counterparty-search.js?v={$r}");
 
         $this->view('card');
     }
@@ -666,7 +672,15 @@ Class OrderController extends Controller
         /** @var Order $orderModel */
         $orderModel = $this->model('Order');
 
-        $orderModel->createNewDogovor($_POST['form']);
+        /** @var Counterparty $counterparty */
+        $counterparty = $this->model('Counterparty');
+
+        if ( empty($counterparty->getById((int)($_POST['form']['client_id'] ?? 0))) ) {
+            $this->showErrorMessage('Выберите контрагента из справочника');
+        } else {
+            $_POST['form']['client_id'] = (int)$_POST['form']['client_id'];
+            $orderModel->createNewDogovor($_POST['form']);
+        }
 
         $this->redirect('/ulab/order/newList/');
     }
@@ -829,10 +843,25 @@ Class OrderController extends Controller
         /** @var Order $orderModel */
         $orderModel = $this->model('Order');
 
-        //$orderModel->pre($_POST, true);
+        /** @var Counterparty $counterparty */
+        $counterparty = $this->model('Counterparty');
 
-        $orderModel->updateClientData($_POST);
+        $contractId = (int)($_POST['orderID'] ?? 0);
+        $clientId = (int)($_POST['company_id'] ?? 0);
+        $contract = $orderModel->getContractById($contractId);
 
-        $this->redirect("/ulab/order/card/{$_POST['orderID']}");
+        if ( empty($contract) || empty($counterparty->getById($clientId)) ) {
+            $this->showErrorMessage('Выберите контрагента из справочника');
+        } elseif ( (int)$contract['CLIENT_ID'] !== $clientId ) {
+            // заявки договора оформлены на прежнего контрагента
+            if ( !empty($orderModel->getDealToContractByContractId($contractId)) ) {
+                $this->showErrorMessage('Нельзя сменить контрагента: к договору привязаны заявки');
+            } else {
+                $orderModel->updateClientData($contractId, $clientId);
+                $this->showSuccessMessage('Контрагент договора изменен');
+            }
+        }
+
+        $this->redirect("/ulab/order/card/{$contractId}");
     }
 }

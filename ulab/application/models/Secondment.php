@@ -17,7 +17,7 @@ use \Bitrix\Main\Loader;
 
 class Secondment extends Model
 {
-    const DATE_START = '2022-01-01';
+    const DATE_START = '2026-12-01';
     const DATE_END = '2023-12-31';
 
     public function getDateStart()

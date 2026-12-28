@@ -217,92 +217,12 @@
     </div>
 
     <div class="mb-3">
-        <label class="form-label" for="client_id">Контрагент</label>
-        <div class="row">
-            <div class="col-sm-10">
-                <select class="form-control w-100 bg-white js-example-basic-single client-select select2 col-sm-1" id="client_id" name="form[client_id]" step="any" required>
-
-                </select>
-            </div>
-            <button type="button" class="btn btn-primary rounded col-sm-1 visible-create" data-js-toggle-company style="margin-top: 0px">
-                <i class="fa-solid fa-plus"></i>
-            </button>
-        </div>
-
-        <div class="form-create" style="margin-left: 10px; display: none; width: 90%">
-            <h6>Создать компанию</h6>
-            <div >
-                <table id="company" style="width: 100%">
-                    <tbody id="company_body">
-
-                    <tr>
-                        <td>ИНН</td>
-                        <!--            <td><input list="gost" class="gost" name="ID_COMPANY" value=""></td>-->
-                        <td>
-                            <input id="inn" type="number" name="inn" style="width: 100%">
-                            <div id="innHelp" class="form-text"></div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>Сокращенное наименование</td>
-                        <td>
-                            <input class="tz" type="text" name="company_name" value="" style="width: 100%">
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>Полное наименование</td>
-                        <!--            <td><input list="gost" class="gost" name="ID_COMPANY" value=""></td>-->
-                        <td>
-                            <input class="tz" type="text" name="CompanyFullName" style="width: 100%">
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>Адрес</td>
-                        <!--            <td><input list="gost" class="gost" name="ID_COMPANY" value=""></td>-->
-                        <td>
-                            <input class="tz" type="text" name="ADDR" style="width: 100%">
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>ОГРН</td>
-                        <!--            <td><input list="gost" class="gost" name="ID_COMPANY" value=""></td>-->
-                        <td>
-                            <input type="number" name="OGRN" style="width: 100%">
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>КПП</td>
-                        <!--            <td><input list="gost" class="gost" name="ID_COMPANY" value=""></td>-->
-                        <td>
-                            <input type="number" name="KPP" style="width: 100%">
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>ФИО руководителя</td>
-                        <!--            <td><input list="gost" class="gost" name="ID_COMPANY" value=""></td>-->
-                        <td>
-                            <input class="tz" type="text" name="DirectorFIO" style="width: 100%">
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>Должность руководителя</td>
-                        <!--            <td><input list="gost" class="gost" name="ID_COMPANY" value=""></td>-->
-                        <td>
-                            <input class="tz" type="text" name="Position2" style="width: 100%">
-                        </td>
-                    </tr>
-
-
-
-                    </tbody>
-                </table>
-                <input type="hidden" name="ID" value="">
-                <!--                    <input type="button" id="add" value="Добавить координаты ">-->
-                <!--                    <input type="button" class="btn btn-primary" id="save" value="Сохранить">-->
-                <button type="button" class="btn btn-primary" id="saveCompany" >Сохранить</button>
-            </div>
-
-        </div>
+        <label class="form-label">Контрагент</label>
+        <?php
+        $cp = ['field' => 'form[client_id]'];
+        include APP_PATH . 'views/counterparty/search.php';
+        ?>
+        <div class="form-text"><a href="<?=URI?>/counterparty/card/" target="_blank">Добавить контрагента в справочник</a></div>
     </div>
 
     <div class="mb-3">

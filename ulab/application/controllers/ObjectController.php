@@ -46,13 +46,17 @@ class ObjectController extends Controller
         $data["KM"] = $_POST["KM"];
         $data["CITY_ID"] = $_POST["CITY"];
 
-        // Подведение координатов под формат, как в objects.php
-        for($a=0; $a<count($_POST['coord']); $a++)
-        {
-            $_POST['coord'][$a][0] = (float)$_POST['coord'][$a][0];
-            $_POST['coord'][$a][1] = (float)$_POST['coord'][$a][1];
+        // Подведение координат к формату, как в objects.php.
+        $coordinates = is_array($_POST['coord'] ?? null) ? $_POST['coord'] : [];
+        foreach ($coordinates as $index => $coordinate) {
+            if (!is_array($coordinate) || !array_key_exists(0, $coordinate) || !array_key_exists(1, $coordinate)) {
+                unset($coordinates[$index]);
+                continue;
+            }
+            $coordinates[$index][0] = (float)$coordinate[0];
+            $coordinates[$index][1] = (float)$coordinate[1];
         }
-        $coord[] = $_POST['coord'];
+        $coord[] = array_values($coordinates);
 
         $data["COORD"] = serialize($coord);
 
@@ -65,7 +69,7 @@ class ObjectController extends Controller
     // Загрузить города
     public function addCities()
     {
-        $object = $this->model('Object');
+        $object = $this->model('ObjectModel');
 
         $cityJsonPath = '/home/bitrix/www/ulab/assets/json/citiesSQL.json';
         $cityJson = file_get_contents($cityJsonPath);

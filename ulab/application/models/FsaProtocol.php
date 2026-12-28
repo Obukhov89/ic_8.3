@@ -180,26 +180,35 @@ class FsaProtocol extends Fsa
             $researchInfoBlock = '';
             $researchInfo = '';
 
-            for ($i = 0; $i < count($materialInfo['gosts']['method']); $i++) {
-                $value = $materialInfo['actual_value'][$i];
+            $methods = $materialInfo['gosts']['method'] ?? [];
+            $methods = is_array($methods) ? $methods : [];
+            $actualValues = $materialInfo['actual_value'] ?? [];
+            $actualValues = is_array($actualValues) ? $actualValues : [$actualValues];
+
+            for ($i = 0; $i < count($methods); $i++) {
+                $value = $actualValues[$i] ?? '';
 
                 if ( $value == '' /*|| !is_numeric($value)*/ ) { continue; }
 
-                $name = mb_strimwidth($materialInfo['gosts']['method'][$i]['mp_name'], 0, 60);
+                $method = (array)($methods[$i] ?? []);
+                $name = mb_strimwidth((string)($method['mp_name'] ?? ''), 0, 60);
+                $fsaMethodId = (string)($method['mp_fsa_id'] ?? '');
+                $unitFsaId = (string)($method['unit_fsa_id'] ?? '');
+                $viewGost = (string)($method['view_gost_for_protocol'] ?? '');
 
                 $researchInfo .= <<< XML
                     <tns:ResearchInfoDetails>
                         <tns:Indicator>
-                            <tns:Id>{$materialInfo['gosts']['method'][$i]['mp_fsa_id']}</tns:Id>
+                            <tns:Id>{$fsaMethodId}</tns:Id>
                             <tns:Name>{$name}</tns:Name>
                         </tns:Indicator>
                         <tns:IndicatorFactValue>{$value}</tns:IndicatorFactValue>
                         <tns:Measurement>
-                            <tns:Id>{$materialInfo['gosts']['method'][$i]['unit_fsa_id']}</tns:Id>
+                            <tns:Id>{$unitFsaId}</tns:Id>
                         </tns:Measurement>
                         <tns:NormativeDoc>
                             <tns:DocId>3</tns:DocId>
-                            <tns:Method>{$materialInfo['gosts']['method'][$i]['view_gost_for_protocol']}</tns:Method>
+                            <tns:Method>{$viewGost}</tns:Method>
                         </tns:NormativeDoc>
                     </tns:ResearchInfoDetails>
 XML;

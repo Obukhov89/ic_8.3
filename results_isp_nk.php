@@ -35,7 +35,7 @@ input[type="button"]:disabled{
 $fl_num=0;
 
 if (!empty($_POST['ids_oborud'])) {
-    $ids = json_decode($_POST{'ids_oborud'});
+    $ids = json_decode($_POST['ids_oborud']);
     $DB->Query("DELETE FROM `TZ_OB_CONNECT` WHERE `ID_TZ` = " . $_GET['ID']);
 	if (!checkbox_verify('DEL_OB')) {
     foreach ($ids as $id) {
@@ -126,14 +126,14 @@ if (!empty($_POST['ID'])) {
 		$square_sum=0;
 		$select_grad_dep = $DB->Query("SELECT * FROM `GRAD_DEP` WHERE `ID`=" . $res_ba_tz['GRAD_ID'])->Fetch();
 		
-		for($i=0; $i<count($_POST['results']); $i++)
+		for($i=0; $i<count((array)($_POST['results'] ?? [])); $i++)
 		{
-			for($k=0; $k<count($_POST['results'][$i]); $k++)
+			for($k=0; $k<count((array)($_POST['results'][$i] ?? [])); $k++)
 			{
-				for($j=1; $j<(count($_POST['results'][$i][$k])+1); $j++)
+				for($j=1; $j<(count((array)($_POST['results'][$i][$k] ?? []))+1); $j++)
 				{
 					//dump($_POST['results'][$i][$k][$j]);
-					for($l=0; $l<count($_POST['results'][$i][$k][$j]); $l++)
+					for($l=0; $l<count((array)($_POST['results'][$i][$k][$j] ?? [])); $l++)
 					 {
 										
 						$allFactValue[] =  tofloat($_POST['results'][$i][$k][$j][$l]);
@@ -200,9 +200,9 @@ if (!empty($_POST['ID'])) {
 	}*/
 //----------------------------- 'Морозостойкость' правил окончание -------------------------//
 	
-	for($i=0; $i<count($_POST['match']); $i++)
-				for($j=0; $j<count($_POST['match'][$i]); $j++)
-					for($k=1; $k<=count($_POST['match'][$i][$j]); $k++)
+	for($i=0; $i<count((array)($_POST['match'] ?? [])); $i++)
+				for($j=0; $j<count((array)($_POST['match'][$i] ?? [])); $j++)
+					for($k=1; $k<=count((array)($_POST['match'][$i][$j] ?? [])); $k++)
 						{
 							if ($_POST['match'][$i][$j][$k]=="0") $check_norm = 0;
 						}
